@@ -52,6 +52,42 @@ Aria/                             چهار پروژه = چهار لایه
 
 ## ۲. اجرا
 
+### ویژوال استودیو — پروژهٔ شروع باید `Northwind.Api` باشد
+
+اگر در VS روی **`Northwind.Client`** کلیدِ F5 را بزنید، فقط میزبانِ توسعهٔ کلاینت
+بالا می‌آید (چیزی مثل این در کنسول):
+
+```
+Now listening on: https://localhost:7253
+Now listening on: http://localhost:5212
+Content root path: ...\Client\Northwind.Client
+```
+
+این «اجرایِ برنامه» نیست: نه API هست، نه آزمونِ اتصالِ پایگاه‌داده. صفحه بالا
+می‌آید ولی هر فهرست خالی می‌مانَد. خطِ `exited with code -1` هم خطایِ برنامه
+نیست؛ یعنی همین نشستِ دیباگ بسته شده است.
+
+کارِ درست:
+
+۱. در Solution Explorer روی **`Server/Northwind.Api`** راست‌کلیک →
+**Set as Startup Project** (به‌جایِ کلاینت).
+۲. کنارِ دکمهٔ اجرا، پروفایلِ **`http`** را انتخاب کنید (نه `https`) تا هشدارِ
+   «developer certificate is not trusted» هم پیش نیاید. اگر https می‌خواهید،
+   یک‌بار `dotnet dev-certs https --trust` را اجرا کنید.
+۳. یک‌بار کلاینت را بیلد کنید تا `_framework` ساخته شود:
+   `dotnet build Client/Northwind.Client`
+۴. F5. در کنسول باید پیش از هر چیز این را ببینید:
+
+```
+▸ پایگاه‌داده: SQL Server (localhost,1433/NorthwindStorefront) — خوانده‌شده از Database:ConnectionString
+Now listening on: http://localhost:5182
+```
+
+۵. سایت روی **http://localhost:5182** است (نه ۵۲۱۲ — آن پورتِ کلاینتِ جدا است).
+
+اگر جایِ خطِ `▸ پایگاه‌داده…` پیامِ «✖ اتصال به SQL Server برقرار نشد» آمد،
+یعنی SQL Server بالا نیست؛ بخشِ ۶٫۳ را ببینید.
+
 ### ویندوز — یک کلیک، یک پورت (پیشنهادی)
 
 ```bat
