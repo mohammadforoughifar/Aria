@@ -25,4 +25,39 @@
     <ProjectReference Include="..\Northwind.Data\Northwind.Data.csproj" />
   </ItemGroup>
 
+  <!-- ═══════════ بیلدِ خودکارِ کلاینت هنگامِ F5 در ویژوال استودیو ═══════════
+       VS هنگامِ F5 فقط پروژهٔ شروع و وابستگی‌هایش را بیلد می‌کند و کلاینت جزوِ
+       آن‌ها نیست؛ نتیجه این بود که _framework ساخته نمی‌شد و صفحه سفید/۴۰۴
+       می‌ماند و کاربر مجبور بود خودش کلاینت را بیلد و نشانی را دستی باز کند.
+       این دو هدف فقط داخلِ VS و فقط در Debug اجرا می‌شوند و هیچ ارجاعِ اسمبلی‌ای
+       به کلاینت اضافه نمی‌کنند (قاعدهٔ وابستگیِ تک‌جهته دست‌نخورده می‌مانَد). -->
+  <PropertyGroup>
+    <_ClientProject>$(MSBuildThisFileDirectory)..\..\Client\Northwind.Client\Northwind.Client.csproj</_ClientProject>
+    <_ClientDir>$(MSBuildThisFileDirectory)..\..\Client\Northwind.Client\</_ClientDir>
+    <_ClientBootJson>$(_ClientDir)bin\Debug\net9.0\wwwroot\_framework\blazor.boot.json</_ClientBootJson>
+    <_ClientBuildForF5>dotnet build &quot;$(_ClientProject)&quot; -c Debug --nologo -v q</_ClientBuildForF5>
+  </PropertyGroup>
+
+  <!-- کلاینت هنوز بیلد نشده است -->
+  <Target Name="BuildClientForF5"
+          BeforeTargets="Build"
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and !Exists('$(_ClientBootJson)')">
+    <Message Importance="high" Text="▸ کلاینت بیلد نشده بود؛ یک بار بیلد می‌شود تا F5 سایت را کامل بالا بیاورد…" />
+    <Exec Command="$(_ClientBuildForF5)" />
+  </Target>
+
+  <!-- کلاینت بیلد شده، ولی سورسش تازه‌تر است (یعنی کهنه است) -->
+  <Target Name="RebuildClientForF5"
+          BeforeTargets="Build"
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and Exists('$(_ClientBootJson)')">
+    <ItemGroup>
+      <_ClientSource Include="$(_ClientDir)**\*.cs;$(_ClientDir)**\*.razor;$(_ClientDir)**\*.csproj;$(_ClientDir)wwwroot\**\*"
+                     Exclude="$(_ClientDir)bin\**;$(_ClientDir)obj\**" />
+      <_ClientStale Include="@(_ClientSource)"
+                    Condition="$([System.IO.File]::GetLastWriteTime('%(FullPath)').Ticks) &gt; $([System.IO.File]::GetLastWriteTime('$(_ClientBootJson)').Ticks)" />
+    </ItemGroup>
+    <Message Importance="high" Text="▸ سورسِ کلاینت تازه‌تر از بیلدش است؛ بیلد تازه می‌شود…" Condition="'@(_ClientStale)' != ''" />
+    <Exec Command="$(_ClientBuildForF5)" Condition="'@(_ClientStale)' != ''" />
+  </Target>
+
 </Project>
