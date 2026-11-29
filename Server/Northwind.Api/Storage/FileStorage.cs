@@ -15,6 +15,12 @@ public interface IFileStorage
     string RootPath { get; }
 
     Task<StoredFile> SaveAsync(Stream content, string originalName, string? contentType, long length, CancellationToken ct = default);
+
+    /// <summary>
+    /// فایلِ قبلی را (اگر نشانی‌اش زیرِ /files باشد) از دیسک پاک می‌کند.
+    /// برایِ تصویرِ پروفایل لازم است تا با هر تغییر، فایلِ بی‌مصرف نماند.
+    /// </summary>
+    bool TryDelete(string? url);
 }
 
 /// <summary>مشخصاتِ فایلِ ذخیره‌شده.</summary>
@@ -48,6 +54,30 @@ public sealed class FileStorage : IFileStorage
     }
 
     public string RootPath => _root;
+
+    public bool TryDelete(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+
+        // فقط فایل‌هایِ خودِ همین پوشه؛ هر نشانیِ بیرونی (http…) دست‌نخورده می‌مانَد.
+        if (!url.StartsWith(RequestPath + "/", StringComparison.OrdinalIgnoreCase)) return false;
+
+        var name = Path.GetFileName(url);
+        if (string.IsNullOrWhiteSpace(name)) return false;
+
+        var path = Path.Combine(_root, name);
+        try
+        {
+            if (!System.IO.File.Exists(path)) return false;
+            System.IO.File.Delete(path);
+            return true;
+        }
+        catch (IOException)
+        {
+            // فایلِ قفل‌شده نباید ذخیرهٔ تصویرِ تازه را خراب کند.
+            return false;
+        }
+    }
 
     public async Task<StoredFile> SaveAsync(Stream content, string originalName, string? contentType, long length, CancellationToken ct = default)
     {

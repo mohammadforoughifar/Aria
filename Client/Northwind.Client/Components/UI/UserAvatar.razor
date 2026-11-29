@@ -1,0 +1,33 @@
+@* تصویرِ کاربر در یک جا: اگر تصویرِ پروفایل داشته باشد همان را نشان
+   می‌دهد، وگرنه حروفِ اولِ نام رویِ زمینهٔ رنگی (رفتارِ قبلی). *@
+
+<span class="avatar @CssClass @(HasImage ? "avatar--img" : "")"
+      style="@(Size is null ? "" : $"width:{Size}px;height:{Size}px;font-size:{FontSize}px")"
+      title="@Name">
+    @if (HasImage)
+    {
+        <img src="@Url" alt="@Name" loading="lazy" />
+    }
+    else
+    {
+        @Helpers.Fa.Initials(string.IsNullOrWhiteSpace(Name) ? "م" : Name)
+    }
+</span>
+
+@code {
+    /// <summary>نشانیِ تصویر؛ خالی = حروفِ اولِ نام.</summary>
+    [Parameter] public string? Url { get; set; }
+
+    /// <summary>نامِ کاربر — برایِ حروفِ اول و متنِ جایگزینِ تصویر.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>کلاس‌هایِ اضافی (مثلِ <c>avatar--sm</c> یا <c>avatar--lg</c>).</summary>
+    [Parameter] public string? CssClass { get; set; }
+
+    /// <summary>اندازهٔ دلخواه به پیکسل؛ خالی = اندازهٔ پیش‌فرضِ کلاس.</summary>
+    [Parameter] public int? Size { get; set; }
+
+    private bool HasImage => !string.IsNullOrWhiteSpace(Url);
+
+    private string FontSize => Size is null ? "" : $"{Math.Max(11, Size.Value / 3.4):0}px";
+}

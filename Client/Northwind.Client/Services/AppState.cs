@@ -224,7 +224,7 @@ public sealed class AuthState
 
     private static UserDto ToDto(V1.V1User u) => new(
         u.Id.ToString(), u.Email, u.FullName, u.Role,
-        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt);
+        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl);
 }
 
 /* -------------------------------- Cart --------------------------------- */

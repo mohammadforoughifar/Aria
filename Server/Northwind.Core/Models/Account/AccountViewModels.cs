@@ -8,7 +8,9 @@ namespace Northwind.Core.Models.Account;
 public sealed record UserViewModel(
     Guid Id, string Email, string FullName, Role Role,
     string? Company, string? Phone, string? Country,
-    DateTime CreatedAt, DateTime? LastLoginAt);
+    DateTime CreatedAt, DateTime? LastLoginAt,
+    /// <summary>نشانیِ تصویرِ پروفایل؛ خالی = نمایشِ حروفِ اولِ نام.</summary>
+    string? AvatarUrl = null);
 
 /// <summary>سطرِ جدولِ مشتریان در پنلِ مدیر، با آمارِ خرید.</summary>
 public sealed record CustomerViewModel(

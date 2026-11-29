@@ -31,7 +31,7 @@
 
                 <div class="dropdown">
                     <button class="side__user" style="padding:4px 6px" @onclick="() => menu = !menu">
-                        <span class="avatar">@Helpers.Fa.Initials(Auth.User?.FullName ?? "م")</span>
+                        <UserAvatar Url="@Auth.User?.AvatarUrl" Name="@Auth.User?.FullName" />
                         <span style="text-align:right" class="d-none-mobile">
                             <span class="side__user-name">@(Auth.User?.FullName ?? "کاربر")</span>
                         </span>

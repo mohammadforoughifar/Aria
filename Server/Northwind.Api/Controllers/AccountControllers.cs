@@ -7,6 +7,8 @@ using Northwind.Core.Services.Security;
 using Northwind.Core.Models.Account;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Models.Content;
+using Northwind.Api.Storage;
+using Northwind.Core.Services.Common;
 
 namespace Northwind.Api.Controllers;
 
@@ -49,11 +51,13 @@ public sealed class AccountController : ControllerBase
 {
     private readonly IAccountService _accounts;
     private readonly ICurrentUser _current;
+    private readonly IFileStorage _storage;
 
-    public AccountController(IAccountService accounts, ICurrentUser current)
+    public AccountController(IAccountService accounts, ICurrentUser current, IFileStorage storage)
     {
         _accounts = accounts;
         _current = current;
+        _storage = storage;
     }
 
     [HttpGet("me")]
@@ -63,6 +67,52 @@ public sealed class AccountController : ControllerBase
     [HttpPut("me")]
     public Task<UserViewModel> UpdateProfile([FromBody] UpdateProfileInput input, CancellationToken ct)
         => _accounts.UpdateProfileAsync(_current.RequireId(), input, ct);
+
+    /* ------------------------- تصویرِ پروفایل -------------------------
+       همان مسیری که مدیر برایِ تصویرِ محصول دارد، این‌جا برایِ خودِ کاربر
+       باز است: هر کسی فقط تصویرِ حسابِ خودش را عوض می‌کند. فایل در
+       wwwroot/files می‌نشیند و نشانی‌اش رویِ همان کاربر ذخیره می‌شود.  */
+
+    /// <summary>بارگذاریِ تصویرِ پروفایل — تصویرِ قبلی از دیسک پاک می‌شود.</summary>
+    [HttpPost("avatar")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType<UserViewModel>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status400BadRequest)]
+    public async Task<UserViewModel> UploadAvatar(IFormFile? file, CancellationToken ct)
+    {
+        var userId = _current.RequireId();
+
+        if (file is null || file.Length == 0)
+            throw new BadRequestException("تصویری انتخاب نشده است؛ یک تصویر انتخاب و دوباره تلاش کنید.",
+                "file_missing");
+
+        var previous = await _accounts.MeAsync(userId, ct);
+
+        await using var stream = file.OpenReadStream();
+        var saved = await _storage.SaveAsync(stream, file.FileName, file.ContentType, file.Length, ct);
+
+        var updated = await _accounts.SetAvatarAsync(userId, saved.Url, ct);
+
+        // تصویرِ قبلی دیگر به کاری نمی‌آید.
+        _storage.TryDelete(previous.AvatarUrl);
+
+        return updated;
+    }
+
+    /// <summary>حذفِ تصویرِ پروفایل — از این پس حروفِ اولِ نام نشان داده می‌شود.</summary>
+    [HttpDelete("avatar")]
+    [ProducesResponseType<UserViewModel>(StatusCodes.Status200OK)]
+    public async Task<UserViewModel> RemoveAvatar(CancellationToken ct)
+    {
+        var userId = _current.RequireId();
+        var previous = await _accounts.MeAsync(userId, ct);
+
+        var updated = await _accounts.SetAvatarAsync(userId, null, ct);
+        _storage.TryDelete(previous.AvatarUrl);
+
+        return updated;
+    }
 
     [HttpPost("password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

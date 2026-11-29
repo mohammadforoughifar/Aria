@@ -35,7 +35,9 @@ public sealed record Paged<T>(IReadOnlyList<T> Items, PagedMeta Meta)
 public sealed record UserDto(
     string Id, string Email, string FullName, Role Role,
     string? Company, string? Phone, string? Country,
-    DateTime CreatedAt, DateTime? LastLoginAt);
+    DateTime CreatedAt, DateTime? LastLoginAt,
+    /// <summary>نشانیِ تصویرِ پروفایل؛ خالی = نمایشِ حروفِ اولِ نام.</summary>
+    string? AvatarUrl = null);
 
 /* ------------------------------- Catalog -------------------------------- */
 

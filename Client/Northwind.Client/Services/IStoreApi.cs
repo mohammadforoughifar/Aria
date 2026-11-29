@@ -120,6 +120,12 @@ public interface IStoreApi
     Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country);
     Task<bool> ChangePasswordAsync(string current, string next);
 
+    /// <summary>گذاشتنِ تصویرِ پروفایل (فایل به سرور می‌رود و نشانی‌اش ذخیره می‌شود).</summary>
+    Task<UserDto> UpdateAvatarAsync(Stream content, string fileName, string contentType);
+
+    /// <summary>حذفِ تصویرِ پروفایل؛ از این پس حروفِ اولِ نام نشان داده می‌شود.</summary>
+    Task<UserDto> RemoveAvatarAsync();
+
     /* ----------------------------- Dashboard ----------------------------- */
     Task<AdminOverviewDto> GetAdminOverviewAsync();
     Task<CustomerOverviewDto> GetCustomerOverviewAsync();

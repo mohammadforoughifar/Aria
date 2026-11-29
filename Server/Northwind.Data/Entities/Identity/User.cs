@@ -21,6 +21,12 @@ public class User : EntityBase
     /// <summary>حسابِ قفل‌شده نمی‌تواند وارد شود.</summary>
     public bool Locked { get; set; }
 
+    /// <summary>
+    /// نشانیِ تصویرِ پروفایل (مثلِ <c>/files/2f1c….png</c>). خالی یعنی کاربر
+    /// تصویری نگذاشته و در همه‌جا حروفِ اولِ نامش نشان داده می‌شود.
+    /// </summary>
+    public string? AvatarUrl { get; set; }
+
     public string? Company { get; set; }
     public string? Country { get; set; }
     public string? EconomicCode { get; set; }

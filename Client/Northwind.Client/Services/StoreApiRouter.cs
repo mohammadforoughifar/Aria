@@ -747,6 +747,18 @@ public sealed class StoreApiRouter : IStoreApi
         return ToUser(user);
     }
 
+    public async Task<UserDto> UpdateAvatarAsync(Stream content, string fileName, string contentType)
+    {
+        var user = await _v1.UploadAsync<V1User>("api/v1/account/avatar", content, fileName, contentType);
+        return ToUser(user);
+    }
+
+    public async Task<UserDto> RemoveAvatarAsync()
+    {
+        var user = await _v1.SendAsync<V1User>("DELETE", "api/v1/account/avatar");
+        return ToUser(user);
+    }
+
     /// <summary>تغییرِ رمز؛ اگر رمزِ فعلی غلط باشد پیامِ سرور برمی‌گردد.</summary>
     public async Task<bool> ChangePasswordAsync(string current, string next)
     {
@@ -1170,7 +1182,7 @@ public sealed class StoreApiRouter : IStoreApi
 
     private static UserDto ToUser(V1User u) => new(
         u.Id.ToString(), u.Email, u.FullName, u.Role,
-        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt);
+        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl);
 
     private static LicenseDto ToLicense(V1License l) => new(
         l.Id.ToString(), l.LicenseKey, l.UserId.ToString(), l.UserName, l.UserEmail,

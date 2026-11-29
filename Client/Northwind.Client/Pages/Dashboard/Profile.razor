@@ -15,9 +15,39 @@
 
 <div class="grid-1-2">
     <aside class="card card--pad" style="text-align:center">
-        <span class="avatar avatar--lg" style="width:76px;height:76px;font-size:22px;margin-inline:auto">
-            @Helpers.Fa.Initials(Auth.User?.FullName ?? "م")
-        </span>
+        <div style="position:relative;width:96px;margin-inline:auto">
+            <UserAvatar Url="@Auth.User?.AvatarUrl" Name="@Auth.User?.FullName" Size="96" />
+
+            <label class="avatar__pick" title="تغییرِ تصویرِ پروفایل">
+                @if (uploading) { <span class="btn__spinner"></span> }
+                else { <Icon Name="upload" Size="15" /> }
+                <InputFile OnChange="OnAvatarPicked" accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                           disabled="@uploading" />
+            </label>
+        </div>
+
+        <div class="row-2" style="justify-content:center;margin-top:var(--sp-3)">
+            <label class="btn btn--ghost btn--xs" style="cursor:pointer">
+                <Icon Name="upload" Size="13" /> @(uploading ? "در حالِ بارگذاری…" : "تغییرِ تصویر")
+                <InputFile OnChange="OnAvatarPicked" accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                           disabled="@uploading" />
+            </label>
+            @if (!string.IsNullOrWhiteSpace(Auth.User?.AvatarUrl))
+            {
+                <button class="btn btn--ghost btn--xs" style="color:var(--danger-600)"
+                        @onclick="RemoveAvatar" disabled="@uploading">
+                    <Icon Name="x" Size="13" /> حذف
+                </button>
+            }
+        </div>
+
+        @if (avatarError is not null)
+        {
+            <div class="tiny" style="margin-top:var(--sp-2);color:var(--danger-600)">@avatarError</div>
+        }
+
+        <div class="tiny muted" style="margin-top:6px">PNG، JPG یا WEBP — حداکثر ۴ مگابایت</div>
+
         <div class="heavy" style="margin-top:var(--sp-3);font-size:var(--fs-lg)">@Auth.User?.FullName</div>
         <div class="small muted" style="direction:ltr">@Auth.User?.Email</div>
         <div class="row-2" style="justify-content:center;margin-top:var(--sp-3);flex-wrap:wrap">
@@ -117,6 +147,9 @@
     private string next = "";
     private string confirm = "";
     private bool busy;
+    private bool uploading;
+    private string? avatarError;
+    private const long MaxAvatarBytes = 4 * 1024 * 1024;
 
     [Inject] public NavigationManager Nav { get; set; } = default!;
 
@@ -151,6 +184,69 @@
             Toast.Push("ذخیره نشد", ex.Message, ToastTone.Bad);
         }
         finally { busy = false; }
+    }
+
+    /* ------------------------- تصویرِ پروفایل ------------------------- */
+
+    private async Task OnAvatarPicked(InputFileChangeEventArgs e)
+    {
+        avatarError = null;
+
+        var file = e.File;
+        if (file is null) return;
+
+        if (file.Size > MaxAvatarBytes)
+        {
+            avatarError = "حجمِ تصویر بیش از ۴ مگابایت است؛ تصویرِ کوچک‌تری انتخاب کنید.";
+            return;
+        }
+
+        if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            avatarError = "فقط فایلِ تصویری پذیرفته می‌شود (PNG، JPG، WEBP).";
+            return;
+        }
+
+        uploading = true;
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxAvatarBytes);
+            var updated = await Api.UpdateAvatarAsync(stream, file.Name, file.ContentType);
+            await Auth.UpdateAsync(updated);
+            Toast.Push("تصویرِ پروفایل به‌روزرسانی شد", null, ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            avatarError = ex.Message;
+        }
+        catch (Exception)
+        {
+            avatarError = "بارگذاری انجام نشد؛ ارتباط با سرور را بررسی کنید.";
+        }
+        finally
+        {
+            uploading = false;
+        }
+    }
+
+    private async Task RemoveAvatar()
+    {
+        avatarError = null;
+        uploading = true;
+        try
+        {
+            var updated = await Api.RemoveAvatarAsync();
+            await Auth.UpdateAsync(updated);
+            Toast.Push("تصویر حذف شد", "از این پس حروفِ اولِ نام نشان داده می‌شود.", ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            avatarError = ex.Message;
+        }
+        finally
+        {
+            uploading = false;
+        }
     }
 
     private async Task ChangePassword()

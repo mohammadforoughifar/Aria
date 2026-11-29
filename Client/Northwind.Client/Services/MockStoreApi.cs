@@ -633,6 +633,28 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(user);
     }
 
+    public Task<UserDto> UpdateAvatarAsync(Stream content, string fileName, string contentType)
+    {
+        var user = _s.Users.First(u => u.Id == _s.CurrentUserId);
+
+        // بدونِ سرور فایلی ذخیره نمی‌شود؛ یک نشانیِ نمایشی می‌گذاریم تا
+        // جریانِ «تصویر گذاشته شد» قابلِ آزمایش باشد.
+        var ext = Path.GetExtension(fileName ?? "");
+        var updated = user with { AvatarUrl = $"/files/{Guid.NewGuid():n}{ext}" };
+        _s.Users[_s.Users.IndexOf(user)] = updated;
+
+        return Task.FromResult(updated);
+    }
+
+    public Task<UserDto> RemoveAvatarAsync()
+    {
+        var user = _s.Users.First(u => u.Id == _s.CurrentUserId);
+        var updated = user with { AvatarUrl = null };
+        _s.Users[_s.Users.IndexOf(user)] = updated;
+
+        return Task.FromResult(updated);
+    }
+
     public Task<bool> ChangePasswordAsync(string current, string next)
     {
         if (!_s.Passwords.TryGetValue(Me.Email, out var pw) || pw != current) return Task.FromResult(false);

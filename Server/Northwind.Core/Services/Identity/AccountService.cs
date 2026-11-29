@@ -21,6 +21,9 @@ public interface IAccountService
     Task<UserViewModel> UpdateProfileAsync(Guid userId, UpdateProfileInput input, CancellationToken ct = default);
     Task ChangePasswordAsync(Guid userId, ChangePasswordInput input, CancellationToken ct = default);
 
+    /// <summary>تصویرِ پروفایل را می‌گذارد یا (با null) پاک می‌کند.</summary>
+    Task<UserViewModel> SetAvatarAsync(Guid userId, string? avatarUrl, CancellationToken ct = default);
+
     Task<CustomerOverviewViewModel> OverviewAsync(Guid userId, CancellationToken ct = default);
 
     Task<PagedViewModel<CustomerViewModel>> ListCustomersAsync(ListQuery query, CancellationToken ct = default);
@@ -138,6 +141,20 @@ public sealed class AccountService : IAccountService
         user.NationalId = input.NationalId;
 
         await _db.SaveChangesAsync(ct);
+        return user.ToViewModel();
+    }
+
+    public async Task<UserViewModel> SetAvatarAsync(Guid userId, string? avatarUrl, CancellationToken ct = default)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
+            ?? throw new NotFoundException("کاربر", userId);
+
+        if (!string.IsNullOrWhiteSpace(avatarUrl) && avatarUrl.Length > 400)
+            throw new BadRequestException("نشانیِ تصویر بیش از حد بلند است.", "avatar_url_too_long");
+
+        user.AvatarUrl = string.IsNullOrWhiteSpace(avatarUrl) ? null : avatarUrl.Trim();
+        await _db.SaveChangesAsync(ct);
+
         return user.ToViewModel();
     }
 

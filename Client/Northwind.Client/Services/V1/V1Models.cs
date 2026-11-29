@@ -122,7 +122,7 @@ public sealed record V1Error(
 public sealed record V1User(
     Guid Id, string Email, string FullName, Role Role,
     string? Company, string? Phone, string? Country,
-    DateTime CreatedAt, DateTime? LastLoginAt);
+    DateTime CreatedAt, DateTime? LastLoginAt, string? AvatarUrl = null);
 
 /// <summary>پاسخِ ورود/ثبت‌نام: کاربر و توکنِ دسترسی.</summary>
 public sealed record V1AuthResult(V1User User, string Token, DateTime ExpiresAt);

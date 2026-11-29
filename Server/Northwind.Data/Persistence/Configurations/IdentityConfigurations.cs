@@ -16,6 +16,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.Email).HasMaxLength(256).IsRequired();
         b.Property(x => x.Phone).HasMaxLength(32);
         b.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+        b.Property(x => x.AvatarUrl).HasMaxLength(400);
         b.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
         b.Property(x => x.Company).HasMaxLength(200);
         b.Property(x => x.Country).HasMaxLength(80);
