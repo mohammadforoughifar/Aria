@@ -137,10 +137,14 @@ public sealed class MockStoreApi : IStoreApi
             var plan = _s.FindPlan(line.PlanId);
             if (product is null || plan is null) continue;
 
+            var cat = _s.Categories.FirstOrDefault(c => c.Id == product.CategoryId);
             items.Add(new CartItemDto(
                 line.Id, line.PlanId, line.Quantity, product.Id, product.Name, product.Slug,
                 plan.Name, plan.Tier, plan.BillingType, product.AccentColor,
-                plan.PriceToman, plan.PriceToman * line.Quantity));
+                plan.PriceToman, plan.PriceToman * line.Quantity,
+                CategoryIcon: cat?.Icon ?? product.CategoryIcon,
+                CategorySlug: cat?.Slug ?? product.CategorySlug,
+                CategoryName: cat?.Name ?? product.CategoryName));
         }
 
         var subtotal = items.Sum(i => i.LineTotalToman);
@@ -449,12 +453,14 @@ public sealed class MockStoreApi : IStoreApi
     public Task<InstallationDto> CreateInstallationAsync(CreateInstallationDto input)
     {
         var product = _s.Products.First(p => p.Id == input.ProductId);
+        var cat = _s.Categories.FirstOrDefault(c => c.Id == product.CategoryId);
         var row = new InstallationDto(
             $"ins-{Guid.NewGuid().ToString("N")[..8]}", product.Id, product.Name, product.Slug, product.HeroImage,
             null, input.Method, InstallationStatus.Pending, input.PreferredAt, null,
             input.Address, input.City, input.Phone, input.Notes, null, null, null,
             DateTime.UtcNow, Me.FullName, Me.Email,
-            "در انتظارِ هماهنگی", input.Method == InstallationMethod.InPerson ? "حضوری" : "آنلاین (راه‌دوری)");
+            "در انتظارِ هماهنگی", input.Method == InstallationMethod.InPerson ? "حضوری" : "آنلاین (راه‌دوری)",
+            cat?.Icon ?? product.CategoryIcon, cat?.Slug ?? product.CategorySlug);
 
         _installations.Insert(0, row);
         return Task.FromResult(row);

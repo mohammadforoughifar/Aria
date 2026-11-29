@@ -11,7 +11,8 @@ public sealed record CartItemViewModel(
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     // پیکربندیِ ماژول (صفحهٔ نرم‌افزارها) — برایِ مسیرِ طرحِ قیمت، مقدارهایِ پایه
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
-    string? ConfigurationSummary = null);
+    string? ConfigurationSummary = null,
+    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null);
 
 public sealed record CartViewModel(
     Guid Id, IReadOnlyList<CartItemViewModel> Items, int ItemCount,

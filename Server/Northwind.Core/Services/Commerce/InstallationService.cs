@@ -45,7 +45,9 @@ public sealed record InstallableProductViewModel(
     string Platform,
     /// <summary>آخرین درخواستِ این مشتری برایِ همین ماژول (اگر باشد).</summary>
     InstallationStatus? LastRequestStatus,
-    DateTime? LastRequestedAt);
+    DateTime? LastRequestedAt,
+    string? CategoryIcon = null,
+    string? CategorySlug = null);
 
 public sealed class InstallationService : IInstallationService
 {
@@ -81,11 +83,14 @@ public sealed class InstallationService : IInstallationService
         if (owned.Count == 0) return Array.Empty<InstallableProductViewModel>();
 
         var products = await _db.Products.AsNoTracking()
+            .Include(p => p.Category)
             .Where(p => owned.Contains(p.Id))
             .OrderBy(p => p.Name)
             .Select(p => new
             {
-                p.Id, p.Name, p.Slug, p.HeroImage, p.AccentColor, p.Platform
+                p.Id, p.Name, p.Slug, p.HeroImage, p.AccentColor, p.Platform,
+                CategoryIcon = p.Category != null ? p.Category.Icon : null,
+                CategorySlug = p.Category != null ? p.Category.Slug : null
             })
             .ToListAsync(ct);
 
@@ -107,14 +112,14 @@ public sealed class InstallationService : IInstallationService
             byProduct.TryGetValue(p.Id, out var last);
             return new InstallableProductViewModel(
                 p.Id, p.Name, p.Slug, p.HeroImage, p.AccentColor, p.Platform,
-                last?.Status, last?.CreatedAt);
+                last?.Status, last?.CreatedAt, p.CategoryIcon, p.CategorySlug);
         }).ToList();
     }
 
     /* ------------------------- درخواست‌هایِ من ------------------------- */
     public async Task<IReadOnlyList<InstallationRequestViewModel>> ListMineAsync(Guid userId, CancellationToken ct = default)
         => await _db.InstallationRequests.AsNoTracking()
-            .Include(r => r.Product)
+            .Include(r => r.Product).ThenInclude(p => p!.Category)
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => ToViewModel(r, false))
@@ -190,7 +195,7 @@ public sealed class InstallationService : IInstallationService
     public async Task<InstallationRequestViewModel> CancelAsync(Guid userId, Guid id, CancellationToken ct = default)
     {
         var request = await _db.InstallationRequests
-            .Include(r => r.Product)
+            .Include(r => r.Product).ThenInclude(p => p!.Category)
             .FirstOrDefaultAsync(r => r.Id == id, ct)
             ?? throw new NotFoundException("درخواستِ نصب", id);
 
@@ -212,7 +217,7 @@ public sealed class InstallationService : IInstallationService
         ListQuery query, InstallationStatus? status, InstallationMethod? method, CancellationToken ct = default)
     {
         var q = _db.InstallationRequests.AsNoTracking()
-            .Include(r => r.Product)
+            .Include(r => r.Product).ThenInclude(p => p!.Category)
             .Include(r => r.User)
             .AsQueryable();
 
@@ -229,7 +234,7 @@ public sealed class InstallationService : IInstallationService
     public async Task<InstallationRequestViewModel> UpdateAsync(Guid id, UpdateInstallationInput input, CancellationToken ct = default)
     {
         var request = await _db.InstallationRequests
-            .Include(r => r.Product)
+            .Include(r => r.Product).ThenInclude(p => p!.Category)
             .FirstOrDefaultAsync(r => r.Id == id, ct)
             ?? throw new NotFoundException("درخواستِ نصب", id);
 
@@ -270,7 +275,7 @@ public sealed class InstallationService : IInstallationService
     private async Task<InstallationRequestViewModel> GetOneAsync(Guid id, CancellationToken ct)
     {
         var row = await _db.InstallationRequests.AsNoTracking()
-            .Include(r => r.Product)
+            .Include(r => r.Product).ThenInclude(p => p!.Category)
             .Include(r => r.User)
             .FirstAsync(r => r.Id == id, ct);
 
@@ -304,7 +309,9 @@ public sealed class InstallationService : IInstallationService
             includeSupportFields ? r.User?.FullName : null,
             includeSupportFields ? r.User?.Email : null,
             StatusText(r.Status),
-            MethodText(r.Method));
+            MethodText(r.Method),
+            r.Product?.Category?.Icon,
+            r.Product?.Category?.Slug);
 
     public static string StatusText(InstallationStatus status) => status switch
     {

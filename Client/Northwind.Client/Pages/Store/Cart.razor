@@ -62,7 +62,12 @@
                 {
                     <div class="cart-line">
                         <span class="prod-card__icon" style="background:@(item.AccentColor)1a;color:@item.AccentColor">
-                            <Icon Name="package" Size="18" />
+                            <CategoryIcon @key="@($"cart:{item.Id}:{item.CategoryIcon}:{item.CategorySlug}")"
+                                          Icon="@item.CategoryIcon"
+                                          FallbackSlug="@item.CategorySlug"
+                                          Size="38"
+                                          LinearSize="18"
+                                          Alt="@(item.CategoryName ?? item.ProductName)" />
                         </span>
 
                         <div class="grow" style="min-width:0">

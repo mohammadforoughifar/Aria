@@ -97,6 +97,15 @@
                                         @if (sel is not null) { <Icon Name="check" Size="14" /> }
                                     </button>
 
+                                    <span class="mod-card__icon" style="width:38px;height:38px;flex-shrink:0">
+                                        <CategoryIcon @key="@($"mc:{m.Id}:{m.CategoryIcon}:{activeCategory.Icon}")"
+                                                      Icon="@(m.CategoryIcon ?? activeCategory.Icon)"
+                                                      FallbackSlug="@(m.CategorySlug ?? activeCategory.Slug)"
+                                                      Size="32"
+                                                      LinearSize="18"
+                                                      Alt="@(m.CategoryName ?? activeCategory.Name)" />
+                                    </span>
+
                                     <div>
                                         <div class="row-2" style="gap:var(--sp-2)">
                                             <b>@m.Name</b>

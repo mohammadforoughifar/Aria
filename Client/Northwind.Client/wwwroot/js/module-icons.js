@@ -920,7 +920,7 @@ export async function registerIcon(elementRef, name, options) {
   });
   rec.tl = tl;
 
-  const cardSelector = '.module-card, .cat-item, .cat-card, .cat-tile, .cat-icon-opt, .mod-card, .admin-cat-card, .cat-preview';
+  const cardSelector = '.module-card, .cat-item, .cat-card, .cat-tile, .cat-icon-opt, .mod-card, .prod-card, .sw-card, .cart-line, .admin-cat-card, .cat-preview';
   const iconBoxSelector = '.module-card__icon, .cat-tile__icon, .cat-item__icon, .cat-card__icon, .prod-card__icon, .sw-card__icon, .mod-card__icon, .cat-icon-opt__glyph, .cat-preview__box';
   const hoverTarget = rec.cfg.triggerOn === 'card'
     ? (elementRef.closest(cardSelector) || elementRef.closest(iconBoxSelector) || elementRef)

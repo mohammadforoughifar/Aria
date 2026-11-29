@@ -57,8 +57,13 @@
                         <tr>
                             <td>
                                 <div class="row-3">
-                                    <span class="prod-card__icon" style="width:34px;height:34px;background:@(p.AccentColor)1a;color:@p.AccentColor">
-                                        <Icon Name="package" Size="16" />
+                                    <span class="prod-card__icon" style="width:36px;height:36px;background:@(p.AccentColor)1a;color:@p.AccentColor">
+                                        <CategoryIcon @key="@($"adm-prod:{p.Id}:{p.CategoryIcon}:{p.CategorySlug}")"
+                                                      Icon="@p.CategoryIcon"
+                                                      FallbackSlug="@p.CategorySlug"
+                                                      Size="30"
+                                                      LinearSize="16"
+                                                      Alt="@p.CategoryName" />
                                     </span>
                                     <div>
                                         <a class="small heavy" href="/dashboard/admin/products/@p.Id" style="color:var(--ink-900)">@p.Name</a>

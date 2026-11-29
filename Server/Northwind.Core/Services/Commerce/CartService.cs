@@ -244,7 +244,7 @@ public sealed class CartService : ICartService
 
     private async Task<List<CartItem>> LoadItemsAsync(string sessionKey, Guid? userId, CancellationToken ct)
         => await _db.CartItems
-            .Include(c => c.Plan).ThenInclude(p => p!.Product)
+            .Include(c => c.Plan).ThenInclude(p => p!.Product).ThenInclude(pr => pr!.Category)
             .Where(c => userId != null
                 ? c.UserId == userId || c.SessionKey == sessionKey
                 : c.UserId == null && c.SessionKey == sessionKey)
@@ -275,7 +275,10 @@ public sealed class CartService : ICartService
                     i.Plan.Product!.Name, i.Plan.Product.Slug, i.Plan.Name,
                     i.Plan.Tier, i.Plan.BillingType, i.Plan.Product.AccentColor,
                     unit, unit * i.Quantity,
-                    i.Users, i.ExtraCompanies, i.IncludeMobile, summary);
+                    i.Users, i.ExtraCompanies, i.IncludeMobile, summary,
+                    i.Plan.Product.Category?.Icon,
+                    i.Plan.Product.Category?.Slug,
+                    i.Plan.Product.Category?.Name);
             })
             .ToList();
 

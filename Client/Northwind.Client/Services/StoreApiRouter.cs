@@ -465,7 +465,8 @@ public sealed class StoreApiRouter : IStoreApi
 
         return list.Select(p => new InstallableProductDto(
             p.ProductId.ToString(), p.ProductName, p.ProductSlug, p.ProductImage,
-            p.AccentColor, p.Platform, p.LastRequestStatus, p.LastRequestedAt)).ToList();
+            p.AccentColor, p.Platform, p.LastRequestStatus, p.LastRequestedAt,
+            p.CategoryIcon, p.CategorySlug)).ToList();
     }
 
     public async Task<IReadOnlyList<InstallationDto>> GetMyInstallationsAsync()
@@ -554,7 +555,8 @@ public sealed class StoreApiRouter : IStoreApi
         i.Id.ToString(), i.ProductId.ToString(), i.ProductName, i.ProductSlug, i.ProductImage,
         i.OrderNumber, i.Method, i.Status, i.PreferredAt, i.ScheduledAt,
         i.Address, i.City, i.Phone, i.Notes, i.SupportNote, i.TechnicianName, i.CompletedAt,
-        i.CreatedAt, i.CustomerName, i.CustomerEmail, i.StatusText, i.MethodText);
+        i.CreatedAt, i.CustomerName, i.CustomerEmail, i.StatusText, i.MethodText,
+        i.CategoryIcon, i.CategorySlug);
 
     /* =============================== نظرات ============================== */
 
@@ -1172,7 +1174,7 @@ public sealed class StoreApiRouter : IStoreApi
             i.ProductName, i.ProductSlug, i.PlanName, i.Tier, i.BillingType,
             i.AccentColor, i.UnitPriceToman, i.LineTotalToman,
             i.Users, i.ExtraCompanies, i.IncludeMobile,
-            i.ConfigurationSummary)).ToList(),
+            i.ConfigurationSummary, i.CategoryIcon, i.CategorySlug, i.CategoryName)).ToList(),
         c.ItemCount, c.SubtotalToman, c.DiscountToman, c.TaxToman, c.TotalToman,
         c.DiscountCode, c.Currency);
 

@@ -68,7 +68,8 @@ public sealed record V1CartItem(
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
-    string? ConfigurationSummary = null);
+    string? ConfigurationSummary = null,
+    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null);
 
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,
@@ -268,7 +269,8 @@ public sealed record V1ModuleQuote(
 public sealed record V1InstallableProduct(
     Guid ProductId, string ProductName, string ProductSlug, string? ProductImage,
     string AccentColor, string Platform,
-    InstallationStatus? LastRequestStatus, DateTime? LastRequestedAt);
+    InstallationStatus? LastRequestStatus, DateTime? LastRequestedAt,
+    string? CategoryIcon = null, string? CategorySlug = null);
 
 public sealed record V1Installation(
     Guid Id, Guid ProductId, string ProductName, string ProductSlug, string? ProductImage,
@@ -276,7 +278,8 @@ public sealed record V1Installation(
     DateTime? PreferredAt, DateTime? ScheduledAt, string? Address, string? City, string? Phone,
     string? Notes, string? SupportNote, string? TechnicianName, DateTime? CompletedAt,
     DateTime CreatedAt, string? CustomerName, string? CustomerEmail,
-    string StatusText, string MethodText);
+    string StatusText, string MethodText,
+    string? CategoryIcon = null, string? CategorySlug = null);
 
 public sealed record V1InstallationSummary(
     int Pending, int Scheduled, int InProgress, int Completed, int Canceled);

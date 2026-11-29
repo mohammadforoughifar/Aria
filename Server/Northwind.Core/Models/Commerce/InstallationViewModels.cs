@@ -33,7 +33,9 @@ public sealed record InstallationRequestViewModel(
     string? CustomerEmail,
     /// <summary>متنِ فارسیِ وضعیت، آمادهٔ نمایش.</summary>
     string StatusText,
-    string MethodText);
+    string MethodText,
+    string? CategoryIcon = null,
+    string? CategorySlug = null);
 
 /// <summary>بدنهٔ ثبتِ درخواستِ نصب — <c>POST /api/v1/installations</c>.</summary>
 public sealed class CreateInstallationInput

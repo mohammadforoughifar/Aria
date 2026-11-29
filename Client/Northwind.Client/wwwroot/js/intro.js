@@ -10,8 +10,8 @@
      - صحنه ۹: پوشهٔ شیشه‌ای، کلیک کرسر، فوران آبشاری کارت‌ها به پایین + ScrollTrigger
    ============================================================================ */
 
-import * as audio from './intro-audio.js?v=20261130-3';
-import { getRestIconMarkup } from './module-icons.js?v=20261130-3';
+import * as audio from './intro-audio.js?v=20261130-4';
+import { getRestIconMarkup } from './module-icons.js?v=20261130-4';
 
 let dynamicModulesOverride = null;
 

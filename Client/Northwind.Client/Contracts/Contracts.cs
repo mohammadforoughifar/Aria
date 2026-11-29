@@ -97,7 +97,8 @@ public sealed record CartItemDto(
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
-    string? ConfigurationSummary = null);
+    string? ConfigurationSummary = null,
+    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null);
 
 public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,
@@ -298,7 +299,8 @@ public sealed class ModuleSelectionDto
 public sealed record InstallableProductDto(
     string ProductId, string ProductName, string ProductSlug, string? ProductImage,
     string AccentColor, string Platform,
-    InstallationStatus? LastRequestStatus, DateTime? LastRequestedAt);
+    InstallationStatus? LastRequestStatus, DateTime? LastRequestedAt,
+    string? CategoryIcon = null, string? CategorySlug = null);
 
 public sealed record InstallationDto(
     string Id, string ProductId, string ProductName, string ProductSlug, string? ProductImage,
@@ -306,7 +308,8 @@ public sealed record InstallationDto(
     DateTime? PreferredAt, DateTime? ScheduledAt, string? Address, string? City, string? Phone,
     string? Notes, string? SupportNote, string? TechnicianName, DateTime? CompletedAt,
     DateTime CreatedAt, string? CustomerName, string? CustomerEmail,
-    string StatusText, string MethodText);
+    string StatusText, string MethodText,
+    string? CategoryIcon = null, string? CategorySlug = null);
 
 public sealed record InstallationSummaryDto(
     int Pending, int Scheduled, int InProgress, int Completed, int Canceled)

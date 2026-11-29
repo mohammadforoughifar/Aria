@@ -59,7 +59,14 @@ else
                             }
                             else
                             {
-                                <span class="prod-card__icon" style="width:44px;height:44px"><Icon Name="package" Size="18" /></span>
+                                <span class="prod-card__icon" style="width:44px;height:44px">
+                                    <CategoryIcon @key="@($"inst:{r.Id}:{r.CategoryIcon}:{r.CategorySlug}")"
+                                                  Icon="@r.CategoryIcon"
+                                                  FallbackSlug="@r.CategorySlug"
+                                                  Size="38"
+                                                  LinearSize="18"
+                                                  Alt="@r.ProductName" />
+                                </span>
                             }
                             <div>
                                 <a class="heavy" href="/products/@r.ProductSlug" style="color:var(--ink-900)">@r.ProductName</a>

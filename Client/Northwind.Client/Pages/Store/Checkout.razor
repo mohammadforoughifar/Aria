@@ -248,7 +248,13 @@
                         {
                             <div class="row-3">
                                 <span class="prod-card__icon" style="width:32px;height:32px;border-radius:var(--r-sm);background:@(item.AccentColor)1a;color:@item.AccentColor">
-                                    <Icon Name="package" Size="15" />
+                                    <CategoryIcon @key="@($"chk:{item.Id}:{item.CategoryIcon}:{item.CategorySlug}")"
+                                                  Icon="@item.CategoryIcon"
+                                                  FallbackSlug="@item.CategorySlug"
+                                                  Size="26"
+                                                  LinearSize="15"
+                                                  Interactive="false"
+                                                  Alt="@(item.CategoryName ?? item.ProductName)" />
                                 </span>
                                 <span class="grow" style="min-width:0">
                                     <span class="small heavy truncate" style="display:block">@item.ProductName</span>
