@@ -110,8 +110,13 @@
         try
         {
             await using var stream = file.OpenReadStream(MaxBytes);
+
+            // نامِ بدونِ پسوند (یا نامِ به‌هم‌ریخته) باعث می‌شد سرور نوعِ فایل را
+            // نشناسد؛ پسوند از contentType حدس زده و اضافه می‌شود.
+            var safeName = Helpers.Files.WithExtension(file.Name, file.ContentType);
+
             var result = await Api.UploadAsync<UploadResult>(
-                "/api/v1/admin/files", stream, file.Name, file.ContentType);
+                "/api/v1/admin/files", stream, safeName, file.ContentType);
 
             if (!string.IsNullOrWhiteSpace(result?.Url))
             {

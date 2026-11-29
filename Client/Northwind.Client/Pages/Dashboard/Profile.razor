@@ -211,7 +211,8 @@
         try
         {
             await using var stream = file.OpenReadStream(MaxAvatarBytes);
-            var updated = await Api.UpdateAvatarAsync(stream, file.Name, file.ContentType);
+            var updated = await Api.UpdateAvatarAsync(
+                stream, Helpers.Files.WithExtension(file.Name, file.ContentType), file.ContentType);
             await Auth.UpdateAsync(updated);
             Toast.Push("تصویرِ پروفایل به‌روزرسانی شد", null, ToastTone.Ok);
         }
