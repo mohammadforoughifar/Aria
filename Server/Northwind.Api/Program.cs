@@ -39,20 +39,6 @@ using Northwind.Data.Persistence;
             Directory.Exists(framework) ? framework : null);
 }
 
-/* نامِ خوانا برایِ هدفِ اتصال — بدونِ رمز. */
-static string DescribeTarget(string connectionString)
-{
-    try
-    {
-        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString);
-        return $"{b.DataSource}/{b.InitialCatalog}";
-    }
-    catch
-    {
-        return "SQL Server";
-    }
-}
-
 var (clientWebRoot, clientFrameworkRoot) = ClientStaticRoots();
 var builder = clientWebRoot is null
     ? WebApplication.CreateBuilder(args)
@@ -81,15 +67,18 @@ if (!dbProbe.Ok)
 {
     Console.Error.WriteLine($"""
         ✖ اتصال به SQL Server برقرار نشد — برنامه بدونِ پایگاه‌داده بالا نمی‌آید.
-          هدف: {DescribeTarget(dbOptions.ConnectionString!)}
+          هدف: {dbProbe.Server}/{dbProbe.Database}
           مبدأ تنظیم: {dbOptions.ConnectionSource}
           دلیل: {dbProbe.Message}
-          راه‌حل: سرویسِ SQL Server را بالا بیاورید (docker compose up -d) یا رشتهٔ اتصال را اصلاح کنید.
+          راه‌حل: {dbProbe.Hint}
         """);
     Environment.Exit(1);
 }
 
-Console.WriteLine($"▸ پایگاه‌داده: SQL Server ({DescribeTarget(dbOptions.ConnectionString!)}) — خوانده‌شده از {dbOptions.ConnectionSource}");
+if (dbProbe.DatabaseCreated)
+    Console.WriteLine($"▸ پایگاه‌دادهٔ «{dbProbe.Database}» وجود نداشت و رویِ {dbProbe.Server} ساخته شد.");
+
+Console.WriteLine($"▸ پایگاه‌داده: SQL Server ({dbProbe.Server}/{dbProbe.Database}) — خوانده‌شده از {dbOptions.ConnectionSource}");
 
 builder.Services.AddNorthwindData(builder.Configuration, dbOptions);
 builder.Services.AddNorthwindApi(builder.Configuration);

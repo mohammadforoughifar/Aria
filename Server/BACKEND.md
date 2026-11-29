@@ -84,6 +84,15 @@ docker compose up -d          # SQL Server 2022 روی پورت ۱۴۳۳
 dotnet ef database update --project Server/Northwind.Data
 ```
 
+### آزمونِ شروع و ساختِ خودکارِ پایگاه‌داده
+
+`SqlServerProbe.TryConnectAsync` پیش از `builder.Build()` اجرا می‌شود و سه کار
+می‌کند: (۱) به `master` وصل می‌شود تا سرور و ورودِ کاربر آزموده شود، (۲) وجودِ
+پایگاه‌دادهٔ مقصد را در `sys.databases` می‌پرسد و اگر نبود `CREATE DATABASE`
+می‌زند، (۳) نتیجه را با `Server`/`Database`/`DatabaseCreated`/`Hint` برمی‌گرداند.
+خطاها با شمارهٔ SqlException (`18456` ورود، `4060` پایگاه‌داده، `229/262`
+اجازه، شبکه/`40`) به راه‌حلِ فارسیِ مشخص نگاشت می‌شوند.
+
 ### بدونِ SQL Server هیچ‌چیز بالا نمی‌آید
 اگر `Database:ConnectionString` نباشد، یا سرور در دسترس نباشد، برنامه پیامِ
 فارسیِ روشن چاپ می‌کند و با کدِ خروجِ ۱ بسته می‌شود. عمداً هیچ پایگاه‌دادهٔ

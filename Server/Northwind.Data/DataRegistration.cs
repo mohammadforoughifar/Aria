@@ -78,10 +78,12 @@ public static class DataRegistration
     }
 
     /// <summary>
-    /// یک اتصالِ کوتاه به SQL Server تا پیش از بالا آمدنِ برنامه بدانیم سرور
-    /// در دسترس است یا نه. اگر نبود، به‌جایِ سکوت، «دلیلِ فالبک» ثبت می‌شود.
+    /// یک اتصالِ کوتاه به SQL Server پیش از بالا آمدنِ برنامه: سرور و ورودِ کاربر
+    /// آزموده می‌شود و اگر پایگاه‌دادهٔ مقصد نبود، همین‌جا ساخته می‌شود (وگرنه
+    /// SqlClient پیش از رسیدن به مهاجرت‌ها با «Cannot open database… login failed»
+    /// برمی‌گردد).
     /// </summary>
-    public static async Task<(bool Ok, string? Message)> ProbeSqlServerAsync(
+    public static async Task<SqlServerProbeResult> ProbeSqlServerAsync(
         string connectionString, TimeSpan timeout)
         => await SqlServerProbe.TryConnectAsync(connectionString, timeout);
 

@@ -358,30 +358,47 @@ total = BasePrice
 ## ۶٫۳. «محصول را ثبت می‌کنم ولی در SQL Server نیست!»
 
 **در این نسخه چنین حالتی وجود ندارد.** SQLite و هر پایگاه‌دادهٔ جانشینِ دیگری از
-کد حذف شده‌اند؛ تنها موتورِ ذخیره‌سازی **SQL Server** است. دو حالت ممکن است:
+کد حذف شده‌اند؛ تنها موتورِ ذخیره‌سازی **SQL Server** است. برنامه در سه حالت
+ممکن است بالا نیاید و هر سه با کدِ خروجِ ۱ و پیامِ فارسیِ روشن است:
 
 | چه می‌بینید | معنا | چه کنید |
 |---|---|---|
-| برنامه با «✖ رشتهٔ اتصالِ SQL Server تنظیم نشده است» و کدِ خروجِ ۱ بسته می‌شود | بخشِ `Database:ConnectionString` پیدا نشد | رشته را در `Server/Northwind.Api/appsettings.json` (یا `appsettings.Development.json`) بگذارید |
-| برنامه با «✖ اتصال به SQL Server برقرار نشد» و کدِ خروجِ ۱ بسته می‌شود | رشته هست، سرور جواب نمی‌دهد | سرویس را بالا بیاورید: `docker compose up -d` (یا LocalDB/نمونهٔ خودتان)، بعد دوباره اجرا کنید |
+| «✖ رشتهٔ اتصالِ SQL Server تنظیم نشده است» | بخشِ `Database:ConnectionString` پیدا نشد | رشته را در `Server/Northwind.Api/appsettings.json` بگذارید |
+| «✖ اتصال به SQL Server برقرار نشد» + `دلیل`/`راه‌حل` | رشته هست، ولی سرور/ورودِ کاربر/پایگاه‌داده مشکل دارد | جدولِ پایین را ببینید |
+| «▸ پایگاه‌دادهٔ «NorthwindStorefront» وجود نداشت و ساخته شد» | خطا نیست؛ خودکار ساخته شد | هیچ |
 
-در هر دو حالت برنامه **هیچ داده‌ای را جایِ دیگری ذخیره نمی‌کند**؛ عمداً بالا
-نمی‌آید تا کسی گمان نکند «ثبت شد».
+### پایگاه‌داده را خودِ برنامه می‌سازد
+
+هنگامِ شروع، برنامه **نخست به `master` وصل می‌شود** (که همیشه هست)، نامِ
+پایگاه‌دادهٔ مقصد را در `sys.databases` می‌پرسد و اگر نبود `CREATE DATABASE`
+می‌زند؛ بعد رشتهٔ اتصالِ اصلی به کار می‌افتد و مهاجرت‌ها اعمال می‌شوند. دلیلش
+این است که SqlClient، اگر پایگاه‌داده وجود نداشته باشد، پیش از هر کاری با خطایِ
+گمراه‌کنندهٔ `Cannot open database "NorthwindStorefront" requested by the login.
+The login failed.` برمی‌گردد و کاربر فکر می‌کند رمزِ `sa` اشتباه است، در حالی که
+فقط پایگاه‌داده ساخته نشده بود.
+
+اگر پیامِ «اجازهٔ ساختِ پایگاه‌داده ندارد» دیدید، یک‌بار در SSMS با کاربرِ
+`sa` این را اجرا کنید و بعد برنامه را دوباره بالا بیاورید:
+
+```sql
+CREATE DATABASE [NorthwindStorefront];
+```
 
 ### اگر «اتصال به SQL Server برقرار نشد» دیدید
 
-پیامِ `دلیل` را بخوانید؛ سه علتِ رایج رویِ ویندوز:
+پیامِ `دلیل` و `راه‌حل` را بخوانید؛ علت‌هایِ رایج رویِ ویندوز:
 
 | دلیل در پیام | معنا | راهِ حل |
 |---|---|---|
-| `error: 40 - Could not open a connection` | سرویس خاموش است یا TCP/پورت بسته است | سرویسِ `SQL Server (MSSQLSERVER)` را در Services روشن کنید؛ در **SQL Server Configuration Manager → Protocols for MSSQLSERVER → TCP/IP** را Enable و پورتِ ۱۴۳۳ را ست کنید، بعد سرویس را ری‌استارت کنید |
-| `Login failed for user 'sa'` | ورودِ SQL فعال نیست یا رمز فرق دارد | در SSMS → راست‌کلیک رویِ سرور → Properties → Security → **SQL Server and Windows Authentication mode**، بعد `sa` را Enable و ری‌استارت. اگر رمز را عوض کردید، همان را در `appsettings.json` بگذارید |
-| `A network-related or instance-specific error` با نامِ نمونه | نامِ نمونه اشتباه است | اگر نسخهٔ **Express** با نامِ نمونه است: `Server=.\\SQLEXPRESS;...` (بدونِ `,1433`)؛ اگر نمونهٔ پیش‌فرض رویِ پورتِ ثابت است: `Server=.,1433;...` یا `Server=localhost,1433;...` |
+| `error: 40 - Could not open a connection` / `network-related` | سرویس خاموش است یا TCP/پورت بسته است | سرویسِ `SQL Server (MSSQLSERVER)` را در Services روشن کنید؛ در **SQL Server Configuration Manager → Protocols for MSSQLSERVER → TCP/IP** را Enable و پورتِ ۱۴۳۳ را ست کنید، بعد سرویس را ری‌استارت کنید |
+| `(18456) Login failed for user 'sa'` | ورودِ SQL فعال نیست یا رمز فرق دارد | در SSMS → راست‌کلیک رویِ سرور → Properties → Security → **SQL Server and Windows Authentication mode**، بعد `sa` را Enable و ری‌استارت. اگر رمز را عوض کردید، همان را در `appsettings.json` بگذارید |
+| `(4060) Cannot open database … The login failed` | پایگاه‌داده نبود و ساختش هم نشد (اجازهٔ کافی نبود) | دستی بسازید: `CREATE DATABASE [NorthwindStorefront];` |
+| `network-related …` با نامِ نمونه | نامِ نمونه اشتباه است | اگر نسخهٔ **Express** با نامِ نمونه است: `Server=.\SQLEXPRESS;...` (بدونِ `,1433`)؛ اگر نمونهٔ پیش‌فرض رویِ پورتِ ثابت است: `Server=.,1433;...` |
 
 برایِ آزمونِ سریعِ اتصال، بدونِ اجرایِ سایت:
 
 ```bat
-sqlcmd -S .,1433 -U sa -P "Admin@123" -C -Q "SELECT @@VERSION"
+sqlcmd -S .,1433 -U sa -P "Admin@123" -C -Q "SELECT name FROM sys.databases"
 ```
 
 ### راه‌اندازی در سه قدم

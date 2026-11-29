@@ -5,6 +5,9 @@ public sealed class DatabaseOptions
 {
     public const string SectionName = "Database";
 
+    /// <summary>نامِ پیش‌فرضِ پایگاه‌داده، وقتی رشتهٔ اتصال نامی ندهد.</summary>
+    public const string DefaultDatabaseName = "NorthwindStorefront";
+
     /// <summary>
     /// رشتهٔ اتصالِ SQL Server. خالی گذاشتنش مجاز نیست: برنامه به‌جایِ
     /// افتادن رویِ پایگاه‌دادهٔ دیگری، با پیامِ روشن بالا نمی‌آید.
