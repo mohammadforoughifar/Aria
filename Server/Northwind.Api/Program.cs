@@ -39,6 +39,20 @@ using Northwind.Data.Persistence;
             Directory.Exists(framework) ? framework : null);
 }
 
+/* نامِ خوانا برایِ هدفِ اتصال — بدونِ رمز. */
+static string DescribeTarget(string connectionString)
+{
+    try
+    {
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString);
+        return $"{b.DataSource}/{b.InitialCatalog}";
+    }
+    catch
+    {
+        return "SQL Server";
+    }
+}
+
 var (clientWebRoot, clientFrameworkRoot) = ClientStaticRoots();
 var builder = clientWebRoot is null
     ? WebApplication.CreateBuilder(args)
@@ -61,6 +75,48 @@ if (!dbOptions.HasSqlServer && !Path.IsPathRooted(dbOptions.SqlitePath))
 var dbPathOverride = Environment.GetEnvironmentVariable("ARIA_DB_PATH");
 if (!string.IsNullOrWhiteSpace(dbPathOverride))
     dbOptions.SqlitePath = Path.GetFullPath(dbPathOverride);
+
+/* اگر رشتهٔ اتصالِ SQL Server تنظیم شده باشد، همین‌جا و پیش از ساختِ سرویس‌ها
+   یک اتصالِ کوتاه آزموده می‌شود:
+     · موفق → همه‌چیز رویِ SQL Server می‌رود (حالتِ اصلی).
+     · ناموفق → اگر فالبک مجاز باشد، برنامه رویِ SQLite بالا می‌آید و **دلیلش**
+       در لاگ و کارتِ «پایگاه‌دادهٔ سرور» در پنل نوشته می‌شود؛ دیگر سکوت نمی‌کنیم.
+   این همان چیزی است که باعث می‌شد کاربر بپرسد «چرا محصولم در SQL Server نیست؟». */
+if (dbOptions.HasSqlServer)
+{
+    var probe = await Northwind.Data.DataRegistration.ProbeSqlServerAsync(
+        dbOptions.ConnectionString!, TimeSpan.FromSeconds(Math.Max(3, dbOptions.ConnectRetrySeconds + 2)));
+
+    if (probe.Ok)
+    {
+        Console.WriteLine($"▸ پایگاه‌داده: SQL Server ({DescribeTarget(dbOptions.ConnectionString!)})" +
+                          $" — خوانده‌شده از {dbOptions.ConnectionSource}");
+    }
+    else if (dbOptions.UseSqliteFallback)
+    {
+        var reason = $"اتصال به SQL Server برقرار نشد: {probe.Message}";
+        dbOptions.FallbackReason = reason;
+        dbOptions.ConnectionString = null;   // → SQLite
+
+        Console.WriteLine("╔══════════════════════════════════════════════════════════════════╗");
+        Console.WriteLine("║  هشدار: SQL Server تنظیم شده بود ولی در دسترس نیست.              ║");
+        Console.WriteLine("║  داده‌ها رویِ SQLite ذخیره می‌شوند، نه در SQL Server.             ║");
+        Console.WriteLine("╚══════════════════════════════════════════════════════════════════╝");
+        Console.WriteLine($"   دلیل: {probe.Message}");
+        Console.WriteLine($"   مبدأ تنظیم: {dbOptions.ConnectionSource}");
+    }
+    else
+    {
+        throw new InvalidOperationException(
+            "اتصال به SQL Server برقرار نشد و فالبکِ SQLite خاموش است. " +
+            $"دلیل: {probe.Message}");
+    }
+}
+else
+{
+    Console.WriteLine($"▸ پایگاه‌داده: SQLite (حالتِ نمایشی) — چون رشتهٔ اتصالِ SQL Server تنظیم نشده است. " +
+                      "برایِ SQL Server بخشِ «Database» را در appsettings.Development.json بگذارید.");
+}
 
 builder.Services.AddNorthwindData(builder.Configuration, dbOptions);
 builder.Services.AddNorthwindApi(builder.Configuration);

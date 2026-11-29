@@ -15,6 +15,30 @@
     </div>
 </div>
 
+@* اگر سرور رویِ SQLite کار می‌کند (رشتهٔ اتصالِ SQL Server تنظیم نشده یا
+   سرور جواب نداده)، همین بالایِ پنل گفته می‌شود؛ وگرنه مدیر محصول ثبت می‌کند
+   و در SQL Server چیزی نمی‌بیند و دلیلش را نمی‌داند. *@
+@if (db is not null && db.IsFallback)
+{
+    <div class="db-warn">
+        <span class="db-warn__ico"><Icon Name="database" Size="18" /></span>
+        <div class="grow">
+            <b>داده‌ها رویِ SQLite ذخیره می‌شوند، نه در SQL Server.</b>
+            <div class="tiny" style="margin-top:2px;line-height:1.9">
+                @if (!string.IsNullOrWhiteSpace(db.FallbackReason))
+                {
+                    <text>@db.FallbackReason<br /></text>
+                }
+                هر محصول/سفارش/تغییری که اینجا ثبت می‌شود در فایلِ
+                <span class="num--lat" dir="ltr" style="unicode-bidi:embed">@db.Location</span>
+                می‌مانَد. برایِ ذخیره در SQL Server، بخشِ <span class="num--lat" dir="ltr">Database</span>
+                را در <span class="num--lat" dir="ltr">Server/Northwind.Api/appsettings.Development.json</span> بگذارید و سرور را دوباره اجرا کنید.
+            </div>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings">جزئیاتِ پایگاه‌داده</a>
+    </div>
+}
+
 @if (data is null && !string.IsNullOrEmpty(error))
 {
     <DataErrorState Title="نمایِ کلی بارگیری نشد" Message="@error" OnRetry="Reload" />
@@ -138,12 +162,17 @@ else
 @code {
     private AdminOverviewDto? data;
 
+    private DatabaseStatusDto? db;
+
     private string? error;
 
     protected override async Task OnInitializedAsync()
     {
         data = await Api.GetAdminOverviewAsync();
         if (!string.IsNullOrEmpty(Api.LastError)) error = Api.LastError;
+
+        // وضعیتِ پایگاه‌داده برایِ هشدارِ بالایِ صفحه (اگر SQL Server نبود)
+        db = await Api.GetDatabaseStatusAsync();
     }
 
     private async Task Reload()

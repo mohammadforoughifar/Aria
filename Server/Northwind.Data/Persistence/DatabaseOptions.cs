@@ -33,6 +33,18 @@ public sealed class DatabaseOptions
     /// <summary>آستانهٔ تلاشِ دوباره هنگامِ اتصال به SQL Server.</summary>
     public int ConnectRetrySeconds { get; set; } = 3;
 
+    /// <summary>
+    /// اگر رشتهٔ اتصالِ SQL Server تنظیم شده بود ولی سرور در دسترس نبود،
+    /// دلیلش همین‌جا می‌مانَد تا در پنل و لاگ دیده شود (به‌جایِ سکوت).
+    /// </summary>
+    public string? FallbackReason { get; set; }
+
+    /// <summary>کلیدِ تنظیماتی که رشتهٔ اتصال از آن خوانده شد (برایِ عیب‌یابی).</summary>
+    public string? ConnectionSource { get; set; }
+
+    /// <summary>آیا به‌ناچار رویِ SQLite کار می‌کنیم؟</summary>
+    public bool IsFallback => FallbackReason is not null;
+
     public bool HasSqlServer => !string.IsNullOrWhiteSpace(ConnectionString);
 
     public DatabaseProvider Resolve()

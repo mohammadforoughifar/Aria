@@ -741,7 +741,8 @@ public sealed class StoreApiRouter : IStoreApi
         return new DatabaseStatusDto(
             status.Provider ?? "—", status.Location, status.SizeBytes, status.Reachable,
             status.Counts.Products, status.Counts.Categories, status.Counts.Users,
-            status.Counts.Orders, status.Counts.Licenses, status.Counts.Articles);
+            status.Counts.Orders, status.Counts.Licenses, status.Counts.Articles,
+            status.FallbackReason, status.ConnectionSource, status.IsFallback);
     }
 
     public async Task<AdminOverviewDto> GetAdminOverviewAsync()

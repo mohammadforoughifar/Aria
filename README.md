@@ -319,7 +319,59 @@ total = BasePrice
 سرور هنگامِ افزودن به سبد و هنگامِ تسویه **دوباره** قیمت را حساب می‌کند؛ عددِ
 نمایش‌داده‌شده در مرورگر هرگز مبنایِ صورت‌حساب نیست.
 
-## ۶٫۳. نشستِ کاربر (ورود، خروجِ خودکار، پاک‌شدن با بستنِ مرورگر)
+## ۶٫۳. «محصول را ثبت می‌کنم ولی در SQL Server نیست!»
+
+این خطا پیام نیست، یک تنظیمِ جاافتاده است: **تا وقتی رشتهٔ اتصالِ SQL Server
+تنظیم نشده باشد، برنامه رویِ SQLite کار می‌کند** (فایلِ
+`Server/Northwind.Api/data/northwind-api.db`). پس داده‌ها ذخیره می‌شوند، ولی
+در SQL Server نه.
+
+### سه قدم تا SQL Server
+
+۱. یک SQL Server بالا بیاورید (یا از docker استفاده کنید):
+
+```bash
+docker compose up -d          # همان docker-compose.yml مخزن
+```
+
+۲. رشتهٔ اتصال را در `Server/Northwind.Api/appsettings.Development.json` بگذارید:
+
+```json
+{
+  "Database": {
+    "ConnectionString": "Server=localhost,1433;Database=NorthwindStorefront;User Id=sa;Password=Your_password123;TrustServerCertificate=True;",
+    "ApplyMigrationsOnStartup": true,
+    "SeedDemoData": true
+  }
+}
+```
+
+یا معادلش با `ConnectionStrings` (کلیدهایِ `Northwind`، `Default`، `SqlServer`
+و هر کلیدِ دیگری که رشتهٔ SQL Server باشد پذیرفته می‌شود):
+
+```json
+{ "ConnectionStrings": { "Default": "Server=localhost;Database=NorthwindStorefront;Integrated Security=True;TrustServerCertificate=True;" } }
+```
+
+۳. سرور را دوباره اجرا کنید. در لاگ باید ببینید:
+`▸ پایگاه‌داده: SQL Server (localhost/NorthwindStorefront) — خوانده‌شده از Database:ConnectionString`
+
+### چطور مطمئن شوم؟
+
+- **پنلِ مدیریت → نمایِ کلی**: اگر رویِ SQLite باشید، بالایِ صفحه یک نوارِ
+  کهربایی می‌گوید «داده‌ها رویِ SQLite ذخیره می‌شوند، نه در SQL Server» و
+  مسیرِ فایل را نشان می‌دهد.
+- **پنلِ مدیریت → تنظیمات**: کارتِ «پایگاه‌دادهٔ سرور» نوع، نشانی/فایل، وضعیتِ
+  اتصال و شمارِ رکوردهایِ همان لحظه را می‌گوید.
+- **API**: `GET /api/v1/admin/system/database` (فقط ادمین) همان اطلاعات را
+  با `provider`، `isFallback`، `fallbackReason` و `connectionSource` می‌دهد.
+
+اگر رشتهٔ اتصال تنظیم شده باشد ولی سرور جواب ندهد، برنامه **ساکت نمی‌مانَد**:
+در لاگ یک کادرِ هشدار با دلیلِ دقیق چاپ می‌شود و همان دلیل در پنل هم دیده
+می‌شود. اگر می‌خواهید در این حالت برنامه اصلاً بالا نیاید،
+`"UseSqliteFallback": false` را در بخشِ `Database` بگذارید.
+
+## ۶٫۴. نشستِ کاربر (ورود، خروجِ خودکار، پاک‌شدن با بستنِ مرورگر)
 
 - توکنِ ورود در **`sessionStorage`** ذخیره می‌شود، نه `localStorage`. یعنی با
   **بستنِ مرورگر/تب** نشست پاک می‌شود و برایِ ورود به پنل باید دوباره لاگین
@@ -333,7 +385,7 @@ total = BasePrice
 - کلاینت با دیدنِ ۴۰۱ (در حالی که توکن داشته) نشست را پاک می‌کند، بنرِ خطا
   نشان نمی‌دهد و کاربر را به `/login?returnUrl=…` می‌برد.
 
-## ۶٫۴. بارگذاریِ فایل (تصویرِ شاخص و هر جایِ دیگر)
+## ۶٫۵. بارگذاریِ فایل (تصویرِ شاخص و هر جایِ دیگر)
 
 مدیر در فرمِ محصول، به‌جایِ تایپِ نشانی، **فایل را از سیستمِ خودش انتخاب
 می‌کند**؛ دیگر لازم نیست تصویر را جایی آپلود کند و لینکش را بچسباند.

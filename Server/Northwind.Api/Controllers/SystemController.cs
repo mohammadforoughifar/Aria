@@ -43,6 +43,12 @@ public sealed class SystemController : ControllerBase
             provider = isSqlServer ? "SQL Server" : "SQLite",
             location = path ?? (_options.ConnectionString ?? ""),
             sizeBytes,
+
+            /// چرا رویِ SQLite هستیم؟ (رشتهٔ اتصال نبود، یا بود و سرور جواب نداد)
+            fallbackReason = _options.FallbackReason,
+            connectionSource = _options.ConnectionSource,
+            /// باید در پنل با هشدار نشان داده شود؟
+            isFallback = !isSqlServer,
             reachable = await _db.Database.CanConnectAsync(ct),
             counts = new
             {

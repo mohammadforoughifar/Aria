@@ -9,19 +9,82 @@ namespace Northwind.Data;
 
 public static class DataRegistration
 {
-    /// <summary>تنظیماتِ اتصال را از <c>Database</c> (یا <c>ConnectionStrings:Northwind</c>) می‌خواند.</summary>
+    /// <summary>
+    /// تنظیماتِ اتصال را از <c>Database:ConnectionString</c> یا از بخشِ متعارفِ
+    /// <c>ConnectionStrings</c> می‌خواند.
+    ///
+    /// چرا چند کلید؟ چون همه یک نامِ ثابت نمی‌گذارند و بی‌سروصدا رویِ SQLite
+    /// می‌افتادیم: کافی بود کلید <c>Default</c> باشد تا رشتهٔ اتصال دیده نشود و
+    /// کاربر بپرسد «چرا چیزی در SQL Server نیست؟».
+    /// </summary>
     public static DatabaseOptions ReadDatabaseOptions(this IConfiguration configuration)
     {
         var options = configuration
             .GetSection(DatabaseOptions.SectionName)
             .Get<DatabaseOptions>() ?? new DatabaseOptions();
 
-        // اگر بخشِ Database نبود، همان رشتهٔ اتصالِ متعارفِ .NET پذیرفته می‌شود.
-        if (!options.HasSqlServer)
-            options.ConnectionString = configuration.GetConnectionString("Northwind");
+        if (options.HasSqlServer)
+        {
+            options.ConnectionSource = $"{DatabaseOptions.SectionName}:ConnectionString";
+            return options;
+        }
+
+        // نام‌هایِ رایج، به‌ترتیبِ اولویت.
+        foreach (var key in new[] { "Northwind", "Default", "SqlServer", "NorthwindStorefront", "Main" })
+        {
+            var value = configuration.GetConnectionString(key);
+            if (LooksLikeSqlServer(value))
+            {
+                options.ConnectionString = value;
+                options.ConnectionSource = $"ConnectionStrings:{key}";
+                return options;
+            }
+        }
+
+        // هر کلیدِ دیگری که واقعاً رشتهٔ اتصالِ SQL Server باشد هم پذیرفته می‌شود
+        // (مثلاً ConnectionStrings:MyDb).
+        foreach (var entry in configuration.GetSection("ConnectionStrings").GetChildren())
+        {
+            if (LooksLikeSqlServer(entry.Value))
+            {
+                options.ConnectionString = entry.Value!.Trim();
+                options.ConnectionSource = $"ConnectionStrings:{entry.Key}";
+                return options;
+            }
+        }
 
         return options;
     }
+
+    /// <summary>
+    /// آیا این رشته، اتصالِ SQL Server است؟ رشتهٔ SQLite (<c>Data Source=*.db</c>)
+    /// یا متنِ خالی، «نه» است تا اشتباهی به SqlClient داده نشود.
+    /// </summary>
+    public static bool LooksLikeSqlServer(string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString)) return false;
+
+        var cs = connectionString.Trim();
+        if (cs.EndsWith(".db", StringComparison.OrdinalIgnoreCase)) return false;
+        if (cs.Contains("Filename=", StringComparison.OrdinalIgnoreCase) &&
+            !cs.Contains("Server=", StringComparison.OrdinalIgnoreCase) &&
+            !cs.Contains("Data Source=tcp", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return cs.Contains("Server=", StringComparison.OrdinalIgnoreCase)
+            || cs.Contains("Data Source=", StringComparison.OrdinalIgnoreCase)
+            || cs.Contains("Initial Catalog=", StringComparison.OrdinalIgnoreCase)
+            || cs.Contains("Database=", StringComparison.OrdinalIgnoreCase)
+            || cs.Contains("tcp:", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// یک اتصالِ کوتاه به SQL Server تا پیش از بالا آمدنِ برنامه بدانیم سرور
+    /// در دسترس است یا نه. اگر نبود، به‌جایِ سکوت، «دلیلِ فالبک» ثبت می‌شود.
+    /// </summary>
+    public static async Task<(bool Ok, string? Message)> ProbeSqlServerAsync(
+        string connectionString, TimeSpan timeout)
+        => await SqlServerProbe.TryConnectAsync(connectionString, timeout);
 
     /// <summary>
     /// ثبتِ زمینهٔ داده.
@@ -95,8 +158,13 @@ public static class DataRegistration
                 var path = ResolveSqlitePath(options);
                 var existed = File.Exists(path);
 
-                logger.LogWarning(
-                    "رشتهٔ اتصالِ SQL Server تنظیم نشده — حالتِ نمایشی رویِ SQLite: {Path}", path);
+                if (options.IsFallback)
+                    logger.LogWarning(
+                        "به‌ناچار رویِ SQLite: {Path} — دلیل: {Reason}", path, options.FallbackReason);
+                else
+                    logger.LogWarning(
+                        "رشتهٔ اتصالِ SQL Server تنظیم نشده — حالتِ نمایشی رویِ SQLite: {Path}. " +
+                        "برایِ SQL Server بخشِ «Database» را در appsettings.Development.json بگذارید.", path);
                 logger.LogInformation(
                     "فایلِ پایگاه‌داده {State}؛ این همان فایلی است که بینِ اجراهایِ برنامه می‌مانَد.",
                     existed ? "از پیش موجود بود" : "نبود و همین حالا ساخته می‌شود");
