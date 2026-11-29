@@ -298,7 +298,7 @@ public static class MockData
         {
             new TicketDetailDto("tk-1","TK-1042","u-casey","کیسی ویتفیلد","p-erp","هسته ERP فروغ آریا پارسیان",
                 "خطا در تجمیعِ پایانِ دوره برای شرکتِ دوم",
-                "Technical", TicketPriority.High, TicketStatus.WaitingCustomer,
+                "فنی", TicketPriority.High, TicketStatus.WaitingCustomer,
                 "ویندوز سرور ۲۰۲۲ · نسخهٔ ۲۰۲۵٫۲٫۱", DaysAgo(6), DaysAgo(1),
                 new[]
                 {
@@ -308,7 +308,7 @@ public static class MockData
                 }),
             new TicketDetailDto("tk-2","TK-1045","u-casey","کیسی ویتفیلد","p-crm","CRM دسکتاپ فروغ آریا پارسیان",
                 "درخواست افزایشِ سقفِ لایسنس از ۵ به ۸ کاربر",
-                "Licensing", TicketPriority.Normal, TicketStatus.Open,
+                "لایسنس", TicketPriority.Normal, TicketStatus.Open,
                 "ویندوز ۱۱", DaysAgo(2), DaysAgo(2),
                 new[]
                 {
@@ -316,7 +316,7 @@ public static class MockData
                 }),
             new TicketDetailDto("tk-3","TK-1039","u-casey","کیسی ویتفیلد","p-pos","صندوق فروشگاهی فروغ آریا پارسیان",
                 "چاپگر رسید در شعبهٔ دوم شناسایی نمی‌شود",
-                "Technical", TicketPriority.Critical, TicketStatus.InProgress,
+                "فنی", TicketPriority.Critical, TicketStatus.InProgress,
                 "ویندوز ۱۰ · چاپگر حرارتی", DaysAgo(9), DaysAgo(3),
                 new[]
                 {
@@ -334,7 +334,7 @@ public static class MockData
                 }),
             new TicketDetailDto("tk-5","TK-1048","u-priya","پریا راگاوان","p-bi","کانکتور هوش تجاری فروغ آریا پارسیان",
                 "تازه‌سازیِ افزایشی روی جداول بزرگ کند است",
-                "Technical", TicketPriority.High, TicketStatus.Open,
+                "فنی", TicketPriority.High, TicketStatus.Open,
                 "ویندوز سرور ۲۰۲۲", DaysAgo(1), DaysAgo(1),
                 new[]
                 {

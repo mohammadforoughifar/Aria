@@ -106,6 +106,22 @@ public static class Fa
         return string.Concat(parts.Select(p => p.Length > 0 ? p[0].ToString() : ""));
     }
 
+    /// <summary>
+    /// دستهٔ تیکت را فارسی نشان می‌دهد. داده‌هایِ قدیمی با مقدارِ انگلیسی
+    /// («Technical»، «Billing»…) ذخیره شده‌اند؛ این‌جا ترجمه می‌شوند تا
+    /// کاربر هیچ‌جا متنِ انگلیسی نبیند.
+    /// </summary>
+    public static string TicketCategory(string? value) => value?.Trim() switch
+    {
+        null or "" => "عمومی",
+        "Technical" => "فنی",
+        "Billing" => "مالی و پرداخت",
+        "Licensing" => "لایسنس",
+        "Feature Request" => "درخواستِ قابلیت",
+        "General" => "عمومی",
+        var other => other
+    };
+
     public static string Percent(int value) => $"{Num(value)}٪";
 
     public static string SignedPercent(decimal value)

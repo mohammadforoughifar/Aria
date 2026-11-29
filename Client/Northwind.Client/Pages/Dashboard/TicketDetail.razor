@@ -44,7 +44,7 @@ else
                 <div class="divider" style="margin-block:var(--sp-4)"></div>
                 <div class="kv">
                     <div class="kv__item"><span class="kv__k">محصول</span><span class="kv__v">@(ticket.ProductName ?? "—")</span></div>
-                    <div class="kv__item"><span class="kv__k">دسته‌بندی</span><span class="kv__v">@ticket.Category</span></div>
+                    <div class="kv__item"><span class="kv__k">دسته‌بندی</span><span class="kv__v">@Helpers.Fa.TicketCategory(ticket.Category)</span></div>
                     <div class="kv__item"><span class="kv__k">ایجاد</span><span class="kv__v">@Helpers.Fa.DateTime(ticket.CreatedAt)</span></div>
                     <div class="kv__item"><span class="kv__k">آخرین به‌روزرسانی</span><span class="kv__v">@Helpers.Fa.TimeAgo(ticket.UpdatedAt)</span></div>
                 </div>

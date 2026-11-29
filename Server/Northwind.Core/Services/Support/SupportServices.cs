@@ -38,7 +38,7 @@ public sealed class TicketService : ITicketService
             UserId = userId,
             ProductId = input.ProductId,
             Subject = input.Subject.Trim(),
-            Category = string.IsNullOrWhiteSpace(input.Category) ? "عمومی" : input.Category,
+            Category = NormalizeCategory(input.Category),
             Priority = input.Priority,
             Status = TicketStatus.Open,
             Environment = input.Environment,
@@ -166,6 +166,27 @@ public sealed class TicketService : ITicketService
 
         await _db.SaveChangesAsync(ct);
         return await GetAsync(id, ticket.UserId, true, ct);
+    }
+
+    /// <summary>
+    /// دستهٔ تیکت همیشه فارسی ذخیره می‌شود. نسخه‌هایِ قدیمیِ کلاینت مقدارِ
+    /// انگلیسی («Technical»، «Billing»…) می‌فرستادند؛ این‌جا به معادلِ فارسی
+    /// برگردانده می‌شوند تا داده‌هایِ قدیمی و تازه یک‌دست باشند.
+    /// </summary>
+    private static string NormalizeCategory(string? value)
+    {
+        var v = value?.Trim();
+
+        return v switch
+        {
+            null or "" => "عمومی",
+            "Technical" => "فنی",
+            "Billing" => "مالی و پرداخت",
+            "Licensing" => "لایسنس",
+            "Feature Request" => "درخواستِ قابلیت",
+            "General" => "عمومی",
+            _ => v
+        };
     }
 
     private async Task<string> NextReferenceAsync(CancellationToken ct)

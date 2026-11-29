@@ -100,11 +100,12 @@
                 <label class="field">
                     <span class="field__label">دسته‌بندی</span>
                     <select class="select" @bind="category">
-                        <option>Technical</option>
-                        <option>Billing</option>
-                        <option>Licensing</option>
-                        <option>Feature Request</option>
-                        <option>General</option>
+                        <option value="فنی">فنی — خطا و کارکردِ نرم‌افزار</option>
+                        <option value="مالی و پرداخت">مالی و پرداخت — فاکتور، تسویه، تخفیف</option>
+                        <option value="لایسنس">لایسنس — کلید، تمدید، تعدادِ کاربر</option>
+                        <option value="درخواستِ قابلیت">درخواستِ قابلیت — پیشنهادِ ویژگیِ تازه</option>
+                        <option value="حساب کاربری">حساب کاربری — ورود، نقش، دسترسی</option>
+                        <option value="عمومی">عمومی — هر موضوعِ دیگر</option>
                     </select>
                 </label>
                 <label class="field">
@@ -154,7 +155,7 @@
     private bool open;
 
     private string subject = "";
-    private string category = "Technical";
+    private string category = "فنی";
     private string priority = "Normal";
     private string productId = "";
     private string environment = "";

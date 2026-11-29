@@ -49,7 +49,7 @@
                             <td><code class="order-code">@t.Reference</code></td>
                             <td>
                                 <a href="/dashboard/tickets/@t.Id" style="font-weight:600;color:inherit;text-decoration:none">@t.Subject</a>
-                                <div class="tiny muted" style="margin-top:3px">@t.Category @(t.ProductName is not null ? " • " + t.ProductName : "")</div>
+                                <div class="tiny muted" style="margin-top:3px">@Helpers.Fa.TicketCategory(t.Category) @(t.ProductName is not null ? " • " + t.ProductName : "")</div>
                             </td>
                             <td class="small">@(t.UserName ?? "—")</td>
                             <td><StatusBadge Status="@t.Priority.ToString()" Kind="priority" Small="true" /></td>
