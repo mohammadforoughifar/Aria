@@ -71,7 +71,7 @@ docker compose up -d          # SQL Server 2022 روی پورت ۱۴۳۳
 ```json
 {
   "Database": {
-    "ConnectionString": "Server=localhost,1433;Database=NorthwindStorefront;User Id=sa;Password=Your_password123;TrustServerCertificate=True;",
+    "ConnectionString": "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=Admin@123;TrustServerCertificate=True;",
     "ApplyMigrationsOnStartup": true,
     "SeedDemoData": true
   }

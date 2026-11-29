@@ -18,7 +18,7 @@ public class NorthwindDbContextFactory : IDesignTimeDbContextFactory<NorthwindDb
     {
         var connection =
             Environment.GetEnvironmentVariable("NORTHWIND_CONNECTION")
-            ?? "Server=localhost,1433;Database=NorthwindStorefront;User Id=sa;Password=Your_password123;TrustServerCertificate=True;";
+            ?? "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=Admin@123;TrustServerCertificate=True;";
 
         var builder = new DbContextOptionsBuilder<NorthwindDbContext>()
             .UseSqlServer(connection, sql =>

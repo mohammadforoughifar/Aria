@@ -146,7 +146,7 @@ dotnet run --project Client/Northwind.Client     # 5212
 
   ```json
   "Database": {
-    "ConnectionString": "Server=localhost,1433;Database=NorthwindStorefront;User Id=sa;Password=Your_password123;TrustServerCertificate=True;"
+    "ConnectionString": "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=Admin@123;TrustServerCertificate=True;"
   }
   ```
 
@@ -368,12 +368,28 @@ total = BasePrice
 در هر دو حالت برنامه **هیچ داده‌ای را جایِ دیگری ذخیره نمی‌کند**؛ عمداً بالا
 نمی‌آید تا کسی گمان نکند «ثبت شد».
 
+### اگر «اتصال به SQL Server برقرار نشد» دیدید
+
+پیامِ `دلیل` را بخوانید؛ سه علتِ رایج رویِ ویندوز:
+
+| دلیل در پیام | معنا | راهِ حل |
+|---|---|---|
+| `error: 40 - Could not open a connection` | سرویس خاموش است یا TCP/پورت بسته است | سرویسِ `SQL Server (MSSQLSERVER)` را در Services روشن کنید؛ در **SQL Server Configuration Manager → Protocols for MSSQLSERVER → TCP/IP** را Enable و پورتِ ۱۴۳۳ را ست کنید، بعد سرویس را ری‌استارت کنید |
+| `Login failed for user 'sa'` | ورودِ SQL فعال نیست یا رمز فرق دارد | در SSMS → راست‌کلیک رویِ سرور → Properties → Security → **SQL Server and Windows Authentication mode**، بعد `sa` را Enable و ری‌استارت. اگر رمز را عوض کردید، همان را در `appsettings.json` بگذارید |
+| `A network-related or instance-specific error` با نامِ نمونه | نامِ نمونه اشتباه است | اگر نسخهٔ **Express** با نامِ نمونه است: `Server=.\\SQLEXPRESS;...` (بدونِ `,1433`)؛ اگر نمونهٔ پیش‌فرض رویِ پورتِ ثابت است: `Server=.,1433;...` یا `Server=localhost,1433;...` |
+
+برایِ آزمونِ سریعِ اتصال، بدونِ اجرایِ سایت:
+
+```bat
+sqlcmd -S .,1433 -U sa -P "Admin@123" -C -Q "SELECT @@VERSION"
+```
+
 ### راه‌اندازی در سه قدم
 
 ۱. یک SQL Server بالا بیاورید:
 
 ```bash
-docker compose up -d          # همان docker-compose.yml مخزن (sa / Your_password123)
+docker compose up -d          # همان docker-compose.yml مخزن (sa / Admin@123)
 ```
 
 ۲. رشتهٔ اتصال از پیش در `Server/Northwind.Api/appsettings.json` هست؛ اگر سرورِ
@@ -382,7 +398,7 @@ docker compose up -d          # همان docker-compose.yml مخزن (sa / Your_
 ```json
 {
   "Database": {
-    "ConnectionString": "Server=localhost,1433;Database=NorthwindStorefront;User Id=sa;Password=Your_password123;TrustServerCertificate=True;",
+    "ConnectionString": "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=Admin@123;TrustServerCertificate=True;",
     "ApplyMigrationsOnStartup": true,
     "SeedDemoData": true,
     "ConnectRetrySeconds": 3
