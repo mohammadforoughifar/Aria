@@ -23,17 +23,16 @@ else
             <div>
                 <h1 style="color:#fff;font-size:var(--fs-2xl)">سلام، @Auth.User?.FullName 👋</h1>
                 <p style="color:rgba(255,255,255,.78);margin-top:6px;font-size:var(--fs-sm)">
-                    @Helpers.Fa.Num(overview.ActiveLicenses) لایسنسِ فعال و
                     @Helpers.Fa.Num(overview.OpenTickets) تیکتِ باز دارید.
-                    @if (overview.ExpiringLicenses > 0)
+                    @if (overview.OrderCount > 0)
                     {
-                        <span style="color:#fde68a"> · @Helpers.Fa.Num(overview.ExpiringLicenses) لایسنس به‌زودی منقضی می‌شود</span>
+                        <span> · @Helpers.Fa.Num(overview.OrderCount) سفارش ثبت‌شده</span>
                     }
                 </p>
             </div>
             <div class="row-2" style="flex-wrap:wrap">
-                <a class="btn btn--sm" style="background:#fff;color:var(--brand-700)" href="/dashboard/licenses">
-                    <Icon Name="key" Size="15" /> لایسنس‌ها
+                <a class="btn btn--sm" style="background:#fff;color:var(--brand-700)" href="/dashboard/orders">
+                    <Icon Name="file" Size="15" /> سفارش‌های من
                 </a>
                 <a class="btn btn--sm" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" href="/dashboard/tickets">
                     <Icon Name="ticket" Size="15" /> تیکت جدید
@@ -46,12 +45,6 @@ else
     <div class="stat-grid" style="margin-bottom:var(--sp-5)">
         <StatCard Label="مجموع سفارش‌ها" Value="@Helpers.Fa.Num(overview.OrderCount)" Icon="file" Hint="از ابتدا">
             <Sparkline Points="@overview.SpendSeries.Select(s => (long)s.TotalToman).ToList()" />
-        </StatCard>
-        <StatCard Label="لایسنس‌های فعال" Value="@Helpers.Fa.Num(overview.ActiveLicenses)" Icon="key" Tone="ok"
-                  Hint="@(overview.ExpiringLicenses > 0 ? $"{Helpers.Fa.Num(overview.ExpiringLicenses)} مورد نزدیک به انقضا" : "همه معتبرند")">
-            <div class="meter">
-                <div class="meter__fill meter__fill--ok" style="width:@(Percent(overview.ActiveLicenses, overview.ActiveLicenses + overview.ExpiringLicenses))%"></div>
-            </div>
         </StatCard>
         <StatCard Label="مجموع خرید" Value="@Helpers.Fa.Money(overview.TotalSpentToman)" Icon="credit-card" Tone="violet" Hint="بدون احتسابِ مرجوعی" />
         <StatCard Label="تیکت‌های باز" Value="@Helpers.Fa.Num(overview.OpenTickets)" Icon="ticket" Tone="warn" Hint="در انتظارِ پاسخ" />
@@ -100,40 +93,8 @@ else
         </div>
 
         <div class="stack-4">
-            <!-- ===== Expiring ===== -->
-            <div class="card">
-                <div class="card__head"><span class="card__title">لایسنس‌های نزدیک به انقضا</span></div>
-                @if (overview.ExpiringLicensesList.Count == 0)
-                {
-                    <div class="card__body">
-                        <p class="small muted">هیچ لایسنسِ نزدیک‌به‌انقضایی ندارید.</p>
-                    </div>
-                }
-                else
-                {
-                    <div class="stack-3 card__body">
-                        @foreach (var l in overview.ExpiringLicensesList)
-                        {
-                            var days = Helpers.Fa.DaysUntil(l.ExpiresAt);
-                            <div>
-                                <div class="between">
-                                    <span class="small heavy truncate">@l.ProductName</span>
-                                    <span class="badge @(days <= 14 ? "badge--bad" : "badge--warn") badge--sm">
-                                        @Helpers.Fa.Num(days ?? 0) روز
-                                    </span>
-                                </div>
-                                <div class="meter" style="margin-top:6px">
-                                    <div class="meter__fill @(days <= 14 ? "meter__fill--bad" : "meter__fill--warn")"
-                                         style="width:@(Math.Clamp(100 - (days ?? 0), 5, 100))%"></div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                    <div class="card__foot">
-                        <a class="small" href="/dashboard/licenses">مدیریتِ لایسنس‌ها</a>
-                    </div>
-                }
-            </div>
+            @* لایسنس از این سایت حذف شده است: خرید انجام می‌شود، کلیدِ لایسنس در
+               سامانهٔ صدورِ جداگانه صادر می‌شود و نصب هم با پشتیبانی است. *@
 
             <!-- ===== Quick actions ===== -->
             <div class="card card--pad">

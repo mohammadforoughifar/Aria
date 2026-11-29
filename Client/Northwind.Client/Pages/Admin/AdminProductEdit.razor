@@ -304,7 +304,7 @@ else
                             <div class="heavy" style="font-size:var(--fs-sm)">فعال در فروشگاه</div>
                             <p class="tiny muted" style="margin-top:4px;line-height:var(--lh-relax)">
                                 اگر روشن باشد، محصول در فروشگاه دیده می‌شود و قابلِ خرید است. اگر خاموشش کنی،
-                                از فروشگاه پنهان می‌شود (خرید تازه ممکن نیست) اما سفارش‌ها و لایسنس‌هایِ قبلی
+                                از فروشگاه پنهان می‌شود (خرید تازه ممکن نیست) اما سفارش‌هایِ قبلی
                                 دست‌نخورده می‌مانند — برایِ توقفِ فروش یا آماده‌سازیِ محصولِ نیمه‌کاره.
                             </p>
                         </div>
@@ -434,7 +434,7 @@ else
                                 <span class="tiny muted">@Helpers.Fa.Num(plan.Seats) صندلی</span>
                                 @if (plan.LicenseMonths > 0)
                                 {
-                                    <span class="tiny muted">لایسنسِ @Helpers.Fa.Num(plan.LicenseMonths) ماه</span>
+                                    <span class="tiny muted">اعتبارِ @Helpers.Fa.Num(plan.LicenseMonths) ماه</span>
                                 }
                             </div>
                         </div>
@@ -488,7 +488,7 @@ else
                         </label>
                         <label class="field">
                             <input class="input input--ltr" style="text-align:left" type="number" min="0" max="120"
-                                   placeholder="مدتِ لایسنس (ماه)" @bind="newPlanMonths" />
+                                   placeholder="مدتِ اعتبار (ماه)" @bind="newPlanMonths" />
                             <span class="field__hint">۰ = بی‌پایان.</span>
                         </label>
                     </div>
@@ -505,7 +505,7 @@ else
                     <span class="heavy">نکته</span>
                 </div>
                 <p class="small muted" style="line-height:var(--lh-relax)">
-                    تغییرِ قیمت روی لایسنس‌های صادرشده اثر ندارد؛ فقط خریدهای جدید با قیمتِ تازه محاسبه می‌شوند.
+                    تغییرِ قیمت روی خریدهایِ قبلی اثر ندارد؛ فقط خریدهای تازه با قیمتِ جدید محاسبه می‌شوند.
                     طرح‌ها بعد از ذخیرهٔ محصول ثبت می‌شوند.
                 </p>
             </section>
@@ -599,7 +599,7 @@ else
 
     private static string BillingHint(string t) => t switch
     {
-        "OneTime" => "یک‌بار پرداخت، لایسنس تا مدتِ تعیین‌شده.",
+        "OneTime" => "یک‌بار پرداخت، اعتبار تا مدتِ تعیین‌شده.",
         "Annual" => "هر سال تمدید می‌شود.",
         _ => ""
     };

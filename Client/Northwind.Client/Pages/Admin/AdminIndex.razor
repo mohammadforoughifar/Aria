@@ -51,8 +51,8 @@ else
     <div class="stat-grid" style="margin-bottom:var(--sp-5)">
         <StatCard Label="درآمدِ این ماه" Value="@Helpers.Fa.Money(data.RevenueThisMonthToman)" Icon="trending-up"
                   Tone="ok" Delta="@RevenueDelta" Hint="نسبت به ماه قبل" />
-        <StatCard Label="لایسنس‌های فعال" Value="@Helpers.Fa.Num(data.ActiveLicenses)" Icon="key" Tone="violet"
-                  Hint="@($"{Helpers.Fa.Num(data.ExpiringLicenses)} مورد تا ۴۵ روز آینده")" />
+        <StatCard Label="مشتریان" Value="@Helpers.Fa.Num(data.TotalCustomers)" Icon="users" Tone="violet"
+                  Hint="حسابِ ثبت‌شده" />
         <StatCard Label="تیکت‌های باز" Value="@Helpers.Fa.Num(data.OpenTickets)" Icon="ticket" Tone="warn" Hint="نیازمند رسیدگی" />
         <StatCard Label="نقدهای در صف" Value="@Helpers.Fa.Num(data.PendingReviews)" Icon="message" Tone="bad" Hint="منتظر تأیید" />
     </div>
@@ -121,14 +121,6 @@ else
                     <div class="between">
                         <span class="row-2 small"><Icon Name="users" Size="15" /> مشتریان</span>
                         <span class="heavy num">@Helpers.Fa.Num(data.TotalCustomers)</span>
-                    </div>
-                    <div class="between">
-                        <span class="row-2 small"><Icon Name="key" Size="15" /> لایسنسِ فعال</span>
-                        <span class="heavy num">@Helpers.Fa.Num(data.ActiveLicenses)</span>
-                    </div>
-                    <div class="between">
-                        <span class="row-2 small"><Icon Name="clock" Size="15" /> نزدیک‌به‌انقضا</span>
-                        <span class="heavy num" style="color:var(--warn-600)">@Helpers.Fa.Num(data.ExpiringLicenses)</span>
                     </div>
                 </div>
             </div>

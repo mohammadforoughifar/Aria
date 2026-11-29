@@ -37,7 +37,7 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>مشتری</th><th>شرکت</th><th>کشور</th><th>سفارش‌ها</th><th>لایسنس</th><th>مبلغ کل</th><th>آخرین ورود</th><th></th></tr>
+                    <tr><th>مشتری</th><th>شرکت</th><th>کشور</th><th>سفارش‌ها</th><th>مبلغ کل</th><th>آخرین ورود</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var c in paged.Items)
@@ -55,7 +55,6 @@
                             <td class="small muted">@(c.Company ?? "—")</td>
                             <td class="small muted">@(c.Country ?? "—")</td>
                             <td class="num small">@Helpers.Fa.Num(c.OrderCount)</td>
-                            <td class="num small">@Helpers.Fa.Num(c.LicenseCount)</td>
                             <td class="num strong">@Helpers.Fa.Money(c.TotalSpentToman)</td>
                             <td class="num small muted">@(c.LastLoginAt is null ? "—" : Helpers.Fa.Date(c.LastLoginAt))</td>
                             <td>
