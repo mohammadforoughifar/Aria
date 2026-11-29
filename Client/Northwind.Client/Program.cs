@@ -53,6 +53,7 @@ builder.Services.AddScoped<CartState>();
 builder.Services.AddScoped<CompareState>();
 builder.Services.AddSingleton<ToastService>();
 builder.Services.AddSingleton<EcosystemData>();
+builder.Services.AddSingleton<IntroPlaybackState>();
 
 var host = builder.Build();
 

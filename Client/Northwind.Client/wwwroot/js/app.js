@@ -92,6 +92,12 @@ window.nw = {
   },
   scrollTop: () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { } },
 
+  clearIntroBootFlags: () => {
+    try {
+      document.documentElement.classList.remove('im-boot-pending', 'im-boot-reduced', 'im-lock');
+    } catch { }
+  },
+
   /* اسکرولِ نرم به یک بخش */
   scrollTo: (selector, offset) => {
     try {

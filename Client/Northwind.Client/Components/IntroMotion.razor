@@ -173,6 +173,9 @@
     /// <summary>مسیر فایل پیکربندی JSON در wwwroot.</summary>
     [Parameter] public string ConfigPath { get; set; } = "intro.config.json";
 
+    /// <summary>اگر false باشد هنگام بارگذاریِ کامپوننت به‌طور خودکار پخش نمی‌شود (اما ReplayAsync همچنان در دسترس است).</summary>
+    [Parameter] public bool PlayOnMount { get; set; } = true;
+
     /// <summary>در صورت true، بدون توجه به sessionStorage دوباره پخش می‌شود.</summary>
     [Parameter] public bool ForcePlay { get; set; }
 
@@ -214,25 +217,51 @@
 
     protected override void OnInitialized()
     {
+        if (!PlayOnMount)
+        {
+            _done = true;
+            _settled = true;
+            _isReady = false;
+            _notified = true;
+            return;
+        }
         _isReady = ForcePlay || AutoScrollToModules || ShowcaseScrollMode || HeroSectionMode;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _mounted || _done || _disposed) return;
+        if (!firstRender || _disposed) return;
+
+        if (!PlayOnMount)
+        {
+            _mounted = true;
+            try { await JS.InvokeVoidAsync("nw.clearIntroBootFlags"); } catch { }
+            return;
+        }
+
+        if (_mounted || _done) return;
         _mounted = true;
-        _isReady = ForcePlay || AutoScrollToModules || ShowcaseScrollMode || HeroSectionMode;
+        await StartIntroModuleAsync(ForcePlay || HeroSectionMode || ShowcaseScrollMode || AutoScrollToModules);
+    }
+
+    private async Task StartIntroModuleAsync(bool forcePlay)
+    {
+        if (_disposed) return;
+        _isReady = forcePlay || ForcePlay || AutoScrollToModules || ShowcaseScrollMode || HeroSectionMode;
 
         try
         {
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro.js?v=20261130-2");
+            var module = _module ?? await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro.js?v=20261130-3");
             if (_disposed)
             {
-                try { await module.DisposeAsync(); } catch { }
+                if (_module is null)
+                {
+                    try { await module.DisposeAsync(); } catch { }
+                }
                 return;
             }
             _module = module;
-            _selfRef = DotNetObjectReference.Create(this);
+            _selfRef ??= DotNetObjectReference.Create(this);
 
             var status = await _module.InvokeAsync<IntroMountResult>(
                 "mount",
@@ -244,7 +273,7 @@
                     skipBtn = _skipBtnRef,
                     soundBtn = _soundBtnRef,
                     configPath = ConfigPath,
-                    forcePlay = ForcePlay || HeroSectionMode || ShowcaseScrollMode || AutoScrollToModules,
+                    forcePlay = forcePlay || ForcePlay || HeroSectionMode || ShowcaseScrollMode || AutoScrollToModules,
                     heroSectionMode = HeroSectionMode,
                     showcaseScrollMode = ShowcaseScrollMode,
                     autoScrollToModules = AutoScrollToModules,
@@ -293,7 +322,7 @@
         if (_audioModule is not null) return _audioModule;
         try
         {
-            var audioMod = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro-audio.js?v=20261130-2");
+            var audioMod = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro-audio.js?v=20261130-3");
             if (_disposed)
             {
                 try { await audioMod.DisposeAsync(); } catch { }
@@ -417,13 +446,19 @@
     /// <summary>پخش مجدد اینترو از ابتدا.</summary>
     public async Task ReplayAsync()
     {
-        if (_disposed || (!ShowcaseScrollMode && !HeroSectionMode && !AutoScrollToModules) || _module is null) return;
+        if (_disposed || (!ShowcaseScrollMode && !HeroSectionMode && !AutoScrollToModules)) return;
         _done = false;
         _isReady = true;
         _settled = false;
         _isExiting = false;
         _notified = false;
         await InvokeAsync(StateHasChanged);
+
+        if (_module is null)
+        {
+            await StartIntroModuleAsync(forcePlay: true);
+            return;
+        }
 
         try
         {

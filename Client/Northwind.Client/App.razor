@@ -1,3 +1,6 @@
+@implements IDisposable
+@inject NavigationManager Nav
+@inject Services.IntroPlaybackState IntroState
 @inject Services.AuthState Auth
 @inject Services.CartState Cart
 @inject Services.CompareState Compare
@@ -48,6 +51,22 @@
     private ErrorBoundary? boundary;
 
     private void Recover() => boundary?.Recover();
+
+    protected override void OnInitialized()
+    {
+        IntroState.Initialize(Nav.Uri);
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        IntroState.NotifyNavigated(e.Location);
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
 
     protected override async Task OnInitializedAsync()
     {

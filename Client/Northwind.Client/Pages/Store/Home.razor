@@ -3,13 +3,15 @@
 @inject Services.CartState Cart
 @inject Services.ToastService Toast
 @inject Services.JsInterop Js
+@inject Services.IntroPlaybackState IntroState
 @inject NavigationManager Nav
 
 <PageTitle>فروغ آریا پارسیان — مجموعه نرم‌افزار کسب‌وکار</PageTitle>
 
-<!-- ============ موشن تمام‌صفحه هنگام ورود و جابه‌جایی بین صفحات (با فوران ماژول‌ها و اسکرول خودکار به پایین) ============ -->
+<!-- ============ موشن تمام‌صفحه فقط هنگام بارگذاری اولیه و رفرش صفحهٔ اصلی ============ -->
 <IntroMotion @ref="_introRef"
-             ForcePlay="true"
+             PlayOnMount="@_shouldPlayIntro"
+             ForcePlay="@_shouldPlayIntro"
              AutoScrollToModules="true"
              ModulesTargetSelector="#modulesSection"
              OnFinished="OnIntroFinished" />
@@ -626,6 +628,7 @@ else
     private IReadOnlyList<TestimonialDto> testimonials = Array.Empty<TestimonialDto>();
     private IReadOnlyList<FaqDto> faqs = Array.Empty<FaqDto>();
     private string? openFaq;
+    private bool _shouldPlayIntro;
     private bool introRevealed;
     private IntroMotion? _introRef;
     private string? selectedBridgeId;
@@ -751,6 +754,12 @@ else
     };
 
     private sealed record ShowcaseModule(string Id, string Title, string Subtitle, string Icon, string CategorySlug, string MatchKey);
+
+    protected override void OnInitialized()
+    {
+        _shouldPlayIntro = IntroState.TryConsumeInitialPlay(Nav.Uri);
+        introRevealed = !_shouldPlayIntro;
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -10,8 +10,8 @@
      - صحنه ۹: پوشهٔ شیشه‌ای، کلیک کرسر، فوران آبشاری کارت‌ها به پایین + ScrollTrigger
    ============================================================================ */
 
-import * as audio from './intro-audio.js?v=20261130-2';
-import { getRestIconMarkup } from './module-icons.js?v=20261130-2';
+import * as audio from './intro-audio.js?v=20261130-3';
+import { getRestIconMarkup } from './module-icons.js?v=20261130-3';
 
 let dynamicModulesOverride = null;
 
@@ -665,7 +665,7 @@ export function mount(refs, dotNetRef) {
 
   let cfg = structuredClone(DEFAULT_CONFIG);
   const qFlag = cfg.behavior.allowQueryReplay ? queryFlag() : null;
-  const force = !!(showcaseMode || autoScrollMode || heroSection || refs.forcePlay || qFlag === 'replay');
+  const force = !!(showcaseMode || heroSection || (autoScrollMode && refs.forcePlay !== false) || refs.forcePlay || qFlag === 'replay');
   const shouldSkipSync = (!showcaseMode && !autoScrollMode && !heroSection && qFlag === 'skip')
     || !cfg.behavior.enabled
     || (!force && cfg.behavior.playOncePerSession && hasSeenSession(cfg));
@@ -2435,7 +2435,7 @@ export function mount(refs, dotNetRef) {
       if (disposed || finished) return;
 
       const loadedQFlag = loadedCfg.behavior.allowQueryReplay ? queryFlag() : null;
-      const loadedForce = !!(showcaseMode || autoScrollMode || heroSection || refs.forcePlay || loadedQFlag === 'replay');
+      const loadedForce = !!(showcaseMode || heroSection || (autoScrollMode && refs.forcePlay !== false) || refs.forcePlay || loadedQFlag === 'replay');
       const shouldSkipAfterCfg = (!showcaseMode && !autoScrollMode && !heroSection && loadedQFlag === 'skip')
         || !loadedCfg.behavior.enabled
         || (!loadedForce && loadedCfg.behavior.playOncePerSession && hasSeenSession(loadedCfg));
