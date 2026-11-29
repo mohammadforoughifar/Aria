@@ -1,8 +1,11 @@
-@* پنجرهٔ modal *@
+@* پنجرهٔ modal
+   ⚠ کلیک بیرونِ پنجره آن را **نمی‌بندد** (خواستهٔ کاربر): با کلیکِ اتفاقی رویِ
+   پس‌زمینه، فرمِ نیمه‌پرشده از دست نمی‌رود. بستن فقط با دکمهٔ ✕ سرصفحه یا
+   دکمهٔ «انصراف» در پاصفحه انجام می‌شود.                                     *@
 @if (IsOpen)
 {
-    <div class="backdrop" @onclick="Close">
-        <div class="modal @(Wide ? "modal--wide" : "")" @onclick:stopPropagation="true" role="dialog" aria-modal="true">
+    <div class="backdrop">
+        <div class="modal @(Wide ? "modal--wide" : "")" role="dialog" aria-modal="true">
             <div class="modal__head">
                 <div class="grow">
                     <div class="modal__title">@Title</div>
