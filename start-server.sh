@@ -14,6 +14,13 @@ export ASPNETCORE_ENVIRONMENT=Development
 export ARIA_SANDBOX=true
 export ARIA_BUILD_DIR="$BUILD_DIR/"
 
+# ---------- پایگاه‌داده: همیشه همان فایلِ مخزن ----------
+# استنتاجِ خودکارِ مسیر به پوشهٔ بیلد وابسته است؛ اگر خروجیِ بیلد جابه‌جا شود
+# (مثلِ همین اسکریپت که آن را به ~/.cache می‌بَرد) یک فایلِ تازه ساخته می‌شد و
+# شناسهٔ کاربرهایِ قبلی از بین می‌رفت → «کاربر پیدا نشد». اینجا مسیر صریح است.
+export ARIA_DB_PATH="${ARIA_DB_PATH:-$ROOT/Aria/Server/Northwind.Api/data/northwind-api.db}"
+mkdir -p "$(dirname "$ARIA_DB_PATH")"
+
 # ---------- ۱. SDK ----------
 if ! command -v dotnet >/dev/null 2>&1 || [ -z "$(dotnet --list-sdks 2>/dev/null)" ]; then
   echo "▸ نصبِ SDK…"
