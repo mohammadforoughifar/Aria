@@ -13,8 +13,8 @@ public class Category : EntityBase
 
     /* ------------------- قیمت‌گذاریِ امکاناتِ جانبیِ همین دسته -------------------
        مدیر برایِ هر دسته تعیین می‌کند که «هر کاربرِ اضافه»، «هر شرکتِ اضافه» و
-       «نسخهٔ اندروید/iOS» چقدر باشد. این مقدارها هنگامِ خرید به قیمتِ پایهٔ هر
-       ماژول اضافه می‌شوند — یک‌بار برایِ هر ماژولِ انتخابی.                     */
+       «نسخهٔ موبایل» چقدر باشد. این مقدارها هنگامِ خرید به قیمتِ پایهٔ هر ماژول
+       اضافه می‌شوند — یک‌بار برایِ هر ماژولِ انتخابی.                            */
 
     /// <summary>قیمتِ هر کاربرِ بیشتر از تعدادِ شاملِ قیمتِ پایه.</summary>
     public decimal PricePerUserToman { get; set; }
@@ -22,11 +22,11 @@ public class Category : EntityBase
     /// <summary>قیمتِ هر شرکتِ اضافه (کاربرانِ هر شرکت همان تعدادِ خریداری‌شده است).</summary>
     public decimal PricePerExtraCompanyToman { get; set; }
 
-    /// <summary>قیمتِ افزودنِ نسخهٔ اندروید.</summary>
-    public decimal PriceAndroidToman { get; set; }
-
-    /// <summary>قیمتِ افزودنِ نسخهٔ iOS.</summary>
-    public decimal PriceIosToman { get; set; }
+    /// <summary>
+    /// قیمتِ افزودنِ «نسخهٔ موبایل» — یک قیمت برایِ هر دو پلتفرم (اندروید و
+    /// iOS با هم). پیش‌تر اندروید و iOS دو قیمتِ جدا داشتند؛ از دورِ ۱۶ یکی شد.
+    /// </summary>
+    public decimal PriceMobileToman { get; set; }
 
     /// <summary>چند کاربر در قیمتِ پایهٔ ماژول حساب شده است (پیش‌فرض: ۱).</summary>
     public int UsersIncluded { get; set; } = 1;
@@ -43,7 +43,7 @@ public class Category : EntityBase
     /// <summary>آیا خریدِ چندشرکتی برایِ این دسته فعال است؟</summary>
     public bool AllowMultiCompany { get; set; } = true;
 
-    /// <summary>آیا نسخهٔ اندروید/iOS به‌عنوانِ افزونه فروخته می‌شود؟</summary>
+    /// <summary>آیا نسخهٔ موبایل (اندروید + iOS) به‌عنوانِ افزونه فروخته می‌شود؟</summary>
     public bool AllowMobileAddons { get; set; } = true;
 
     public ICollection<Product> Products { get; set; } = new List<Product>();

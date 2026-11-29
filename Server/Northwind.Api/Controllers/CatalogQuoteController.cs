@@ -32,8 +32,7 @@ public sealed class CatalogQuoteController : ControllerBase
                 ProductId = i.ProductId,
                 Users = i.Users,
                 ExtraCompanies = i.ExtraCompanies,
-                IncludeAndroid = i.IncludeAndroid,
-                IncludeIos = i.IncludeIos
+                IncludeMobile = i.IncludeMobile
             }).ToList(), ct);
 }
 
@@ -53,6 +52,6 @@ public sealed class ModuleQuoteItem
     /// <summary>تعدادِ شرکتِ اضافه بر شرکتِ اصلی.</summary>
     public int ExtraCompanies { get; set; }
 
-    public bool IncludeAndroid { get; set; }
-    public bool IncludeIos { get; set; }
+    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
+    public bool IncludeMobile { get; set; }
 }

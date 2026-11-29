@@ -8,7 +8,7 @@ namespace Northwind.Core.Models.Catalog;
 
 /// <summary>
 /// دستهٔ محصولات = «خانوادهٔ ماژول‌ها» (مثلاً مالی و حسابداری). قیمت‌گذاریِ
-/// امکاناتِ جانبی (کاربرِ اضافه، شرکتِ اضافه، اندروید، iOS) رویِ خودِ دسته
+/// امکاناتِ جانبی (کاربرِ اضافه، شرکتِ اضافه، نسخهٔ موبایل) رویِ خودِ دسته
 /// تعریف می‌شود و هنگامِ خرید به قیمتِ پایهٔ هر ماژول اضافه می‌گردد.
 /// </summary>
 public sealed record CategoryViewModel(
@@ -19,8 +19,8 @@ public sealed record CategoryViewModel(
 public sealed record CategoryPricingViewModel(
     decimal PricePerUserToman,
     decimal PricePerExtraCompanyToman,
-    decimal PriceAndroidToman,
-    decimal PriceIosToman,
+    /// <summary>یک قیمت برایِ نسخهٔ موبایل — اندروید و iOS با هم.</summary>
+    decimal PriceMobileToman,
     int UsersIncluded,
     int CompaniesIncluded,
     int MaxUsers,
@@ -60,11 +60,9 @@ public sealed class CategoryInput
     [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ هر شرکتِ اضافه باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
     public decimal PricePerExtraCompanyToman { get; set; }
 
-    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ اندروید باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
-    public decimal PriceAndroidToman { get; set; }
-
-    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ iOS باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
-    public decimal PriceIosToman { get; set; }
+    /// <summary>قیمتِ نسخهٔ موبایل — یک مقدار برایِ اندروید و iOS با هم.</summary>
+    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ موبایل باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
+    public decimal PriceMobileToman { get; set; }
 
     [Range(1, 1000, ErrorMessage = "تعدادِ کاربرِ شاملِ قیمتِ پایه بین ۱ و ۱۰۰۰ است.")]
     public int UsersIncluded { get; set; } = 1;

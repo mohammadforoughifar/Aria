@@ -36,10 +36,7 @@ namespace Northwind.Data.Migrations
                     b.Property<int>("ExtraCompanies")
                         .HasColumnType("int");
 
-                    b.Property<bool>("IncludeAndroid")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IncludeIos")
+                    b.Property<bool>("IncludeMobile")
                         .HasColumnType("bit");
 
                     b.Property<Guid>("PlanId")
@@ -122,11 +119,7 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
-                    b.Property<decimal>("PriceAndroidToman")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PriceIosToman")
+                    b.Property<decimal>("PriceMobileToman")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -796,10 +789,7 @@ namespace Northwind.Data.Migrations
                     b.Property<int>("ExtraCompanies")
                         .HasColumnType("int");
 
-                    b.Property<bool>("IncludeAndroid")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IncludeIos")
+                    b.Property<bool>("IncludeMobile")
                         .HasColumnType("bit");
 
                     b.Property<decimal>("LineTotalToman")

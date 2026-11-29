@@ -180,8 +180,7 @@ public sealed class OrderService : IOrderService
                     LineTotalToman = line.LineTotal,
                     Users = line.Item.Users,
                     ExtraCompanies = line.Item.ExtraCompanies,
-                    IncludeAndroid = line.Item.IncludeAndroid,
-                    IncludeIos = line.Item.IncludeIos
+                    IncludeMobile = line.Item.IncludeMobile
                 });
             }
 

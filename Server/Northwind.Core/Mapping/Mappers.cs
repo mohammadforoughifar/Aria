@@ -41,8 +41,7 @@ public static class Mappers
             new CategoryPricingViewModel(
                 c.PricePerUserToman,
                 c.PricePerExtraCompanyToman,
-                c.PriceAndroidToman,
-                c.PriceIosToman,
+                c.PriceMobileToman,
                 c.UsersIncluded,
                 c.CompaniesIncluded,
                 c.MaxUsers,
@@ -87,19 +86,18 @@ public static class Mappers
     public static OrderItemViewModel ToViewModel(this OrderItem i)
     {
         string? configuration = null;
-        if (i.Users > 1 || i.ExtraCompanies > 0 || i.IncludeAndroid || i.IncludeIos)
+        if (i.Users > 1 || i.ExtraCompanies > 0 || i.IncludeMobile)
         {
             var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
             if (i.ExtraCompanies > 0)
                 parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
-            if (i.IncludeAndroid) parts.Add("اندروید");
-            if (i.IncludeIos) parts.Add("iOS");
+            if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
             configuration = string.Join(" • ", parts);
         }
 
         return new OrderItemViewModel(i.Id, i.ProductId, i.PlanId, i.ProductName, i.PlanName, i.BillingType,
             i.UnitPriceToman, i.Quantity, i.LineTotalToman,
-            i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, configuration);
+            i.Users, i.ExtraCompanies, i.IncludeMobile, configuration);
     }
 
     public static PaymentViewModel ToViewModel(this Payment p) =>

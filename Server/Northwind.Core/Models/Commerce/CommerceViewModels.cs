@@ -10,7 +10,7 @@ public sealed record CartItemViewModel(
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     // پیکربندیِ ماژول (صفحهٔ نرم‌افزارها) — برایِ مسیرِ طرحِ قیمت، مقدارهایِ پایه
-    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? ConfigurationSummary = null);
 
 public sealed record CartViewModel(
@@ -46,8 +46,8 @@ public sealed class AddToCartInput
     [Range(0, 100, ErrorMessage = "تعدادِ شرکتِ اضافه بین ۰ و ۱۰۰ است.")]
     public int ExtraCompanies { get; set; }
 
-    public bool IncludeAndroid { get; set; }
-    public bool IncludeIos { get; set; }
+    /// <summary>نسخهٔ موبایل (اندروید + iOS) با یک قیمت.</summary>
+    public bool IncludeMobile { get; set; }
 
     /// <summary>کلیدِ سبدِ مهمان؛ برایِ کاربرِ واردشده لازم نیست.</summary>
     [MaxLength(64)] public string? SessionKey { get; set; }
@@ -116,8 +116,8 @@ public sealed record CheckoutResultViewModel(
 public sealed record OrderItemViewModel(
     Guid Id, Guid ProductId, Guid PlanId, string ProductName, string PlanName,
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
-    // پیکربندیِ خریداری‌شده (کاربر، شرکتِ اضافه، اندروید/iOS) + متنِ آمادهٔ نمایش
-    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
+    // پیکربندیِ خریداری‌شده (کاربر، شرکتِ اضافه، نسخهٔ موبایل) + متنِ آمادهٔ نمایش
+    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? Configuration = null);
 
 public sealed record OrderViewModel(

@@ -26,6 +26,6 @@ public class OrderItem : EntityBase
     /* پیکربندیِ خریداری‌شده — برایِ فاکتور، گزارش و پشتیبانی. */
     public int Users { get; set; } = 1;
     public int ExtraCompanies { get; set; }
-    public bool IncludeAndroid { get; set; }
-    public bool IncludeIos { get; set; }
+    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
+    public bool IncludeMobile { get; set; }
 }

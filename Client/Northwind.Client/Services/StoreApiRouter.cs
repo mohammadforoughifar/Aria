@@ -136,8 +136,7 @@ public sealed class StoreApiRouter : IStoreApi
             icon = category.Icon,
             pricePerUserToman = p.PricePerUserToman,
             pricePerExtraCompanyToman = p.PricePerExtraCompanyToman,
-            priceAndroidToman = p.PriceAndroidToman,
-            priceIosToman = p.PriceIosToman,
+            priceMobileToman = p.PriceMobileToman,
             usersIncluded = p.UsersIncluded,
             companiesIncluded = p.CompaniesIncluded,
             maxUsers = p.MaxUsers,
@@ -211,8 +210,7 @@ public sealed class StoreApiRouter : IStoreApi
                     productId = i.ProductId,
                     users = i.Users,
                     extraCompanies = i.ExtraCompanies,
-                    includeAndroid = i.IncludeAndroid,
-                    includeIos = i.IncludeIos
+                    includeMobile = i.IncludeMobile
                 })
             });
 
@@ -222,9 +220,9 @@ public sealed class StoreApiRouter : IStoreApi
                 l.CategoryId, l.CategoryName, l.CategorySlug, l.AccentColor,
                 new ModulePriceDto(
                     l.Price.BaseToman, l.Price.UsersToman, l.Price.CompaniesToman,
-                    l.Price.AndroidToman, l.Price.IosToman, l.Price.TotalToman,
+                    l.Price.MobileToman, l.Price.TotalToman,
                     l.Price.Users, l.Price.ExtraCompanies,
-                    l.Price.IncludeAndroid, l.Price.IncludeIos,
+                    l.Price.IncludeMobile,
                     l.Price.IncludedUsers, l.Price.IncludedCompanies),
                 l.Summary)).ToList(),
             quote.ModuleCount, quote.TotalToman, quote.Currency);
@@ -244,8 +242,7 @@ public sealed class StoreApiRouter : IStoreApi
             quantity,
             users = selection.Users,
             extraCompanies = selection.ExtraCompanies,
-            includeAndroid = selection.IncludeAndroid,
-            includeIos = selection.IncludeIos,
+            includeMobile = selection.IncludeMobile,
             sessionKey
         });
 
@@ -1035,7 +1032,7 @@ public sealed class StoreApiRouter : IStoreApi
         c.Id.ToString(), c.Name, c.Slug, c.Description, c.Icon, c.ProductCount,
         c.Pricing is null ? null : new CategoryPricingDto(
             c.Pricing.PricePerUserToman, c.Pricing.PricePerExtraCompanyToman,
-            c.Pricing.PriceAndroidToman, c.Pricing.PriceIosToman,
+            c.Pricing.PriceMobileToman,
             c.Pricing.UsersIncluded, c.Pricing.CompaniesIncluded,
             c.Pricing.MaxUsers, c.Pricing.MaxExtraCompanies,
             c.Pricing.AllowMultiCompany, c.Pricing.AllowMobileAddons));
@@ -1095,7 +1092,7 @@ public sealed class StoreApiRouter : IStoreApi
             i.Id.ToString(), i.PlanId.ToString(), i.Quantity, i.ProductId.ToString(),
             i.ProductName, i.ProductSlug, i.PlanName, i.Tier, i.BillingType,
             i.AccentColor, i.UnitPriceToman, i.LineTotalToman,
-            i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos,
+            i.Users, i.ExtraCompanies, i.IncludeMobile,
             i.ConfigurationSummary)).ToList(),
         c.ItemCount, c.SubtotalToman, c.DiscountToman, c.TaxToman, c.TotalToman,
         c.DiscountCode, c.Currency);

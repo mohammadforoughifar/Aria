@@ -110,8 +110,7 @@ public sealed class CartService : ICartService
             ProductId = product.Id,
             Users = input.Users,
             ExtraCompanies = input.ExtraCompanies,
-            IncludeAndroid = input.IncludeAndroid,
-            IncludeIos = input.IncludeIos
+            IncludeMobile = input.IncludeMobile
         };
 
         var price = _pricing.Calculate(product, category, selection);
@@ -129,8 +128,7 @@ public sealed class CartService : ICartService
             && c.ConfiguredUnitPriceToman != null
             && c.Users == price.Users
             && c.ExtraCompanies == price.ExtraCompanies
-            && c.IncludeAndroid == price.IncludeAndroid
-            && c.IncludeIos == price.IncludeIos, ct);
+            && c.IncludeMobile == price.IncludeMobile, ct);
 
         if (existing is not null)
         {
@@ -147,8 +145,7 @@ public sealed class CartService : ICartService
                 Quantity = Math.Clamp(input.Quantity, 1, 99),
                 Users = price.Users,
                 ExtraCompanies = price.ExtraCompanies,
-                IncludeAndroid = price.IncludeAndroid,
-                IncludeIos = price.IncludeIos,
+                IncludeMobile = price.IncludeMobile,
                 ConfiguredUnitPriceToman = price.TotalToman
             });
         }
@@ -269,8 +266,7 @@ public sealed class CartService : ICartService
                     var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
                     if (i.ExtraCompanies > 0)
                         parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
-                    if (i.IncludeAndroid) parts.Add("اندروید");
-                    if (i.IncludeIos) parts.Add("iOS");
+                    if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
                     summary = string.Join(" • ", parts);
                 }
 
@@ -279,7 +275,7 @@ public sealed class CartService : ICartService
                     i.Plan.Product!.Name, i.Plan.Product.Slug, i.Plan.Name,
                     i.Plan.Tier, i.Plan.BillingType, i.Plan.Product.AccentColor,
                     unit, unit * i.Quantity,
-                    i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, summary);
+                    i.Users, i.ExtraCompanies, i.IncludeMobile, summary);
             })
             .ToList();
 

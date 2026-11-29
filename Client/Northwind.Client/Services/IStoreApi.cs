@@ -57,7 +57,7 @@ public interface IStoreApi
     Task<CartDto> GetCartAsync(string sessionKey, string? discountCode = null);
     Task<CartDto> AddToCartAsync(string sessionKey, string planId, int quantity = 1);
 
-    /// <summary>قیمتِ انتخاب‌هایِ پیکربندی (تعداد کاربر، شرکتِ اضافه، اندروید/iOS) — از سرور.</summary>
+    /// <summary>قیمتِ انتخاب‌هایِ پیکربندی (تعداد کاربر، شرکتِ اضافه، نسخهٔ موبایل) — از سرور.</summary>
     Task<ModuleQuoteDto?> QuoteModulesAsync(IReadOnlyList<ModuleSelectionDto> items);
 
     /// <summary>افزودنِ ماژولِ پیکربندی‌شده به سبد.</summary>

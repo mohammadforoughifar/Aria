@@ -302,7 +302,7 @@ public sealed class CartState
     public Task<bool> AddAsync(string planId, int quantity = 1)
         => Run(() => _api.AddToCartAsync(SessionKey, planId, quantity));
 
-    /// <summary>افزودنِ ماژولِ پیکربندی‌شده (کاربر، شرکتِ اضافه، اندروید/iOS).</summary>
+    /// <summary>افزودنِ ماژولِ پیکربندی‌شده (کاربر، شرکتِ اضافه، نسخهٔ موبایل).</summary>
     public Task<bool> AddConfiguredAsync(ModuleSelectionDto selection, int quantity = 1)
         => Run(() => _api.AddConfiguredToCartAsync(SessionKey, selection, quantity));
 

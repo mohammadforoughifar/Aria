@@ -36,11 +36,12 @@ public sealed record UserDto(
 /// <summary>قیمت‌هایِ امکاناتِ جانبیِ یک دسته — همان چیزی که مدیر در پنل می‌گذارد.</summary>
 public sealed record CategoryPricingDto(
     decimal PricePerUserToman, decimal PricePerExtraCompanyToman,
-    decimal PriceAndroidToman, decimal PriceIosToman,
+    /// <summary>یک قیمت برایِ نسخهٔ موبایل — اندروید و iOS با هم.</summary>
+    decimal PriceMobileToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
     bool AllowMultiCompany, bool AllowMobileAddons)
 {
-    public static readonly CategoryPricingDto Free = new(0, 0, 0, 0, 1, 1, 50, 10, true, true);
+    public static readonly CategoryPricingDto Free = new(0, 0, 0, 1, 1, 50, 10, true, true);
 }
 
 /// <summary>دستهٔ ماژول‌ها با قیمت‌گذاریِ امکاناتِ جانبی.</summary>
@@ -85,7 +86,7 @@ public sealed record CartItemDto(
     string Id, string PlanId, int Quantity, string ProductId, string ProductName,
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
-    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? ConfigurationSummary = null);
 
 public sealed record CartDto(
@@ -253,8 +254,8 @@ public sealed record DemoStatusInput(DemoRequestStatus Status);
 /// <summary>ریزِ محاسبهٔ قیمتِ یک ماژول (همه از سرور می‌آید).</summary>
 public sealed record ModulePriceDto(
     decimal BaseToman, decimal UsersToman, decimal CompaniesToman,
-    decimal AndroidToman, decimal IosToman, decimal TotalToman,
-    int Users, int ExtraCompanies, bool IncludeAndroid, bool IncludeIos,
+    decimal MobileToman, decimal TotalToman,
+    int Users, int ExtraCompanies, bool IncludeMobile,
     int IncludedUsers, int IncludedCompanies);
 
 /// <summary>یک ردیفِ قیمت‌گذاری‌شده: کدام ماژول، با چه پیکربندی و چه مبلغی.</summary>
@@ -273,6 +274,7 @@ public sealed class ModuleSelectionDto
     public string ProductId { get; set; } = "";
     public int Users { get; set; } = 1;
     public int ExtraCompanies { get; set; }
-    public bool IncludeAndroid { get; set; }
-    public bool IncludeIos { get; set; }
+
+    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
+    public bool IncludeMobile { get; set; }
 }

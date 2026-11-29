@@ -26,7 +26,7 @@ public sealed record V1Category(
 
 public sealed record V1CategoryPricing(
     decimal PricePerUserToman, decimal PricePerExtraCompanyToman,
-    decimal PriceAndroidToman, decimal PriceIosToman,
+    decimal PriceMobileToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
     bool AllowMultiCompany, bool AllowMobileAddons);
 
@@ -65,7 +65,7 @@ public sealed record V1CartItem(
     Guid Id, Guid PlanId, int Quantity, Guid ProductId, string ProductName,
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
-    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? ConfigurationSummary = null);
 
 public sealed record V1Cart(
@@ -249,8 +249,8 @@ public sealed class V1DatabaseCounts
 
 public sealed record V1ModulePrice(
     decimal BaseToman, decimal UsersToman, decimal CompaniesToman,
-    decimal AndroidToman, decimal IosToman, decimal TotalToman,
-    int Users, int ExtraCompanies, bool IncludeAndroid, bool IncludeIos,
+    decimal MobileToman, decimal TotalToman,
+    int Users, int ExtraCompanies, bool IncludeMobile,
     int IncludedUsers, int IncludedCompanies);
 
 public sealed record V1ModuleQuoteLine(

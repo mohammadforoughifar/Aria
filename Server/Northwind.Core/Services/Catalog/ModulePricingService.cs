@@ -10,19 +10,17 @@ public sealed record ModulePriceView(
     decimal BaseToman,
     decimal UsersToman,
     decimal CompaniesToman,
-    decimal AndroidToman,
-    decimal IosToman,
+    decimal MobileToman,
     decimal TotalToman,
     int Users,
     int ExtraCompanies,
-    bool IncludeAndroid,
-    bool IncludeIos,
+    bool IncludeMobile,
     int IncludedUsers,
     int IncludedCompanies);
 
 /// <summary>
 /// یکی از انتخاب‌هایِ مشتری: کدام ماژول، با چند کاربر، چند شرکتِ اضافه و
-/// کدام نسخه‌هایِ موبایل.
+/// نسخهٔ موبایل (اندروید و iOS با هم، یک قیمت).
 /// </summary>
 public sealed class ModuleSelection
 {
@@ -34,8 +32,8 @@ public sealed class ModuleSelection
     /// <summary>شرکت‌هایِ اضافه بر شرکتِ اصلی.</summary>
     public int ExtraCompanies { get; set; }
 
-    public bool IncludeAndroid { get; set; }
-    public bool IncludeIos { get; set; }
+    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
+    public bool IncludeMobile { get; set; }
 }
 
 /// <summary>یک ردیفِ قیمت‌گذاری‌شده که به کلاینت برمی‌گردد.</summary>
@@ -93,7 +91,7 @@ public sealed class ModulePricingService : IModulePricingService
             throw new BadRequestException(
                 $"تعدادِ شرکتِ اضافه برایِ «{category.Name}» حداکثر {maxCompanies} است.", "companies_out_of_range");
 
-        if (category.AllowMobileAddons is false && (selection.IncludeAndroid || selection.IncludeIos))
+        if (category.AllowMobileAddons is false && selection.IncludeMobile)
             throw new BadRequestException(
                 $"نسخهٔ موبایل برایِ «{category.Name}» فروخته نمی‌شود.", "mobile_addons_disabled");
 
@@ -106,20 +104,17 @@ public sealed class ModulePricingService : IModulePricingService
         var basePrice = product.BasePriceToman;
         var usersPrice = billableUsers * category.PricePerUserToman;
         var companiesPrice = billableCompanies * category.PricePerExtraCompanyToman;
-        var androidPrice = selection.IncludeAndroid ? category.PriceAndroidToman : 0m;
-        var iosPrice = selection.IncludeIos ? category.PriceIosToman : 0m;
+        var mobilePrice = selection.IncludeMobile ? category.PriceMobileToman : 0m;
 
         return new ModulePriceView(
             basePrice,
             usersPrice,
             companiesPrice,
-            androidPrice,
-            iosPrice,
-            basePrice + usersPrice + companiesPrice + androidPrice + iosPrice,
+            mobilePrice,
+            basePrice + usersPrice + companiesPrice + mobilePrice,
             users,
             extraCompanies,
-            selection.IncludeAndroid,
-            selection.IncludeIos,
+            selection.IncludeMobile,
             includedUsers,
             includedCompanies);
     }
@@ -187,8 +182,7 @@ public sealed class ModulePricingService : IModulePricingService
         if (price.ExtraCompanies > 0)
             parts.Add($"{FaDigits.Of(price.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(price.Users)} کاربر)");
 
-        if (price.IncludeAndroid) parts.Add("اندروید");
-        if (price.IncludeIos) parts.Add("iOS");
+        if (price.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
 
         return string.Join(" • ", parts);
     }

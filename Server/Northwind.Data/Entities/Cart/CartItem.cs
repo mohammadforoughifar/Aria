@@ -18,7 +18,7 @@ public class CartItem : EntityBase
     public int Quantity { get; set; } = 1;
 
     /* -------------------- پیکربندیِ ماژول در سبد --------------------
-       مشتری رویِ صفحهٔ نرم‌افزارها تعدادِ کاربر، شرکتِ اضافه و نسخه‌هایِ موبایل
+       مشتری رویِ صفحهٔ نرم‌افزارها تعدادِ کاربر، شرکتِ اضافه و نسخهٔ موبایل
        را انتخاب می‌کند. همان انتخاب‌ها این‌جا می‌مانند تا سبد، تسویه و فاکتور
        دقیقاً همان چیزی را نشان دهند که خریدار چیده است.                     */
 
@@ -28,8 +28,8 @@ public class CartItem : EntityBase
     /// <summary>تعدادِ شرکتِ اضافه بر شرکتِ اصلی.</summary>
     public int ExtraCompanies { get; set; }
 
-    public bool IncludeAndroid { get; set; }
-    public bool IncludeIos { get; set; }
+    /// <summary>نسخهٔ موبایل (اندروید + iOS) با یک قیمت.</summary>
+    public bool IncludeMobile { get; set; }
 
     /// <summary>
     /// قیمتِ واحدِ محاسبه‌شده برایِ همین پیکربندی. اگر خالی باشد، ردیف از مسیرِ
