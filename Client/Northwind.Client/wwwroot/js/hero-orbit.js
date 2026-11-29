@@ -257,6 +257,7 @@ function countTo(el, to, from, dur) {
 let statIo = null;
 export function initStats(root) {
   if (!root || reduce) return;
+  if (statIo) { statIo.disconnect(); statIo = null; }
   const els = Array.from(root.querySelectorAll('[data-stat]'));
   if (!els.length) return;
   statIo = new IntersectionObserver((entries) => {
@@ -283,7 +284,14 @@ export function updateStats(root) {
 /* ------------------------------ راه‌اندازی -------------------------------- */
 export function init(el) {
   if (!el) return false;
+  if (stage) dispose();
   stage = el;
+  disposed = false;
+  visible = true;
+  T = 0;
+  dock = 1;
+  th = BASE.slice();
+  rafId = null;
   reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   build();

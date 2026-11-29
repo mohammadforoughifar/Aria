@@ -146,7 +146,7 @@ public sealed class JsInterop
     {
         try
         {
-            _heroModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/hero-orbit.js");
+            _heroModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/hero-orbit.js?v=20261130-5");
             return _heroModule;
         }
         catch { return null; }
@@ -193,7 +193,7 @@ public sealed class JsInterop
     {
         try
         {
-            _ecoModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/ecosystem.js");
+            _ecoModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/ecosystem.js?v=20261130-5");
             return _ecoModule;
         }
         catch { return null; }

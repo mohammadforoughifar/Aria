@@ -1,4 +1,5 @@
 @page "/catalog"
+@implements IAsyncDisposable
 @* ?cat=slug — پیوندِ مستقیم از پنلِ مدیر به یک دستهٔ مشخص *@
 @inject Services.IStoreApi Api
 @inject Services.CartState Cart
@@ -8,36 +9,51 @@
 
 <PageTitle>نرم‌افزارها — فروغ آریا پارسیان</PageTitle>
 
-<!-- ====================== ۱. سرصفحهٔ کوتاه (بدونِ اسکرولِ اضافه) ====================== -->
-<section class="cat-hero">
-    <div class="wrap cat-hero__inner">
-        <div class="cat-hero__copy">
+<!-- ============================ ۱. سرصفحه (با موشن پایگاه داده مشترک) ============================ -->
+<section class="hero hero--split">
+    <div class="wrap hero__inner">
+        <div class="hero__copy">
             <span class="hero__eyebrow">
                 <b>نرم‌افزارها</b>
                 هر دسته، چند ماژول؛ خودتان بچینید
             </span>
 
-            <h1 class="cat-hero__title">
+            <h1 class="hero__title">
                 ماژول‌های <span>فروغ آریا پارسیان</span> را بر اساسِ دسته انتخاب کنید
             </h1>
 
-            <p class="cat-hero__sub">
-                از ستونِ راست دسته را بزنید، ماژول‌ها را انتخاب کنید و کاربر، شرکتِ اضافه و نسخه‌ها را
-                تنظیم کنید؛ قیمت همان لحظه حساب می‌شود.
+            <p class="hero__sub">
+                ماژول را انتخاب کنید، تعدادِ کاربر و شرکتِ اضافه را مشخص کنید و اگر لازم است
+                نسخهٔ موبایل (اندروید و iOS) را هم بیفزایید. قیمت همان لحظه حساب می‌شود —
+                همهٔ عددها را مدیر در پنل تعیین کرده است.
             </p>
+
+            <div class="hero__cta">
+                <a class="btn btn--buy btn--lg" href="#configurator">
+                    <Icon Name="sliders" Size="18" /> انتخابِ ماژول و خرید
+                </a>
+                <a class="btn btn--outline-light btn--lg" href="/compare">
+                    <Icon Name="layers" Size="18" /> مقایسهٔ ماژول‌ها
+                </a>
+            </div>
         </div>
 
-        <div class="cat-hero__stats">
+        <div class="hero__visual">
+            <div class="orb" @ref="OrbEl" role="img"
+                 aria-label="ماژول‌های نرم‌افزار که به یک پایگاه داده مشترک وصل می‌شوند"></div>
+        </div>
+
+        <div class="hero__stats" @ref="StatsEl">
             <div class="hero__stat">
-                <b class="num">@Helpers.Fa.Num(statModules)</b>
+                <b class="num" data-stat data-n="@statModules">@Helpers.Fa.Num(statModules)</b>
                 <span>ماژول قابلِ خرید</span>
             </div>
             <div class="hero__stat">
-                <b class="num">@Helpers.Fa.Num(statCategories)</b>
+                <b class="num" data-stat data-n="@statCategories">@Helpers.Fa.Num(statCategories)</b>
                 <span>دستهٔ کاری</span>
             </div>
             <div class="hero__stat">
-                <b class="num">@Helpers.Fa.Num(statTrial)</b>
+                <b class="num" data-stat data-n="@statTrial">@Helpers.Fa.Num(statTrial)</b>
                 <span>روز آزمایشی</span>
             </div>
         </div>
@@ -524,6 +540,9 @@
 
     private readonly List<Picked> selected = new();
 
+    private ElementReference OrbEl;
+    private ElementReference StatsEl;
+    private bool statsDirty;
 
     private const int FallbackTrial = 14;
     private int statModules = 12;
@@ -547,6 +566,7 @@
         if (categories.Count > 0)
         {
             statCategories = categories.Count;
+            statsDirty = true;
         }
 
         // ?cat=slug از پنلِ مدیر می‌آید؛ اگر بود همان دسته باز می‌شود
@@ -557,7 +577,11 @@
         loading = false;
 
         var total = categories.Sum(c => c.ProductCount);
-        if (total > 0) statModules = total;
+        if (total > 0)
+        {
+            statModules = total;
+            statsDirty = true;
+        }
 
         StateHasChanged();
     }
@@ -795,5 +819,25 @@
     private void ToggleFaq(string id) => openFaq = openFaq == id ? null : id;
 
     /* ------------------------------ گرافیک ------------------------------ */
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try { await Js.HeroOrbitMount(OrbEl, StatsEl); }
+            catch { /* اگر نشد، گرافیک همان حالتِ ایستا می‌ماند */ }
+        }
+
+        if (statsDirty)
+        {
+            statsDirty = false;
+            try { await Js.HeroStatsUpdate(StatsEl); } catch { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await Js.HeroOrbitDispose(); } catch { }
+    }
 
 }
