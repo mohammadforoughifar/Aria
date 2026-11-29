@@ -35,15 +35,15 @@ Northwind.Api ──▶ Northwind.Core ──▶ Northwind.Data
 | کلیدِ اصلی | `Guid` با `Guid.CreateVersion7()` | نسخهٔ ۷ زمان‌مرتب است، پس درج در ایندکسِ خوشه‌ایِ SQL Server پرشِ صفحه نمی‌سازد. `NEWID()` این ویژگی را ندارد. |
 | مبالغ | `int` به تومان | تومان واحدِ خرد ندارد؛ `decimal` لازم نیست. همهٔ نام‌ها به `Toman` ختم می‌شوند. |
 | لیست‌هایِ رشته‌ای | ستونِ JSON (`nvarchar(max)`) | EF Core ۹ مجموعه‌هایِ ابتدایی را خودش JSON می‌کند. نیازی به `FeaturesJson` دستی نیست. |
-| هم‌زمانی | `rowversion` رویِ ۲۲ موجودیت | ویرایشِ هم‌زمان دو مدیر را می‌گیرد. رویِ SQLite خودکار غیرفعال می‌شود. |
+| هم‌زمانی | `rowversion` رویِ ۲۲ موجودیت | ویرایشِ هم‌زمان دو مدیر را می‌گیرد. |
 | حذف | `Restrict` برایِ اسنادِ مالی، `Cascade` برایِ فرزندانِ واقعی | سفارش و لایسنس با حذفِ کاربر از بین نمی‌روند. |
 | زمان | همه UTC، `datetime2(3)` | کلاینت خودش به وقتِ محلی تبدیل می‌کند. |
 | شِما | `dbo` با نامِ جدولِ جمع | قراردادِ متعارفِ SQL Server. |
 
-### نگاشت به SQLite (حالتِ نمایشی)
-`NorthwindDbContext` هنگامِ ساختِ مدل، اگر موتور SQLite باشد، شِما و
-نوع‌هایِ اختصاصیِ SQL Server را کنار می‌گذارد (`ResetProviderSpecificMappings`).
-یک مدل، دو موتور، بدونِ کلاسِ جداگانه.
+### یک موتور، بدونِ استثنا
+`NorthwindDbContext` فقط برایِ SQL Server نگاشت می‌شود: شِمایِ `dbo`،
+`nvarchar`/`datetime2`/`uniqueidentifier`، `rowversion` و `decimal(18,2)`.
+هیچ شاخهٔ «حالتِ نمایشی» و هیچ `ResetProviderSpecificMappings`ی وجود ندارد.
 
 ---
 
@@ -84,10 +84,10 @@ docker compose up -d          # SQL Server 2022 روی پورت ۱۴۳۳
 dotnet ef database update --project Server/Northwind.Data
 ```
 
-### حالتِ نمایشی (بدونِ SQL Server)
-اگر `Database:ConnectionString` خالی باشد، برنامه رویِ SQLite بالا می‌آید
-(`App_Data/northwind-preview.db`) و طرح را از رویِ مدل می‌سازد. این حالت فقط
-برایِ دیدنِ سایت است، نه برایِ بارِ واقعی.
+### بدونِ SQL Server هیچ‌چیز بالا نمی‌آید
+اگر `Database:ConnectionString` نباشد، یا سرور در دسترس نباشد، برنامه پیامِ
+فارسیِ روشن چاپ می‌کند و با کدِ خروجِ ۱ بسته می‌شود. عمداً هیچ پایگاه‌دادهٔ
+جانشینی (SQLite و مانندِ آن) وجود ندارد تا داده هیچ‌وقت بیرونِ SQL Server ننشیند.
 
 ---
 
@@ -235,7 +235,6 @@ dotnet ef database update --project Server/Northwind.Data
 |---|---|
 | دامنه | `Plan.PriceToman`, `Product.BasePriceToman`, `Order.Subtotal/Discount/Tax/TotalToman`, `OrderItem.UnitPrice/LineTotalToman`, `Invoice.Tax/TotalToman`, `Payment.AmountToman` — همه `decimal` |
 | پایگاه‌داده (SQL Server) | قاعده‌ای یک‌جا در `NorthwindDbContext.OnModelCreating`: هر ستونِ `decimal` با `HasPrecision(18, 2)` |
-| پایگاه‌داده (SQLite) | برایِ اینکه مرتب‌سازی و `SUM` رویِ مبلغ کار کند، به `double` نگاشت می‌شود (`SetProviderClrType`) |
 | گرد کردن | فقط در یک جا: `Services/Common/Money.cs` → `Math.Round(x, 2, AwayFromZero)` |
 | مالیات | `TaxRateBps` هنوز `int` است (۹۰۰ = ۹٪)؛ محاسبه `taxable * bps / 10_000m` و بعد گرد |
 | اعتبارسنجی | `[Range(typeof(decimal), "0", "9999999999999999.99")]` — `[Range(0, int.MaxValue)]` رویِ فیلدِ decimal خودش `OverflowException` می‌دهد |

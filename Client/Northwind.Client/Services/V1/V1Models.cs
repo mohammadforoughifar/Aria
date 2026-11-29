@@ -223,14 +223,14 @@ public sealed class V1DatabaseStatus
     public long SizeBytes { get; set; }
     public bool Reachable { get; set; }
 
-    /// <summary>اگر SQL Server تنظیم بود ولی در دسترس نبود، دلیلش.</summary>
-    public string? FallbackReason { get; set; }
-
     /// <summary>کلیدِ تنظیماتی که رشتهٔ اتصال از آن خوانده شد.</summary>
     public string? ConnectionSource { get; set; }
 
-    /// <summary>رویِ SQLite (حالتِ نمایشی/پشتیبان) هستیم؟</summary>
-    public bool IsFallback { get; set; }
+    /// <summary>نامِ سرور (بدونِ رمز).</summary>
+    public string? Server { get; set; }
+
+    /// <summary>نامِ پایگاه‌داده.</summary>
+    public string? Database { get; set; }
 
     public V1DatabaseCounts? Counts { get; set; }
 }

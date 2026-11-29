@@ -59,64 +59,37 @@ var builder = clientWebRoot is null
     : WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = clientWebRoot });
 
 /* ------------------------------- پایگاه‌داده -------------------------------
-   ساختارِ چهارلایه: تنها پایگاه‌دادهٔ برنامه در لایهٔ Northwind.Data تعریف شده
-   است. اگر رشتهٔ اتصالِ SQL Server تنظیم شده باشد مهاجرت‌ها رویِ آن اعمال
-   می‌شود؛ وگرنه برایِ دیدنِ سایت رویِ SQLite (حالتِ نمایشی) بالا می‌آید.        */
+   فقط SQL Server. رشتهٔ اتصال از بخشِ «Database» (یا ConnectionStrings) خوانده
+   می‌شود و اگر نباشد یا سرور جواب ندهد، برنامه **بالا نمی‌آید**؛ چون جانشینی
+   ندارد و دادهٔ فروشگاه باید یک‌جا باشد.                                     */
 var dbOptions = builder.Configuration.ReadDatabaseOptions();
 
-// مسیرِ پیش‌فرض باید جایِ ثابتی باشد، نه داخلِ پوشهٔ ساخت. اگر برنامه از
-// bin/Debug یا پوشهٔ publish اجرا شود، ContentRoot همان‌جاست و پاک‌کردنِ ساخت
-// فایلِ پایگاه‌داده را با خودش می‌بَرد؛ StableRoot از آن پوشه‌ها بیرون می‌زند.
-if (!dbOptions.HasSqlServer && !Path.IsPathRooted(dbOptions.SqlitePath))
-    dbOptions.SqlitePath = Path.Combine(
-        Northwind.Data.DataRegistration.StableRoot(), "data", "northwind-api.db");
-
-// راهِ صریح برایِ تعیینِ محلِ فایلِ داده (مثلاً برایِ نگه‌داشتنِ آن بیرون از مخزن)
-var dbPathOverride = Environment.GetEnvironmentVariable("ARIA_DB_PATH");
-if (!string.IsNullOrWhiteSpace(dbPathOverride))
-    dbOptions.SqlitePath = Path.GetFullPath(dbPathOverride);
-
-/* اگر رشتهٔ اتصالِ SQL Server تنظیم شده باشد، همین‌جا و پیش از ساختِ سرویس‌ها
-   یک اتصالِ کوتاه آزموده می‌شود:
-     · موفق → همه‌چیز رویِ SQL Server می‌رود (حالتِ اصلی).
-     · ناموفق → اگر فالبک مجاز باشد، برنامه رویِ SQLite بالا می‌آید و **دلیلش**
-       در لاگ و کارتِ «پایگاه‌دادهٔ سرور» در پنل نوشته می‌شود؛ دیگر سکوت نمی‌کنیم.
-   این همان چیزی است که باعث می‌شد کاربر بپرسد «چرا محصولم در SQL Server نیست؟». */
-if (dbOptions.HasSqlServer)
+if (!dbOptions.HasSqlServer)
 {
-    var probe = await Northwind.Data.DataRegistration.ProbeSqlServerAsync(
-        dbOptions.ConnectionString!, TimeSpan.FromSeconds(Math.Max(3, dbOptions.ConnectRetrySeconds + 2)));
-
-    if (probe.Ok)
-    {
-        Console.WriteLine($"▸ پایگاه‌داده: SQL Server ({DescribeTarget(dbOptions.ConnectionString!)})" +
-                          $" — خوانده‌شده از {dbOptions.ConnectionSource}");
-    }
-    else if (dbOptions.UseSqliteFallback)
-    {
-        var reason = $"اتصال به SQL Server برقرار نشد: {probe.Message}";
-        dbOptions.FallbackReason = reason;
-        dbOptions.ConnectionString = null;   // → SQLite
-
-        Console.WriteLine("╔══════════════════════════════════════════════════════════════════╗");
-        Console.WriteLine("║  هشدار: SQL Server تنظیم شده بود ولی در دسترس نیست.              ║");
-        Console.WriteLine("║  داده‌ها رویِ SQLite ذخیره می‌شوند، نه در SQL Server.             ║");
-        Console.WriteLine("╚══════════════════════════════════════════════════════════════════╝");
-        Console.WriteLine($"   دلیل: {probe.Message}");
-        Console.WriteLine($"   مبدأ تنظیم: {dbOptions.ConnectionSource}");
-    }
-    else
-    {
-        throw new InvalidOperationException(
-            "اتصال به SQL Server برقرار نشد و فالبکِ SQLite خاموش است. " +
-            $"دلیل: {probe.Message}");
-    }
+    Console.Error.WriteLine("""
+        ✖ رشتهٔ اتصالِ SQL Server تنظیم نشده است.
+          بخشِ «Database:ConnectionString» را در Server/Northwind.Api/appsettings.json
+          (یا appsettings.Development.json) بگذارید؛ نمونه در appsettings.SqlServer.Example.json است.
+        """);
+    Environment.Exit(1);
 }
-else
+
+var dbProbe = await Northwind.Data.DataRegistration.ProbeSqlServerAsync(
+    dbOptions.ConnectionString!, TimeSpan.FromSeconds(Math.Max(5, dbOptions.ConnectRetrySeconds + 2)));
+
+if (!dbProbe.Ok)
 {
-    Console.WriteLine($"▸ پایگاه‌داده: SQLite (حالتِ نمایشی) — چون رشتهٔ اتصالِ SQL Server تنظیم نشده است. " +
-                      "برایِ SQL Server بخشِ «Database» را در appsettings.Development.json بگذارید.");
+    Console.Error.WriteLine($"""
+        ✖ اتصال به SQL Server برقرار نشد — برنامه بدونِ پایگاه‌داده بالا نمی‌آید.
+          هدف: {DescribeTarget(dbOptions.ConnectionString!)}
+          مبدأ تنظیم: {dbOptions.ConnectionSource}
+          دلیل: {dbProbe.Message}
+          راه‌حل: سرویسِ SQL Server را بالا بیاورید (docker compose up -d) یا رشتهٔ اتصال را اصلاح کنید.
+        """);
+    Environment.Exit(1);
 }
+
+Console.WriteLine($"▸ پایگاه‌داده: SQL Server ({DescribeTarget(dbOptions.ConnectionString!)}) — خوانده‌شده از {dbOptions.ConnectionSource}");
 
 builder.Services.AddNorthwindData(builder.Configuration, dbOptions);
 builder.Services.AddNorthwindApi(builder.Configuration);
@@ -186,8 +159,8 @@ using (var scope = app.Services.CreateScope())
     if (dbOptions.SeedDemoData)
         await DemoSeeder.SeedAsync(apiDb, hasher, app.Logger);
 
-    app.Logger.LogInformation("API روی {Provider} آماده است",
-        apiDb.Database.IsSqlServer() ? "SQL Server" : "SQLite (حالتِ نمایشی)");
+    app.Logger.LogInformation("API روی SQL Server آماده است — پایگاه‌دادهٔ {Database}",
+        apiDb.Database.GetDbConnection().Database);
 }
 
 app.UseSwagger();

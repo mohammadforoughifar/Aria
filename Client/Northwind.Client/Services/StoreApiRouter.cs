@@ -736,13 +736,13 @@ public sealed class StoreApiRouter : IStoreApi
     public async Task<DatabaseStatusDto?> GetDatabaseStatusAsync()
     {
         var status = await _v1.GetAsync<V1DatabaseStatus>("api/v1/admin/system/database");
-        if (status?.Counts is null) return null;
+        if (status is null) return null;
 
         return new DatabaseStatusDto(
             status.Provider ?? "—", status.Location, status.SizeBytes, status.Reachable,
-            status.Counts.Products, status.Counts.Categories, status.Counts.Users,
-            status.Counts.Orders, status.Counts.Licenses, status.Counts.Articles,
-            status.FallbackReason, status.ConnectionSource, status.IsFallback);
+            status.Counts?.Products ?? 0, status.Counts?.Categories ?? 0, status.Counts?.Users ?? 0,
+            status.Counts?.Orders ?? 0, status.Counts?.Licenses ?? 0, status.Counts?.Articles ?? 0,
+            status.ConnectionSource);
     }
 
     public async Task<AdminOverviewDto> GetAdminOverviewAsync()

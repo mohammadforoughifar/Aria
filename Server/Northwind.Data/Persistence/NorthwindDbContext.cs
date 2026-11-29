@@ -64,8 +64,6 @@ public class NorthwindDbContext : DbContext
         // همهٔ پیکربندی‌هایِ IEntityTypeConfiguration در همین اسمبلی.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(NorthwindDbContext).Assembly);
 
-        var isSqlServer = Database.IsSqlServer();
-
         // همهٔ ستون‌هایِ decimal در این مدل مبلغِ پولی‌اند. یک قاعده برایِ همه:
         // decimal(18,2) یعنی تا ۱۶ رقمِ صحیح — حدودِ ۱۰^۱۶ تومان، که از سقفِ int
         // (۲٫۱ میلیارد) بسیار فراتر است و برایِ مبالغِ سنگینِ سازمانی کافی است.
@@ -79,11 +77,8 @@ public class NorthwindDbContext : DbContext
             }
         }
 
-        // SQLite نه شِما دارد و نه نوع‌هایِ datetime2؛ پس هرچه مخصوصِ SQL Server است
-        // در حالتِ فالبک کنار گذاشته می‌شود تا همان مدل با نوع‌هایِ خودِ SQLite ساخته شود.
-        if (!isSqlServer) ResetProviderSpecificMappings(modelBuilder);
-
-        // توکنِ هم‌زمانی فقط رویِ SQL Server معنا دارد؛ SQLite نوعِ rowversion ندارد.
+        // توکنِ هم‌زمانی: همین ترکیب است که ستون را به rowversion تبدیل می‌کند.
+        // (تنها موتورِ این برنامه SQL Server است، پس هیچ شاخهٔ دیگری لازم نیست.)
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             if (!typeof(EntityBase).IsAssignableFrom(entityType.ClrType)) continue;
@@ -91,40 +86,8 @@ public class NorthwindDbContext : DbContext
             var prop = entityType.FindProperty(nameof(EntityBase.RowVersion));
             if (prop is null) continue;
 
-            if (isSqlServer)
-            {
-                // همین ترکیب است که ستون را به rowversion تبدیل می‌کند.
-                prop.IsConcurrencyToken = true;
-                prop.ValueGenerated = ValueGenerated.OnAddOrUpdate;
-            }
-            else
-            {
-                // رویِ SQLite همان ستون یک BLOB ساده می‌شود و هیچ بررسی‌ای نمی‌کند.
-                prop.IsConcurrencyToken = false;
-                prop.ValueGenerated = ValueGenerated.Never;
-            }
-        }
-    }
-
-    private static void ResetProviderSpecificMappings(ModelBuilder modelBuilder)
-    {
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
-        {
-            entityType.SetSchema(null);
-
-            foreach (var prop in entityType.GetProperties())
-            {
-                if (prop.GetColumnType() is not null)
-                    prop.SetColumnType(null);
-                prop.SetPrecision(null);
-                prop.SetScale(null);
-
-                // SQLite نوعِ decimal را TEXT ذخیره می‌کند و آن‌وقت «مرتب‌سازی بر اساسِ
-                // قیمت» و جمع‌زدنِ مبالغ کار نمی‌کند. در حالتِ نمایشی به double نگاشت
-                // می‌شود که هم مرتب‌شدنی است هم جمع‌شدنی.
-                if (prop.ClrType == typeof(decimal))
-                    prop.SetProviderClrType(typeof(double));
-            }
+            prop.IsConcurrencyToken = true;
+            prop.ValueGenerated = ValueGenerated.OnAddOrUpdate;
         }
     }
 

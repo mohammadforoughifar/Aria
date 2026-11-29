@@ -1,8 +1,8 @@
-# نورث‌ویند — فروشگاهِ آنلاینِ نرم‌افزارِ سازمانی (Blazor WebAssembly + ASP.NET Core + SQLite)
+# نورث‌ویند — فروشگاهِ آنلاینِ نرم‌افزارِ سازمانی (Blazor WebAssembly + ASP.NET Core + SQL Server)
 
 یک فروشگاهِ کاملِ فول‌استک برای فروشِ مجموعهٔ نرم‌افزارِ ERP/کسب‌وکار به مشتریانِ
 سازمانی (B2B) و شخصی (B2C). رابط به فارسی، کاملاً راست‌به‌چپ، تاریخ‌های جلالی و
-قیمت‌ها به **تومان**؛ با پایگاه‌دادهٔ واقعی و مانا (SQLite) و seedِ واقع‌گرایانه در
+قیمت‌ها به **تومان**؛ با پایگاه‌دادهٔ واقعی و مانا (**SQL Server**) و seedِ واقع‌گرایانه در
 نخستین اجرا.
 
 ---
@@ -26,8 +26,7 @@ Aria/                             چهار پروژه = چهار لایه
 ├── Server/Northwind.Api/         ③ API — کنترلرها + نقطهٔ اجرا
 │   ├── Controllers/              ۸۴ مسیرِ REST روی /api/v1
 │   ├── Middleware/               خطاهایِ دامنه → پاسخِ یکسانِ JSON
-│   ├── Program.cs                سیم‌کشیِ لایه‌ها
-│   └── data/                     northwind-api.db
+│   └── Program.cs                سیم‌کشیِ لایه‌ها
 │
 ├── Server/Northwind.Data/        ④ داده — پایگاه‌داده
 │   ├── Entities/ · Enums/        ۲۷ موجودیت
@@ -95,33 +94,34 @@ dotnet run --project Client/Northwind.Client     # 5212
 (پیش‌فرض `http://localhost:5182/`). اگر پورتِ سرور را عوض کردید، همان مقدار را
 هم‌اهنگ کنید.
 
-پایگاه‌داده در `Server/Northwind.Api/data/northwind-api.db` ساخته و پُر می‌شود.
-برای بازسازی از صفر، فایل‌های `northwind-api.db*` را پاک کنید و دوباره اجرا کنید.
+پایگاه‌داده در **SQL Server** ساخته و پُر می‌شود (بخشِ «داده‌ها کجا ذخیره می‌شوند؟»
+پایین‌تر). اگر SQL Server بالا نباشد، برنامه بلند و روشن خطا می‌دهد و بالا نمی‌آید.
 
-### داده‌ها کجا ذخیره می‌شوند؟ (و چرا ناپدید نمی‌شوند)
+### داده‌ها کجا ذخیره می‌شوند؟
 
-هر چیزی که در پنل می‌سازید — محصول، دسته، مقاله، سفارش، کاربر — در همان
-لحظه در فایلِ پایگاه‌داده نوشته می‌شود و همهٔ صفحه‌ها آن را از پایگاه‌داده
-می‌خوانند؛ هیچ فهرستی در حافظه یا به‌صورتِ دادهٔ نمایشیِ بازتولیدشده نگه داشته
-نمی‌شود.
+هر چیزی که در پنل می‌سازید — محصول، دسته، مقاله، سفارش، کاربر — در همان لحظه
+در **SQL Server** نوشته می‌شود و همهٔ صفحه‌ها آن را از همان‌جا می‌خوانند؛ هیچ
+فهرستی در حافظه یا به‌صورتِ دادهٔ نمایشیِ بازتولیدشده نگه داشته نمی‌شود.
 
-- **مسیرِ فایل** در نخستین خط‌های اجرایِ سرور چاپ می‌شود:
-  `رشتهٔ اتصالِ SQL Server تنظیم نشده — حالتِ نمایشی رویِ SQLite: …/data/northwind-api.db`
-  و بلافاصله پس از آن:
-  `فایلِ پایگاه‌داده از پیش موجود بود …` و `پایگاه‌داده آماده است — N محصول از فایل خوانده شد.`
-  اگر آن `N` پس از هر راه‌اندازی صفر بود، یعنی مسیرِ فایل عوض شده است.
-- **مسیرِ پیش‌فرض پایدار است**: مسیرهایِ نسبی هرگز داخلِ `bin/`، `obj/` یا
-  `publish/` نمی‌افتند (چون `Clean`/`Rebuild` آن پوشه‌ها را پاک می‌کند و داده
-  با آن‌ها می‌رفت). ریشهٔ داده پوشهٔ پروژه است، نه پوشهٔ ساخت.
-- **جایِ دلخواه**: متغیرِ محیطیِ `ARIA_DB_PATH` را به مسیرِ کاملِ فایل بدهید تا
-  پایگاه‌داده هر جایِ دیگری (مثلاً بیرون از مخزن) نگه داشته شود:
-  `ARIA_DB_PATH=D:/AriaData/northwind.db dotnet run --project Server/Northwind.Api`
-- **پشتیبان‌گیری**: هنگامِ خاموش‌بودنِ سرور، `northwind-api.db` را کپی کنید.
-  SQLite ممکن است دو فایلِ کنارِ آن هم داشته باشد (`-wal` و `-shm`)؛ اگر سرور
-  روشن است، هر سه را با هم کپی کنید.
-- **پایگاه‌دادهٔ واقعی**: برایِ SQL Server، بخشِ `Database` را از
-  `appsettings.SqlServer.Example.json` به `appsettings.json` ببرید؛ در آن حالت
-  داده در خودِ SQL Server است و مهاجرت‌ها هنگامِ شروع اعمال می‌شوند.
+**این پروژه هیچ پایگاه‌دادهٔ جانشینی ندارد.** SQLite و مانندِ آن عمداً حذف
+شده‌اند تا هیچ‌وقت پیش نیاید که چیزی «ثبت شود» ولی در SQL Server نباشد.
+
+- **رشتهٔ اتصال** در `Server/Northwind.Api/appsettings.json` است:
+
+  ```json
+  "Database": {
+    "ConnectionString": "Server=localhost,1433;Database=NorthwindStorefront;User Id=sa;Password=Your_password123;TrustServerCertificate=True;"
+  }
+  ```
+
+  رویِ ویندوز با LocalDB: `Server=(localdb)\MSSQLLocalDB;Database=NorthwindStorefront;Trusted_Connection=True;TrustServerCertificate=True;`
+  با docker: `docker compose up -d` (همان رمزِ نمونه) یا هر کلیدِ دیگری زیرِ
+  `ConnectionStrings` (`Northwind`، `Default`، `SqlServer` یا هر نامی که رشتهٔ
+  SQL Server باشد) هم پذیرفته می‌شود.
+- **آزمونِ اتصال پیش از بالا آمدن**: اگر سرور در دسترس نباشد، برنامه بالا
+  نمی‌آید و در کنسول می‌نویسد: هدفِ اتصال، مبدأ تنظیم و دلیلِ دقیقِ خطا.
+- **مهاجرت‌ها** هنگامِ شروع اعمال می‌شوند (`ApplyMigrationsOnStartup`).
+- **پشتیبان‌گیری**: با ابزارهایِ خودِ SQL Server (یا `BACKUP DATABASE`).
 
 برایِ دیدنِ همین اطلاعات از داخلِ سایت: **پنلِ مدیر ← تنظیمات** — کارتِ
 «پایگاه‌دادهٔ سرور» نوع، مسیرِ فایل، حجم و شمارِ محصول/دسته/کاربر/سفارش/لایسنس
@@ -321,55 +321,64 @@ total = BasePrice
 
 ## ۶٫۳. «محصول را ثبت می‌کنم ولی در SQL Server نیست!»
 
-این خطا پیام نیست، یک تنظیمِ جاافتاده است: **تا وقتی رشتهٔ اتصالِ SQL Server
-تنظیم نشده باشد، برنامه رویِ SQLite کار می‌کند** (فایلِ
-`Server/Northwind.Api/data/northwind-api.db`). پس داده‌ها ذخیره می‌شوند، ولی
-در SQL Server نه.
+**در این نسخه چنین حالتی وجود ندارد.** SQLite و هر پایگاه‌دادهٔ جانشینِ دیگری از
+کد حذف شده‌اند؛ تنها موتورِ ذخیره‌سازی **SQL Server** است. دو حالت ممکن است:
 
-### سه قدم تا SQL Server
+| چه می‌بینید | معنا | چه کنید |
+|---|---|---|
+| برنامه با «✖ رشتهٔ اتصالِ SQL Server تنظیم نشده است» و کدِ خروجِ ۱ بسته می‌شود | بخشِ `Database:ConnectionString` پیدا نشد | رشته را در `Server/Northwind.Api/appsettings.json` (یا `appsettings.Development.json`) بگذارید |
+| برنامه با «✖ اتصال به SQL Server برقرار نشد» و کدِ خروجِ ۱ بسته می‌شود | رشته هست، سرور جواب نمی‌دهد | سرویس را بالا بیاورید: `docker compose up -d` (یا LocalDB/نمونهٔ خودتان)، بعد دوباره اجرا کنید |
 
-۱. یک SQL Server بالا بیاورید (یا از docker استفاده کنید):
+در هر دو حالت برنامه **هیچ داده‌ای را جایِ دیگری ذخیره نمی‌کند**؛ عمداً بالا
+نمی‌آید تا کسی گمان نکند «ثبت شد».
+
+### راه‌اندازی در سه قدم
+
+۱. یک SQL Server بالا بیاورید:
 
 ```bash
-docker compose up -d          # همان docker-compose.yml مخزن
+docker compose up -d          # همان docker-compose.yml مخزن (sa / Your_password123)
 ```
 
-۲. رشتهٔ اتصال را در `Server/Northwind.Api/appsettings.Development.json` بگذارید:
+۲. رشتهٔ اتصال از پیش در `Server/Northwind.Api/appsettings.json` هست؛ اگر سرورِ
+شما فرق دارد، همان‌جا عوضش کنید:
 
 ```json
 {
   "Database": {
     "ConnectionString": "Server=localhost,1433;Database=NorthwindStorefront;User Id=sa;Password=Your_password123;TrustServerCertificate=True;",
     "ApplyMigrationsOnStartup": true,
-    "SeedDemoData": true
+    "SeedDemoData": true,
+    "ConnectRetrySeconds": 3
   }
 }
 ```
 
-یا معادلش با `ConnectionStrings` (کلیدهایِ `Northwind`، `Default`، `SqlServer`
-و هر کلیدِ دیگری که رشتهٔ SQL Server باشد پذیرفته می‌شود):
+معادلش با `ConnectionStrings` هم پذیرفته می‌شود (کلیدهایِ `Northwind`، `Default`،
+`SqlServer` و هر کلیدِ دیگری که رشتهٔ SQL Server باشد):
 
 ```json
 { "ConnectionStrings": { "Default": "Server=localhost;Database=NorthwindStorefront;Integrated Security=True;TrustServerCertificate=True;" } }
 ```
 
-۳. سرور را دوباره اجرا کنید. در لاگ باید ببینید:
+رویِ ویندوز بدونِ docker: `Server=(localdb)\MSSQLLocalDB;Database=NorthwindStorefront;Trusted_Connection=True;TrustServerCertificate=True;`
+سطحِ امن‌تر: `Password=...` را از فایل بیرون بگذارید و با متغیرِ محیطی
+`Database__ConnectionString` بدهید.
+
+۳. سرور را اجرا کنید. در لاگ باید ببینید:
 `▸ پایگاه‌داده: SQL Server (localhost/NorthwindStorefront) — خوانده‌شده از Database:ConnectionString`
+مهاجرت‌هایِ EF در همان اجرا اعمال می‌شوند و اگر جدولِ محصولات خالی باشد دادهٔ
+نمایشی یک‌بار پُر می‌شود.
 
 ### چطور مطمئن شوم؟
 
-- **پنلِ مدیریت → نمایِ کلی**: اگر رویِ SQLite باشید، بالایِ صفحه یک نوارِ
-  کهربایی می‌گوید «داده‌ها رویِ SQLite ذخیره می‌شوند، نه در SQL Server» و
-  مسیرِ فایل را نشان می‌دهد.
-- **پنلِ مدیریت → تنظیمات**: کارتِ «پایگاه‌دادهٔ سرور» نوع، نشانی/فایل، وضعیتِ
-  اتصال و شمارِ رکوردهایِ همان لحظه را می‌گوید.
-- **API**: `GET /api/v1/admin/system/database` (فقط ادمین) همان اطلاعات را
-  با `provider`، `isFallback`، `fallbackReason` و `connectionSource` می‌دهد.
-
-اگر رشتهٔ اتصال تنظیم شده باشد ولی سرور جواب ندهد، برنامه **ساکت نمی‌مانَد**:
-در لاگ یک کادرِ هشدار با دلیلِ دقیق چاپ می‌شود و همان دلیل در پنل هم دیده
-می‌شود. اگر می‌خواهید در این حالت برنامه اصلاً بالا نیاید،
-`"UseSqliteFallback": false` را در بخشِ `Database` بگذارید.
+- **پنلِ مدیریت → نمایِ کلی**: اگر اتصال قطع شود، نواری می‌گوید «اتصال به SQL
+  Server برقرار نیست — هیچ تغییری ذخیره نمی‌شود».
+- **پنلِ مدیریت → تنظیمات**: کارتِ «پایگاه‌دادهٔ سرور» نوع، نامِ سرور/پایگاه‌داده،
+  وضعیتِ اتصال و شمارِ رکوردهایِ همان لحظه را می‌گوید.
+- **API**: `GET /api/v1/admin/system/database` (فقط ادمین) همان اطلاعات را با
+  `provider`، `server`، `database`، `sizeBytes`، `reachable`، `connectionSource`
+  و `counts` می‌دهد (رمزِ عبور هرگز در پاسخ نمی‌آید).
 
 ## ۶٫۴. نشستِ کاربر (ورود، خروجِ خودکار، پاک‌شدن با بستنِ مرورگر)
 
@@ -427,7 +436,6 @@ docker compose up -d          # همان docker-compose.yml مخزن
 | بسته‌هایِ NuGet | `~/.cache/nuget` |
 | خروجیِ بیلد (bin/obj) | `~/.cache/build` (با `ARIA_SANDBOX`) |
 | خروجیِ publish کلاینت | `~/.cache/publish` |
-| پایگاه‌دادهٔ نمایشی | `Server/Northwind.Api/data/northwind-api.db` (با `ARIA_DB_PATH`) |
 
 با این ترتیب خودِ workspace فقط سورس است (≈۱۲ مگابایت). مسیرِ پایگاه‌داده هم
 صریح تعیین می‌شود تا جابه‌جاییِ پوشهٔ بیلد باعثِ ساخته‌شدنِ فایلِ تازه و

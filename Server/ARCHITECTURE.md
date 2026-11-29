@@ -58,7 +58,7 @@ Northwind.Api ──▶ Northwind.Core ──▶ Northwind.Data
 
 | کجا | چه چیزی ثبت می‌شود | متد |
 |---|---|---|
-| `Northwind.Data/DataRegistration.cs` | `DatabaseOptions`، `NorthwindDbContext` (SQL Server یا SQLite)، ساخت/مهاجرتِ طرح | `AddNorthwindData()` · `InitializeNorthwindDatabaseAsync()` |
+| `Northwind.Data/DataRegistration.cs` | `DatabaseOptions`، `NorthwindDbContext` (فقط SQL Server)، اعمالِ مهاجرت | `AddNorthwindData()` · `InitializeNorthwindDatabaseAsync()` |
 | `Northwind.Core/DependencyInjection.cs` | امنیت (`ITokenService`, `IPasswordHasher`, `ICurrentUser`) و همهٔ سرویس‌هایِ کاری | `AddNorthwindCore()` |
 | `Northwind.Api/DependencyInjection.cs` | `AddNorthwindCore`، طرحِ احراز هویتِ JWT، کنترلرها، شکلِ یکسانِ خطا و اعتبارسنجی | `AddNorthwindApi()` |
 | `Northwind.Api/Program.cs` | ترتیب: `AddNorthwindData` → `AddNorthwindApi` → `InitializeNorthwindDatabaseAsync` → Seed | — |
@@ -111,10 +111,10 @@ public Task<PagedViewModel<OrderViewModel>> Mine([FromQuery] ListQuery query,
 * **چهار پروژه**، هر کدام یک لایه: `Northwind.Client` · `Northwind.Core` ·
   `Northwind.Api` · `Northwind.Data`.
 * **`Northwind.Api` نقطهٔ اجراست** (`Microsoft.NET.Sdk.Web`). پروژهٔ جداگانه‌ای به نامِ
-  «Server» وجود ندارد؛ `Program.cs`، `appsettings.json` و پوشهٔ `data/` داخلِ همین
-  لایه‌اند چون میزبان همان API است.
+  «Server» وجود ندارد؛ `Program.cs` و `appsettings.json` داخلِ همین لایه‌اند چون
+  میزبان همان API است.
 * **قراردادهایِ سیم داخلِ کلاینت‌اند** (`Client/Northwind.Client/Contracts/`): سرور
   هیچ‌گاه آن‌ها را نمی‌بیند — سرور `Core/Models` را برمی‌گرداند و کلاینت آن‌ها را به
   مدلِ خودش نگاشت می‌کند. این‌طور پروژهٔ پنجم لازم نمی‌شود.
-* API قدیمیِ `/api/…` و `aria.db` در موج ۴ کامل حذف شدند؛ تنها پایگاه‌داده
-  `data/northwind-api.db` است.
+* API قدیمیِ `/api/…` و `aria.db` در موج ۴ کامل حذف شدند. تنها پایگاه‌داده
+  **SQL Server** است؛ رشتهٔ اتصال در `Northwind.Api/appsettings.json`.

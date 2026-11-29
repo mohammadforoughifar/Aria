@@ -1236,7 +1236,7 @@
   .upload__preview img { width: 100%; height: 140px; }
 }
 
-/* ══════════ هشدارِ پایگاه‌داده (SQLite به‌جایِ SQL Server) ══════════ */
+/* ══════════ هشدارِ قطعِ اتصالِ پایگاه‌داده (SQL Server) ══════════ */
 .db-warn {
   display: flex; align-items: flex-start; gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);

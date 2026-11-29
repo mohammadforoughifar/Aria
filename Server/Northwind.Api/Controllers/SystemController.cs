@@ -1,16 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Northwind.Data;
 using Northwind.Data.Persistence;
 
 namespace Northwind.Api.Controllers;
 
 /* ========================= وضعیتِ پایگاه‌داده =========================
-   پرسشِ همیشگیِ مدیر: «محصولی که ساختم کجاست؟ رویِ چه پایگاه‌داده‌ای و در
-   کدام فایل ذخیره شد؟» این نقطهٔ پایانی همان را شفاف می‌گوید: نوعِ پایگاه‌داده،
-   مسیرِ فایل و شمارِ رکوردهایی که همین حالا از آن خوانده می‌شود. اگر شمارش‌ها
-   پس از راه‌اندازیِ دوباره صفر شد، یعنی فایل عوض شده است.                   */
+   پرسشِ همیشگیِ مدیر: «محصولی که ساختم کجاست؟» این نقطهٔ پایانی می‌گوید
+   برنامه به کدام SQL Server و کدام پایگاه‌داده وصل است، اتصال برقرار است یا نه
+   و همین حالا چند رکورد در آن هست. هیچ پایگاه‌دادهٔ جانشینی وجود ندارد.     */
 
 [ApiController]
 [Route("api/v1/admin/system")]
@@ -27,38 +26,73 @@ public sealed class SystemController : ControllerBase
         _options = options;
     }
 
-    /// <summary>نوع و مسیرِ پایگاه‌داده به‌همراهِ شمارِ رکوردهایِ اصلی.</summary>
+    /// <summary>موتورِ پایگاه‌داده، نشانیِ سرور/پایگاه‌داده و شمارِ رکوردهایِ اصلی.</summary>
     [HttpGet("database")]
     public async Task<object> Database(CancellationToken ct)
     {
-        var isSqlServer = _db.Database.IsSqlServer();
-        var path = isSqlServer ? null : DataRegistration.ResolveSqlitePath(_options);
+        var (server, database) = DescribeTarget(_options.ConnectionString);
+        var reachable = await _db.Database.CanConnectAsync(ct);
 
         long sizeBytes = 0;
-        if (path is not null && System.IO.File.Exists(path))
-            sizeBytes = new FileInfo(path).Length;
+        if (reachable)
+        {
+            try
+            {
+                // حجمِ واقعیِ فایل‌هایِ پایگاه‌داده رویِ سرور (اگر دسترسی داشته باشیم).
+                var connection = _db.Database.GetDbConnection();
+                if (connection.State != System.Data.ConnectionState.Open)
+                    await connection.OpenAsync(ct);
+
+                await using var cmd = connection.CreateCommand();
+                cmd.CommandText = """
+                    SELECT SUM(CAST(size AS bigint)) * 8 * 1024
+                    FROM sys.database_files
+                    """;
+                var result = await cmd.ExecuteScalarAsync(ct);
+                if (result is not null && result != DBNull.Value) sizeBytes = Convert.ToInt64(result);
+            }
+            catch
+            {
+                // شمارشِ حجم اختیاری است؛ نبودش نباید کارت را خراب کند.
+            }
+        }
 
         return new
         {
-            provider = isSqlServer ? "SQL Server" : "SQLite",
-            location = path ?? (_options.ConnectionString ?? ""),
+            provider = "SQL Server",
+            server,
+            database,
+            location = $"{server}/{database}",
             sizeBytes,
-
-            /// چرا رویِ SQLite هستیم؟ (رشتهٔ اتصال نبود، یا بود و سرور جواب نداد)
-            fallbackReason = _options.FallbackReason,
+            reachable,
             connectionSource = _options.ConnectionSource,
-            /// باید در پنل با هشدار نشان داده شود؟
-            isFallback = !isSqlServer,
-            reachable = await _db.Database.CanConnectAsync(ct),
-            counts = new
-            {
-                products = await _db.Products.CountAsync(ct),
-                categories = await _db.Categories.CountAsync(ct),
-                users = await _db.Users.CountAsync(ct),
-                orders = await _db.Orders.CountAsync(ct),
-                licenses = await _db.Licenses.CountAsync(ct),
-                articles = await _db.Articles.CountAsync(ct),
-            },
+            counts = reachable
+                ? new
+                {
+                    products = await _db.Products.CountAsync(ct),
+                    categories = await _db.Categories.CountAsync(ct),
+                    users = await _db.Users.CountAsync(ct),
+                    orders = await _db.Orders.CountAsync(ct),
+                    licenses = await _db.Licenses.CountAsync(ct),
+                    articles = await _db.Articles.CountAsync(ct),
+                }
+                : null,
         };
+    }
+
+    /// <summary>«Server/Database» بدونِ رمز.</summary>
+    private static (string Server, string Database) DescribeTarget(string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString)) return ("—", "—");
+
+        try
+        {
+            var b = new SqlConnectionStringBuilder(connectionString);
+            return (b.DataSource, string.IsNullOrWhiteSpace(b.InitialCatalog) ? "—" : b.InitialCatalog);
+        }
+        catch
+        {
+            return ("—", "—");
+        }
     }
 }

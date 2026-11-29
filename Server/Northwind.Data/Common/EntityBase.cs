@@ -12,8 +12,8 @@ namespace Northwind.Data.Common;
 /// </para>
 ///
 /// <para>
-/// <c>RowVersion</c> توکنِ هم‌زمانیِ خوش‌بینانه است؛ فقط روی SQL Server فعال می‌شود
-/// (SQLite نوعِ rowversion ندارد).
+/// <c>RowVersion</c> توکنِ هم‌زمانیِ خوش‌بینانه است و روی SQL Server ستونِ
+/// <c>rowversion</c> می‌شود.
 /// </para>
 /// </summary>
 public abstract class EntityBase
