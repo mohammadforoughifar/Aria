@@ -82,7 +82,7 @@ else
             <div class="cat-grid">
                 @foreach (var cat in categories)
                 {
-                    <a class="cat-tile" href="/catalog?category=@cat.Slug">
+                    <a class="cat-tile" href="/catalog?cat=@cat.Slug">
                         <span class="cat-tile__icon"><Icon Name="@IconOf(cat.Slug)" Size="19" /></span>
                         <div>
                             <div class="cat-tile__name">@cat.Name</div>

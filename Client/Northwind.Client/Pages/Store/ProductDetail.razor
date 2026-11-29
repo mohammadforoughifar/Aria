@@ -43,7 +43,7 @@ else
         <div class="breadcrumb" style="margin-bottom:var(--sp-4)">
             <a href="/">خانه</a> <Icon Name="chevron-left" Size="13" />
             <a href="/catalog">محصولات</a> <Icon Name="chevron-left" Size="13" />
-            <a href="/catalog?category=@product.CategorySlug">@product.CategoryName</a>
+            <a href="/catalog?cat=@product.CategorySlug">@product.CategoryName</a>
             <Icon Name="chevron-left" Size="13" /> <span>@product.Name</span>
         </div>
 
@@ -68,7 +68,7 @@ else
                 <div class="grow" style="min-width:260px">
                     <div class="row-2" style="flex-wrap:wrap;margin-bottom:6px">
                         <StatusBadge Status="@product.Type.ToString()" Kind="type" />
-                        <a class="badge badge--neutral badge--plain" href="/catalog?category=@product.CategorySlug">@product.CategoryName</a>
+                        <a class="badge badge--neutral badge--plain" href="/catalog?cat=@product.CategorySlug">@product.CategoryName</a>
                         @if (product.IsFeatured)
                         {
                             <span class="badge badge--brand"><Icon Name="sparkles" Size="11" /> ویژه</span>

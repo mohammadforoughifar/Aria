@@ -164,7 +164,10 @@
 
                                     <div class="mod-card__text">
                                         <div class="mod-card__title-row">
-                                            <h3 class="mod-card__name">@m.Name</h3>
+                                            <h3 class="mod-card__name">
+                                                <a class="mod-card__name-link" href="/products/@m.Slug"
+                                                   title="دیدنِ جزئیاتِ @m.Name">@m.Name</a>
+                                            </h3>
                                             @if (m.IsFeatured)
                                             {
                                                 <span class="chip chip--accent">
@@ -192,18 +195,25 @@
                                         </span>
                                     </div>
 
-                                    <button class="mod-card__cta @(sel is not null ? "is-on" : "")"
-                                            type="button" @onclick="() => ToggleModule(m)"
-                                            aria-pressed="@(sel is not null ? "true" : "false")">
-                                        @if (sel is null)
-                                        {
-                                            <Icon Name="plus" Size="16" /> <span>افزودن به انتخاب</span>
-                                        }
-                                        else
-                                        {
-                                            <Icon Name="check" Size="16" /> <span>انتخاب شد</span>
-                                        }
-                                    </button>
+                                    <div class="mod-card__actions">
+                                        <button class="mod-card__cta @(sel is not null ? "is-on" : "")"
+                                                type="button" @onclick="() => ToggleModule(m)"
+                                                aria-pressed="@(sel is not null ? "true" : "false")">
+                                            @if (sel is null)
+                                            {
+                                                <Icon Name="plus" Size="16" /> <span>افزودن به انتخاب</span>
+                                            }
+                                            else
+                                            {
+                                                <Icon Name="check" Size="16" /> <span>انتخاب شد</span>
+                                            }
+                                        </button>
+
+                                        @* صفحهٔ جزئیات: مشخصاتِ کامل، ویژگی‌ها، طرح‌هایِ لایسنس و دیدگاه‌ها *@
+                                        <a class="mod-card__details" href="/products/@m.Slug">
+                                            <Icon Name="eye" Size="14" /> <span>جزئیاتِ محصول</span>
+                                        </a>
+                                    </div>
                                 </div>
                             </header>
 

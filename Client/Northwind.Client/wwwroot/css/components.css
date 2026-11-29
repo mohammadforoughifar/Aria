@@ -998,6 +998,36 @@
   box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--accent, #2563eb) 90%, #0f172a);
   transition: transform .2s, box-shadow .2s, filter .2s;
 }
+/* ستونِ دکمه‌ها: «افزودن به انتخاب» + «جزئیاتِ محصول» */
+.mod-card__actions { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+
+/* کلیدِ جزئیات — کم‌رنگ‌تر از CTA تا با «افزودن» اشتباه نشود */
+.mod-card__details {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 32px; padding: 0 14px;
+  border-radius: var(--r-md, 10px);
+  border: 1px dashed color-mix(in srgb, var(--accent, #2563eb) 38%, transparent);
+  background: transparent;
+  color: color-mix(in srgb, var(--accent, #2563eb) 78%, #0f172a);
+  font-size: 12px; font-weight: 700; line-height: 1;
+  text-decoration: none; white-space: nowrap;
+  transition: background .2s, border-color .2s, transform .2s, color .2s;
+}
+.mod-card__details:hover {
+  background: color-mix(in srgb, var(--accent, #2563eb) 10%, #ffffff);
+  border-style: solid;
+  transform: translateY(-1px);
+}
+.mod-card__details:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent, #2563eb) 60%, transparent);
+  outline-offset: 2px;
+}
+
+/* نامِ ماژول هم پیوند به همان صفحه است */
+.mod-card__name-link { color: inherit; text-decoration: none; }
+.mod-card__name-link:hover { color: color-mix(in srgb, var(--accent, #2563eb) 80%, #0f172a); text-decoration: underline; text-underline-offset: 3px; }
+.mod-card__name-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent, #2563eb) 55%, transparent); outline-offset: 3px; border-radius: 4px; }
+
 .mod-card__cta:hover { transform: translateY(-1px); filter: brightness(1.04); }
 .mod-card__cta:active { transform: translateY(0); }
 .mod-card__cta.is-on {
@@ -1089,6 +1119,8 @@
   .mod-card__side { width: 100%; }
   .mod-card__price-box { flex: 1; min-width: 0; }
   .mod-card__cta { min-width: 120px; }
+  .mod-card__actions { flex: 1; min-width: 140px; }
+  .mod-card__details { width: 100%; }
   .cfg { flex-wrap: wrap; gap: var(--sp-3); }
   .cfg__label { flex: 1 1 100%; }
   .cfg__toggles { width: 100%; justify-content: flex-start; }
@@ -1137,6 +1169,13 @@
   border-color: color-mix(in srgb, var(--accent, #2563eb) 46%, transparent);
 }
 :root[data-theme="dark"] .bd--total b { color: color-mix(in srgb, var(--accent, #2563eb) 38%, #ffffff); }
+:root[data-theme="dark"] .mod-card__details {
+  color: color-mix(in srgb, var(--accent, #2563eb) 55%, #e6edf9);
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 45%, transparent);
+}
+:root[data-theme="dark"] .mod-card__details:hover {
+  background: color-mix(in srgb, var(--accent, #2563eb) 22%, transparent);
+}
 :root[data-theme="dark"] .mod-card__cta.is-on {
   background: color-mix(in srgb, var(--accent, #2563eb) 24%, transparent);
   color: color-mix(in srgb, var(--accent, #2563eb) 36%, #ffffff);
