@@ -25,10 +25,6 @@
             <NavLink class="side__link" href="/dashboard/invoices">
                 <span class="side__icon"><Icon Name="receipt" Size="17" /></span> فاکتورها
             </NavLink>
-            <NavLink class="side__link" href="/dashboard/licenses">
-                <span class="side__icon"><Icon Name="key" Size="17" /></span> لایسنس‌ها
-                <span class="side__count">@Helpers.Fa.Num(licenseCount)</span>
-            </NavLink>
             <NavLink class="side__link" href="/dashboard/installations">
                 <span class="side__icon"><Icon Name="wrench" Size="17" /></span> نصب و راه‌اندازی
             </NavLink>
@@ -59,9 +55,6 @@
                 </NavLink>
                 <NavLink class="side__link" href="/dashboard/admin/orders">
                     <span class="side__icon"><Icon Name="truck" Size="17" /></span> سفارش‌ها
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/licenses">
-                    <span class="side__icon"><Icon Name="key" Size="17" /></span> لایسنس‌ها
                 </NavLink>
                 <NavLink class="side__link" href="/dashboard/admin/discounts">
                     <span class="side__icon"><Icon Name="percent" Size="17" /></span> کدهای تخفیف
@@ -116,7 +109,8 @@
     [Parameter] public bool Open { get; set; }
 
     private bool open;
-    private int ticketCount, licenseCount, orderCount, reviewCount;
+    // لایسنس از فهرستِ کنار برداشته شد، پس شمارنده‌اش هم لازم نیست.
+    private int ticketCount, orderCount, reviewCount;
 
     // هویتِ برند از تنظیماتِ فروشگاه خوانده می‌شود؛ تا رسیدنِ پاسخ همان
     // نام و نشانِ پیش‌فرض نمایش داده می‌شود.
@@ -145,7 +139,6 @@
         {
             var o = await Api.GetAdminOverviewAsync();
             ticketCount = o.OpenTickets;
-            licenseCount = o.ActiveLicenses;
             orderCount = o.TotalProducts;
             reviewCount = o.PendingReviews;
         }
@@ -153,7 +146,6 @@
         {
             var o = await Api.GetCustomerOverviewAsync();
             ticketCount = o.OpenTickets;
-            licenseCount = o.ActiveLicenses;
             orderCount = o.OrderCount;
         }
         StateHasChanged();
