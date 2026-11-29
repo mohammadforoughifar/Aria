@@ -67,7 +67,8 @@ try
         BaseAddress = new Uri(builder.HostEnvironment.BaseAddress)
     };
     var json = await http.GetStringAsync("data/ecosystem.json");
-    eco.Set(JsonSerializer.Deserialize<EcosystemConfig>(json, EcosystemData.Options));
+    var cfg = JsonSerializer.Deserialize<EcosystemConfig>(json, EcosystemData.Options);
+    if (cfg is not null) eco.Set(cfg);
 }
 catch
 {
