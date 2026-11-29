@@ -11,6 +11,41 @@ window.nw = {
   sset: (key, value) => { try { sessionStorage.setItem(key, value); } catch { } },
   sremove: (key) => { try { sessionStorage.removeItem(key); } catch { } },
 
+  /* --- فاوآیکونِ داینامیک ---------------------------------------------------
+     لوگویی که مدیر در تنظیماتِ فروشگاه بارگذاری می‌کند، همان آیکونِ تبِ
+     مرورگر می‌شود. اگر نشانی تهی باشد، فاوآیکونِ پیش‌فرضِ سایت برمی‌گردد.
+     نوعِ فایل از پسوند حدس زده می‌شود تا مرورگر آن را درست بخواند.        */
+  setFavicon: (url) => {
+    try {
+      const href = url ? new URL(url, document.baseURI).href : new URL('favicon.png', document.baseURI).href;
+
+      const ext = (href.split('?')[0].split('.').pop() || '').toLowerCase();
+      const type = ext === 'svg' ? 'image/svg+xml'
+        : ext === 'ico' ? 'image/x-icon'
+        : ext === 'webp' ? 'image/webp'
+        : ext === 'avif' ? 'image/avif'
+        : ext === 'gif' ? 'image/gif'
+        : 'image/png';
+
+      // پیوندهایِ آیکونِ قبلی حذف می‌شوند تا مرورگر یکی را قفل نکند.
+      document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')
+        .forEach(el => el.remove());
+
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.type = type;
+      link.href = href;
+      document.head.appendChild(link);
+
+      const touch = document.createElement('link');
+      touch.rel = 'apple-touch-icon';
+      touch.href = href;
+      document.head.appendChild(touch);
+
+      return true;
+    } catch { return false; }
+  },
+
   copy: async (text) => {
     try {
       if (navigator.clipboard && window.isSecureContext) {

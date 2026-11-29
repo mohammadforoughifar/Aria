@@ -52,6 +52,16 @@ public sealed class JsInterop
         catch { /* نادیده گرفتن */ }
     }
 
+    /// <summary>
+    /// فاوآیکونِ تبِ مرورگر را رویِ لوگویِ فروشگاه می‌گذارد؛ تهی = آیکونِ
+    /// پیش‌فرضِ سایت.
+    /// </summary>
+    public async Task SetFaviconAsync(string? url)
+    {
+        try { await _js.InvokeVoidAsync("nw.setFavicon", url); }
+        catch { /* پیش‌رندر یا نبودِ JS — بی‌اهمیت */ }
+    }
+
     /// <summary>خواندنِ تمِ ذخیره‌شده (light/dark).</summary>
     public async Task<bool> GetThemeAsync()
     {

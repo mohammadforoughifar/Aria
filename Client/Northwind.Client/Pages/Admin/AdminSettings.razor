@@ -2,6 +2,7 @@
 @layout Components.Layout.DashboardLayout
 @inject Services.IStoreApi Api
 @inject Services.ToastService Toast
+@inject Services.JsInterop Js
 
 <PageTitle>تنظیمات فروشگاه — فروغ آریا پارسیان</PageTitle>
 
@@ -264,6 +265,9 @@ else
             f.SiteName.Trim(), f.SupportEmail.Trim(), f.SalesEmail.Trim(), f.SupportPhone.Trim(),
             f.HeroHeadline, f.HeroSubheading, f.TaxRateBps, f.TrialDays,
             f.MaintenanceMode, f.Announcement, f.LogoUrl));
+
+        // آیکونِ تبِ مرورگر هم همان لحظه با لوگویِ تازه هم‌گام می‌شود.
+        await Js.SetFaviconAsync(f.LogoUrl);
 
         busy = false;
         Toast.Push("تنظیمات ذخیره شد", "تغییرات بلافاصله در رابط اعمال می‌شود.", ToastTone.Ok);

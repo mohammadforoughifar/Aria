@@ -138,7 +138,25 @@ public sealed class AuthState
         IsReady = true;
         _ready.TrySetResult();
         _api.MarkSessionResolved();
+
+        // آیکونِ تبِ مرورگر از لوگویِ فروشگاه می‌آید (نه از فایلِ ثابت).
+        await ApplyFaviconAsync();
+
         OnChange?.Invoke();
+    }
+
+    /// <summary>
+    /// لوگویِ بارگذاری‌شده در تنظیماتِ فروشگاه را فاوآیکون می‌کند. اگر سرور
+    /// در دسترس نباشد یا لوگویی نباشد، آیکونِ پیش‌فرضِ سایت می‌مانَد.
+    /// </summary>
+    public async Task ApplyFaviconAsync()
+    {
+        try
+        {
+            var settings = await _api.GetAsync<V1.V1Settings>("api/v1/settings");
+            await _js.SetFaviconAsync(settings?.LogoUrl);
+        }
+        catch { /* بی‌اهمیت — آیکونِ پیش‌فرض کافی است */ }
     }
 
     public async Task<bool> LoginAsync(string email, string password)
