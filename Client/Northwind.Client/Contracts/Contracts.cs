@@ -330,3 +330,32 @@ public sealed class UpdateInstallationDto
     public string? SupportNote { get; set; }
     public bool Cancel { get; set; }
 }
+
+/* ------------------ ثبتِ سفارشِ دستی توسطِ مدیر (دورِ ۱۸) ------------------ */
+
+public sealed class ManualOrderDto
+{
+    public string UserId { get; set; } = "";
+    public List<ManualOrderLineDto> Items { get; set; } = new();
+    public string? DiscountCode { get; set; }
+    public bool MarkPaid { get; set; } = true;
+    public string PaymentMethod { get; set; } = "manual";
+    public string? TransactionRef { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public string? Notes { get; set; }
+    public string? BillingName { get; set; }
+    public string? BillingCompany { get; set; }
+    public string? BillingEmail { get; set; }
+}
+
+public sealed class ManualOrderLineDto
+{
+    public string ProductId { get; set; } = "";
+    public string? PlanId { get; set; }
+    public int Quantity { get; set; } = 1;
+    public int Users { get; set; } = 1;
+    public int ExtraCompanies { get; set; }
+    public bool IncludeMobile { get; set; }
+    /// <summary>null یعنی «با موتورِ قیمتِ سایت حساب کن».</summary>
+    public decimal? UnitPriceToman { get; set; }
+}

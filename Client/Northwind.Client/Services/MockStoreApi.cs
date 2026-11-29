@@ -307,6 +307,59 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(updated);
     }
 
+    public Task<OrderDto> CreateManualOrderAsync(ManualOrderDto input)
+    {
+        var buyer = _s.Users.FirstOrDefault(u => u.Id == input.UserId)
+                    ?? _s.Users.First();
+
+        var lines = new List<OrderItemDto>();
+        decimal subtotal = 0;
+
+        foreach (var line in input.Items)
+        {
+            var product = _s.Products.FirstOrDefault(p => p.Id == line.ProductId) ?? _s.Products.First();
+            var plan = product.Plans.FirstOrDefault(pl => pl.Id == line.PlanId)
+                       ?? product.Plans.OrderBy(pl => pl.PriceToman).FirstOrDefault();
+            var unit = line.UnitPriceToman ?? plan?.PriceToman ?? product.BasePriceToman;
+            var qty = Math.Clamp(line.Quantity, 1, 99);
+            subtotal += unit * qty;
+
+            lines.Add(new OrderItemDto(
+                Guid.NewGuid().ToString(), product.Id, Guid.NewGuid().ToString(),
+                product.Name, plan?.Name ?? "طرحِ پایه", plan?.BillingType ?? BillingType.Annual,
+                unit, qty, unit * qty));
+        }
+
+        var discount = input.DiscountCode is { Length: > 0 } ? Math.Round(subtotal * 0.1m) : 0m;
+        var tax = Math.Round((subtotal - discount) * 0.09m);
+        var total = subtotal - discount + tax;
+        var now = DateTime.UtcNow;
+
+        var order = new OrderDto(
+            Guid.NewGuid().ToString(), $"NW-{Random.Shared.Next(1400, 9999)}",
+            buyer.Id, buyer.FullName, buyer.Email, buyer.Company,
+            input.MarkPaid ? OrderStatus.Paid : OrderStatus.Pending,
+            subtotal, discount, tax, total, "IRT",
+            input.DiscountCode, now,
+            input.BillingName ?? buyer.FullName, input.BillingCompany ?? buyer.Company, input.BillingEmail ?? buyer.Email,
+            "IR", input.Notes,
+            lines,
+            input.MarkPaid
+                ? new PaymentDto(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), "manual",
+                    string.IsNullOrWhiteSpace(input.PaymentMethod) ? "manual" : input.PaymentMethod,
+                    total, PaymentStatus.Succeeded,
+                    string.IsNullOrWhiteSpace(input.TransactionRef) ? $"MANUAL-{now:yyyyMMddHHmmss}" : input.TransactionRef,
+                    input.PaidAt ?? now)
+                : null,
+            input.MarkPaid
+                ? new InvoiceDto(Guid.NewGuid().ToString(), $"INV-{Random.Shared.Next(1000, 9999)}",
+                    Guid.NewGuid().ToString(), InvoiceStatus.Paid, now, null, total, tax, null)
+                : null);
+
+        _s.Orders.Insert(0, order);
+        return Task.FromResult(order);
+    }
+
     /* ----------------------------- Invoices ------------------------------ */
 
     public Task<Paged<InvoiceDto>> GetInvoicesAsync(int page = 1, int pageSize = 10)

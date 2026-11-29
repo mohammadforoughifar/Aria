@@ -107,6 +107,70 @@ public sealed class CheckoutInput
     [MaxLength(200)] public string? CompanyName { get; set; }
 }
 
+/* --------------------- ثبتِ سفارشِ دستی توسطِ مدیر ---------------------
+   گاهی فروش با تلفن، حواله یا مراجعهٔ حضوری بسته می‌شود. مدیر همان سفارش را
+   از پنل ثبت می‌کند: مشتریِ موجود را انتخاب می‌کند، اقلام را می‌چیند (با همان
+   موتورِ قیمتِ سایت یا با مبلغِ توافقی) و مشخص می‌کند پرداخت انجام شده یا نه. */
+
+/// <summary>بدنهٔ <c>POST /api/v1/admin/orders</c>.</summary>
+public sealed class ManualOrderInput
+{
+    [Required(ErrorMessage = "انتخابِ مشتری لازم است.")]
+    public Guid UserId { get; set; }
+
+    [MinLength(1, ErrorMessage = "دستِ‌کم یک قلم لازم است.")]
+    public List<ManualOrderLineInput> Items { get; set; } = new();
+
+    [MaxLength(64)] public string? DiscountCode { get; set; }
+
+    /// <summary>اگر روشن باشد، پرداخت ثبت و فاکتور «پرداخت‌شده» صادر می‌شود.</summary>
+    public bool MarkPaid { get; set; } = true;
+
+    /// <summary>روشِ پرداخت برایِ رکورد: cash / pos / transfer / manual.</summary>
+    [MaxLength(32)] public string PaymentMethod { get; set; } = "manual";
+
+    /// <summary>شمارهٔ پیگیری/حواله (اختیاری).</summary>
+    [MaxLength(64)] public string? TransactionRef { get; set; }
+
+    public DateTime? PaidAt { get; set; }
+
+    [MaxLength(2000)] public string? Notes { get; set; }
+
+    /* اگر خالی بمانند، از حسابِ مشتری پر می‌شوند. */
+    [MaxLength(200)] public string? BillingName { get; set; }
+    [MaxLength(200)] public string? BillingCompany { get; set; }
+    [MaxLength(256)] public string? BillingEmail { get; set; }
+}
+
+/// <summary>یک قلمِ سفارشِ دستی.</summary>
+public sealed class ManualOrderLineInput
+{
+    [Required(ErrorMessage = "انتخابِ ماژول لازم است.")]
+    public Guid ProductId { get; set; }
+
+    /// <summary>طرحِ قیمت؛ اگر خالی باشد ارزان‌ترین طرحِ ماژول انتخاب می‌شود.</summary>
+    public Guid? PlanId { get; set; }
+
+    [Range(1, 99, ErrorMessage = "تعداد بین ۱ و ۹۹ است.")]
+    public int Quantity { get; set; } = 1;
+
+    /// <summary>کاربر برایِ هر شرکت (شاملِ کاربرِ قیمتِ پایه).</summary>
+    [Range(1, 1000, ErrorMessage = "تعدادِ کاربر بین ۱ و ۱۰۰۰ است.")]
+    public int Users { get; set; } = 1;
+
+    [Range(0, 100, ErrorMessage = "شرکتِ اضافه بین ۰ و ۱۰۰ است.")]
+    public int ExtraCompanies { get; set; }
+
+    public bool IncludeMobile { get; set; }
+
+    /// <summary>
+    /// مبلغِ واحدِ توافقی (تومان). خالی یعنی «با موتورِ قیمتِ سایت حساب کن»؛
+    /// صفر یعنی «رایگان/هدیه».
+    /// </summary>
+    [Range(0, 10_000_000_000, ErrorMessage = "مبلغِ واحد معتبر نیست.")]
+    public decimal? UnitPriceToman { get; set; }
+}
+
 /// <summary>نتیجهٔ تسویه — سفارشِ ساخته‌شده و وضعیتِ پرداخت.</summary>
 public sealed record CheckoutResultViewModel(
     OrderViewModel Order, bool PaymentSucceeded, string? Message);

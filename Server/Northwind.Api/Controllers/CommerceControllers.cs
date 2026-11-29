@@ -129,6 +129,21 @@ public sealed class OrdersController : ControllerBase
     public Task<PagedViewModel<OrderViewModel>> All([FromQuery] ListQuery query, [FromQuery] OrderStatus? status, CancellationToken ct)
         => _orders.AdminListAsync(query, status, ct);
 
+    /// <summary>
+    /// ثبتِ سفارشِ دستی: فروشِ تلفنی/حضوری/حواله. مدیر مشتریِ موجود را انتخاب
+    /// می‌کند، اقلام را می‌چیند و می‌گوید پرداخت شده یا نه.
+    /// </summary>
+    [HttpPost("admin/orders")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<OrderViewModel>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<OrderViewModel>> CreateManual(
+        [FromBody] ManualOrderInput input, CancellationToken ct)
+    {
+        var order = await _orders.CreateManualAsync(input, _current.RequireId(), ct);
+        return Created($"/api/v1/orders/{order.Id}", order);
+    }
+
     [HttpPatch("admin/orders/{id:guid}/status")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType<OrderViewModel>(StatusCodes.Status200OK)]

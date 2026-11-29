@@ -72,6 +72,9 @@ public interface IStoreApi
     Task<OrderDto> CheckoutAsync(CheckoutInput input);
     Task<OrderDto> UpdateOrderStatusAsync(string id, OrderStatus status);
 
+    /// <summary>ثبتِ سفارشِ دستی از پنلِ مدیر (فروشِ تلفنی/حضوری/حواله).</summary>
+    Task<OrderDto> CreateManualOrderAsync(ManualOrderDto input);
+
     /* ----------------------------- Invoices ------------------------------ */
     Task<Paged<InvoiceDto>> GetInvoicesAsync(int page = 1, int pageSize = 10);
     Task<InvoiceDto?> GetInvoiceAsync(string id);

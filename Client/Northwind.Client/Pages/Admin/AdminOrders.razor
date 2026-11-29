@@ -10,6 +10,9 @@
         <h1 class="page-title">مدیریت سفارش‌ها</h1>
         <p class="page-sub">@(paged is null ? "…" : Helpers.Fa.Num(paged.Meta.TotalCount) + " سفارش")</p>
     </div>
+    <button class="btn btn--primary btn--sm" @onclick="OpenManual">
+        <Icon Name="plus" Size="16" /> سفارشِ دستی
+    </button>
 </div>
 
 <div class="toolbar">
@@ -142,6 +145,168 @@
     </Footer>
 </Modal>
 
+<Modal IsOpen="@manualOpen" Wide="true" Title="ثبتِ سفارشِ دستی"
+       Subtitle="فروشِ تلفنی، حواله یا حضوری — بدونِ سبدِ خریدِ مشتری" OnClose="CloseManual">
+    <ChildContent>
+        <div class="stack-4">
+
+            <div class="tiny" style="color:var(--fg-muted);background:var(--bg-subtle);padding:10px 12px;border-radius:var(--r-md);line-height:var(--lh-relax)">
+                این فرم برایِ فروشی است که بیرون از سایت انجام شده: تماسِ تلفنی، حوالهٔ بانکی یا
+                مراجعهٔ حضوری. سفارش به حسابِ مشتریِ انتخاب‌شده ثبت می‌شود و لینکِ آن در پنلِ
+                خودش دیده می‌شود. کلیدِ لایسنس مثلِ همیشه در سامانهٔ صدورِ جداگانه صادر می‌شود.
+            </div>
+
+            @if (manualError is not null)
+            {
+                <div class="tiny" style="color:var(--danger-600);background:var(--danger-soft,#fdecec);padding:10px 12px;border-radius:var(--r-md)">
+                    @manualError
+                </div>
+            }
+
+            <label class="field">
+                <span class="field__label">مشتری <span class="req">*</span></span>
+                <select class="select" @bind="manual.UserId">
+                    <option value="">— انتخاب کنید —</option>
+                    @foreach (var c in customers)
+                    {
+                        <option value="@c.Id">@c.FullName — @c.Email@(string.IsNullOrWhiteSpace(c.Company) ? "" : " (" + c.Company + ")")</option>
+                    }
+                </select>
+                <span class="field__hint">سفارش رویِ حسابِ همین مشتری می‌نشیند؛ اگر مشتریِ تازه‌ای داری، اول از «مشتریان» بسازش.</span>
+            </label>
+
+            <div>
+                <div class="between" style="margin-bottom:var(--sp-3)">
+                    <div class="strong">اقلامِ سفارش</div>
+                    <button class="btn btn--ghost btn--xs" @onclick="AddLine">
+                        <Icon Name="plus" Size="14" /> افزودنِ قلم
+                    </button>
+                </div>
+
+                <div class="stack-3">
+                    @foreach (var line in manual.Items)
+                    {
+                        <div class="card" style="padding:var(--sp-3);background:var(--bg-subtle)">
+                            <div class="field-row" style="display:grid;grid-template-columns:2fr 1.4fr;gap:var(--sp-3)">
+                                <label class="field">
+                                    <span class="field__label">ماژول</span>
+                                    <select class="select" value="@line.ProductId"
+                                            @onchange="@(e => OnProductPicked(line, e))">
+                                        <option value="">— انتخاب کنید —</option>
+                                        @foreach (var pr in products)
+                                        {
+                                            <option value="@pr.Id">@pr.Name</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label class="field">
+                                    <span class="field__label">طرح</span>
+                                    <select class="select" @bind="line.PlanId">
+                                        <option value="">ارزان‌ترین طرح</option>
+                                        @foreach (var pl in PlansOf(line.ProductId))
+                                        {
+                                            <option value="@pl.Id">@pl.Name — @Helpers.Fa.Money(pl.PriceToman)</option>
+                                        }
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="field-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3)">
+                                <label class="field">
+                                    <span class="field__label">تعداد</span>
+                                    <input type="number" class="input" min="1" max="99" @bind="line.Quantity" />
+                                </label>
+                                <label class="field">
+                                    <span class="field__label">کاربر</span>
+                                    <input type="number" class="input" min="1" max="1000" @bind="line.Users" />
+                                </label>
+                                <label class="field">
+                                    <span class="field__label">شرکتِ اضافه</span>
+                                    <input type="number" class="input" min="0" max="100" @bind="line.ExtraCompanies" />
+                                </label>
+                            </div>
+
+                            <div class="between" style="margin-top:var(--sp-2);gap:var(--sp-3)">
+                                <label class="switch">
+                                    <input type="checkbox" @bind="line.IncludeMobile" />
+                                    <span class="switch__track"></span>
+                                </label>
+                                <div style="flex:1;font-size:var(--fs-sm)">نسخهٔ موبایل (یک قیمت برای اندروید و iOS)</div>
+                                @if (manual.Items.Count > 1)
+                                {
+                                    <button class="btn btn--ghost btn--xs" style="color:var(--danger-600)"
+                                            @onclick="() => manual.Items.Remove(line)">حذف</button>
+                                }
+                            </div>
+
+                            <label class="field" style="margin-top:var(--sp-2)">
+                                <span class="field__label">مبلغِ واحدیِ توافقی (تومان)</span>
+                                <input type="number" class="input num--lat" min="0" placeholder="خالی = حسابِ خودکارِ سایت"
+                                       @bind="line.UnitPriceToman" />
+                                <span class="field__hint">اگر خالی بماند، سایت با همان فرمولِ قیمت‌گذاری (طرح/کاربر/شرکت/موبایل) حساب می‌کند. ۰ یعنی هدیه.</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)">
+                <label class="field">
+                    <span class="field__label">کدِ تخفیف</span>
+                    <input class="input num--lat" placeholder="اختیاری" @bind="manual.DiscountCode" />
+                </label>
+                <label class="field">
+                    <span class="field__label">یادداشت (فقط برایِ تیمِ فروش)</span>
+                    <input class="input" placeholder="مثلاً حوالهٔ بانکی، تماس با خانم رضایی…" @bind="manual.Notes" />
+                </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="between" style="align-items:flex-start;gap:var(--sp-4)">
+                <div style="max-width:70%">
+                    <div class="heavy" style="font-size:var(--fs-sm)">پرداخت انجام شده</div>
+                    <p class="tiny muted" style="margin-top:4px;line-height:var(--lh-relax)">
+                        اگر روشن باشد، سفارش «پرداخت‌شده» ثبت و فاکتور صادر می‌شود.
+                        اگر خاموش باشد، سفارش «در انتظارِ پرداخت» می‌ماند و بعداً از همین جدول
+                        می‌توانی وضعیتش را عوض کنی.
+                    </p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" @bind="manual.MarkPaid" />
+                    <span class="switch__track"></span>
+                </label>
+            </div>
+
+            @if (manual.MarkPaid)
+            {
+                <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">روشِ پرداخت</span>
+                        <select class="select" @bind="manual.PaymentMethod">
+                            <option value="manual">دستی / نقدی</option>
+                            <option value="bank_transfer">حوالهٔ بانکی</option>
+                            <option value="card_to_card">کارت به کارت</option>
+                            <option value="cash">حضوری — نقدی</option>
+                            <option value="pos">حضوری — کارت‌خوان</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">شمارهٔ پیگیری / مرجعِ حواله</span>
+                        <input class="input num--lat" placeholder="اختیاری" @bind="manual.TransactionRef" />
+                    </label>
+                </div>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--secondary" @onclick="CloseManual" disabled="@savingManual">انصراف</button>
+        <button class="btn btn--primary" @onclick="SubmitManual" disabled="@(savingManual || !CanSubmitManual)">
+            @(savingManual ? "در حال ثبت…" : "ثبتِ سفارش")
+        </button>
+    </Footer>
+</Modal>
+
 @code {
     private Paged<OrderDto>? paged;
     private OrderDto? selected;
@@ -187,6 +352,93 @@
         await Api.UpdateOrderStatusAsync(o.Id, next);
         Toast.Push("وضعیت بروزرسانی شد", o.OrderNumber, ToastTone.Ok);
         await Load();
+    }
+
+    /* ------------------------- سفارشِ دستی ------------------------- */
+
+    private bool manualOpen, savingManual;
+    private string? manualError;
+    private ManualOrderDto manual = new();
+    private IReadOnlyList<CustomerDto> customers = Array.Empty<CustomerDto>();
+    private IReadOnlyList<ProductListItemDto> products = Array.Empty<ProductListItemDto>();
+    private readonly Dictionary<string, IReadOnlyList<PlanDto>> planCache = new();
+
+    private bool CanSubmitManual =>
+        !string.IsNullOrWhiteSpace(manual.UserId)
+        && manual.Items.Count > 0
+        && manual.Items.All(i => !string.IsNullOrWhiteSpace(i.ProductId));
+
+    private async Task OpenManual()
+    {
+        manual = new ManualOrderDto { Items = { new ManualOrderLineDto() } };
+        manualError = null;
+        manualOpen = true;
+
+        if (customers.Count == 0)
+        {
+            var page = await Api.GetCustomersAsync(1, 200);
+            customers = page.Items.Where(c => c.Role == Role.Customer).ToList();
+        }
+
+        if (products.Count == 0)
+        {
+            var list = await Api.GetProductsAsync(new ProductQuery { PageSize = 100 });
+            products = list.Items.Where(p => p.IsActive).ToList();
+        }
+    }
+
+    private void CloseManual()
+    {
+        if (savingManual) return;
+        manualOpen = false;
+        manualError = null;
+    }
+
+    private void AddLine() => manual.Items.Add(new ManualOrderLineDto());
+
+    private async Task OnProductPicked(ManualOrderLineDto line, ChangeEventArgs e)
+    {
+        line.ProductId = e.Value?.ToString() ?? "";
+        line.PlanId = null;
+
+        if (line.ProductId.Length > 0) await PlansOfAsync(line.ProductId);
+    }
+
+    private IReadOnlyList<PlanDto> PlansOf(string productId)
+        => planCache.TryGetValue(productId ?? "", out var plans) ? plans : Array.Empty<PlanDto>();
+
+    private async Task PlansOfAsync(string productId)
+    {
+        if (planCache.ContainsKey(productId)) return;
+
+        var detail = await Api.GetProductByIdAsync(productId);
+        planCache[productId] = detail?.Plans ?? Array.Empty<PlanDto>();
+        StateHasChanged();
+    }
+
+    private async Task SubmitManual()
+    {
+        if (!CanSubmitManual) return;
+
+        savingManual = true;
+        manualError = null;
+
+        try
+        {
+            var order = await Api.CreateManualOrderAsync(manual);
+            Toast.Push("سفارش ثبت شد", order.OrderNumber, ToastTone.Ok);
+            manualOpen = false;
+            current = 1;
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            manualError = ex.Message;
+        }
+        finally
+        {
+            savingManual = false;
+        }
     }
 
     private async Task ApplyStatus()

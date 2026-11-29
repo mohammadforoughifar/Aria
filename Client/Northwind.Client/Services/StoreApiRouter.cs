@@ -1207,6 +1207,38 @@ public sealed class StoreApiRouter : IStoreApi
             m.Id.ToString(), m.TicketId.ToString(), m.AuthorName, m.IsStaff,
             m.Body, m.CreatedAt)).ToList());
 
+    public async Task<OrderDto> CreateManualOrderAsync(ManualOrderDto input)
+    {
+        if (!Guid.TryParse(input.UserId, out var userId))
+            throw new V1ApiException("انتخابِ مشتری لازم است.", "invalid_user", 400);
+
+        var order = await _v1.SendAsync<V1Order>("POST", "api/v1/admin/orders", new
+        {
+            userId,
+            items = input.Items.Select(i => new
+            {
+                productId = Guid.TryParse(i.ProductId, out var pid) ? pid : Guid.Empty,
+                planId = Guid.TryParse(i.PlanId, out var plid) ? plid : (Guid?)null,
+                quantity = i.Quantity,
+                users = i.Users,
+                extraCompanies = i.ExtraCompanies,
+                includeMobile = i.IncludeMobile,
+                unitPriceToman = i.UnitPriceToman
+            }),
+            discountCode = input.DiscountCode,
+            markPaid = input.MarkPaid,
+            paymentMethod = input.PaymentMethod,
+            transactionRef = input.TransactionRef,
+            paidAt = input.PaidAt,
+            notes = input.Notes,
+            billingName = input.BillingName,
+            billingCompany = input.BillingCompany,
+            billingEmail = input.BillingEmail
+        });
+
+        return ToOrder(order);
+    }
+
     private static OrderDto ToOrder(V1Order o) => new(
         o.Id.ToString(), o.OrderNumber, o.UserId.ToString(), o.CustomerName, o.CustomerEmail,
         o.CustomerCompany, o.Status, o.SubtotalToman, o.DiscountToman, o.TaxToman, o.TotalToman,

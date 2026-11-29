@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Catalog;
 using Northwind.Core.Services.Security;
 using Northwind.Data.Entities.Identity;
 using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Common;
+using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Entities.Support;
 using Northwind.Data.Enums;
@@ -27,6 +29,9 @@ public interface IOrderService
     Task<PagedViewModel<OrderViewModel>> AdminListAsync(ListQuery query, OrderStatus? status, CancellationToken ct = default);
     Task<OrderViewModel> UpdateStatusAsync(Guid id, OrderStatus status, CancellationToken ct = default);
 
+    /// <summary>ثبتِ سفارشِ دستی از پنلِ مدیر (فروشِ تلفنی/حضوری/حواله).</summary>
+    Task<OrderViewModel> CreateManualAsync(ManualOrderInput input, Guid adminId, CancellationToken ct = default);
+
     Task<PagedViewModel<InvoiceViewModel>> InvoicesMineAsync(Guid userId, ListQuery query, CancellationToken ct = default);
     Task<InvoiceViewModel> GetInvoiceAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct = default);
 }
@@ -35,11 +40,13 @@ public sealed class OrderService : IOrderService
 {
     private readonly NorthwindDbContext _db;
     private readonly IPasswordHasher _hasher;
+    private readonly IModulePricingService _pricing;
 
-    public OrderService(NorthwindDbContext db, IPasswordHasher hasher)
+    public OrderService(NorthwindDbContext db, IPasswordHasher hasher, IModulePricingService pricing)
     {
         _db = db;
         _hasher = hasher;
+        _pricing = pricing;
     }
 
     /// <summary>
@@ -345,6 +352,203 @@ public sealed class OrderService : IOrderService
     }
 
     /* ------------------------------ شماره‌گذاری ------------------------------ */
+
+    /* ═══════════════════ ثبتِ سفارشِ دستی توسطِ مدیر ═══════════════════
+       فروشِ تلفنی/حضوری/حواله: مدیر مشتری را انتخاب می‌کند، اقلام را می‌چیند و
+       می‌گوید پرداخت انجام شده یا نه. مبالغ همان‌جا و از رویِ داده حساب
+       می‌شوند؛ اگر مدیر مبلغِ توافقی بدهد، همان ملاک است. فاکتور فقط برایِ
+       سفارشِ پرداخت‌شده صادر می‌شود و لایسنس — مثلِ مسیرِ سایت — ساخته
+       نمی‌شود (کلیدها در سامانهٔ صدورِ جداگانه صادر می‌شوند).              */
+    public async Task<OrderViewModel> CreateManualAsync(ManualOrderInput input, Guid adminId, CancellationToken ct = default)
+    {
+        if (input.Items.Count == 0)
+            throw new BadRequestException("سفارش باید دستِ‌کم یک قلم داشته باشد.", "no_items");
+
+        if (input.Items.Count > 50)
+            throw new BadRequestException("تعدادِ اقلامِ یک سفارش حداکثر ۵۰ است.", "too_many_items");
+
+        var buyer = await _db.Users.FirstOrDefaultAsync(u => u.Id == input.UserId, ct)
+            ?? throw new NotFoundException("مشتری", input.UserId);
+
+        var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
+        var taxBps = settings?.TaxRateBps ?? 0;
+
+        /* ---------------- اقلام: قیمتِ هر قلم ---------------- */
+        var lines = new List<(Product Product, Plan Plan, ManualOrderLineInput Input, decimal UnitPrice)>();
+
+        foreach (var line in input.Items)
+        {
+            var product = await _db.Products
+                .Include(p => p.Category)
+                .Include(p => p.Plans)
+                .FirstOrDefaultAsync(p => p.Id == line.ProductId, ct)
+                ?? throw new NotFoundException("ماژول", line.ProductId);
+
+            var plan = line.PlanId is { } pid
+                ? product.Plans.FirstOrDefault(p => p.Id == pid)
+                  ?? throw new BadRequestException($"طرحِ انتخاب‌شده برایِ «{product.Name}» معتبر نیست.", "plan_not_found")
+                : product.Plans.OrderBy(p => p.SortOrder).ThenBy(p => p.PriceToman).FirstOrDefault();
+
+            decimal unit;
+
+            if (line.UnitPriceToman is { } manualPrice)
+            {
+                // مبلغِ توافقیِ مدیر — همان ملاک است.
+                unit = Math.Max(0, manualPrice);
+            }
+            else if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeMobile)
+            {
+                // پیکربندیِ پایه: قیمتِ طرح (و اگر طرحی نبود، پایهٔ ماژول).
+                unit = plan?.PriceToman ?? product.BasePriceToman;
+            }
+            else
+            {
+                // پیکربندیِ کامل: همان موتورِ قیمتِ صفحهٔ نرم‌افزارها.
+                var category = product.Category
+                    ?? throw new BadRequestException(
+                        $"ماژولِ «{product.Name}» به دسته‌ای وصل نیست؛ برایِ پیکربندی مبلغ را دستی بدهید.",
+                        "category_missing");
+
+                var price = _pricing.Calculate(product, category, new ModuleSelection
+                {
+                    ProductId = product.Id,
+                    Users = line.Users,
+                    ExtraCompanies = line.ExtraCompanies,
+                    IncludeMobile = line.IncludeMobile
+                });
+
+                unit = price.TotalToman;
+            }
+
+            if (plan is null)
+                throw new BusinessRuleException(
+                    $"ماژولِ «{product.Name}» هیچ طرحِ قیمتی ندارد؛ ابتدا در پنل یک طرح بسازید.",
+                    "plan_missing");
+
+            lines.Add((product, plan, line, unit));
+        }
+
+        var subtotal = lines.Sum(l => l.UnitPrice * Math.Clamp(l.Input.Quantity, 1, 99));
+
+        /* ---------------- تخفیف ---------------- */
+        DiscountCode? discount = null;
+        if (!string.IsNullOrWhiteSpace(input.DiscountCode))
+        {
+            var code = input.DiscountCode.Trim().ToUpperInvariant();
+            discount = await _db.DiscountCodes.FirstOrDefaultAsync(d => d.Code.ToUpper() == code, ct)
+                ?? throw new BusinessRuleException("کدِ تخفیف معتبر نیست.", "discount_not_found");
+
+            if (!discount.IsActive)
+                throw new BusinessRuleException("کدِ تخفیف غیرفعال است.", "discount_inactive");
+            if (discount.ExpiresAt is not null && discount.ExpiresAt < DateTime.UtcNow)
+                throw new BusinessRuleException("کدِ تخفیف منقضی شده است.", "discount_expired");
+            if (discount.MaxRedemptions > 0 && discount.TimesRedeemed >= discount.MaxRedemptions)
+                throw new BusinessRuleException("ظرفیتِ کدِ تخفیف پر شده است.", "discount_exhausted");
+        }
+
+        var discountToman = discount is null ? 0m : Money.Round(subtotal * (discount.PercentOff / 100m));
+        var tax = Money.Round((subtotal - discountToman) * (taxBps / 10_000m));
+        var total = subtotal - discountToman + tax;
+
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            var now = DateTime.UtcNow;
+            var paidAt = (input.PaidAt ?? now).ToUniversalTime();
+
+            var order = new Order
+            {
+                OrderNumber = await NextOrderNumberAsync(ct),
+                UserId = buyer.Id,
+                Status = input.MarkPaid ? OrderStatus.Paid : OrderStatus.Pending,
+                SubtotalToman = subtotal,
+                DiscountToman = discountToman,
+                TaxToman = tax,
+                TotalToman = total,
+                Currency = "IRT",
+                DiscountCode = discount?.Code,
+                PlacedAt = now,
+                AccountType = buyer.AccountType,
+                BillingName = string.IsNullOrWhiteSpace(input.BillingName) ? buyer.FullName : input.BillingName.Trim(),
+                BillingCompany = string.IsNullOrWhiteSpace(input.BillingCompany) ? buyer.Company : input.BillingCompany.Trim(),
+                BillingEmail = string.IsNullOrWhiteSpace(input.BillingEmail) ? buyer.Email : input.BillingEmail.Trim(),
+                BillingCountry = buyer.Country,
+                Notes = string.IsNullOrWhiteSpace(input.Notes)
+                    ? $"ثبتِ دستی توسطِ مدیر ({adminId})."
+                    : $"{input.Notes.Trim()}\n— ثبتِ دستی توسطِ مدیر ({adminId})."
+            };
+
+            foreach (var line in lines)
+            {
+                var qty = Math.Clamp(line.Input.Quantity, 1, 99);
+
+                order.Items.Add(new OrderItem
+                {
+                    ProductId = line.Product.Id,
+                    PlanId = line.Plan.Id,
+                    ProductName = line.Product.Name,
+                    PlanName = line.Plan.Name,
+                    BillingType = line.Plan.BillingType,
+                    UnitPriceToman = line.UnitPrice,
+                    Quantity = qty,
+                    LineTotalToman = line.UnitPrice * qty,
+                    Users = line.Input.Users,
+                    ExtraCompanies = line.Input.ExtraCompanies,
+                    IncludeMobile = line.Input.IncludeMobile
+                });
+            }
+
+            if (input.MarkPaid)
+            {
+                order.Payment = new Payment
+                {
+                    Provider = "manual",
+                    Method = string.IsNullOrWhiteSpace(input.PaymentMethod) ? "manual" : input.PaymentMethod,
+                    AmountToman = total,
+                    Status = PaymentStatus.Succeeded,
+                    TransactionRef = string.IsNullOrWhiteSpace(input.TransactionRef)
+                        ? $"MANUAL-{paidAt:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..30]
+                        : input.TransactionRef.Trim(),
+                    PaidAt = paidAt
+                };
+
+                order.Invoice = new Invoice
+                {
+                    InvoiceNumber = await NextInvoiceNumberAsync(ct),
+                    Status = InvoiceStatus.Paid,
+                    IssuedAt = paidAt,
+                    TotalToman = total,
+                    TaxToman = tax
+                };
+
+                if (discount is not null) discount.TimesRedeemed += 1;
+            }
+
+            _db.Orders.Add(order);
+
+            _db.Notifications.Add(new Notification
+            {
+                UserId = buyer.Id,
+                Title = input.MarkPaid ? "سفارشِ شما ثبت شد" : "سفارشِ جدید در انتظارِ پرداخت",
+                Body = input.MarkPaid
+                    ? $"سفارش {order.OrderNumber} توسطِ پشتیبانی ثبت و فاکتور آن صادر شد."
+                    : $"سفارش {order.OrderNumber} توسطِ پشتیبانی ثبت شد و در انتظارِ پرداخت است.",
+                Kind = input.MarkPaid ? "success" : "info",
+                Link = "/dashboard/orders"
+            });
+
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            await _db.Entry(order).Reference(o => o.User).LoadAsync(ct);
+            return order.ToViewModel();
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
 
     private async Task<string> NextOrderNumberAsync(CancellationToken ct)
     {
