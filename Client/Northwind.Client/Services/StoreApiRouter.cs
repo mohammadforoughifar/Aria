@@ -448,48 +448,112 @@ public sealed class StoreApiRouter : IStoreApi
         return new Paged<LicenseDto>(result.Items.Select(ToLicense).ToList(), Meta(result.Meta));
     }
 
-    /* ============================== دانلودها ============================= */
+    /* ======================= نصب و راه‌اندازی =======================
+       دانلودِ مستقیم از دورِ ۱۷ بسته شده است (سرور هم ۴۰۳ می‌دهد). جایِ آن:
+       مشتری درخواستِ نصب می‌دهد و تیمِ پشتیبانی — حضوری یا آنلاین — نصب
+       می‌کند.                                                             */
 
-    public async Task<IReadOnlyList<AvailableDownloadDto>> GetAvailableDownloadsAsync()
+    public async Task<IReadOnlyList<InstallableProductDto>> GetInstallableProductsAsync()
     {
-        var list = await _v1.GetAsync<List<V1AvailableDownload>>("api/v1/downloads/available");
+        var list = await _v1.GetAsync<List<V1InstallableProduct>>("api/v1/installations/installable");
         if (list is null)
         {
-            MarkUnauthorized("فایل‌هایِ قابلِ دانلود");
-            return Array.Empty<AvailableDownloadDto>();
+            MarkUnauthorized("ماژول‌هایِ قابلِ نصب");
+            return Array.Empty<InstallableProductDto>();
         }
 
-        return list.Select(d => new AvailableDownloadDto(
-            d.ProductId.ToString(), d.ProductName, d.ProductSlug, d.AccentColor, d.Licensed,
-            d.Versions.Select(v => new AvailableVersionDto(
-                v.Id.ToString(), v.Version, v.ReleasedAt, v.Platform, v.SizeMb,
-                v.FileName, v.InstallerUrl, v.Notes)).ToList())).ToList();
+        return list.Select(p => new InstallableProductDto(
+            p.ProductId.ToString(), p.ProductName, p.ProductSlug, p.ProductImage,
+            p.AccentColor, p.Platform, p.LastRequestStatus, p.LastRequestedAt)).ToList();
     }
 
-    public async Task<IReadOnlyList<DownloadDto>> GetDownloadHistoryAsync()
+    public async Task<IReadOnlyList<InstallationDto>> GetMyInstallationsAsync()
     {
-        var result = await _v1.GetAsync<V1Paged<V1Download>>("api/v1/downloads?pageSize=50");
+        var list = await _v1.GetAsync<List<V1Installation>>("api/v1/installations");
+        if (list is null)
+        {
+            MarkUnauthorized("درخواست‌هایِ نصب");
+            return Array.Empty<InstallationDto>();
+        }
+        return list.Select(ToInstallation).ToList();
+    }
+
+    public async Task<InstallationSummaryDto?> GetInstallationSummaryAsync()
+    {
+        var s = await _v1.GetAsync<V1InstallationSummary>("api/v1/installations/summary");
+        return s is null
+            ? null
+            : new InstallationSummaryDto(s.Pending, s.Scheduled, s.InProgress, s.Completed, s.Canceled);
+    }
+
+    public async Task<InstallationDto> CreateInstallationAsync(CreateInstallationDto input)
+    {
+        if (!Guid.TryParse(input.ProductId, out var productId))
+            throw new V1ApiException("ماژولِ انتخاب‌شده معتبر نیست.", "invalid_product", 400);
+
+        var created = await _v1.SendAsync<V1Installation>("POST", "api/v1/installations", new
+        {
+            productId,
+            method = (int)input.Method,
+            preferredAt = input.PreferredAt,
+            address = input.Address,
+            city = input.City,
+            phone = input.Phone,
+            notes = input.Notes,
+            orderId = Guid.TryParse(input.OrderId, out var oid) ? oid : (Guid?)null
+        });
+
+        return ToInstallation(created);
+    }
+
+    public async Task<InstallationDto> CancelInstallationAsync(string id)
+    {
+        if (!Guid.TryParse(id, out var gid))
+            throw new V1ApiException("درخواستِ نامعتبر.", "invalid_request", 400);
+
+        var updated = await _v1.SendAsync<V1Installation>("POST", $"api/v1/installations/{gid}/cancel");
+        return ToInstallation(updated);
+    }
+
+    public async Task<Paged<InstallationDto>> GetInstallationsAsync(
+        int page = 1, int pageSize = 20, InstallationStatus? status = null, InstallationMethod? method = null)
+    {
+        var url = $"api/v1/admin/installations?page={page}&pageSize={pageSize}";
+        if (status is not null) url += $"&status={(int)status}";
+        if (method is not null) url += $"&method={(int)method}";
+
+        var result = await _v1.GetAsync<V1Paged<V1Installation>>(url);
         if (result is null)
         {
-            MarkUnauthorized("تاریخچهٔ دانلودها");
-            return Array.Empty<DownloadDto>();
+            MarkUnauthorized("درخواست‌هایِ نصب");
+            return Paged<InstallationDto>.Empty(pageSize);
         }
-        return result.Items.Select(ToDownload).ToList();
+
+        return new Paged<InstallationDto>(result.Items.Select(ToInstallation).ToList(), Meta(result.Meta));
     }
 
-    public async Task<DownloadDto> RecordDownloadAsync(string productId, string? versionId, string kind, string fileName, int sizeMb)
+    public async Task<InstallationDto> UpdateInstallationAsync(string id, UpdateInstallationDto input)
     {
-        if (!Guid.TryParse(productId, out var pid))
-            throw new V1ApiException("محصولِ انتخاب‌شده معتبر نیست.", "invalid_product", 400);
+        if (!Guid.TryParse(id, out var gid))
+            throw new V1ApiException("درخواستِ نامعتبر.", "invalid_request", 400);
 
-        var download = await _v1.SendAsync<V1Download>("POST", "api/v1/downloads", new
+        var updated = await _v1.SendAsync<V1Installation>("PATCH", $"api/v1/admin/installations/{gid}", new
         {
-            productId = pid,
-            versionId = Guid.TryParse(versionId, out var vid) ? vid : (Guid?)null,
-            kind, fileName, sizeMb
+            status = (int)input.Status,
+            scheduledAt = input.ScheduledAt,
+            technicianName = input.TechnicianName,
+            supportNote = input.SupportNote,
+            cancel = input.Cancel
         });
-        return ToDownload(download);
+
+        return ToInstallation(updated);
     }
+
+    private static InstallationDto ToInstallation(V1Installation i) => new(
+        i.Id.ToString(), i.ProductId.ToString(), i.ProductName, i.ProductSlug, i.ProductImage,
+        i.OrderNumber, i.Method, i.Status, i.PreferredAt, i.ScheduledAt,
+        i.Address, i.City, i.Phone, i.Notes, i.SupportNote, i.TechnicianName, i.CompletedAt,
+        i.CreatedAt, i.CustomerName, i.CustomerEmail, i.StatusText, i.MethodText);
 
     /* =============================== نظرات ============================== */
 

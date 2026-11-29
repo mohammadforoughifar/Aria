@@ -383,6 +383,36 @@ public static class DemoSeeder
                 new ContactMessage { Name = "زهرا کاظمی", Email = "z.kazemi@example.com", Topic = "پشتیبانی", Message = "شمارهٔ تماسِ واحدِ پشتیبانی را می‌خواستم.", IsRead = true }
             );
 
+            /* ------------------------ نصب و راه‌اندازی ------------------------
+               نرم‌افزار از سایت دانلود نمی‌شود؛ دو نمونه درخواستِ نصب تا پنلِ
+               پشتیبانی از روزِ اول خالی نباشد.                                  */
+            db.InstallationRequests.AddRange(
+                new InstallationRequest
+                {
+                    UserId = customers[0].Id,
+                    ProductId = products[0].Id,
+                    Method = InstallationMethod.Online,
+                    Status = InstallationStatus.Pending,
+                    PreferredAt = now.AddDays(2),
+                    Phone = "09121111111",
+                    Notes = "۳ سیستم ویندوز ۱۱؛ ترجیحاً بعدازظهرها."
+                },
+                new InstallationRequest
+                {
+                    UserId = customers[1].Id,
+                    ProductId = products[1].Id,
+                    Method = InstallationMethod.InPerson,
+                    Status = InstallationStatus.Scheduled,
+                    PreferredAt = now.AddDays(1),
+                    ScheduledAt = now.AddDays(3).Date.AddHours(9),
+                    City = "تهران",
+                    Address = "خیابانِ ولیعصر، پلاک ۱۲۰، طبقهٔ ۳",
+                    Phone = "09122222222",
+                    TechnicianName = "مهدی رستمی",
+                    Notes = "شبکهٔ داخلی آماده است؛ سرورِ ویندوز هم لازم است.",
+                    SupportNote = "کارشناس هماهنگ شد — نصبِ نسخهٔ سازمانی با پایگاه‌داده."
+                });
+
             /* ------------------------------ اعلان‌ها ------------------------------ */
             db.Notifications.AddRange(
                 new Notification { UserId = customers[0].Id, Title = "لایسنسِ شما تمدید شد", Body = "اعتبار تا سالِ آینده تمدید شد.", Kind = "success", Link = "/dashboard/licenses" },

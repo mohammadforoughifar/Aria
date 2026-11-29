@@ -44,6 +44,15 @@
             ("demo", "Qualified") => ("واجدِ شرایط", "ok"),
             ("demo", "Closed")    => ("بسته‌شده", "neutral"),
 
+            ("install", "Pending")    => ("در انتظارِ هماهنگی", "warn"),
+            ("install", "Scheduled")  => ("زمان‌بندی‌شده", "info"),
+            ("install", "InProgress") => ("در حالِ نصب", "brand"),
+            ("install", "Completed")  => ("نصب شد", "ok"),
+            ("install", "Canceled")   => ("لغو شده", "neutral"),
+
+            ("install-method", "InPerson") => ("حضوری", "violet"),
+            ("install-method", "Online")   => ("آنلاین", "teal"),
+
             ("priority", "Low")      => ("کم", "neutral"),
             ("priority", "Normal")   => ("عادی", "info"),
             ("priority", "High")     => ("زیاد", "warn"),

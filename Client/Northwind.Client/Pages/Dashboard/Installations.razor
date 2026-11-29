@@ -1,0 +1,294 @@
+@page "/dashboard/installations"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+@inject Services.AuthState Auth
+@using Northwind.Client.Services.V1
+
+<PageTitle>نصب و راه‌اندازی — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">نصب و راه‌اندازی</h1>
+        <p class="page-sub">
+            برایِ هر ماژولِ خریداری‌شده، کارشناسِ پشتیبانی — حضوری یا آنلاین — نصب و راه‌اندازی را انجام می‌دهد.
+        </p>
+    </div>
+    <button class="btn btn--primary btn--sm" @onclick="OpenForm" disabled="@(installable.Count == 0)">
+        <Icon Name="plus" Size="14" /> درخواستِ نصبِ تازه
+    </button>
+</div>
+
+@if (summary is not null && (summary.Pending + summary.Scheduled + summary.InProgress) > 0)
+{
+    <div class="card card--pad" style="margin-bottom:var(--sp-4);background:var(--surface-sunk)">
+        <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-4)">
+            <span class="flag flag--brand"><Icon Name="clock" Size="12" /> @Helpers.Fa.Num(summary.Pending) در انتظارِ هماهنگی</span>
+            <span class="flag"><Icon Name="calendar" Size="12" /> @Helpers.Fa.Num(summary.Scheduled) زمان‌بندی‌شده</span>
+            <span class="flag"><Icon Name="wrench" Size="12" /> @Helpers.Fa.Num(summary.InProgress) در حالِ نصب</span>
+            <span class="flag"><Icon Name="check" Size="12" /> @Helpers.Fa.Num(summary.Completed) نصب‌شده</span>
+        </div>
+    </div>
+}
+
+@if (loading)
+{
+    <div class="stack-3">@for (var i = 0; i < 3; i++) { <Skeleton Kind="card" /> }</div>
+}
+else
+{
+    @if (requests.Count == 0)
+    {
+        <div class="card">
+            <EmptyState Icon="wrench" Title="درخواستِ نصبی ثبت نشده"
+                        Text="پس از خریدِ ماژول، از همین صفحه درخواستِ نصب بدهید تا کارشناسِ ما با شما هماهنگ کند." />
+        </div>
+    }
+    else
+    {
+        <div class="stack-4">
+            @foreach (var r in requests)
+            {
+                <div class="card card--pad">
+                    <div class="between" style="flex-wrap:wrap;gap:var(--sp-3);align-items:flex-start">
+                        <div class="row-3" style="align-items:flex-start">
+                            @if (!string.IsNullOrWhiteSpace(r.ProductImage))
+                            {
+                                <img src="@r.ProductImage" alt="@r.ProductName" loading="lazy"
+                                     style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--line)" />
+                            }
+                            else
+                            {
+                                <span class="prod-card__icon" style="width:44px;height:44px"><Icon Name="package" Size="18" /></span>
+                            }
+                            <div>
+                                <a class="heavy" href="/products/@r.ProductSlug" style="color:var(--ink-900)">@r.ProductName</a>
+                                <div class="row-2 tiny muted" style="margin-top:4px;flex-wrap:wrap;gap:10px">
+                                    <span><Icon Name="wrench" Size="11" /> @r.MethodText</span>
+                                    @if (!string.IsNullOrWhiteSpace(r.OrderNumber))
+                                    {
+                                        <span>سفارشِ <b class="num--lat">@r.OrderNumber</b></span>
+                                    }
+                                    <span>ثبت: @Helpers.Fa.Date(r.CreatedAt)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row-2" style="flex-wrap:wrap">
+                            <StatusBadge Status="@r.Status.ToString()" Kind="install" Small="true" />
+                            @if (r.Status is InstallationStatus.Pending or InstallationStatus.Scheduled or InstallationStatus.InProgress)
+                            {
+                                <button class="btn btn--ghost btn--sm" @onclick="() => Cancel(r)" disabled="@busy">
+                                    <Icon Name="x" Size="13" /> لغو
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="grid-2" style="gap:var(--sp-3);margin-top:var(--sp-4)">
+                        <div class="kv tiny">
+                            <span class="muted">زمانِ دلخواهِ من</span>
+                            <b class="num">@(r.PreferredAt is null ? "—" : Helpers.Fa.DateTime(r.PreferredAt.Value))</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">زمانِ قطعیِ نصب</span>
+                            <b class="num">@(r.ScheduledAt is null ? "در انتظارِ هماهنگی" : Helpers.Fa.DateTime(r.ScheduledAt.Value))</b>
+                        </div>
+                        @if (r.Method == InstallationMethod.InPerson)
+                        {
+                            <div class="kv tiny">
+                                <span class="muted">نشانی</span>
+                                <b>@(string.IsNullOrWhiteSpace(r.City) ? "—" : r.City) — @(string.IsNullOrWhiteSpace(r.Address) ? "—" : r.Address)</b>
+                            </div>
+                        }
+                        <div class="kv tiny">
+                            <span class="muted">کارشناسِ مسئول</span>
+                            <b>@(string.IsNullOrWhiteSpace(r.TechnicianName) ? "تعیین نشده" : r.TechnicianName)</b>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(r.Notes))
+                    {
+                        <p class="small muted" style="margin-top:var(--sp-3)">
+                            <b>توضیحاتِ من:</b> @r.Notes
+                        </p>
+                    }
+                    @if (r.Status == InstallationStatus.Completed && r.CompletedAt is not null)
+                    {
+                        <p class="small" style="margin-top:var(--sp-3);color:var(--ok-700,#15803d)">
+                            <Icon Name="check" Size="13" /> نصب و راه‌اندازی در @Helpers.Fa.DateTime(r.CompletedAt.Value) انجام شد.
+                        </p>
+                    }
+                </div>
+            }
+        </div>
+    }
+}
+
+<!-- ══════════════════ فرمِ درخواستِ نصب ══════════════════ -->
+<Modal IsOpen="open" Title="درخواستِ نصب و راه‌اندازی"
+       Subtitle="کارشناسِ پشتیبانی برایِ هماهنگی با شما تماس می‌گیرد."
+       OnClose="() => open = false">
+    <ChildContent>
+        <div class="stack-3">
+            <label class="field">
+                <span class="field__label">ماژولِ خریداری‌شده</span>
+                <select class="select" @bind="productId">
+                    @foreach (var p in installable)
+                    {
+                        <option value="@p.ProductId">@p.ProductName</option>
+                    }
+                </select>
+            </label>
+
+            <div class="field">
+                <span class="field__label">روشِ نصب</span>
+                <div class="cfg__toggles" style="margin-top:6px">
+                    <button type="button" class="toggle-chip @(method == InstallationMethod.InPerson ? "is-on" : "")"
+                            @onclick="() => method = InstallationMethod.InPerson">
+                        <Icon Name="building" Size="13" /> حضوری (کارشناس سرِ سیستم)
+                    </button>
+                    <button type="button" class="toggle-chip @(method == InstallationMethod.Online ? "is-on" : "")"
+                            @onclick="() => method = InstallationMethod.Online">
+                        <Icon Name="globe" Size="13" /> آنلاین (راه‌دوری)
+                    </button>
+                </div>
+            </div>
+
+            @if (method == InstallationMethod.InPerson)
+            {
+                <div class="grid-2" style="gap:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">شهر</span>
+                        <input class="input" @bind="city" placeholder="تهران" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">شمارهٔ تماس</span>
+                        <input class="input input--ltr" @bind="phone" placeholder="0912…" />
+                    </label>
+                </div>
+                <label class="field">
+                    <span class="field__label">نشانیِ کامل</span>
+                    <input class="input" @bind="address" placeholder="خیابان، پلاک، واحد" />
+                </label>
+            }
+            else
+            {
+                <label class="field">
+                    <span class="field__label">شمارهٔ تماس / شناسهٔ پیام‌رسان</span>
+                    <input class="input input--ltr" @bind="phone" placeholder="0912…" />
+                </label>
+            }
+
+            <label class="field">
+                <span class="field__label">زمانِ دلخواه (اختیاری)</span>
+                <input class="input input--ltr" type="datetime-local" @bind="preferredAt" @bind:format="yyyy-MM-ddTHH:mm" />
+                <span class="field__hint">اگر خالی بگذارید، پشتیبانی برایِ هماهنگی تماس می‌گیرد.</span>
+            </label>
+
+            <label class="field">
+                <span class="field__label">توضیحات</span>
+                <textarea class="input" rows="3" @bind="notes"
+                          placeholder="مثلاً: ۳ سیستم، ویندوز ۱۱، فقط پنجشنبه‌ها بعدازظهر"></textarea>
+            </label>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--secondary" @onclick="() => open = false">انصراف</button>
+        <button class="btn btn--primary" @onclick="Submit" disabled="@(busy || string.IsNullOrEmpty(productId))">
+            @if (busy) { <span class="btn--spinner"></span> } else { <Icon Name="check" Size="14" /> <text>ثبتِ درخواست</text> }
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool loading = true;
+    private bool busy;
+    private bool open;
+
+    private IReadOnlyList<InstallableProductDto> installable = Array.Empty<InstallableProductDto>();
+    private IReadOnlyList<InstallationDto> requests = Array.Empty<InstallationDto>();
+    private InstallationSummaryDto? summary;
+
+    private string productId = "";
+    private InstallationMethod method = InstallationMethod.Online;
+    private string? city;
+    private string? address;
+    private string? phone;
+    private string? notes;
+    private DateTime? preferredAt;
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        var productsTask = Api.GetInstallableProductsAsync();
+        var requestsTask = Api.GetMyInstallationsAsync();
+        var summaryTask = Api.GetInstallationSummaryAsync();
+
+        installable = await productsTask;
+        requests = await requestsTask;
+        summary = await summaryTask;
+
+        if (string.IsNullOrEmpty(productId) || installable.All(p => p.ProductId != productId))
+            productId = installable.FirstOrDefault()?.ProductId ?? "";
+
+        loading = false;
+    }
+
+    private void OpenForm()
+    {
+        if (installable.Count == 0) return;
+        open = true;
+    }
+
+    private async Task Submit()
+    {
+        busy = true;
+        try
+        {
+            var dto = new CreateInstallationDto
+            {
+                ProductId = productId,
+                Method = method,
+                City = city,
+                Address = address,
+                Phone = phone,
+                Notes = notes,
+                PreferredAt = preferredAt?.ToUniversalTime()
+            };
+
+            await Api.CreateInstallationAsync(dto);
+            Toast.Push("درخواست ثبت شد", "کارشناسِ پشتیبانی به‌زودی تماس می‌گیرد.", ToastTone.Ok);
+            open = false;
+            city = address = phone = notes = null;
+            preferredAt = null;
+            await Reload();
+        }
+        catch (V1ApiException ex)
+        {
+            Toast.Push("ثبت نشد", ex.Message, ToastTone.Bad);
+        }
+        catch (Exception)
+        {
+            Toast.Push("ثبت نشد", Api.LastError ?? "دوباره تلاش کنید.", ToastTone.Bad);
+        }
+        finally { busy = false; }
+    }
+
+    private async Task Cancel(InstallationDto r)
+    {
+        busy = true;
+        try
+        {
+            await Api.CancelInstallationAsync(r.Id);
+            Toast.Push("درخواست لغو شد", r.ProductName, ToastTone.Info);
+            await Reload();
+        }
+        catch (V1ApiException ex)
+        {
+            Toast.Push("لغو نشد", ex.Message, ToastTone.Bad);
+        }
+        finally { busy = false; }
+    }
+}

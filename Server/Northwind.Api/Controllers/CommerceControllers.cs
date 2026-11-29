@@ -183,39 +183,49 @@ public sealed class LicensesController : ControllerBase
 
 /* ============================== دریافت‌ها ============================== */
 
+/// <summary>
+/// دانلودِ مستقیم — **از دورِ ۱۷ بسته است**.
+///
+/// <para>
+/// سیاستِ فروش این است: مشتری ماژول را می‌خرد و تیمِ پشتیبانی نرم‌افزار را
+/// حضوری یا آنلاین رویِ سیستمش نصب و راه‌اندازی می‌کند. پس هیچ فایلی از سایت
+/// به مشتری تحویل داده نمی‌شود و مسیرِ دانلود صریحاً ۴۰۳ می‌دهد تا هیچ کلاینتِ
+/// قدیمی یا اسکریپتی نتواند از آن رد شود. جایِ آن: <c>/api/v1/installations</c>.
+/// </para>
+/// </summary>
 [ApiController]
 [Route("api/v1/downloads")]
 [Tags("دریافت‌ها")]
 public sealed class DownloadsController : ControllerBase
 {
-    private readonly IDownloadService _downloads;
-    private readonly ICurrentUser _current;
+    /// <summary>پیامِ یکسانِ «دانلود بسته است».</summary>
+    internal const string DisabledMessage =
+        "دانلودِ مستقیم غیرفعال است. نصب و راه‌اندازی توسطِ تیمِ پشتیبانی انجام می‌شود؛ " +
+        "از بخشِ «نصب و راه‌اندازی» در پورتال، درخواستِ خود را ثبت کنید.";
 
-    public DownloadsController(IDownloadService downloads, ICurrentUser current)
-    {
-        _downloads = downloads;
-        _current = current;
-    }
-
-    /// <summary>فایل‌هایِ در دسترس — با پرچمِ «لایسنس دارد یا نه».</summary>
+    /// <summary>فهرستِ فایل‌ها هم دیگر به مشتری داده نمی‌شود.</summary>
     [HttpGet("available")]
     [AllowAnonymous]
-    public Task<IReadOnlyList<AvailableDownloadViewModel>> Available(CancellationToken ct)
-        => _downloads.AvailableAsync(_current.Id, ct);
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public IActionResult Available()
+        => StatusCode(StatusCodes.Status403Forbidden,
+            new { code = "downloads_disabled", message = DisabledMessage });
 
+    /// <summary>تاریخچهٔ دریافت‌ها — دیگر رکوردی ثبت نمی‌شود، پس خالی است.</summary>
     [HttpGet]
     [Authorize]
-    public Task<PagedViewModel<DownloadViewModel>> History([FromQuery] ListQuery query, CancellationToken ct)
-        => _downloads.HistoryAsync(_current.RequireId(), query, ct);
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public IActionResult History()
+        => StatusCode(StatusCodes.Status403Forbidden,
+            new { code = "downloads_disabled", message = DisabledMessage });
 
+    /// <summary>ثبتِ دریافتِ فایل — بسته است.</summary>
     [HttpPost]
     [AllowAnonymous]
-    [ProducesResponseType<DownloadViewModel>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<DownloadViewModel>> Record([FromBody] RecordDownloadInput input, CancellationToken ct)
-    {
-        var download = await _downloads.RecordAsync(input, _current.Id, ct);
-        return Created($"/api/v1/downloads/{download.Id}", download);
-    }
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public IActionResult Record()
+        => StatusCode(StatusCodes.Status403Forbidden,
+            new { code = "downloads_disabled", message = DisabledMessage });
 }
 
 /* ============================== کدِ تخفیف ============================== */

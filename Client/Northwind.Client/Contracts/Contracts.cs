@@ -13,6 +13,12 @@ public enum BillingType { OneTime, Annual }
 public enum OrderStatus { Pending, Paid, Processing, Completed, Refunded, Cancelled }
 public enum PaymentStatus { Pending, Succeeded, Failed, Refunded }
 public enum LicenseStatus { Active, Expired, Revoked }
+
+/// <summary>نصبِ حضوری یا آنلاین (راه‌دوری).</summary>
+public enum InstallationMethod { InPerson, Online }
+
+/// <summary>چرخهٔ کارِ درخواستِ نصب، هم‌شماره با سرور.</summary>
+public enum InstallationStatus { Pending, Scheduled, InProgress, Completed, Canceled }
 public enum TicketStatus { Open, InProgress, WaitingCustomer, Resolved, Closed }
 public enum TicketPriority { Low, Normal, High, Critical }
 public enum ReviewStatus { Pending, Approved, Rejected }
@@ -277,4 +283,50 @@ public sealed class ModuleSelectionDto
 
     /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
     public bool IncludeMobile { get; set; }
+}
+
+/* --------------------- نصب و راه‌اندازی (دورِ ۱۷) ---------------------
+   نرم‌افزار از سایت دانلود نمی‌شود؛ مشتری درخواستِ نصب می‌دهد و تیمِ پشتیبانی
+   حضوری یا آنلاین نصب و راه‌اندازی می‌کند.                                  */
+
+public sealed record InstallableProductDto(
+    string ProductId, string ProductName, string ProductSlug, string? ProductImage,
+    string AccentColor, string Platform,
+    InstallationStatus? LastRequestStatus, DateTime? LastRequestedAt);
+
+public sealed record InstallationDto(
+    string Id, string ProductId, string ProductName, string ProductSlug, string? ProductImage,
+    string? OrderNumber, InstallationMethod Method, InstallationStatus Status,
+    DateTime? PreferredAt, DateTime? ScheduledAt, string? Address, string? City, string? Phone,
+    string? Notes, string? SupportNote, string? TechnicianName, DateTime? CompletedAt,
+    DateTime CreatedAt, string? CustomerName, string? CustomerEmail,
+    string StatusText, string MethodText);
+
+public sealed record InstallationSummaryDto(
+    int Pending, int Scheduled, int InProgress, int Completed, int Canceled)
+{
+    public int Active => Pending + Scheduled + InProgress;
+}
+
+/// <summary>بدنهٔ ثبتِ درخواستِ نصب از سمتِ مشتری.</summary>
+public sealed class CreateInstallationDto
+{
+    public string ProductId { get; set; } = "";
+    public InstallationMethod Method { get; set; } = InstallationMethod.Online;
+    public DateTime? PreferredAt { get; set; }
+    public string? Address { get; set; }
+    public string? City { get; set; }
+    public string? Phone { get; set; }
+    public string? Notes { get; set; }
+    public string? OrderId { get; set; }
+}
+
+/// <summary>بدنهٔ زمان‌بندی/تغییرِ وضعیت از سمتِ پشتیبانی.</summary>
+public sealed class UpdateInstallationDto
+{
+    public InstallationStatus Status { get; set; } = InstallationStatus.Pending;
+    public DateTime? ScheduledAt { get; set; }
+    public string? TechnicianName { get; set; }
+    public string? SupportNote { get; set; }
+    public bool Cancel { get; set; }
 }

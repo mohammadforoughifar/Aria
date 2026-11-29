@@ -30,3 +30,18 @@ public enum Audience { B2B, B2C, Both }
 public enum AccountType { Individual, Organization }
 
 public enum DemoRequestStatus { New, Contacted, Qualified, Closed }
+
+/* --------- چگونگی و وضعیتِ نصب توسطِ تیمِ پشتیبانی (دورِ ۱۷) --------- */
+
+/// <summary>نصب حضوری (کارشناس سرِ سیستمِ مشتری) یا آنلاین (راه‌دوری).</summary>
+public enum InstallationMethod { InPerson, Online }
+
+/// <summary>چرخهٔ کارِ یک درخواستِ نصب.</summary>
+public enum InstallationStatus
+{
+    Pending,      // ثبت شده، منتظرِ هماهنگی
+    Scheduled,    // زمان قطعی شده
+    InProgress,   // کارشناس در حالِ نصب است
+    Completed,    // نصب و راه‌اندازی تمام شد
+    Canceled      // لغو شد (توسطِ مشتری یا پشتیبانی)
+}

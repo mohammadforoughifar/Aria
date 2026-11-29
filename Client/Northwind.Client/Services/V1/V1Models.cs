@@ -260,3 +260,21 @@ public sealed record V1ModuleQuoteLine(
 
 public sealed record V1ModuleQuote(
     IReadOnlyList<V1ModuleQuoteLine> Lines, int ModuleCount, decimal TotalToman, string Currency);
+
+/* --------------------- نصب و راه‌اندازی (دورِ ۱۷) --------------------- */
+
+public sealed record V1InstallableProduct(
+    Guid ProductId, string ProductName, string ProductSlug, string? ProductImage,
+    string AccentColor, string Platform,
+    InstallationStatus? LastRequestStatus, DateTime? LastRequestedAt);
+
+public sealed record V1Installation(
+    Guid Id, Guid ProductId, string ProductName, string ProductSlug, string? ProductImage,
+    string? OrderNumber, InstallationMethod Method, InstallationStatus Status,
+    DateTime? PreferredAt, DateTime? ScheduledAt, string? Address, string? City, string? Phone,
+    string? Notes, string? SupportNote, string? TechnicianName, DateTime? CompletedAt,
+    DateTime CreatedAt, string? CustomerName, string? CustomerEmail,
+    string StatusText, string MethodText);
+
+public sealed record V1InstallationSummary(
+    int Pending, int Scheduled, int InProgress, int Completed, int Canceled);

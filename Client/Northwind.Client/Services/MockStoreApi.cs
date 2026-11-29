@@ -5,6 +5,7 @@
 using Northwind.Client.Models;
 
 using Northwind.Client.Contracts;
+using Northwind.Client.Services.V1;
 
 namespace Northwind.Client.Services;
 
@@ -357,35 +358,97 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(updated);
     }
 
-    /* ----------------------------- Downloads ----------------------------- */
+    /* ------------------------ نصب و راه‌اندازی ------------------------
+       دانلودِ مستقیم در این نسخه بسته است؛ در قالب هم همان چرخهٔ واقعی
+       شبیه‌سازی می‌شود: مشتری درخواستِ نصب می‌دهد و پشتیبانی وضعیت را عوض
+       می‌کند.                                                          */
 
-    public Task<IReadOnlyList<AvailableDownloadDto>> GetAvailableDownloadsAsync()
+    private readonly List<InstallationDto> _installations = new();
+
+    public Task<IReadOnlyList<InstallableProductDto>> GetInstallableProductsAsync()
     {
         var owned = _s.Licenses.Where(l => l.UserId == Me.Id && l.Status == LicenseStatus.Active)
                                .Select(l => l.ProductId).ToHashSet();
 
-        var result = _s.Products.Select(p => new AvailableDownloadDto(
-            p.Id, p.Name, p.Slug, p.AccentColor, owned.Contains(p.Id),
-            p.Versions.Select(v => new AvailableVersionDto(
-                v.Id, v.Version, v.ReleasedAt, v.Platform, v.SizeMb,
-                $"{p.Slug}-{v.Version}-setup.exe", v.InstallerUrl, v.Notes)).ToList())).ToList();
+        var list = _s.Products.Where(p => owned.Contains(p.Id)).Select(p =>
+        {
+            var last = _installations.Where(i => i.ProductId == p.Id).OrderByDescending(i => i.CreatedAt).FirstOrDefault();
+            return new InstallableProductDto(p.Id, p.Name, p.Slug, p.HeroImage, p.AccentColor, p.Platform,
+                last?.Status, last?.CreatedAt);
+        }).ToList();
 
-        return Task.FromResult<IReadOnlyList<AvailableDownloadDto>>(result);
+        return Task.FromResult<IReadOnlyList<InstallableProductDto>>(list);
     }
 
-    public Task<IReadOnlyList<DownloadDto>> GetDownloadHistoryAsync()
-        => Task.FromResult<IReadOnlyList<DownloadDto>>(
-            _s.Downloads.Where(d => d.UserId == Me.Id).OrderByDescending(d => d.DownloadedAt).Take(50).ToList());
+    public Task<IReadOnlyList<InstallationDto>> GetMyInstallationsAsync()
+        => Task.FromResult<IReadOnlyList<InstallationDto>>(
+            _installations.OrderByDescending(i => i.CreatedAt).ToList());
 
-    public Task<DownloadDto> RecordDownloadAsync(string productId, string? versionId, string kind, string fileName, int sizeMb)
+    public Task<InstallationSummaryDto?> GetInstallationSummaryAsync()
+        => Task.FromResult<InstallationSummaryDto?>(new InstallationSummaryDto(
+            _installations.Count(i => i.Status == InstallationStatus.Pending),
+            _installations.Count(i => i.Status == InstallationStatus.Scheduled),
+            _installations.Count(i => i.Status == InstallationStatus.InProgress),
+            _installations.Count(i => i.Status == InstallationStatus.Completed),
+            _installations.Count(i => i.Status == InstallationStatus.Canceled)));
+
+    public Task<InstallationDto> CreateInstallationAsync(CreateInstallationDto input)
     {
-        var product = _s.Products.First(p => p.Id == productId);
-        var version = product.Versions.FirstOrDefault(v => v.Id == versionId);
-        var row = new DownloadDto(
-            $"dl-{Guid.NewGuid().ToString("N")[..8]}", product.Id, product.Name, product.Slug, versionId,
-            version?.Version ?? "latest", kind, fileName, sizeMb > 0 ? sizeMb : version?.SizeMb ?? 0,
-            DateTime.UtcNow, kind == "installer", Me.Id);
-        _s.Downloads.Insert(0, row);
+        var product = _s.Products.First(p => p.Id == input.ProductId);
+        var row = new InstallationDto(
+            $"ins-{Guid.NewGuid().ToString("N")[..8]}", product.Id, product.Name, product.Slug, product.HeroImage,
+            null, input.Method, InstallationStatus.Pending, input.PreferredAt, null,
+            input.Address, input.City, input.Phone, input.Notes, null, null, null,
+            DateTime.UtcNow, Me.FullName, Me.Email,
+            "در انتظارِ هماهنگی", input.Method == InstallationMethod.InPerson ? "حضوری" : "آنلاین (راه‌دوری)");
+
+        _installations.Insert(0, row);
+        return Task.FromResult(row);
+    }
+
+    public Task<InstallationDto> CancelInstallationAsync(string id)
+    {
+        var idx = _installations.FindIndex(i => i.Id == id);
+        if (idx < 0) throw new V1ApiException("درخواست پیدا نشد.", "not_found", 404);
+
+        var row = _installations[idx] with { Status = InstallationStatus.Canceled, StatusText = "لغو شده", CompletedAt = DateTime.UtcNow };
+        _installations[idx] = row;
+        return Task.FromResult(row);
+    }
+
+    public Task<Paged<InstallationDto>> GetInstallationsAsync(
+        int page = 1, int pageSize = 20, InstallationStatus? status = null, InstallationMethod? method = null)
+    {
+        IEnumerable<InstallationDto> items = _installations;
+        if (status is not null) items = items.Where(i => i.Status == status);
+        if (method is not null) items = items.Where(i => i.Method == method);
+        return Task.FromResult(Page(items.OrderByDescending(i => i.CreatedAt).ToList(), page, pageSize));
+    }
+
+    public Task<InstallationDto> UpdateInstallationAsync(string id, UpdateInstallationDto input)
+    {
+        var idx = _installations.FindIndex(i => i.Id == id);
+        if (idx < 0) throw new V1ApiException("درخواست پیدا نشد.", "not_found", 404);
+
+        var status = input.Cancel ? InstallationStatus.Canceled : input.Status;
+        var row = _installations[idx] with
+        {
+            Status = status,
+            ScheduledAt = input.Cancel ? null : input.ScheduledAt,
+            TechnicianName = input.TechnicianName,
+            SupportNote = input.SupportNote,
+            StatusText = status switch
+            {
+                InstallationStatus.Pending => "در انتظارِ هماهنگی",
+                InstallationStatus.Scheduled => "زمان‌بندی‌شده",
+                InstallationStatus.InProgress => "در حالِ نصب",
+                InstallationStatus.Completed => "نصب شد",
+                _ => "لغو شده"
+            },
+            CompletedAt = status is InstallationStatus.Completed or InstallationStatus.Canceled ? DateTime.UtcNow : null
+        };
+
+        _installations[idx] = row;
         return Task.FromResult(row);
     }
 

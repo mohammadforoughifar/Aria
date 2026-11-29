@@ -81,9 +81,23 @@ public interface IStoreApi
     Task<LicenseDto> LicenseActionAsync(string id, string action, int? days = null, string? machineName = null);
 
     /* ----------------------------- Downloads ----------------------------- */
-    Task<IReadOnlyList<AvailableDownloadDto>> GetAvailableDownloadsAsync();
-    Task<IReadOnlyList<DownloadDto>> GetDownloadHistoryAsync();
-    Task<DownloadDto> RecordDownloadAsync(string productId, string? versionId, string kind, string fileName, int sizeMb);
+    /* ------------------- نصب و راه‌اندازی (به‌جایِ دانلود) ------------------- */
+
+    /// <summary>ماژول‌هایِ خریداری‌شده که می‌توان برایشان درخواستِ نصب داد.</summary>
+    Task<IReadOnlyList<InstallableProductDto>> GetInstallableProductsAsync();
+
+    Task<IReadOnlyList<InstallationDto>> GetMyInstallationsAsync();
+
+    Task<InstallationSummaryDto?> GetInstallationSummaryAsync();
+
+    Task<InstallationDto> CreateInstallationAsync(CreateInstallationDto input);
+
+    Task<InstallationDto> CancelInstallationAsync(string id);
+
+    Task<Paged<InstallationDto>> GetInstallationsAsync(
+        int page = 1, int pageSize = 20, InstallationStatus? status = null, InstallationMethod? method = null);
+
+    Task<InstallationDto> UpdateInstallationAsync(string id, UpdateInstallationDto input);
 
     /* ------------------------------ Reviews ------------------------------ */
     Task<Paged<ReviewDto>> GetReviewsAsync(int page = 1, int pageSize = 10, string? productId = null, ReviewStatus? status = null);

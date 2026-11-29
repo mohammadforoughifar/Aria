@@ -215,3 +215,51 @@ public class DiscountCodeConfiguration : IEntityTypeConfiguration<DiscountCode>
         b.HasIndex(x => new { x.IsActive, x.ExpiresAt }).HasDatabaseName("IX_DiscountCodes_Active");
     }
 }
+
+/// <summary>
+/// درخواستِ نصب و راه‌اندازی. جایِ «دانلودِ مستقیم» را گرفته است: مشتری ماژول را
+/// می‌خرد و تیمِ پشتیبانی — حضوری یا آنلاین — نصبش می‌کند.
+/// </summary>
+public class InstallationRequestConfiguration : IEntityTypeConfiguration<InstallationRequest>
+{
+    public void Configure(EntityTypeBuilder<InstallationRequest> b)
+    {
+        b.ToTable("InstallationRequests", "dbo");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+
+        b.Property(x => x.OrderNumber).HasMaxLength(32);
+        b.Property(x => x.Address).HasMaxLength(400);
+        b.Property(x => x.City).HasMaxLength(80);
+        b.Property(x => x.Phone).HasMaxLength(32);
+        b.Property(x => x.Notes).HasMaxLength(1200);
+        b.Property(x => x.SupportNote).HasMaxLength(1200);
+        b.Property(x => x.TechnicianName).HasMaxLength(120);
+
+        b.Property(x => x.PreferredAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.ScheduledAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.CompletedAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
+
+        b.Property(x => x.Method).HasConversion<int>();
+        b.Property(x => x.Status).HasConversion<int>();
+
+        b.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        b.HasOne(x => x.Product)
+            .WithMany()
+            .HasForeignKey(x => x.ProductId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        b.HasOne(x => x.Order)
+            .WithMany()
+            .HasForeignKey(x => x.OrderId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        b.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("IX_Installations_Status_Date");
+        b.HasIndex(x => new { x.UserId, x.CreatedAt }).HasDatabaseName("IX_Installations_User_Date");
+    }
+}

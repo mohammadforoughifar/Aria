@@ -36,6 +36,8 @@ public static class DependencyInjection
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<ILicenseService, LicenseService>();
         services.AddScoped<IDownloadService, DownloadService>();
+        // نصب و راه‌اندازی توسطِ پشتیبانی (جایِ دانلودِ مستقیم برایِ مشتری)
+        services.AddScoped<IInstallationService, InstallationService>();
         services.AddScoped<IDiscountService, DiscountService>();
         services.AddScoped<ITicketService, TicketService>();
         services.AddScoped<INotificationService, NotificationService>();

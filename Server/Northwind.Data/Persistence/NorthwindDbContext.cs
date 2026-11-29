@@ -44,6 +44,9 @@ public class NorthwindDbContext : DbContext
     public DbSet<Download> Downloads => Set<Download>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
 
+    /// <summary>درخواست‌هایِ نصب و راه‌اندازی (جایِ دانلودِ مستقیم).</summary>
+    public DbSet<InstallationRequest> InstallationRequests => Set<InstallationRequest>();
+
     /* ---- Support ---- */
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
