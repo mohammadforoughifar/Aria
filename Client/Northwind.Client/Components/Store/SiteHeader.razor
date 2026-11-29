@@ -6,8 +6,9 @@
 
 <header class="site-header" id="siteHeader">
     <div class="wrap site-header__inner">
-        <a class="brand" href="/" aria-label="فروغ آریا پارسیان — صفحهٔ اصلی">
-            <span class="brand__mark brand__mark--logo" aria-hidden="true">
+        <a class="brand" href="/" aria-label="@(SiteName + " — صفحهٔ اصلی")">
+            <BrandMark Url="@LogoUrl" Alt="@SiteName">
+              <span class="brand__mark brand__mark--logo" aria-hidden="true">
                 <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
                     <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#faGrad)" />
                     <path d="M9 22.5V9.5h13.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -19,8 +20,9 @@
                         </linearGradient>
                     </defs>
                 </svg>
-            </span>
-            <span class="brand__name">فروغ آریا پارسیان</span>
+              </span>
+            </BrandMark>
+            <span class="brand__name">@SiteName</span>
         </a>
 
         <nav class="nav nav--desktop">
@@ -99,6 +101,9 @@
 
 @code {
     [Parameter] public string SiteName { get; set; } = "فروغ آریا پارسیان";
+
+    /// <summary>نشانیِ لوگویِ بارگذاری‌شده در تنظیماتِ فروشگاه؛ تهی = نشانِ پیش‌فرض.</summary>
+    [Parameter] public string? LogoUrl { get; set; }
 
     private bool mobileOpen;
     private int CompareCount => Compare.Ids.Count;

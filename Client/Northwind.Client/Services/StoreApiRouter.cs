@@ -42,7 +42,8 @@ public sealed class StoreApiRouter : IStoreApi
             taxRateBps = settings.TaxRateBps,
             trialDays = settings.TrialDays,
             maintenanceMode = settings.MaintenanceMode,
-            announcement = settings.Announcement
+            announcement = settings.Announcement,
+            logoUrl = settings.LogoUrl
         });
         return ToSettings(saved);
     }
@@ -1102,7 +1103,7 @@ public sealed class StoreApiRouter : IStoreApi
     private static SiteSettingsDto ToSettings(V1Settings s) => new(
         s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone,
         s.HeroHeadline, s.HeroSubheading, s.TaxRateBps, s.TrialDays,
-        s.MaintenanceMode, s.Announcement);
+        s.MaintenanceMode, s.Announcement, s.LogoUrl);
 
     private static CategoryDto ToCategory(V1Category c) => new(
         c.Id.ToString(), c.Name, c.Slug, c.Description, c.Icon, c.ProductCount,

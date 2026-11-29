@@ -156,7 +156,7 @@ public static class Mappers
 
     public static SiteSettingsViewModel ToViewModel(this SiteSettings s) =>
         new(s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone, s.HeroHeadline, s.HeroSubheading,
-            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "");
+            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl);
 
     public static DemoRequestViewModel ToViewModel(this DemoRequest d) =>
         new(d.Id, d.ProductId, d.Product?.Name, d.Name, d.Email, d.Company, d.CompanySize,

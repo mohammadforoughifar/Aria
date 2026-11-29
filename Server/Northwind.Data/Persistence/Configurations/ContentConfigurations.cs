@@ -67,6 +67,7 @@ public class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteSettings>
         b.Property(x => x.Id).ValueGeneratedNever();    // رکوردِ تکی، شناسه همیشه ۱
 
         b.Property(x => x.SiteName).HasMaxLength(160).IsRequired();
+        b.Property(x => x.LogoUrl).HasMaxLength(400);
         b.Property(x => x.SupportEmail).HasMaxLength(256).IsRequired();
         b.Property(x => x.SalesEmail).HasMaxLength(256).IsRequired();
         b.Property(x => x.SupportPhone).HasMaxLength(32).IsRequired();

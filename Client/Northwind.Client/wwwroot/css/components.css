@@ -399,6 +399,15 @@
   overflow: hidden; padding: 0;
   background: var(--surface-sunk, #eef1f6);
 }
+/* لوگویِ بارگذاری‌شده داخلِ همان کادرِ نشانِ برند */
+.brand__mark--img {
+  overflow: hidden; padding: 0;
+  background: var(--surface); box-shadow: var(--sh-sm);
+}
+.brand__mark--img img {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+}
+
 .avatar__pick {
   position: absolute; inset-inline-end: -2px; bottom: -2px;
   width: 30px; height: 30px; border-radius: 50%;

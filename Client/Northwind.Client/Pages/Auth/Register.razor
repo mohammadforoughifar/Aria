@@ -2,14 +2,17 @@
 @inject Services.AuthState Auth
 @inject Services.ToastService Toast
 @inject NavigationManager Nav
+@inject Services.IStoreApi Api
 
 <PageTitle>ثبت‌نام — فروغ آریا پارسیان</PageTitle>
 
 <div class="auth">
     <aside class="auth__aside" style="background:linear-gradient(160deg,#0f766e,#4f46e5 70%,#7c3aed)">
         <div class="brand">
-            <span class="brand__mark" style="background:rgba(255,255,255,.18);box-shadow:none">NW</span>
-            <span class="brand__name" style="color:#fff">فروغ آریا پارسیان</span>
+            <BrandMark Url="@logoUrl" Alt="@siteName">
+                <span class="brand__mark" style="background:rgba(255,255,255,.18);box-shadow:none">NW</span>
+            </BrandMark>
+            <span class="brand__name" style="color:#fff">@siteName</span>
         </div>
         <h1 class="auth__title">نسخهٔ آزمایشی را همان امروز شروع کنید</h1>
         <p class="auth__lead">
@@ -95,6 +98,17 @@
     private string? error;
     private bool busy;
     private bool accept = true;
+
+    // هویتِ برند از تنظیماتِ فروشگاه (نام و لوگویِ بارگذاری‌شده)
+    private string siteName = "فروغ آریا پارسیان";
+    private string? logoUrl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await Api.GetSettingsAsync();
+        if (!string.IsNullOrWhiteSpace(s.SiteName)) siteName = s.SiteName;
+        logoUrl = s.LogoUrl;
+    }
 
     private async Task Submit()
     {

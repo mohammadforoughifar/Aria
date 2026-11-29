@@ -1,0 +1,33 @@
+@* نشانِ برند در یک جا: اگر مدیر در تنظیماتِ فروشگاه لوگو بارگذاری کرده باشد،
+   همان تصویرِ wwwroot (نشانیِ /files/…) نشان داده می‌شود؛ وگرنه همان نشانِ
+   پیش‌فرضی که به‌عنوانِ ChildContent پاس داده شده است. *@
+
+@if (HasLogo)
+{
+    <span class="brand__mark brand__mark--img @Class" style="@Style">
+        <img src="@Url" alt="@Alt" loading="lazy" />
+    </span>
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    /// <summary>نشانیِ لوگویِ بارگذاری‌شده؛ تهی = نشانِ پیش‌فرض.</summary>
+    [Parameter] public string? Url { get; set; }
+
+    /// <summary>متنِ جایگزینِ تصویر (نامِ سایت).</summary>
+    [Parameter] public string? Alt { get; set; } = "لوگویِ فروشگاه";
+
+    /// <summary>کلاس‌هایِ اضافی رویِ کادرِ لوگو.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>استایلِ درون‌خطی (صفحه‌هایِ ورود و ثبت‌نام پس‌زمینهٔ شیشه‌ای دارند).</summary>
+    [Parameter] public string? Style { get; set; }
+
+    /// <summary>نشانِ پیش‌فرض وقتی لوگویی بارگذاری نشده است.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool HasLogo => !string.IsNullOrWhiteSpace(Url);
+}

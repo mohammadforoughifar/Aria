@@ -13,6 +13,12 @@ public class SiteSettings
     public int Id { get; set; } = SingletonId;
 
     public string SiteName { get; set; } = "";
+
+    /// <summary>
+    /// نشانیِ لوگویِ فروشگاه (مثلِ <c>/files/2f1c….png</c>). خالی یعنی لوگویِ
+    /// پیش‌فرضِ خودِ سایت نشان داده شود.
+    /// </summary>
+    public string? LogoUrl { get; set; }
     public string SupportEmail { get; set; } = "";
     public string SalesEmail { get; set; } = "";
     public string SupportPhone { get; set; } = "";

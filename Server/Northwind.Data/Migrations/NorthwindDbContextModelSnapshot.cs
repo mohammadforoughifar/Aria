@@ -1204,6 +1204,10 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(600)
                         .HasColumnType("nvarchar(600)");
 
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
                     b.Property<bool>("MaintenanceMode")
                         .HasColumnType("bit");
 

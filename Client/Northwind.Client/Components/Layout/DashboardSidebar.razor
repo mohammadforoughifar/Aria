@@ -5,8 +5,10 @@
 <aside class="side @(open ? "is-open" : "")">
     <div class="side__head">
         <a class="brand" href="/">
-            <span class="brand__mark">NW</span>
-            <span class="brand__name">فروغ آریا پارسیان</span>
+            <BrandMark Url="@logoUrl" Alt="@siteName">
+                <span class="brand__mark">NW</span>
+            </BrandMark>
+            <span class="brand__name">@siteName</span>
         </a>
     </div>
 
@@ -116,12 +118,25 @@
     private bool open;
     private int ticketCount, licenseCount, orderCount, reviewCount;
 
+    // هویتِ برند از تنظیماتِ فروشگاه خوانده می‌شود؛ تا رسیدنِ پاسخ همان
+    // نام و نشانِ پیش‌فرض نمایش داده می‌شود.
+    private string siteName = "فروغ آریا پارسیان";
+    private string? logoUrl;
+
     protected override void OnParametersSet() => open = Open;
 
     protected override void OnInitialized()
     {
         Auth.OnChange += OnAuthChanged;
+        _ = LoadBrand();
         _ = LoadCounts();
+    }
+
+    private async Task LoadBrand()
+    {
+        var settings = await Api.GetSettingsAsync();
+        if (!string.IsNullOrWhiteSpace(settings.SiteName)) siteName = settings.SiteName;
+        logoUrl = settings.LogoUrl;
     }
 
     private async Task LoadCounts()

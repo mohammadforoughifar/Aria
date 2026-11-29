@@ -27,6 +27,43 @@ else
 {
     <div class="grid-2" style="gap:var(--sp-5);align-items:start">
         <div class="stack-5">
+            @* لوگویِ فروشگاه: فایل از سیستمِ مدیر انتخاب می‌شود، در
+               wwwroot/files می‌نشیند و نشانی‌اش (/files/…) در تنظیمات ذخیره
+               می‌شود. همهٔ جاهایی که نشانِ برند لازم است (هدر، فوتر، نوارِ
+               کنارِ پورتال، صفحهٔ ورود و ثبت‌نام) از همین نشانی می‌خوانند. *@
+            <section class="card card--pad">
+                <div class="section-label">لوگویِ فروشگاه</div>
+                <div class="stack-4" style="margin-top:var(--sp-2)">
+                    <div class="row-3" style="align-items:center;gap:var(--sp-4);flex-wrap:wrap">
+                        <div style="display:flex;align-items:center;gap:var(--sp-3)">
+                            <BrandMark Url="@f.LogoUrl" Alt="@f.SiteName"
+                                       Style="width:52px;height:52px;border-radius:14px">
+                                <span class="brand__mark" style="width:52px;height:52px;border-radius:14px;font-size:18px">NW</span>
+                            </BrandMark>
+                            <div>
+                                <div class="heavy" style="font-size:var(--fs-sm)">پیش‌نمایشِ لوگو</div>
+                                <div class="tiny muted">
+                                    @(string.IsNullOrWhiteSpace(f.LogoUrl)
+                                        ? "لوگویی بارگذاری نشده؛ نشانِ پیش‌فرضِ سایت استفاده می‌شود."
+                                        : "همین تصویر در هدر، فوتر و صفحهٔ ورود دیده می‌شود.")
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <FileUploadField @bind-Value="f.LogoUrl"
+                                     Alt="لوگویِ فروشگاه"
+                                     Hint="PNG با پس‌زمینهٔ شفاف بهترین نتیجه را می‌دهد — حداکثر ۴ مگابایت"
+                                     AllowManual="false" />
+
+                    <p class="tiny muted" style="margin:0;line-height:var(--lh-relax)">
+                        نشانیِ فایل زیرِ <span class="num--lat" dir="ltr">/files/</span> ذخیره می‌شود و
+                        بلافاصله پس از «ذخیرهٔ تغییرات» در همهٔ صفحات اعمال می‌شود. با «حذف»،
+                        لوگویِ پیش‌فرضِ سایت برمی‌گردد.
+                    </p>
+                </div>
+            </section>
+
             <section class="card card--pad">
                 <div class="section-label">هویتِ برند</div>
                 <div class="stack-4" style="margin-top:var(--sp-2)">
@@ -177,6 +214,8 @@ else
     private sealed class SettingsForm
     {
         public string SiteName { get; set; } = "";
+        /// <summary>نشانیِ لوگو؛ همان چیزی که FileUploadField برمی‌گرداند.</summary>
+        public string? LogoUrl { get; set; }
         public string SupportEmail { get; set; } = "";
         public string SalesEmail { get; set; } = "";
         public string SupportPhone { get; set; } = "";
@@ -199,7 +238,8 @@ else
         var s = await Api.GetSettingsAsync();
         f = new SettingsForm
         {
-            SiteName = s.SiteName, SupportEmail = s.SupportEmail, SalesEmail = s.SalesEmail,
+            SiteName = s.SiteName, LogoUrl = s.LogoUrl,
+            SupportEmail = s.SupportEmail, SalesEmail = s.SalesEmail,
             SupportPhone = s.SupportPhone, HeroHeadline = s.HeroHeadline, HeroSubheading = s.HeroSubheading,
             TaxRateBps = s.TaxRateBps, TrialDays = s.TrialDays,
             MaintenanceMode = s.MaintenanceMode, Announcement = s.Announcement ?? "",
@@ -223,7 +263,7 @@ else
         await Api.UpdateSettingsAsync(new SiteSettingsDto(
             f.SiteName.Trim(), f.SupportEmail.Trim(), f.SalesEmail.Trim(), f.SupportPhone.Trim(),
             f.HeroHeadline, f.HeroSubheading, f.TaxRateBps, f.TrialDays,
-            f.MaintenanceMode, f.Announcement));
+            f.MaintenanceMode, f.Announcement, f.LogoUrl));
 
         busy = false;
         Toast.Push("تنظیمات ذخیره شد", "تغییرات بلافاصله در رابط اعمال می‌شود.", ToastTone.Ok);

@@ -169,7 +169,9 @@ public sealed record CustomerDto(
 public sealed record SiteSettingsDto(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
-    bool MaintenanceMode, string Announcement);
+    bool MaintenanceMode, string Announcement,
+    /// <summary>نشانیِ لوگویِ بارگذاری‌شده (مثلِ <c>/files/…</c>)؛ تهی = لوگویِ پیش‌فرض.</summary>
+    string? LogoUrl = null);
 
 public sealed record TestimonialDto(string Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating);
 public sealed record FaqDto(string Id, string Question, string Answer);

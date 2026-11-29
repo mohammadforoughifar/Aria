@@ -57,7 +57,9 @@ public sealed class FaqInput
 public sealed record SiteSettingsViewModel(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
-    bool MaintenanceMode, string Announcement);
+    bool MaintenanceMode, string Announcement,
+    /// <summary>نشانیِ لوگویِ بارگذاری‌شده (زیرِ /files)؛ خالی = لوگویِ پیش‌فرض.</summary>
+    string? LogoUrl = null);
 
 public sealed class SiteSettingsInput
 {
@@ -74,6 +76,9 @@ public sealed class SiteSettingsInput
     [Range(0, 365)] public int TrialDays { get; set; } = 14;
     public bool MaintenanceMode { get; set; }
     [MaxLength(400)] public string? Announcement { get; set; }
+
+    /// <summary>نشانیِ لوگو؛ با «حذف» در پنل، تهی می‌شود و لوگویِ پیش‌فرض برمی‌گردد.</summary>
+    [MaxLength(400)] public string? LogoUrl { get; set; }
 }
 
 /* ============================== داشبورد ============================== */

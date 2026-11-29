@@ -155,6 +155,10 @@ public sealed class ContentService : IContentService
         settings.MaintenanceMode = input.MaintenanceMode;
         settings.Announcement = input.Announcement;
 
+        // لوگو فقط وقتی عوض می‌شود که چیزی فرستاده شده باشد؛ اگر تهی بیاید،
+        // یعنی مدیر «حذف» را زده و لوگویِ پیش‌فرضِ سایت برمی‌گردد.
+        settings.LogoUrl = string.IsNullOrWhiteSpace(input.LogoUrl) ? null : input.LogoUrl.Trim();
+
         await _db.SaveChangesAsync(ct);
         return settings.ToViewModel();
     }

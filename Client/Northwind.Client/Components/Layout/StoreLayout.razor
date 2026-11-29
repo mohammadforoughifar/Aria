@@ -4,7 +4,7 @@
     <ApiStatusBanner />
 <ApiErrorBanner />
 <div class="site">
-    <SiteHeader SiteName="@(settings?.SiteName ?? "فروغ آریا پارسیان")" />
+    <SiteHeader SiteName="@(settings?.SiteName ?? "فروغ آریا پارسیان")" LogoUrl="@settings?.LogoUrl" />
 
     @if (!string.IsNullOrWhiteSpace(announcement))
     {
