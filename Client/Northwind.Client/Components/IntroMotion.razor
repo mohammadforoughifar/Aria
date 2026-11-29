@@ -225,7 +225,7 @@
 
         try
         {
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro.js");
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro.js?v=20261130-2");
             if (_disposed)
             {
                 try { await module.DisposeAsync(); } catch { }
@@ -233,11 +233,6 @@
             }
             _module = module;
             _selfRef = DotNetObjectReference.Create(this);
-
-            if (_pendingModules is { Length: > 0 })
-            {
-                try { await _module.InvokeVoidAsync("setDynamicModules", (object)_pendingModules); } catch { }
-            }
 
             var status = await _module.InvokeAsync<IntroMountResult>(
                 "mount",
@@ -253,7 +248,8 @@
                     heroSectionMode = HeroSectionMode,
                     showcaseScrollMode = ShowcaseScrollMode,
                     autoScrollToModules = AutoScrollToModules,
-                    modulesTargetSelector = ModulesTargetSelector
+                    modulesTargetSelector = ModulesTargetSelector,
+                    initialModules = _pendingModules
                 },
                 _selfRef);
 
@@ -297,7 +293,7 @@
         if (_audioModule is not null) return _audioModule;
         try
         {
-            var audioMod = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro-audio.js");
+            var audioMod = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro-audio.js?v=20261130-2");
             if (_disposed)
             {
                 try { await audioMod.DisposeAsync(); } catch { }

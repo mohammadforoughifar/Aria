@@ -397,7 +397,7 @@
 
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/module-icons.js");
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/module-icons.js?v=20261130-2");
             if (_disposed)
             {
                 try { await _module.DisposeAsync(); } catch { }

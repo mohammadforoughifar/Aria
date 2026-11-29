@@ -307,7 +307,7 @@ app.UseStaticFiles(new StaticFileOptions
             h.CacheControl = "public, max-age=31536000, immutable";
         else if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
               || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-              || (app.Environment.IsDevelopment()
+              || (!path.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase)
                   && (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
                    || path.EndsWith(".js", StringComparison.OrdinalIgnoreCase))))
             h.CacheControl = "no-cache";
