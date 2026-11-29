@@ -727,17 +727,31 @@
   border-color: var(--brand-200, #c7d2fe);
 }
 .cat-item__icon {
-  width: 34px; height: 34px; flex: none;
+  width: 40px; height: 40px; flex: none;
   display: grid; place-items: center;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--surface-sunk, #f6f7fb);
   color: var(--ink-600, #475569);
   transition: background .18s, color .18s, transform .18s;
+}
+.cat-item__icon:has(.mi-icon, .cat-icon-box--img) {
+  background: linear-gradient(155deg, #FFFFFF 0%, #EFF6FF 100%);
+  border: 1px solid var(--line-soft, #e2e8f0);
+  padding: 3px;
 }
 .cat-item.is-active .cat-item__icon {
   background: var(--brand-600, #4f46e5);
   color: #fff;
   transform: scale(1.04);
+}
+.cat-item.is-active .cat-item__icon:has(.mi-icon, .cat-icon-box--img) {
+  background: linear-gradient(155deg, #FFFFFF 0%, #EEF2FF 100%);
+  border-color: var(--brand-400, #818cf8);
+  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, .35);
+}
+:root[data-theme="dark"] .cat-item__icon:has(.mi-icon, .cat-icon-box--img) {
+  background: rgba(255, 255, 255, .07);
+  border-color: var(--line, #22304f);
 }
 .cat-item__body { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .cat-item__name {
@@ -951,7 +965,7 @@
 .mod-card__id { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1; }
 
 .mod-card__icon {
-  width: 46px; height: 46px; flex: none;
+  width: 48px; height: 48px; flex: none;
   display: grid; place-items: center;
   border-radius: 15px;
   color: #fff;
@@ -960,6 +974,17 @@
     var(--accent, #2563eb));
   box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--accent, #2563eb) 90%, #0f172a);
   transition: transform .3s cubic-bezier(.34, 1.46, .64, 1);
+}
+.mod-card__icon:has(.mi-icon, .cat-icon-box--img) {
+  background: linear-gradient(155deg, #FFFFFF 0%, #F1F5FF 100%);
+  border: 1.5px solid color-mix(in srgb, var(--accent, #2563eb) 28%, #e2e8f0);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent, #2563eb) 45%, #0f172a);
+  color: var(--ink-800, #1e293b);
+  padding: 3px;
+}
+:root[data-theme="dark"] .mod-card__icon:has(.mi-icon, .cat-icon-box--img) {
+  background: rgba(255, 255, 255, .07);
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 45%, #22304f);
 }
 .mod-card:hover .mod-card__icon { transform: rotate(-4deg) scale(1.06); }
 
@@ -1240,6 +1265,7 @@
 }
 .upload__drop:hover { border-color: var(--brand-500, #6366f1); background: color-mix(in srgb, var(--brand-500, #6366f1) 9%, var(--surface, #fff)); }
 .upload__drop.is-busy { opacity: .7; pointer-events: none; }
+.upload__drop-body { display: grid; gap: 3px; justify-items: center; }
 .upload__ico {
   width: 42px; height: 42px; border-radius: 12px;
   display: grid; place-items: center;
@@ -1249,6 +1275,13 @@
 }
 .upload__title { font-size: var(--fs-sm, 13px); font-weight: 700; color: var(--ink-800, #1e293b); }
 .upload__hint { font-size: 11px; color: var(--text-3, #64748b); }
+
+.upload--compact .upload__drop {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; text-align: right;
+}
+.upload--compact .upload__drop-body { justify-items: start; flex: 1; min-width: 0; }
+.upload--compact .upload__ico { width: 36px; height: 36px; margin-bottom: 0; flex-shrink: 0; }
 
 /* ورودیِ خامِ فایل دیده نمی‌شود؛ کلِ کادر/دکمه نقشِ دکمه را بازی می‌کند */
 .upload input[type="file"] { display: none; }
@@ -1267,6 +1300,11 @@
   border-radius: var(--r-md, 10px);
   border: 1px solid var(--line-soft, #eef2f8);
   background: var(--ink-100, #f1f5f9);
+}
+.upload__preview--contain img {
+  width: 60px; height: 60px;
+  object-fit: contain;
+  padding: 6px;
 }
 .upload__meta { display: grid; gap: 8px; min-width: 0; }
 .upload__path {

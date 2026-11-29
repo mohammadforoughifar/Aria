@@ -54,7 +54,7 @@ public static class Mappers
     public static ProductListItemViewModel ToListItem(this Product p, decimal ratingAvg, int ratingCount, int planCount) =>
         new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version, p.BasePriceToman,
             ratingAvg, ratingCount, p.Popularity, p.HeroImage, p.AccentColor, p.IsFeatured, p.IsActive,
-            p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount);
+            p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon);
 
     public static ProductDetailViewModel ToDetail(this Product p, decimal ratingAvg, int ratingCount,
         IEnumerable<Review> reviews) =>
@@ -65,7 +65,8 @@ public static class Mappers
             p.Features, p.Requirements, p.Gallery, p.DemoVideoUrl,
             p.Plans.OrderBy(x => x.SortOrder).Select(x => x.ToViewModel()).ToList(),
             p.Versions.OrderByDescending(x => x.ReleasedAt).Select(x => x.ToViewModel()).ToList(),
-            reviews.Select(r => r.ToViewModel(p.Name)).ToList());
+            reviews.Select(r => r.ToViewModel(p.Name)).ToList(),
+            p.Category?.Icon);
 
     public static PlanViewModel ToViewModel(this Plan p) =>
         new(p.Id, p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats, p.Description, p.IsPopular, p.LicenseMonths);

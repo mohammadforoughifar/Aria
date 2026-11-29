@@ -1,0 +1,1184 @@
+/* ==========================================================================
+   IntroMotion.razor.css — استایل ایزوله‌شدهٔ موشن اینترو سینمایی
+   اصول عملکرد:
+     - فقط transform و opacity انیمیت می‌شوند
+     - استفاده از 100dvh و safe-area-inset برای موبایل و دسکتاپ
+     - ترکیب‌بندی جداگانه برای ۹:۱۶ موبایل و ۱۶:۹ دسکتاپ
+   ========================================================================== */
+
+.im-overlay {
+  --im-bg-deep: #061024;
+  --im-bg-navy: #0B1F3A;
+  --im-bg-light: #EBF3FF;
+  --im-bg-warm: #FAF8F3;
+  --im-blue-royal: #1E3A8A;
+  --im-blue-primary: #2563EB;
+  --im-blue-light: #60A5FA;
+  --im-gold: #F59E0B;
+  --im-gold-light: #FBBF24;
+  --im-gold-glow: #FDE68A;
+  --im-ink-dark: #0B1F3A;
+  --im-ink-muted: #334155;
+  --im-ink-light: #F8FAFC;
+  --im-ink-light-muted: #93C5FD;
+
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  z-index: 9999;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  background-color: var(--im-bg-deep);
+  font-family: "Vazirmatn", system-ui, sans-serif;
+  contain: layout style size;
+  will-change: opacity;
+}
+
+/* پشتیبانی از کلاس پیش‌بارگذاری بدون چشمک در base.css تعریف شده است */
+
+.im-overlay.is-exiting {
+  pointer-events: none;
+}
+
+.im-overlay.is-dismissed {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  display: none !important;
+}
+
+.im-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.im-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline: clamp(16px, 4vw, 48px);
+  pointer-events: none;
+}
+
+.im-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 56px) calc(env(safe-area-inset-bottom, 0px) + 44px);
+  padding-inline: clamp(18px, 5vw, 64px);
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* =========================== صحنه ۳: برند و تایتل =========================== */
+.im-scene--brand {
+  text-align: center;
+  gap: clamp(12px, 2.2vh, 22px);
+}
+
+.im-brand__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.10);
+  border: 1px solid rgba(30, 58, 138, 0.16);
+  color: var(--im-blue-royal);
+  font-size: clamp(0.78rem, 0.65rem + 0.45vw, 0.96rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.im-brand__eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--im-gold);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+}
+
+.im-brand__title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: clamp(10px, 1.5vw, 18px);
+  row-gap: 4px;
+  max-width: min(16ch, 92vw);
+  margin: 0;
+  color: var(--im-ink-dark);
+  font-family: "Vazirmatn", sans-serif;
+  font-weight: 900;
+  font-size: clamp(2.1rem, 1.35rem + 3.6vw, 4.4rem);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+}
+
+.im-brand__title ::deep .im-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-block: 0.08em;
+  vertical-align: bottom;
+}
+
+.im-brand__title ::deep .im-word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.im-brand__title ::deep .im-word--accent {
+  color: var(--im-blue-primary);
+}
+
+.im-brand__rule {
+  width: min(200px, 44vw);
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--im-gold) 25%, var(--im-blue-primary) 75%, transparent);
+  transform-origin: center;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.im-brand__sub {
+  margin: 0;
+  color: var(--im-blue-royal);
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.05rem, 0.85rem + 1.1vw, 1.75rem);
+  letter-spacing: 0.015em;
+  line-height: 1.35;
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+
+.im-brand__sub ::deep .im-sub-inner {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+/* ====================== صحنه ۷: لوگوی مرکزی پس از همگرایی ====================== */
+.im-scene--logo {
+  text-align: center;
+}
+
+.im-logo__wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  will-change: transform, opacity;
+}
+
+.im-logo__frame {
+  width: clamp(84px, 14vw, 118px);
+  height: clamp(84px, 14vw, 118px);
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  filter: drop-shadow(0 18px 38px rgba(11, 31, 58, 0.22));
+}
+
+.im-logo__frame ::deep img,
+.im-logo__frame ::deep svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.im-logo__name {
+  font-weight: 900;
+  font-size: clamp(1.3rem, 1rem + 1.4vw, 2rem);
+  color: var(--im-ink-dark);
+  letter-spacing: -0.015em;
+}
+
+.im-logo__sub {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(0.88rem, 0.78rem + 0.45vw, 1.15rem);
+  color: var(--im-blue-royal);
+}
+
+/* ====================== حالت Reduced Motion ====================== */
+.im-scene--reduced {
+  background: radial-gradient(circle at 50% 45%, #112A52 0%, #061024 72%);
+  text-align: center;
+}
+
+.im-reduced__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 34px;
+  border-radius: 24px;
+  background: rgba(11, 31, 58, 0.65);
+  border: 1px solid rgba(147, 197, 253, 0.22);
+  will-change: transform, opacity;
+}
+
+.im-reduced__logo {
+  width: 78px;
+  height: 78px;
+}
+
+.im-reduced__logo ::deep img,
+.im-reduced__logo ::deep svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.im-reduced__title {
+  margin: 0;
+  color: var(--im-ink-light);
+  font-weight: 800;
+  font-size: clamp(1.35rem, 1rem + 1.6vw, 2.2rem);
+}
+
+.im-reduced__sub {
+  margin: 0;
+  color: var(--im-gold-light);
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.2rem);
+}
+
+/* ======================== کنترل‌های رابط (صدا + Skip + نوار پیشرفت) ======================== */
+.im-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.im-controls {
+  pointer-events: none;
+  position: absolute;
+  top: max(18px, calc(env(safe-area-inset-top, 0px) + 14px));
+  inset-inline-end: max(18px, calc(env(safe-area-inset-right, 0px) + 16px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.im-sound,
+.im-skip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(11, 31, 58, 0.88);
+  color: #F8FAFC;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 10px 26px -8px rgba(6, 16, 36, 0.52);
+  font-family: "Vazirmatn", sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.im-sound:hover,
+.im-skip:hover {
+  transform: translateY(-1px) scale(1.02);
+  border-color: var(--im-gold-light);
+}
+
+.im-sound:active,
+.im-skip:active {
+  transform: scale(0.97);
+}
+
+.im-sound:focus-visible,
+.im-skip:focus-visible {
+  outline: 2px solid var(--im-gold-light);
+  outline-offset: 3px;
+}
+
+.im-sound.is-on {
+  background: rgba(30, 58, 138, 0.88);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #FEF3C7;
+}
+
+.im-sound__sub {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--im-gold-glow);
+  opacity: 0.92;
+}
+
+.im-sound__eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.im-sound__eq i {
+  display: block;
+  width: 2.5px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--im-gold-light);
+  animation: imEqPulse 0.8s ease-in-out infinite alternate;
+}
+
+.im-sound__eq i:nth-child(2) {
+  height: 11px;
+  animation-delay: 0.18s;
+}
+
+.im-sound__eq i:nth-child(3) {
+  height: 8px;
+  animation-delay: 0.34s;
+}
+
+@keyframes imEqPulse {
+  from { transform: scaleY(0.45); opacity: 0.7; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+
+.im-skip__kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  font-family: monospace;
+  font-size: 0.7rem;
+  color: var(--im-gold-glow);
+}
+
+.im-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  height: 3px;
+  background: rgba(148, 163, 184, 0.20);
+  overflow: hidden;
+}
+
+.im-progress__fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--im-blue-primary), var(--im-gold));
+  transform-origin: right center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+/* ==================== ترکیب‌بندی موبایل (۹:۱۶ عمودی) ==================== */
+@media (max-width: 768px), (max-aspect-ratio: 1/1) {
+  .im-brand__title {
+    max-width: 12ch;
+    font-size: clamp(1.85rem, 6.8vw, 2.7rem);
+  }
+
+  .im-brand__sub {
+    font-size: clamp(0.96rem, 3.8vw, 1.25rem);
+  }
+
+  .im-controls {
+    gap: 7px;
+    top: max(14px, calc(env(safe-area-inset-top, 0px) + 12px));
+    inset-inline-end: max(12px, calc(env(safe-area-inset-right, 0px) + 12px));
+  }
+
+  .im-sound,
+  .im-skip {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+    gap: 6px;
+  }
+
+  .im-sound__sub,
+  .im-skip__kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .im-sound,
+  .im-skip {
+    transition: none;
+  }
+
+  .im-sound__eq i {
+    animation: none;
+  }
+}
+
+/* ======= حالت معرفی تمام‌عرض درون کل سکشن Hero (HeroSectionMode) ======= */
+.im-viewport {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.im-overlay.is-hero-intro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  z-index: 30;
+  border-radius: 0;
+  outline: none;
+}
+
+.im-overlay.is-hero-intro .im-viewport {
+  container-type: size;
+}
+
+.im-overlay.is-hero-intro.is-dismissed {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.im-overlay.is-hero-intro .im-stage {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.im-overlay.is-hero-intro .im-scene {
+  padding-block: 52px 24px;
+}
+
+.im-overlay.is-hero-intro .im-scene--brand {
+  gap: clamp(8px, 2cqh, 18px);
+}
+
+.im-overlay.is-hero-intro .im-brand__title {
+  font-size: clamp(1.75rem, 3.6vw, 3.6rem);
+}
+
+.im-overlay.is-hero-intro .im-logo__frame {
+  width: clamp(78px, 14cqh, 112px);
+  height: clamp(78px, 14cqh, 112px);
+}
+
+.im-overlay.is-hero-intro .im-controls {
+  top: 16px;
+  inset-inline-end: 18px;
+}
+
+.im-overlay.is-hero-intro .im-progress {
+  bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .im-overlay.is-hero-intro .im-viewport {
+    position: sticky;
+    top: var(--header-h, 68px);
+    width: 100%;
+    height: min(100%, calc(100dvh - var(--header-h, 68px)));
+    overflow: hidden;
+  }
+
+  .im-overlay.is-hero-intro .im-brand__title {
+    max-width: 12ch;
+    font-size: clamp(1.65rem, 6.2vw, 2.5rem);
+  }
+
+  .im-overlay.is-hero-intro .im-controls {
+    top: 12px;
+    inset-inline-end: 12px;
+  }
+}
+
+/* ==================== حالت صحنهٔ آغازین تمام‌صفحه + اسکرول (ShowcaseScrollMode) ==================== */
+.im-overlay.is-showcase-mode {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  z-index: 9999;
+  overflow: hidden;
+  touch-action: none;
+  outline: none;
+}
+
+.im-dock-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.42s ease;
+}
+
+.im-dock-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(147, 197, 253, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(147, 197, 253, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(78% 72% at 50% 42%, #000 18%, transparent 100%);
+  mask-image: radial-gradient(78% 72% at 50% 42%, #000 18%, transparent 100%);
+}
+
+.im-dock-backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 5%, rgba(96, 165, 250, 0.42) 32%, rgba(245, 158, 11, 0.36) 50%, rgba(96, 165, 250, 0.42) 68%, transparent 95%);
+}
+
+.im-overlay.is-showcase-mode.is-docked {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  z-index: 15;
+  overflow: hidden;
+  touch-action: pan-y;
+  contain: none;
+  visibility: visible;
+  opacity: 1;
+  background:
+    radial-gradient(84% 66% at 50% 18%, rgba(30, 58, 138, 0.44) 0%, rgba(11, 31, 58, 0.90) 52%, #061024 100%),
+    #061024;
+  box-shadow: inset 0 -40px 64px -32px rgba(37, 99, 235, 0.28);
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-dock-backdrop {
+  opacity: 1;
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-viewport,
+.im-overlay.is-showcase-mode.is-docked .im-stage,
+.im-overlay.is-showcase-mode.is-docked .im-scene--folder {
+  overflow: hidden;
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-canvas {
+  border-bottom: 0;
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-controls {
+  top: 16px;
+  inset-inline-end: 20px;
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-progress {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-scene--folder {
+  --im-folder-top: 17.5%;
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-folder {
+  width: clamp(132px, 10.5vw, 164px);
+  height: clamp(95px, 7.6vw, 118px);
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-folder-glow {
+  width: clamp(310px, 40vw, 500px);
+  height: clamp(310px, 40vw, 500px);
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-burst-layer ::deep .im-fcard-wrap {
+  width: clamp(196px, 16.5vw, 240px);
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-burst-layer ::deep .im-fcard {
+  min-height: 50px;
+  padding: 8px 12px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.im-dock-caption {
+  position: absolute;
+  top: 28.5%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: translateY(12px);
+  z-index: 7;
+  width: min(92%, 720px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.44s ease 0.06s, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.06s;
+}
+
+.im-overlay.is-showcase-mode.is-docked .im-dock-caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.im-dock-caption__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.16);
+  border: 1px solid rgba(147, 197, 253, 0.34);
+  color: #BFDBFE;
+  font-size: clamp(0.72rem, 0.68rem + 0.18vw, 0.80rem);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.im-dock-caption__badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--im-gold-light);
+  box-shadow: 0 0 10px var(--im-gold);
+}
+
+.im-dock-caption__title {
+  margin: 0;
+  color: #F8FAFC;
+  font-family: "Vazirmatn", sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.24rem, 0.96rem + 1.15vw, 1.88rem);
+  line-height: 1.32;
+  letter-spacing: 0;
+  text-shadow: 0 10px 28px rgba(6, 16, 36, 0.72);
+}
+
+.im-dock-caption__sub {
+  margin: 0;
+  max-width: 56ch;
+  color: rgba(203, 213, 225, 0.86);
+  font-size: clamp(0.80rem, 0.75rem + 0.24vw, 0.94rem);
+  font-weight: 400;
+  line-height: 1.58;
+  letter-spacing: 0;
+}
+
+.im-replay {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(11, 31, 58, 0.88);
+  color: #F8FAFC;
+  border: 1px solid rgba(147, 197, 253, 0.34);
+  box-shadow: 0 10px 26px -8px rgba(6, 16, 36, 0.55);
+  font-family: "Vazirmatn", sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.im-replay:hover {
+  transform: translateY(-1px) scale(1.02);
+  border-color: var(--im-gold-light);
+  background: rgba(30, 58, 138, 0.90);
+}
+
+.im-replay:focus-visible {
+  outline: 2px solid var(--im-gold-light);
+  outline-offset: 3px;
+}
+
+/* ==================== صحنه ۹: پوشهٔ شیشه‌ای و فوران کارت‌ها ==================== */
+.im-scene--folder {
+  --im-folder-top: 26%;
+  padding: 0;
+  justify-content: flex-start;
+  align-items: stretch;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.im-folder-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+}
+
+.im-folder-glow {
+  position: absolute;
+  top: calc(var(--im-folder-top) + env(safe-area-inset-top, 0px) * 0.35);
+  left: 50%;
+  width: clamp(320px, 46vw, 560px);
+  height: clamp(320px, 46vw, 560px);
+  transform: translate(-50%, -50%) scale(0.75);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(96, 165, 250, 0.42) 0%,
+    rgba(37, 99, 235, 0.24) 30%,
+    rgba(245, 158, 11, 0.11) 50%,
+    rgba(6, 16, 36, 0) 72%
+  );
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 1;
+}
+
+.im-folder {
+  position: absolute;
+  top: calc(var(--im-folder-top) + env(safe-area-inset-top, 0px) * 0.35);
+  left: 50%;
+  width: clamp(148px, 13vw, 192px);
+  height: clamp(106px, 9.4vw, 138px);
+  transform: translate(-50%, -50%) scale(0.75);
+  transform-style: preserve-3d;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 4;
+}
+
+.im-folder__back {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(30, 58, 138, 0.88) 0%, rgba(11, 31, 58, 0.96) 100%);
+  border: 1px solid rgba(147, 197, 253, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -16px 28px rgba(37, 99, 235, 0.26),
+    0 24px 50px -18px rgba(6, 16, 36, 0.85);
+  z-index: 1;
+}
+
+.im-folder__tab {
+  position: absolute;
+  top: -12px;
+  inset-inline-start: 14px;
+  width: 44%;
+  height: 15px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.56), rgba(30, 58, 138, 0.90));
+  border: 1px solid rgba(147, 197, 253, 0.42);
+  border-bottom: 0;
+}
+
+.im-folder__emblem {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: clamp(42px, 4vw, 54px);
+  height: clamp(42px, 4vw, 54px);
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
+.im-folder__emblem ::deep img,
+.im-folder__emblem ::deep svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.im-folder__front {
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  bottom: -2px;
+  height: 76%;
+  border-radius: 16px 16px 20px 20px;
+  background: linear-gradient(
+    160deg,
+    rgba(96, 165, 250, 0.34) 0%,
+    rgba(37, 99, 235, 0.44) 44%,
+    rgba(11, 31, 58, 0.86) 100%
+  );
+  border: 1px solid rgba(147, 197, 253, 0.56);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -10px 22px rgba(245, 158, 11, 0.14),
+    0 20px 40px -14px rgba(37, 99, 235, 0.52);
+  transform-origin: center bottom;
+  transform: perspective(760px) rotateX(0deg);
+  overflow: hidden;
+  will-change: transform;
+  z-index: 5;
+}
+
+.im-folder__lip {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.85), rgba(147, 197, 253, 0.95), transparent);
+}
+
+.im-folder__sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 48%, rgba(245, 158, 11, 0.08) 100%);
+  pointer-events: none;
+}
+
+.im-folder__ripple {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 2px solid rgba(147, 197, 253, 0.85);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.45);
+  transform: translate(-50%, -50%) scale(0.35);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 6;
+}
+
+.im-cursor {
+  position: absolute;
+  top: calc(var(--im-folder-top) + env(safe-area-inset-top, 0px) * 0.35);
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 10;
+}
+
+/* لایهٔ کارت‌های فوران آبشاری */
+.im-burst-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  transform: translateZ(1px);
+}
+
+.im-burst-layer ::deep .im-fcard-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(238px, 22vw, 312px);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.im-burst-layer ::deep .im-fcard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  direction: rtl;
+  text-align: right;
+  font-family: "Vazirmatn", sans-serif;
+  letter-spacing: 0;
+  background: linear-gradient(108deg, rgba(6, 16, 36, 0.90) 0%, rgba(30, 58, 138, 0.90) 46%, rgba(37, 99, 235, 0.92) 78%, rgba(96, 165, 250, 0.94) 100%);
+  border: 1px solid rgba(147, 197, 253, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 18px rgba(96, 165, 250, 0.14),
+    0 18px 34px -14px rgba(6, 16, 36, 0.72);
+  will-change: transform, opacity;
+}
+
+.im-burst-layer ::deep .im-fcard.is-amber-rim {
+  border-color: rgba(251, 191, 36, 0.56);
+  background: linear-gradient(108deg, rgba(6, 16, 36, 0.90) 0%, rgba(30, 58, 138, 0.92) 48%, rgba(37, 99, 235, 0.90) 82%, rgba(245, 158, 11, 0.58) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(253, 230, 138, 0.42),
+    0 18px 34px -14px rgba(6, 16, 36, 0.74);
+}
+
+.im-burst-layer ::deep .im-fcard__icon {
+  width: 40px;
+  height: 40px;
+  padding: 3px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: linear-gradient(155deg, #FFFFFF 0%, #EFF6FF 66%, #DBEAFE 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 #FFFFFF,
+    0 4px 12px -4px rgba(6, 16, 36, 0.45);
+  color: #1E3A8A;
+}
+
+.im-burst-layer ::deep .im-fcard__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.im-burst-layer ::deep .im-fcard.is-amber-rim .im-fcard__icon {
+  color: #1E3A8A;
+  border-color: rgba(253, 230, 138, 0.88);
+}
+
+.im-burst-layer ::deep .im-fcard__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.im-burst-layer ::deep .im-fcard__title {
+  color: #F8FAFC;
+  font-weight: 800;
+  font-size: clamp(0.80rem, 0.72rem + 0.28vw, 0.94rem);
+  line-height: 1.28;
+  letter-spacing: 0;
+}
+
+.im-burst-layer ::deep .im-fcard__sub {
+  color: rgba(226, 232, 240, 0.80);
+  font-weight: 300;
+  font-size: clamp(0.68rem, 0.64rem + 0.16vw, 0.76rem);
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+/* راهنمای اسکرول وسط پایین صفحه */
+.im-scroll-hint {
+  position: absolute;
+  bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  left: 50%;
+  transform: translate(-50%, 10px);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100vw - 32px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(6, 16, 36, 0.88);
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  box-shadow: 0 12px 32px -10px rgba(6, 16, 36, 0.85);
+  color: #F8FAFC;
+  font-family: "Vazirmatn", sans-serif;
+  font-size: clamp(0.76rem, 0.7rem + 0.22vw, 0.88rem);
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.im-scroll-hint.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.im-scroll-hint.is-scrolled-away {
+  opacity: 0 !important;
+  transform: translate(-50%, 10px) !important;
+}
+
+.im-scroll-hint__mouse {
+  position: relative;
+  width: 16px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.8px solid rgba(147, 197, 253, 0.88);
+  flex: none;
+}
+
+.im-scroll-hint__mouse i {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 3px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--im-gold-light);
+  transform: translateX(-50%);
+  animation: imMouseWheel 1.45s ease-in-out infinite;
+}
+
+.im-scroll-hint__chev {
+  display: inline-flex;
+  color: var(--im-gold-light);
+  animation: imChevronBounce 1.45s ease-in-out infinite;
+}
+
+.im-scroll-hint__text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes imMouseWheel {
+  0%, 100% { transform: translate(-50%, 0); opacity: 1; }
+  65%      { transform: translate(-50%, 7px); opacity: 0.35; }
+}
+
+@keyframes imChevronBounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(3px); }
+}
+
+@media (max-width: 768px), (max-aspect-ratio: 1/1) {
+  .im-scene--folder {
+    --im-folder-top: 25%;
+  }
+
+  .im-overlay.is-showcase-mode.is-docked .im-controls {
+    top: 12px;
+    inset-inline-end: 12px;
+  }
+
+  .im-overlay.is-showcase-mode.is-docked .im-scene--folder {
+    --im-folder-top: 15.5%;
+  }
+
+  .im-overlay.is-showcase-mode.is-docked .im-folder {
+    width: clamp(104px, 27vw, 128px);
+    height: clamp(75px, 19.5vw, 92px);
+  }
+
+  .im-dock-caption {
+    top: 24%;
+    gap: 5px;
+    width: calc(100% - 28px);
+  }
+
+  .im-dock-caption__badge {
+    font-size: 0.70rem;
+    padding: 3px 10px;
+  }
+
+  .im-dock-caption__title {
+    font-size: clamp(1.04rem, 4.3vw, 1.30rem);
+  }
+
+  .im-dock-caption__sub {
+    font-size: 0.74rem;
+    line-height: 1.45;
+  }
+
+  .im-overlay.is-showcase-mode.is-docked .im-burst-layer ::deep .im-fcard-wrap {
+    width: clamp(154px, 43vw, 186px);
+  }
+
+  .im-overlay.is-showcase-mode.is-docked .im-burst-layer ::deep .im-fcard {
+    min-height: 44px;
+    padding: 6px 9px;
+    gap: 7px;
+    border-radius: 10px;
+  }
+
+  .im-folder {
+    width: clamp(128px, 34vw, 156px);
+    height: clamp(92px, 24.5vw, 112px);
+  }
+
+  .im-burst-layer ::deep .im-fcard-wrap {
+    width: clamp(204px, 56vw, 250px);
+  }
+
+  .im-burst-layer ::deep .im-fcard {
+    min-height: 46px;
+    padding: 7px 10px;
+    gap: 8px;
+    border-radius: 11px;
+  }
+
+  .im-burst-layer ::deep .im-fcard__icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .im-burst-layer ::deep .im-fcard__title {
+    font-size: clamp(0.74rem, 3.1vw, 0.84rem);
+  }
+
+  .im-burst-layer ::deep .im-fcard__sub {
+    font-size: 0.64rem;
+  }
+
+  .im-scroll-hint {
+    padding: 8px 13px;
+    gap: 7px;
+    font-size: 0.74rem;
+  }
+
+  .im-replay {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .im-scroll-hint__mouse i,
+  .im-scroll-hint__chev {
+    animation: none;
+  }
+
+  .im-scroll-hint {
+    transition: opacity 0.18s ease;
+  }
+}
+

@@ -98,13 +98,38 @@ else
 
                         @if (showNewCat)
                         {
-                            <div class="card" style="margin-top:8px;padding:10px;box-shadow:none;background:var(--surface-sunk)">
-                                <div class="row-2" style="gap:8px">
-                                    <input class="input" @bind="newCatName" @bind:event="oninput"
-                                           placeholder="نامِ دستهٔ تازه" style="flex:1" />
-                                    <button class="btn btn--primary btn--sm" @onclick="CreateCategory" disabled="@catBusy">
-                                        <Icon Name="check" Size="14" /> بساز
-                                    </button>
+                            <div class="card" style="margin-top:8px;padding:12px;box-shadow:none;background:var(--surface-sunk)">
+                                <div class="stack-2">
+                                    <div class="row-2" style="gap:8px">
+                                        <input class="input" @bind="newCatName" @bind:event="oninput"
+                                               placeholder="نامِ دستهٔ تازه" style="flex:1" />
+                                        <button class="btn btn--primary btn--sm" @onclick="CreateCategory" disabled="@catBusy">
+                                            <Icon Name="check" Size="14" /> بساز
+                                        </button>
+                                    </div>
+                                    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                                        @foreach (var opt in Helpers.CategoryIcons.MotionIcons)
+                                        {
+                                            var active = string.Equals(newCatIcon, opt.Key, StringComparison.OrdinalIgnoreCase);
+                                            <button type="button"
+                                                    class="btn @(active ? "btn--primary" : "btn--ghost") btn--sm"
+                                                    style="padding:4px 7px;gap:5px"
+                                                    title="@opt.Label"
+                                                    @onclick="() => newCatIcon = opt.Key">
+                                                <ModuleIcon Name="@opt.Key" Size="24" Interactive="false" />
+                                                <span class="tiny">@opt.Label</span>
+                                            </button>
+                                        }
+                                    </div>
+                                    <FileUploadField Value="@(Helpers.CategoryIcons.IsImage(newCatIcon) ? newCatIcon : null)"
+                                                     ValueChanged="@(u => { if (!string.IsNullOrWhiteSpace(u)) newCatIcon = u.Trim(); else if (Helpers.CategoryIcons.IsImage(newCatIcon)) newCatIcon = "automation"; })"
+                                                     Compact="true"
+                                                     ContainPreview="true"
+                                                     AllowManual="false"
+                                                     PickTitle="آپلود آیکونِ دسته"
+                                                     ChangeTitle="تغییر آیکون"
+                                                     Accept=".svg,.png,.jpg,.jpeg,.webp,.avif,.gif,.ico,image/*"
+                                                     Hint="SVG، PNG، WEBP یا ICO" />
                                 </div>
                                 <span class="field__hint">شناسهٔ آدرس خودکار ساخته می‌شود.</span>
                             </div>
@@ -506,6 +531,7 @@ else
     private bool showTypeHelp;
     private bool showNewCat;
     private string newCatName = "";
+    private string newCatIcon = "automation";
     private bool catBusy;
 
     private decimal basePriceRial;
@@ -640,10 +666,11 @@ else
         catBusy = true;
         try
         {
-            var created = await Api.UpsertCategoryAsync(new CategoryDto("", newCatName.Trim(), "", null, "folder", 0));
+            var created = await Api.UpsertCategoryAsync(new CategoryDto("", newCatName.Trim(), "", null, newCatIcon, 0));
             categories = await Api.GetCategoriesAsync(true);
             draft.CategoryId = created.Id;
             newCatName = "";
+            newCatIcon = "automation";
             showNewCat = false;
             Toast.Push("دسته ساخته شد", created.Name, ToastTone.Ok);
         }

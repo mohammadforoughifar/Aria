@@ -30,8 +30,9 @@ public static class DemoSeeder
             // نرم‌افزارها از روزِ اول عددِ واقعی نشان دهد؛ اگر مدیر بعداً عوض
             // کند، دیگر دست نمی‌خورند.
             var filled = await BackfillCategoryPricingAsync(db, ct);
-            logger.LogInformation(filled > 0
-                ? $"دادهٔ نمایشی از پیش هست — قیمتِ امکاناتِ جانبی برایِ {filled} دسته تنظیم شد."
+            var upgradedIcons = await UpgradeSeedCategoryIconsAsync(db, ct);
+            logger.LogInformation(filled > 0 || upgradedIcons > 0
+                ? $"دادهٔ نمایشی از پیش هست — قیمتِ امکاناتِ جانبی برایِ {filled} دسته و آیکونِ موشنی برایِ {upgradedIcons} دسته تنظیم شد."
                 : "دادهٔ نمایشی از پیش هست — رد شد.");
             return false;
         }
@@ -62,13 +63,13 @@ public static class DemoSeeder
                حساب می‌کند.                                                     */
             var categories = new[]
             {
-                SeedCategory("مالی و حسابداری", "finance", "wallet", 1, perUser: 2_400_000, perCompany: 6_500_000, mobile: 3_900_000),
-                SeedCategory("فروش و بازاریابی", "sales", "chart", 2, perUser: 1_900_000, perCompany: 5_400_000, mobile: 3_200_000),
-                SeedCategory("منابع انسانی", "hr", "users", 3, perUser: 1_600_000, perCompany: 4_800_000, mobile: 2_600_000),
-                SeedCategory("انبار و لجستیک", "warehouse", "package", 4, perUser: 1_800_000, perCompany: 5_100_000, mobile: 3_400_000),
-                SeedCategory("تولید و کارخانه", "manufacturing", "factory", 5, perUser: 2_100_000, perCompany: 5_900_000, mobile: 3_000_000),
-                SeedCategory("ابزارهایِ مدیریتی", "tools", "settings", 6, perUser: 1_200_000, perCompany: 3_200_000, mobile: 2_100_000),
-                SeedCategory("دستیار و موبایل", "mobile", "smartphone", 7, perUser: 900_000, perCompany: 2_400_000, mobile: 1_800_000),
+                SeedCategory("مالی و حسابداری", "finance", "tax", 1, perUser: 2_400_000, perCompany: 6_500_000, mobile: 3_900_000),
+                SeedCategory("فروش و بازاریابی", "sales", "pos", 2, perUser: 1_900_000, perCompany: 5_400_000, mobile: 3_200_000),
+                SeedCategory("منابع انسانی", "hr", "erp-hr", 3, perUser: 1_600_000, perCompany: 4_800_000, mobile: 2_600_000),
+                SeedCategory("انبار و لجستیک", "warehouse", "archive", 4, perUser: 1_800_000, perCompany: 5_100_000, mobile: 3_400_000),
+                SeedCategory("تولید و کارخانه", "manufacturing", "workorder", 5, perUser: 2_100_000, perCompany: 5_900_000, mobile: 3_000_000),
+                SeedCategory("ابزارهایِ مدیریتی", "tools", "automation", 6, perUser: 1_200_000, perCompany: 3_200_000, mobile: 2_100_000),
+                SeedCategory("دستیار و موبایل", "mobile", "messenger", 7, perUser: 900_000, perCompany: 2_400_000, mobile: 1_800_000),
                 SeedCategory("زیرساخت و امنیت", "infra", "shield", 8, perUser: 2_700_000, perCompany: 7_200_000, mobile: 4_200_000)
             };
             db.Categories.AddRange(categories);
@@ -474,6 +475,41 @@ public static class DemoSeeder
             category.CompaniesIncluded = Math.Max(1, category.CompaniesIncluded);
             category.MaxUsers = category.MaxUsers <= 0 ? 50 : category.MaxUsers;
             category.MaxExtraCompanies = category.MaxExtraCompanies <= 0 ? 10 : category.MaxExtraCompanies;
+            changed++;
+        }
+
+        if (changed > 0) await db.SaveChangesAsync(ct);
+        return changed;
+    }
+
+    /// <summary>
+    /// اگر دسته‌هایِ نمایشیِ قدیمی هنوز آیکونِ خطیِ پیش‌فرضِ نسخهٔ اول را
+    /// دارند، به آیکونِ موشنیِ متناظرِ صفحهٔ اصلی ارتقا می‌یابند؛ اگر مدیر قبلاً
+    /// خودش آیکون را تغییر داده یا تصویر بارگذاری کرده، دست‌نخورده می‌ماند.
+    /// </summary>
+    private static async Task<int> UpgradeSeedCategoryIconsAsync(NorthwindDbContext db, CancellationToken ct)
+    {
+        var map = new Dictionary<string, (string Legacy, string Motion)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["finance"] = ("wallet", "tax"),
+            ["sales"] = ("chart", "pos"),
+            ["hr"] = ("users", "erp-hr"),
+            ["warehouse"] = ("package", "archive"),
+            ["manufacturing"] = ("factory", "workorder"),
+            ["tools"] = ("settings", "automation"),
+            ["mobile"] = ("smartphone", "messenger")
+        };
+
+        var categories = await db.Categories
+            .Where(c => map.Keys.Contains(c.Slug))
+            .ToListAsync(ct);
+
+        var changed = 0;
+        foreach (var category in categories)
+        {
+            if (!map.TryGetValue(category.Slug, out var pair)) continue;
+            if (!string.Equals(category.Icon, pair.Legacy, StringComparison.OrdinalIgnoreCase)) continue;
+            category.Icon = pair.Motion;
             changed++;
         }
 

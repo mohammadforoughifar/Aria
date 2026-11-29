@@ -1,0 +1,33 @@
+@using Northwind.Client.Helpers
+
+@if (IsImage)
+{
+    <span class="cat-icon-box cat-icon-box--img @Class" style="--ci-size:@(Size)px">
+        <img src="@ResolvedIcon" alt="@(Alt ?? "")" class="cat-icon-box__img" loading="lazy" />
+    </span>
+}
+else if (IsMotion)
+{
+    <ModuleIcon @key="@ResolvedIcon" Name="@ResolvedIcon" Size="@Size" Interactive="@Interactive" Class="@Class" />
+}
+else
+{
+    <span class="cat-icon-box cat-icon-box--linear @Class" style="--ci-size:@(Size)px">
+        <Icon Name="@ResolvedIcon" Size="@EffectiveLinearSize" />
+    </span>
+}
+
+@code {
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? FallbackSlug { get; set; }
+    [Parameter] public int Size { get; set; } = 36;
+    [Parameter] public int? LinearSize { get; set; }
+    [Parameter] public bool Interactive { get; set; } = true;
+    [Parameter] public string? Alt { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string ResolvedIcon => CategoryIcons.Resolve(Icon, FallbackSlug);
+    private bool IsImage => CategoryIcons.IsImage(ResolvedIcon);
+    private bool IsMotion => CategoryIcons.IsMotion(ResolvedIcon);
+    private int EffectiveLinearSize => LinearSize ?? Math.Clamp((int)Math.Round(Size * 0.56), 14, 44);
+}

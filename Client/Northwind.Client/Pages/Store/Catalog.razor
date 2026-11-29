@@ -75,7 +75,12 @@
                                     role="tab" aria-selected="@(isActive ? "true" : "false")"
                                     @onclick="() => SelectCategory(cat)" type="button">
                                 <span class="cat-item__icon">
-                                    <Icon Name="@(string.IsNullOrWhiteSpace(cat.Icon) ? "package" : cat.Icon)" Size="18" />
+                                    <CategoryIcon @key="@($"{cat.Id}:{cat.Icon}")"
+                                                  Icon="@cat.Icon"
+                                                  FallbackSlug="@cat.Slug"
+                                                  Size="34"
+                                                  LinearSize="18"
+                                                  Alt="@cat.Name" />
                                 </span>
                                 <span class="cat-item__body">
                                     <b class="cat-item__name">@cat.Name</b>
@@ -159,7 +164,12 @@
                             <header class="mod-card__head">
                                 <div class="mod-card__id">
                                     <span class="mod-card__icon">
-                                        <Icon Name="package" Size="20" />
+                                        <CategoryIcon @key="@($"{activeCategory.Id}:{activeCategory.Icon}:{m.Id}")"
+                                                      Icon="@activeCategory.Icon"
+                                                      FallbackSlug="@activeCategory.Slug"
+                                                      Size="40"
+                                                      LinearSize="20"
+                                                      Alt="@activeCategory.Name" />
                                     </span>
 
                                     <div class="mod-card__text">

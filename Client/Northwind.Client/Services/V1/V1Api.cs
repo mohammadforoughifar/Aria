@@ -112,10 +112,16 @@ public sealed class V1Api : IV1Api
     {
         if (_sessionResolved) return;
 
-        using var gate = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        gate.CancelAfter(TimeSpan.FromSeconds(8)); // اگر بازیابی گیر کرد، صفحه قفل نشود
-        try { await _sessionReady.Task.WaitAsync(gate.Token); }
-        catch (OperationCanceledException) { /* با انقضا رد می‌شویم؛ سرور خودش ۴۰۱ می‌دهد */ }
+        if (ct.CanBeCanceled)
+        {
+            // با Task.WhenAny بدون پرتاب TaskCanceledException از دروازه می‌گذریم
+            await Task.WhenAny(_sessionReady.Task, Task.Delay(TimeSpan.FromSeconds(8), ct));
+            ct.ThrowIfCancellationRequested();
+        }
+        else
+        {
+            await Task.WhenAny(_sessionReady.Task, Task.Delay(TimeSpan.FromSeconds(8)));
+        }
     }
 
     /* ------------------------------ خواندن ------------------------------ */
@@ -126,9 +132,11 @@ public sealed class V1Api : IV1Api
         {
             using var res = await SendAsync(Build(HttpMethod.Get, path), ct);
 
-            if (res.StatusCode == HttpStatusCode.NotFound)
+            if (res.StatusCode is HttpStatusCode.NotFound
+                or HttpStatusCode.Unauthorized
+                or HttpStatusCode.Forbidden)
             {
-                // «پیدا نشد» خطایِ ارتباطی نیست؛ فقط یعنی داده‌ای نیست.
+                // ۴۰۴/۴۰۱/۴۰۳ خطایِ قطع ارتباط با سرور نیست.
                 _health.ReportSuccess();
                 return default;
             }

@@ -12,34 +12,110 @@ using Northwind.Data.Persistence;
 
 /* ---------- سروِ فایل‌هایِ کلاینت در اجرایِ تک‌پروژه‌ای (ویندوز/ویژوال استودیو) ----------
    وقتی API را تنها اجرا می‌کنید، پوشهٔ wwwroot کنارِ خودش خالی است و آدرسِ API
-   صفحهٔ سفید نشان می‌داد. اگر متغیرِ ASPNETCORE_WEBROOT ست نشده باشد، خروجیِ
-   بیلدِ کلاینت (bin/<Config>/net9.0/wwwroot) ریشهٔ فایل‌هایِ استاتیک می‌شود؛
-   نتیجه: http://localhost:5182 خودش سایت را نشان می‌دهد و به اجرایِ هم‌زمانِ
-   دو پروژه نیازی نیست. (ریشهٔ وب باید پیش از ساختِ builder تعیین شود، وگرنه
-   ASP.NET Core خطایِ «web root changed» می‌دهد.)                                */
-(string? WebRoot, string? FrameworkRoot) ClientStaticRoots()
+   صفحهٔ سفید نشان می‌داد. اگر متغیرِ ASPNETCORE_WEBROOT ست نشده باشد، هم
+   منابعِ wwwroot کلاینت سرو می‌شود، هم خروجیِ بیلد (_framework) و هم باندلِ
+   استایل‌هایِ ایزوله‌شده (Northwind.Client.styles.css در obj/.../scopedcss/bundle)
+   که بدون آن کامپوننت‌هایِ Razor (از جمله موشن اینترو) بی‌استایل می‌مانند؛
+   نتیجه: http://localhost:5182 خودش سایت را کامل نشان می‌دهد و به اجرایِ
+   هم‌زمانِ دو پروژه نیازی نیست. (ریشهٔ وب باید پیش از ساختِ builder تعیین
+   شود، وگرنه ASP.NET Core خطایِ «web root changed» می‌دهد.)                 */
+(string? WebRoot, string? FrameworkRoot, string? ScopedCssRoot) ClientStaticRoots()
 {
     if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_WEBROOT")))
-        return (null, null);   // اسکریپت‌هایِ انتشار خودشان ریشه را می‌دهند
+        return (null, null, null);   // اسکریپت‌هایِ انتشار خودشان ریشه را می‌دهند
+
+    static string? FindClientProjectDir()
+    {
+        var candidates = new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory };
+        foreach (var start in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(start)) continue;
+            var dir = new DirectoryInfo(Path.GetFullPath(start));
+            while (dir is not null)
+            {
+                var probe = Path.Combine(dir.FullName, "Client", "Northwind.Client");
+                if (File.Exists(Path.Combine(probe, "Northwind.Client.csproj")))
+                    return probe;
+                dir = dir.Parent;
+            }
+        }
+        var fallback = Path.GetFullPath(Path.Combine(
+            Directory.GetCurrentDirectory(), "..", "..", "Client", "Northwind.Client"));
+        return Directory.Exists(fallback) ? fallback : null;
+    }
+
+    var client = FindClientProjectDir();
+    if (client is null)
+        return (null, null, null);
 
     var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-    var config = string.IsNullOrEmpty(env) || env.Equals("Development", StringComparison.OrdinalIgnoreCase)
+    var preferredConfig = string.IsNullOrEmpty(env) || env.Equals("Development", StringComparison.OrdinalIgnoreCase)
         ? "Debug" : "Release";
-
-    var client = Path.GetFullPath(Path.Combine(
-        Directory.GetCurrentDirectory(), "..", "..", "Client", "Northwind.Client"));
+    var configs = preferredConfig == "Debug"
+        ? new[] { "Debug", "Release" }
+        : new[] { "Release", "Debug" };
 
     // فایل‌هایِ خودِ سایت (index.html، css، فونت‌ها) در سورسِ کلاینت‌اند.
     var web = Path.Combine(client, "wwwroot");
 
-    // فریم‌ورکِ بیلدشده (_framework) در خروجیِ بیلد است، نه در سورس.
-    var framework = Path.Combine(client, "bin", config, "net9.0", "wwwroot", "_framework");
+    var sandboxBuild = Environment.GetEnvironmentVariable("ARIA_SANDBOX")?.Equals("true", StringComparison.OrdinalIgnoreCase) == true;
+    var sandboxBuildRoot = Environment.GetEnvironmentVariable("ARIA_BUILD_DIR");
+    if (sandboxBuild && string.IsNullOrWhiteSpace(sandboxBuildRoot))
+        sandboxBuildRoot = "/tmp/aria-build/";
 
-    return (Directory.Exists(web) ? web : null,
-            Directory.Exists(framework) ? framework : null);
+    string? framework = null;
+    string? scopedCss = null;
+
+    foreach (var cfg in configs)
+    {
+        var binWwwrootCandidates = new List<string>
+        {
+            Path.Combine(client, "bin", cfg, "net9.0", "wwwroot")
+        };
+        var objBundleCandidates = new List<string>
+        {
+            Path.Combine(client, "obj", cfg, "net9.0", "scopedcss", "bundle")
+        };
+
+        if (sandboxBuild && !string.IsNullOrWhiteSpace(sandboxBuildRoot))
+        {
+            binWwwrootCandidates.Insert(0, Path.Combine(sandboxBuildRoot, "bin", "Northwind.Client", cfg, "net9.0", "wwwroot"));
+            objBundleCandidates.Insert(0, Path.Combine(sandboxBuildRoot, "obj", "Northwind.Client", cfg, "net9.0", "scopedcss", "bundle"));
+        }
+
+        if (framework is null)
+        {
+            foreach (var www in binWwwrootCandidates)
+            {
+                var fw = Path.Combine(www, "_framework");
+                if (File.Exists(Path.Combine(fw, "blazor.boot.json")))
+                {
+                    framework = fw;
+                    break;
+                }
+            }
+        }
+
+        if (scopedCss is null)
+        {
+            foreach (var dir in objBundleCandidates.Concat(binWwwrootCandidates))
+            {
+                if (File.Exists(Path.Combine(dir, "Northwind.Client.styles.css")))
+                {
+                    scopedCss = dir;
+                    break;
+                }
+            }
+        }
+
+        if (framework is not null && scopedCss is not null)
+            break;
+    }
+
+    return (Directory.Exists(web) ? web : null, framework, scopedCss);
 }
 
-var (clientWebRoot, clientFrameworkRoot) = ClientStaticRoots();
+var (clientWebRoot, clientFrameworkRoot, clientScopedCssRoot) = ClientStaticRoots();
 var builder = clientWebRoot is null
     ? WebApplication.CreateBuilder(args)
     : WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = clientWebRoot });
@@ -138,6 +214,10 @@ if (clientFrameworkRoot is null && clientWebRoot is not null)
     app.Logger.LogWarning(
         "خروجیِ بیلدِ کلاینت پیدا نشد — یک بار «dotnet build Client/Northwind.Client» " +
         "یا «start-windows.cmd» را اجرا کنید، وگرنه مرورگر فایل‌هایِ _framework را ۴۰۴ می‌گیرد.");
+if (clientScopedCssRoot is null && clientWebRoot is not null)
+    app.Logger.LogWarning(
+        "باندلِ استایل‌های ایزوله‌شدهٔ کلاینت (Northwind.Client.styles.css) پیدا نشد — یک بار " +
+        "«dotnet build Client/Northwind.Client» را اجرا کنید، وگرنه استایلِ کامپوننت‌ها بارگذاری نمی‌شود.");
 
 /* ------------------ آماده‌سازیِ پایگاه‌داده + دادهٔ نمایشی ------------------ */
 await app.Services.InitializeNorthwindDatabaseAsync();
@@ -178,6 +258,22 @@ if (clientFrameworkRoot is not null)
             ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable"
     });
 }
+
+// باندلِ استایل‌هایِ ایزوله‌شدهٔ کلاینت (Northwind.Client.styles.css) هنگامِ اجرایِ تک‌پروژه‌ای:
+// در dotnet build این فایل در obj/<Config>/net9.0/scopedcss/bundle ساخته می‌شود و در wwwroot نیست.
+if (clientScopedCssRoot is not null)
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(clientScopedCssRoot),
+        OnPrepareResponse = ctx =>
+        {
+            var path = ctx.Context.Request.Path.Value ?? "";
+            if (!path.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase))
+                ctx.Context.Response.Headers.CacheControl = "no-cache";
+        }
+    });
+}
 /* ------------------- سروِ فایل‌هایِ بارگذاری‌شده (/files) -------------------
    کاربر (مدیر) تصویر را از سیستمِ خودش انتخاب می‌کند، سرور آن را در
    wwwroot/files ذخیره می‌کند و همین میان‌افزار همان پوشه را رویِ نشانیِ
@@ -210,7 +306,10 @@ app.UseStaticFiles(new StaticFileOptions
         if (path.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase))
             h.CacheControl = "public, max-age=31536000, immutable";
         else if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
-              || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+              || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+              || (app.Environment.IsDevelopment()
+                  && (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
+                   || path.EndsWith(".js", StringComparison.OrdinalIgnoreCase))))
             h.CacheControl = "no-cache";
     }
 });
@@ -244,6 +343,10 @@ app.MapFallback("/api/{**slug}", (HttpContext ctx) =>
         TraceId = ctx.TraceIdentifier
     }, statusCode: StatusCodes.Status404NotFound));
 
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+        ctx.Context.Response.Headers.CacheControl = "no-cache"
+});
 
 app.Run();

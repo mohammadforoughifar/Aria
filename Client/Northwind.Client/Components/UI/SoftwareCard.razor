@@ -20,7 +20,12 @@
     <div class="sw-card__body">
         <div class="sw-card__top">
             <span class="sw-card__icon" style="background:@(Product.AccentColor)1a;color:@Product.AccentColor">
-                <Icon Name="@Icon" Size="20" />
+                <CategoryIcon @key="@($"{Product.Id}:{Product.CategoryIcon}:{Product.CategorySlug}")"
+                              Icon="@Product.CategoryIcon"
+                              FallbackSlug="@Product.CategorySlug"
+                              Size="36"
+                              LinearSize="20"
+                              Alt="@Product.CategoryName" />
             </span>
             <div class="grow">
                 <h3 class="sw-card__name">
@@ -93,16 +98,6 @@
     [Parameter] public ProductDetailDto? Detail { get; set; }
 
     private bool busy;
-
-    private string Icon => Product.CategorySlug switch
-    {
-        "erp-suite" => "layers",
-        "finance-accounting" => "calculator",
-        "operations-inventory" => "boxes",
-        "desktop-productivity" => "monitor",
-        "addons-integrations" => "puzzle",
-        _ => "package",
-    };
 
     protected override void OnInitialized()
     {

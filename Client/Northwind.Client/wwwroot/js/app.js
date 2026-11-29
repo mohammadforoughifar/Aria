@@ -84,6 +84,12 @@ window.nw = {
       if (el) el.focus();
     } catch (e) { }
   },
+  scrollToId: (id) => {
+    try {
+      const el = document.getElementById(id);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { }
+  },
   scrollTop: () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { } },
 
   /* اسکرولِ نرم به یک بخش */

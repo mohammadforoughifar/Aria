@@ -42,11 +42,11 @@ public static class MockData
         /* ---------------------------- Categories ----------------------------- */
         s.Categories.AddRange(new[]
         {
-            new CategoryDto("c-erp", "مجموعه ERP", "erp-suite", "ماژول‌های اصلی برنامه‌ریزی منابع سازمان برای مالی، منابع انسانی و عملیات.", "layers", 2),
-            new CategoryDto("c-fin", "مالی و حسابداری", "finance-accounting", "دفتر کل، حساب‌های دریافتنی و پرداختنی، مالیات و تجمیع گزارش‌ها.", "calculator", 1),
-            new CategoryDto("c-ops", "عملیات و انبار", "operations-inventory", "انبارگردانی، کنترل موجودی و اجرای تولید.", "boxes", 1),
-            new CategoryDto("c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", "برنامه‌های مستقل ویندوز برای کارهای روزمرهٔ کسب‌وکار.", "monitor", 3),
-            new CategoryDto("c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", "توسعهٔ پلتفرم با کانکتورها، درگاه‌ها و ابزارهای کمکی.", "puzzle", 3),
+            new CategoryDto("c-erp", "مجموعه ERP", "erp-suite", "ماژول‌های اصلی برنامه‌ریزی منابع سازمان برای مالی، منابع انسانی و عملیات.", "erp-hr", 2),
+            new CategoryDto("c-fin", "مالی و حسابداری", "finance-accounting", "دفتر کل، حساب‌های دریافتنی و پرداختنی، مالیات و تجمیع گزارش‌ها.", "tax", 1),
+            new CategoryDto("c-ops", "عملیات و انبار", "operations-inventory", "انبارگردانی، کنترل موجودی و اجرای تولید.", "archive", 1),
+            new CategoryDto("c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", "برنامه‌های مستقل ویندوز برای کارهای روزمرهٔ کسب‌وکار.", "automation", 3),
+            new CategoryDto("c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", "توسعهٔ پلتفرم با کانکتورها، درگاه‌ها و ابزارهای کمکی.", "workorder", 3),
         });
 
         /* ----------------------------- Products ------------------------------ */
@@ -391,6 +391,7 @@ public static class MockData
                 null, 76, platform),
         };
 
+        var catIcon = _.Categories.FirstOrDefault(c => c.Id == categoryId)?.Icon;
         return new ProductDetailDto(
             id, slug, name, tagline, description, type, Audience.Both, platform, version, basePrice,
             rating, ratingCount, popularity, accent, null, true, featured, trialDays, DaysAgo(createdDaysAgo),
@@ -398,6 +399,6 @@ public static class MockData
             features, requirements,
             new[] { accent, accent + "cc", "#1e293b" },
             "https://cdn.northwindsoft.example/demos/product-tour.mp4",
-            plans, versions, Array.Empty<ReviewDto>());
+            plans, versions, Array.Empty<ReviewDto>(), catIcon);
     }
 }

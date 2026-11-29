@@ -30,9 +30,11 @@ else
         @foreach (var c in items)
         {
             var p = c.Pricing ?? CategoryPricingDto.Free;
-            <div class="card card--pad card--hover">
+            <div class="card card--pad card--hover admin-cat-card">
                 <div class="between" style="align-items:flex-start">
-                    <span class="cat-tile__icon"><Icon Name="@c.Icon" Size="19" /></span>
+                    <span class="cat-tile__icon admin-cat-card__icon">
+                        <CategoryIcon @key="@($"{c.Id}:{c.Icon}")" Icon="@c.Icon" FallbackSlug="@c.Slug" Size="42" Alt="@c.Name" />
+                    </span>
                     <div class="row-2">
                         <button class="icon-btn" style="width:30px;height:30px" title="ویرایش" @onclick="() => Edit(c)">
                             <Icon Name="edit" Size="14" />
@@ -88,18 +90,108 @@ else
                 <span class="field__label">توضیحات</span>
                 <textarea class="textarea" style="min-height:80px" @bind="form.Description"></textarea>
             </label>
-            <label class="field">
-                <span class="field__label">آیکون</span>
-                <select class="select" @bind="form.Icon">
-                    <option value="package">package</option>
-                    <option value="layers">layers</option>
-                    <option value="calculator">calculator</option>
-                    <option value="boxes">boxes</option>
-                    <option value="monitor">monitor</option>
-                    <option value="cpu">cpu</option>
-                    <option value="puzzle">puzzle</option>
-                </select>
-            </label>
+
+            @* ------------------- انتخاب آیکون موشنی یا آپلود آیکون اختصاصی ------------------- *@
+            <div class="field cat-icon-picker">
+                <span class="field__label">آیکونِ دسته‌بندی</span>
+
+                <div class="cat-preview">
+                    <div class="cat-preview__box">
+                        <CategoryIcon @key="@form.Icon"
+                                      Icon="@form.Icon"
+                                      FallbackSlug="@form.Slug"
+                                      Size="56"
+                                      Alt="@form.Name" />
+                    </div>
+                    <div class="cat-preview__info">
+                        <div class="cat-preview__title">@Helpers.CategoryIcons.DisplayTitle(form.Icon)</div>
+                        <div class="cat-preview__meta">
+                            <span class="flag @(Helpers.CategoryIcons.IsMotion(form.Icon) ? "flag--brand" : "")">
+                                @Helpers.CategoryIcons.KindLabel(form.Icon)
+                            </span>
+                            @if (Helpers.CategoryIcons.IsMotion(form.Icon))
+                            {
+                                <span class="tiny muted">برای مشاهدهٔ حرکت، نشانگر را روی آیکون ببرید</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cat-icon-section">
+                    <div class="cat-icon-section__head">
+                        <b>آیکون‌های موشنیِ صفحهٔ اصلی</b>
+                        <span class="tiny muted">همین آیکون‌ها در سینیِ صفحهٔ اصلی و کل سایت نمایش داده می‌شوند</span>
+                    </div>
+                    <div class="cat-icon-grid" role="radiogroup" aria-label="انتخاب آیکون موشنی">
+                        @foreach (var opt in Helpers.CategoryIcons.MotionIcons)
+                        {
+                            var active = string.Equals(form.Icon, opt.Key, StringComparison.OrdinalIgnoreCase);
+                            <button type="button"
+                                    class="cat-icon-opt @(active ? "is-selected" : "")"
+                                    role="radio"
+                                    aria-checked="@(active ? "true" : "false")"
+                                    title="@opt.Hint"
+                                    @onclick="() => SelectIcon(opt.Key)">
+                                <span class="cat-icon-opt__glyph">
+                                    <ModuleIcon Name="@opt.Key" Size="42" Interactive="true" />
+                                </span>
+                                <span class="cat-icon-opt__name">@opt.Label</span>
+                                @if (active)
+                                {
+                                    <span class="cat-icon-opt__check" aria-hidden="true">
+                                        <Icon Name="check" Size="11" />
+                                    </span>
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <div class="cat-icon-section">
+                    <div class="cat-icon-section__head">
+                        <b>آپلود آیکونِ اختصاصی</b>
+                        <span class="tiny muted">SVG، PNG، WEBP، JPG یا ICO — پس از بارگذاری جایگزینِ آیکونِ دسته می‌شود</span>
+                    </div>
+                    <FileUploadField Value="@UploadedIconValue"
+                                     ValueChanged="OnUploadedIconChanged"
+                                     Compact="true"
+                                     ContainPreview="true"
+                                     PickTitle="آپلود آیکون از سیستم"
+                                     ChangeTitle="تغییرِ فایلِ آیکون"
+                                     ManualToggleLabel="یا نشانیِ آیکون را دستی وارد کن"
+                                     Accept=".svg,.png,.jpg,.jpeg,.webp,.avif,.gif,.ico,image/*"
+                                     Hint="SVG، PNG، WEBP، JPG یا ICO — حداکثر ۴ مگابایت"
+                                     Alt="@form.Name" />
+                </div>
+
+                <div class="cat-icon-classic">
+                    <button type="button"
+                            class="cat-icon-classic__toggle"
+                            @onclick="() => showClassicIcons = !showClassicIcons">
+                        <Icon Name="@(showClassicIcons ? "chevron-up" : "chevron-down")" Size="14" />
+                        <span>آیکون‌های خطیِ کلاسیک (@Helpers.Fa.Num(Helpers.CategoryIcons.ClassicIcons.Count) گزینه)</span>
+                    </button>
+
+                    @if (showClassicIcons)
+                    {
+                        <div class="cat-classic-grid" role="radiogroup" aria-label="انتخاب آیکون خطی کلاسیک">
+                            @foreach (var opt in Helpers.CategoryIcons.ClassicIcons)
+                            {
+                                var active = string.Equals(form.Icon, opt.Key, StringComparison.OrdinalIgnoreCase);
+                                <button type="button"
+                                        class="cat-classic-opt @(active ? "is-selected" : "")"
+                                        role="radio"
+                                        aria-checked="@(active ? "true" : "false")"
+                                        title="@opt.Label"
+                                        @onclick="() => SelectIcon(opt.Key)">
+                                    <Icon Name="@opt.Key" Size="18" />
+                                    <span>@opt.Label</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
 
             @* ------------------- قیمت‌گذاریِ امکاناتِ جانبی ------------------- *@
             <section class="card card--pad" style="background:var(--surface-sunk)">
@@ -171,15 +263,33 @@ else
 
     private IReadOnlyList<CategoryDto>? items;
     private bool open;
+    private bool showClassicIcons;
     private CategoryDto? editing;
     private CategoryForm form = new();
+
+    private string? UploadedIconValue
+        => Helpers.CategoryIcons.IsImage(form.Icon) ? form.Icon : null;
+
+    private void SelectIcon(string key) => form.Icon = key;
+
+    private void OnUploadedIconChanged(string? url)
+    {
+        if (!string.IsNullOrWhiteSpace(url))
+        {
+            form.Icon = url.Trim();
+        }
+        else if (Helpers.CategoryIcons.IsImage(form.Icon))
+        {
+            form.Icon = Helpers.CategoryIcons.DefaultForSlug(form.Slug);
+        }
+    }
 
     private sealed class CategoryForm
     {
         public string Name { get; set; } = "";
         public string Slug { get; set; } = "";
         public string? Description { get; set; }
-        public string Icon { get; set; } = "package";
+        public string Icon { get; set; } = "automation";
 
         public decimal PricePerUserToman { get; set; }
         public decimal PricePerExtraCompanyToman { get; set; }
@@ -201,6 +311,7 @@ else
     {
         editing = null;
         form = new CategoryForm();
+        showClassicIcons = false;
         open = true;
     }
 
@@ -208,13 +319,14 @@ else
     {
         editing = c;
         var p = c.Pricing ?? CategoryPricingDto.Free;
+        var resolvedIcon = Helpers.CategoryIcons.Resolve(c.Icon, c.Slug);
 
         form = new CategoryForm
         {
             Name = c.Name,
             Slug = c.Slug,
             Description = c.Description,
-            Icon = c.Icon,
+            Icon = resolvedIcon,
             PricePerUserToman = p.PricePerUserToman,
             PricePerExtraCompanyToman = p.PricePerExtraCompanyToman,
             PriceMobileToman = p.PriceMobileToman,
@@ -225,6 +337,7 @@ else
             AllowMultiCompany = p.AllowMultiCompany,
             AllowMobileAddons = p.AllowMobileAddons
         };
+        showClassicIcons = !Helpers.CategoryIcons.IsMotion(resolvedIcon) && !Helpers.CategoryIcons.IsImage(resolvedIcon);
         open = true;
     }
 

@@ -42,7 +42,12 @@
                             <th>
                                 <div class="stack-2">
                                     <span class="prod-card__icon" style="background:@(p.AccentColor)1a;color:@p.AccentColor">
-                                        <Icon Name="@IconOf(p.CategorySlug)" Size="17" />
+                                        <CategoryIcon @key="@($"cmp:{p.Id}:{p.CategoryIcon}:{p.CategorySlug}")"
+                                                      Icon="@p.CategoryIcon"
+                                                      FallbackSlug="@p.CategorySlug"
+                                                      Size="38"
+                                                      LinearSize="18"
+                                                      Alt="@p.CategoryName" />
                                     </span>
                                     <a class="heavy" href="/products/@p.Slug" style="color:var(--ink-900)">@p.Name</a>
                                     <button class="btn btn--ghost btn--sm" @onclick="() => CompareState.Remove(p.Id)">
@@ -158,14 +163,4 @@
     }
 
     public void Dispose() => CompareState.OnChange -= OnCompareChanged;
-
-    private static string IconOf(string slug) => slug switch
-    {
-        "erp-suite" => "layers",
-        "finance-accounting" => "calculator",
-        "operations-inventory" => "boxes",
-        "desktop-productivity" => "monitor",
-        "addons-integrations" => "puzzle",
-        _ => "package",
-    };
 }

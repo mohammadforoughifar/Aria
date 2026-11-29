@@ -46,7 +46,8 @@ public sealed record V1ProductListItem(
     Guid Id, string Slug, string Name, string Tagline, ProductType Type,
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
-    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount);
+    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
+    string? CategoryIcon = null);
 
 public sealed record V1ProductDetail(
     Guid Id, string Slug, string Name, string Tagline, string Description,
@@ -57,7 +58,8 @@ public sealed record V1ProductDetail(
     IReadOnlyList<string> Features, IReadOnlyList<string> SystemRequirements,
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
     IReadOnlyList<V1Plan> Plans, IReadOnlyList<V1ProductVersion> Versions,
-    IReadOnlyList<V1Review> Reviews);
+    IReadOnlyList<V1Review> Reviews,
+    string? CategoryIcon = null);
 
 /* -------------------------------- سبد -------------------------------- */
 

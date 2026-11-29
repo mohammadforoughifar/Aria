@@ -104,7 +104,7 @@ public sealed class CategoryService : ICategoryService
             Name = input.Name.Trim(),
             Slug = slug,
             Description = input.Description,
-            Icon = input.Icon,
+            Icon = string.IsNullOrWhiteSpace(input.Icon) ? "automation" : input.Icon.Trim(),
             SortOrder = input.SortOrder ?? 0
         };
         ApplyPricing(category, input);
@@ -122,7 +122,7 @@ public sealed class CategoryService : ICategoryService
         category.Name = input.Name.Trim();
         category.Slug = await UniqueSlugAsync(input.Slug, input.Name, id, ct);
         category.Description = input.Description;
-        category.Icon = input.Icon;
+        category.Icon = string.IsNullOrWhiteSpace(input.Icon) ? "automation" : input.Icon.Trim();
         if (input.SortOrder is { } order) category.SortOrder = order;
         ApplyPricing(category, input);
 
@@ -210,7 +210,7 @@ public sealed class ProductService : IProductService
 
         var total = await q.CountAsync(ct);
         var rows = await q.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
-            .Select(p => new { Product = p, PlanCount = p.Plans.Count })
+            .Select(p => new { Product = p, Category = p.Category, PlanCount = p.Plans.Count })
             .ToListAsync(ct);
 
         var ratings = await RatingsAsync(rows.Select(r => r.Product.Id).ToList(), ct);
@@ -218,6 +218,7 @@ public sealed class ProductService : IProductService
 
         var items = rows.Select(r =>
         {
+            r.Product.Category ??= r.Category;
             var (avg, count) = ratings.GetValueOrDefault(r.Product.Id);
             return r.Product.ToListItem(avg, count, r.PlanCount);
         }).ToList();
@@ -233,12 +234,13 @@ public sealed class ProductService : IProductService
             .Where(p => p.IsActive && p.IsFeatured)
             .OrderByDescending(p => p.Popularity)
             .Take(take)
-            .Select(p => new { Product = p, PlanCount = p.Plans.Count })
+            .Select(p => new { Product = p, Category = p.Category, PlanCount = p.Plans.Count })
             .ToListAsync(ct);
 
         var ratings = await RatingsAsync(rows.Select(r => r.Product.Id).ToList(), ct);
         return rows.Select(r =>
         {
+            r.Product.Category ??= r.Category;
             var (avg, count) = ratings.GetValueOrDefault(r.Product.Id);
             return r.Product.ToListItem(avg, count, r.PlanCount);
         }).ToList();

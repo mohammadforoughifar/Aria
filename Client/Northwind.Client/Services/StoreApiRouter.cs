@@ -1138,7 +1138,8 @@ public sealed class StoreApiRouter : IStoreApi
     private static ProductListItemDto ToListItem(V1ProductListItem p) => new(
         p.Id.ToString(), p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version,
         p.BasePriceToman, p.RatingAvg, p.RatingCount, p.Popularity, p.HeroImage, p.AccentColor,
-        p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug, p.PlanCount);
+        p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug, p.PlanCount,
+        p.CategoryIcon);
 
     private static ProductDetailDto ToDetail(V1ProductDetail d) => new(
         d.Id.ToString(), d.Slug, d.Name, d.Tagline, d.Description, d.Type, d.Audience, d.Platform, d.Version,
@@ -1149,7 +1150,8 @@ public sealed class StoreApiRouter : IStoreApi
         d.Plans.Select(ToPlan).ToList(),
         d.Versions.Select(v => new ProductVersionDto(
             v.Id.ToString(), v.Version, v.ReleasedAt, v.Notes, v.InstallerUrl, v.SizeMb, v.Platform)).ToList(),
-        d.Reviews.Select(ToReview).ToList());
+        d.Reviews.Select(ToReview).ToList(),
+        d.CategoryIcon);
 
     private static PlanDto ToPlan(V1Plan p) => new(
         p.Id.ToString(), p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats,

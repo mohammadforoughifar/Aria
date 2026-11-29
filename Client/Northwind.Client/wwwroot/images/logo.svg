@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" role="img" aria-label="لوگوی فروغ آریا پارسیان">
+  <defs>
+    <linearGradient id="ariaBg" x1="8" y1="8" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="52%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#0B1F3A" />
+    </linearGradient>
+    <linearGradient id="ariaGold" x1="28" y1="22" x2="72" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+    <radialGradient id="ariaGlow" cx="50%" cy="32%" r="60%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#0B1F3A" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="84" height="84" rx="24" fill="url(#ariaBg)" />
+  <rect x="6" y="6" width="84" height="84" rx="24" fill="url(#ariaGlow)" />
+  <rect x="7" y="7" width="82" height="82" rx="23" stroke="#93C5FD" stroke-opacity="0.28" stroke-width="2" />
+  <path d="M29 67V31.5C29 29.8 30.3 28.5 32 28.5H65.5" stroke="#FFFFFF" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M29 49.5H54" stroke="url(#ariaGold)" stroke-width="7.2" stroke-linecap="round" />
+  <circle cx="67.5" cy="28.5" r="7.5" fill="url(#ariaGold)" />
+  <circle cx="67.5" cy="28.5" r="11.5" stroke="#FBBF24" stroke-opacity="0.35" stroke-width="1.6" />
+</svg>

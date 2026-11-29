@@ -60,17 +60,19 @@ public sealed class ApiEndpoint
         // خطا در لایهٔ داده مهار می‌شود و پیامِ دوستانه نشان داده خواهد شد.
         if (DateTimeOffset.UtcNow < _failedUntil) return Task.FromResult(_candidates[0]);
 
-        // تلاشِ هم‌زمانِ چند درخواست نباید چند بار کاوش کند
-        return _pending ??= ProbeAsync(ct);
+        // تلاشِ هم‌زمانِ چند درخواست نباید چند بار کاوش کند و توکنِ یک درخواست
+        // نباید کاوشِ مشترک را برای بقیه لغو کند.
+        var pending = _pending ??= ProbeAsync();
+        return ct.CanBeCanceled ? pending.WaitAsync(ct) : pending;
     }
 
-    private async Task<string> ProbeAsync(CancellationToken ct)
+    private async Task<string> ProbeAsync()
     {
         try
         {
             foreach (var candidate in _candidates)
             {
-                if (await LooksLikeApiAsync(candidate, ct))
+                if (await LooksLikeApiAsync(candidate))
                 {
                     _resolved = candidate;
                     _failures = 0;
@@ -103,12 +105,12 @@ public sealed class ApiEndpoint
     /// (وب‌سرورِ کلاینت در صورتِ نبودنِ API، index.html با Content-Type
     /// متفاوت برمی‌گرداند — دقیقاً همان چیزی که باید رد شود.)
     /// </summary>
-    private async Task<bool> LooksLikeApiAsync(string candidate, CancellationToken ct)
+    private async Task<bool> LooksLikeApiAsync(string candidate)
     {
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, candidate + "api/v1/settings");
-            using var res = await _probe.SendAsync(req, ct);
+            using var res = await _probe.SendAsync(req);
             if (!res.IsSuccessStatusCode) return false;
 
             var type = res.Content.Headers.ContentType?.MediaType ?? "";

@@ -1,0 +1,49 @@
+/* ==========================================================================
+   ModuleIcon.razor.css — اندازه، محدودهٔ هاور و دسترس‌پذیری آیکون‌های موشنی
+   ========================================================================== */
+
+.mi-icon {
+  --mi-size: 76px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mi-size);
+  height: var(--mi-size);
+  padding: 2px;
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mi-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mi-stage {
+  will-change: transform;
+}
+
+.mi-shadow-outer {
+  will-change: transform, opacity;
+}
+
+@media (max-width: 767px) {
+  .mi-icon {
+    --mi-size: 58px;
+    padding: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-icon.is-interactive {
+    transition: transform 0.2s ease;
+  }
+  .mi-icon.is-interactive:hover {
+    transform: scale(1.03);
+  }
+}

@@ -34,7 +34,7 @@ public sealed class FileStorage : IFileStorage
     /// <summary>نشانیِ عمومیِ پوشه.</summary>
     public const string RequestPath = "/files";
 
-    // فقط تصویر؛ هر پسوندِ دیگری با پیامِ فارسی رد می‌شود.
+    // تصویر و آیکون؛ هر پسوندِ دیگری با پیامِ فارسی رد می‌شود.
     private static readonly Dictionary<string, string> Allowed = new(StringComparer.OrdinalIgnoreCase)
     {
         [".png"] = "image/png",
@@ -42,7 +42,9 @@ public sealed class FileStorage : IFileStorage
         [".jpeg"] = "image/jpeg",
         [".webp"] = "image/webp",
         [".avif"] = "image/avif",
-        [".gif"] = "image/gif"
+        [".gif"] = "image/gif",
+        [".svg"] = "image/svg+xml",
+        [".ico"] = "image/x-icon"
     };
 
     private readonly string _root;
@@ -92,15 +94,29 @@ public sealed class FileStorage : IFileStorage
         var ext = Path.GetExtension(originalName);
         if (string.IsNullOrWhiteSpace(ext) || !Allowed.ContainsKey(ext))
             throw new BadRequestException(
-                "فقط تصویر با پسوندِ png، jpg، jpeg، webp، avif یا gif پذیرفته می‌شود.",
+                "فقط تصویر یا آیکون با پسوندِ png، jpg، jpeg، webp، avif، gif، svg یا ico پذیرفته می‌شود.",
                 "file_type_not_allowed");
 
         var type = Allowed[ext];
         var name = $"{Guid.NewGuid():n}{ext.ToLowerInvariant()}";
         var path = Path.Combine(_root, name);
 
-        await using (var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024, useAsync: true))
+        if (ext.Equals(".svg", StringComparison.OrdinalIgnoreCase))
         {
+            using var ms = new MemoryStream();
+            await content.CopyToAsync(ms, ct);
+            if (ms.Length == 0 || ms.Length > MaxBytes)
+                throw new BadRequestException("فایل SVG نامعتبر یا بیش از حد بزرگ است.", "file_invalid_svg");
+
+            var svgText = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            if (!IsSafeSvg(svgText))
+                throw new BadRequestException("فایل SVG معتبر نیست یا حاوی کدهای غیرمجاز است.", "file_unsafe_svg");
+
+            await File.WriteAllBytesAsync(path, ms.ToArray(), ct);
+        }
+        else
+        {
+            await using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024, useAsync: true);
             await content.CopyToAsync(target, ct);
         }
 
@@ -113,5 +129,22 @@ public sealed class FileStorage : IFileStorage
         }
 
         return new StoredFile($"{RequestPath}/{name}", name, written, type);
+    }
+
+    private static bool IsSafeSvg(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (!text.Contains("<svg", StringComparison.OrdinalIgnoreCase)) return false;
+
+        if (text.Contains("<script", StringComparison.OrdinalIgnoreCase)
+         || text.Contains("<foreignObject", StringComparison.OrdinalIgnoreCase)
+         || text.Contains("javascript:", StringComparison.OrdinalIgnoreCase)
+         || text.Contains("vbscript:", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return !System.Text.RegularExpressions.Regex.IsMatch(
+            text,
+            @"\son[a-z]+\s*=",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 }

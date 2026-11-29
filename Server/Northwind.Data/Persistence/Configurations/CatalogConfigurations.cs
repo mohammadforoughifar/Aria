@@ -15,7 +15,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
         b.Property(x => x.Name).HasMaxLength(120).IsRequired();
         b.Property(x => x.Slug).HasMaxLength(140).IsRequired();
         b.Property(x => x.Description).HasMaxLength(600);
-        b.Property(x => x.Icon).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Icon).HasMaxLength(400).IsRequired();
 
         b.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("UX_Categories_Slug");
         b.HasIndex(x => x.SortOrder).HasDatabaseName("IX_Categories_SortOrder");

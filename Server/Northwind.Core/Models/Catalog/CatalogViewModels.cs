@@ -41,8 +41,8 @@ public sealed class CategoryInput
     [MaxLength(600)]
     public string? Description { get; set; }
 
-    [MaxLength(64)]
-    public string Icon { get; set; } = "package";
+    [MaxLength(400, ErrorMessage = "نشانی یا کلیدِ آیکون حداکثر ۴۰۰ نویسه است.")]
+    public string Icon { get; set; } = "automation";
 
     /// <summary>
     /// ترتیبِ نمایش. <c>null</c> یعنی «دست نزن» — کلاینتی که این فیلد را
@@ -87,7 +87,8 @@ public sealed record ProductListItemViewModel(
     Guid Id, string Slug, string Name, string Tagline, ProductType Type,
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
-    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount);
+    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
+    string? CategoryIcon = null);
 
 /// <summary>صفحهٔ جزئیات — همه‌چیز، بدونِ درخواستِ دوم.</summary>
 public sealed record ProductDetailViewModel(
@@ -100,7 +101,8 @@ public sealed record ProductDetailViewModel(
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
     IReadOnlyList<PlanViewModel> Plans,
     IReadOnlyList<ProductVersionViewModel> Versions,
-    IReadOnlyList<ReviewViewModel> Reviews);
+    IReadOnlyList<ReviewViewModel> Reviews,
+    string? CategoryIcon = null);
 
 public sealed class ProductInput
 {

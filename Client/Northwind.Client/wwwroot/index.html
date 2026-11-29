@@ -17,6 +17,8 @@
   <link rel="preload" href="fonts/Vazirmatn-Medium.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/Vazirmatn-ExtraBold.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/Vazirmatn-Black.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/PlayfairDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -24,7 +26,40 @@
   <link rel="stylesheet" href="css/utilities.css" />
   <link rel="stylesheet" href="css/ecosystem.css" />
   <link rel="stylesheet" href="css/hero-orbit.css" />
+  <link rel="stylesheet" href="Northwind.Client.styles.css" />
   <link rel="icon" type="image/png" href="favicon.png" />
+  <script>
+    /* ثبت تعامل کاربر، جلوگیری از چشمک صفحهٔ نخست و قفل اسکرول پیش از بالا آمدن اینترو */
+    (function () {
+      try {
+        var path = location.pathname || "/";
+        var isHome = path === "/" || path === "/index.html";
+        var qs = location.search || "";
+        var skipIntro = /[?&]intro=(0|skip|off)\b/i.test(qs);
+        var reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (isHome && !skipIntro && !reduced) {
+          document.documentElement.classList.add("im-boot-pending", "im-lock");
+        }
+        var markGesture = function (ev) {
+          window.__ariaUserActivated = true;
+          var target = ev && ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+          if (target) {
+            try {
+              var u = new URL(target.href, location.origin);
+              if (u.origin === location.origin) {
+                window.__ariaInternalNav = true;
+                sessionStorage.setItem("aria_internal_nav_v1", "1");
+              }
+            } catch (err) { }
+          }
+        };
+        document.addEventListener("pointerdown", markGesture, { capture: true, passive: true });
+        document.addEventListener("keydown", function (ev) {
+          if (ev && ev.key !== "Escape") window.__ariaUserActivated = true;
+        }, { capture: true, passive: true });
+      } catch (e) { }
+    })();
+  </script>
 </head>
 
 <body>

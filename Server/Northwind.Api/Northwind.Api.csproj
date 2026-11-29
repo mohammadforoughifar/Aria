@@ -35,13 +35,14 @@
     <_ClientProject>$(MSBuildThisFileDirectory)..\..\Client\Northwind.Client\Northwind.Client.csproj</_ClientProject>
     <_ClientDir>$(MSBuildThisFileDirectory)..\..\Client\Northwind.Client\</_ClientDir>
     <_ClientBootJson>$(_ClientDir)bin\Debug\net9.0\wwwroot\_framework\blazor.boot.json</_ClientBootJson>
+    <_ClientStylesCss>$(_ClientDir)obj\Debug\net9.0\scopedcss\bundle\Northwind.Client.styles.css</_ClientStylesCss>
     <_ClientBuildForF5>dotnet build &quot;$(_ClientProject)&quot; -c Debug --nologo -v q</_ClientBuildForF5>
   </PropertyGroup>
 
   <!-- کلاینت هنوز بیلد نشده است -->
   <Target Name="BuildClientForF5"
           BeforeTargets="Build"
-          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and !Exists('$(_ClientBootJson)')">
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and (!Exists('$(_ClientBootJson)') or !Exists('$(_ClientStylesCss)'))">
     <Message Importance="high" Text="▸ کلاینت بیلد نشده بود؛ یک بار بیلد می‌شود تا F5 سایت را کامل بالا بیاورد…" />
     <Exec Command="$(_ClientBuildForF5)" />
   </Target>
@@ -49,15 +50,19 @@
   <!-- کلاینت بیلد شده، ولی سورسش تازه‌تر است (یعنی کهنه است) -->
   <Target Name="RebuildClientForF5"
           BeforeTargets="Build"
-          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and Exists('$(_ClientBootJson)')">
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and Exists('$(_ClientBootJson)') and Exists('$(_ClientStylesCss)')">
     <ItemGroup>
       <_ClientSource Include="$(_ClientDir)**\*.cs;$(_ClientDir)**\*.razor;$(_ClientDir)**\*.csproj;$(_ClientDir)wwwroot\**\*"
                      Exclude="$(_ClientDir)bin\**;$(_ClientDir)obj\**" />
+      <_ClientCssSource Include="$(_ClientDir)**\*.razor.css"
+                        Exclude="$(_ClientDir)bin\**;$(_ClientDir)obj\**" />
       <_ClientStale Include="@(_ClientSource)"
                     Condition="$([System.IO.File]::GetLastWriteTime('%(FullPath)').Ticks) &gt; $([System.IO.File]::GetLastWriteTime('$(_ClientBootJson)').Ticks)" />
+      <_ClientCssStale Include="@(_ClientCssSource)"
+                       Condition="$([System.IO.File]::GetLastWriteTime('%(FullPath)').Ticks) &gt; $([System.IO.File]::GetLastWriteTime('$(_ClientStylesCss)').Ticks)" />
     </ItemGroup>
-    <Message Importance="high" Text="▸ سورسِ کلاینت تازه‌تر از بیلدش است؛ بیلد تازه می‌شود…" Condition="'@(_ClientStale)' != ''" />
-    <Exec Command="$(_ClientBuildForF5)" Condition="'@(_ClientStale)' != ''" />
+    <Message Importance="high" Text="▸ سورسِ کلاینت تازه‌تر از بیلدش است؛ بیلد تازه می‌شود…" Condition="'@(_ClientStale)' != '' or '@(_ClientCssStale)' != ''" />
+    <Exec Command="$(_ClientBuildForF5)" Condition="'@(_ClientStale)' != '' or '@(_ClientCssStale)' != ''" />
   </Target>
 
 </Project>

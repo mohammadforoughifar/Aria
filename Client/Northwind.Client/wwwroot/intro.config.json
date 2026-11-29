@@ -1,0 +1,236 @@
+{
+  "behavior": {
+    "enabled": true,
+    "sessionKey": "aria_intro_seen_v1",
+    "playOncePerSession": false,
+    "allowEscToSkip": true,
+    "allowQueryReplay": true,
+    "reducedMotionDurationMs": 420
+  },
+  "colors": {
+    "bgDeep": "#061024",
+    "bgNavy": "#0B1F3A",
+    "bgLightBlue": "#EBF3FF",
+    "bgLightBlueSoft": "#D5E6FF",
+    "bgWarmWhite": "#FAF8F3",
+    "blueRoyal": "#1E3A8A",
+    "bluePrimary": "#2563EB",
+    "blueLight": "#60A5FA",
+    "accentGold": "#F59E0B",
+    "accentGoldLight": "#FBBF24",
+    "accentGoldGlow": "#FDE68A",
+    "inkDark": "#0B1F3A",
+    "inkMuted": "#334155",
+    "inkLight": "#F8FAFC",
+    "inkLightMuted": "#93C5FD"
+  },
+  "timings": {
+    "desktop": {
+      "total": 4.35,
+      "scene1End": 0.275,
+      "scene2End": 0.5,
+      "scene3End": 1.075,
+      "scene7End": 1.65,
+      "scene8End": 1.85,
+      "scene9End": 4.35
+    },
+    "mobile": {
+      "total": 3.63,
+      "scene1End": 0.21,
+      "scene2End": 0.39,
+      "scene3End": 0.83,
+      "scene7End": 1.28,
+      "scene8End": 1.43,
+      "scene9End": 3.63
+    }
+  },
+  "brand": {
+    "companyName": "فروغ آریا پارسیان",
+    "mainTitle": "نرم‌افزارهای یکپارچه فروغ آریا",
+    "englishSubtitle": "Foroogh Arya Integrated Software",
+    "logoPath": "images/logo.svg",
+    "logoAlt": "لوگوی فروغ آریا پارسیان",
+    "skipLabel": "رد کردن",
+    "replayLabel": "پخش مجدد",
+    "loadingHint": "در حال آماده‌سازی...",
+    "soundOnLabel": "فعال‌سازی صدا",
+    "soundOnSub": "Sound on",
+    "soundOffLabel": "صدا روشن"
+  },
+  "folderScene": {
+    "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+    "dockEyebrow": "اکوسیستم یکپارچه فروغ آریا پارسیان",
+    "dockTitle": "هفت ماژول یکپارچه، یک هستهٔ مشترک",
+    "dockSub": "پروندهٔ نرم‌افزارهای سازمانی آمادهٔ پیاده‌سازی برای ساماندهی و رشد کسب‌وکار شما",
+    "scrollPrompt": "برای ادامه و چیدمان ماژول‌ها اسکرول کنید",
+    "sectionTitle": "کدام بخشِ کسب‌وکارتان را سامان می‌دهید؟",
+    "desktopCardCount": 14,
+    "mobileCardCount": 7,
+    "maxFloatPx": 5,
+    "scrollHintFadePx": 30,
+    "colors": {
+      "cardDark": "#081734",
+      "cardBlue": "#2563EB",
+      "cardBlueBright": "#60A5FA",
+      "cardGoldGlow": "#F59E0B",
+      "folderGlass": "#1E3A8A",
+      "folderRim": "#93C5FD"
+    },
+    "modules": [
+      {
+        "id": "automation",
+        "title": "اتوماسیون اداری",
+        "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+        "icon": "mail",
+        "href": "/catalog?cat=tools"
+      },
+      {
+        "id": "workorder",
+        "title": "دستور کار",
+        "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+        "icon": "list",
+        "href": "/catalog?cat=manufacturing"
+      },
+      {
+        "id": "pos",
+        "title": "سامانه فروشگاهی",
+        "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+        "icon": "cart",
+        "href": "/catalog?cat=sales"
+      },
+      {
+        "id": "erp-hr",
+        "title": "برنامه‌ریزی منابع سازمان / مدیریت منابع انسانی",
+        "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+        "icon": "users",
+        "href": "/catalog?cat=hr"
+      },
+      {
+        "id": "tax",
+        "title": "سامانه مودیان",
+        "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+        "icon": "shield",
+        "href": "/systems"
+      },
+      {
+        "id": "archive",
+        "title": "آرشیو اسناد و مدارک",
+        "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+        "icon": "file",
+        "href": "/catalog?cat=warehouse"
+      },
+      {
+        "id": "messenger",
+        "title": "پیام‌رسان",
+        "subtitle": "ماژول نرم‌افزاری فروغ آریا",
+        "icon": "message",
+        "href": "/catalog?cat=mobile"
+      }
+    ]
+  },
+  "moduleIcons": {
+    "cycleDurationSec": 1.5,
+    "loopPauseSec": 0.3,
+    "hoverScale": 1.06,
+    "returnDurationSec": 0.25,
+    "triggerOn": "icon",
+    "accentColor": "#F59E0B",
+    "accentLight": "#FBBF24",
+    "accentGlow": "#FDE68A"
+  },
+  "audio": {
+    "enabled": true,
+    "autoStart": true,
+    "storageKey": "aria_intro_audio_pref_v1",
+    "mobileDefaultMuted": false,
+    "referenceTotalSec": 10.0,
+    "cueReferenceScene8Sec": 3.7,
+    "cueReferenceScene9Sec": 6.5,
+    "fadeInMs": 140,
+    "fadeOutMs": 280,
+    "skipFadeOutMs": 120,
+    "masterGain": 0.92,
+    "bed": {
+      "mp3": "audio/intro-bed.mp3",
+      "ogg": "audio/intro-bed.ogg",
+      "gain": 0.68
+    },
+    "cueBasePath": "audio/sfx/",
+    "cues": {
+      "pulse": { "file": "pulse.mp3", "gain": 0.75 },
+      "whoosh-rise": { "file": "whoosh-rise.mp3", "gain": 0.78 },
+      "soft-impact": { "file": "soft-impact.mp3", "gain": 0.80 },
+      "word-tick": { "file": "word-tick.mp3", "gain": 0.55 },
+      "glass-glide": { "file": "glass-glide.mp3", "gain": 0.72 },
+      "ui-pop": { "file": "ui-pop.mp3", "gain": 0.56 },
+      "riser-up": { "file": "riser-up.mp3", "gain": 0.76 },
+      "chime": { "file": "chime.mp3", "gain": 0.86 },
+      "swell-tail": { "file": "swell-tail.mp3", "gain": 0.82 },
+      "folder-click": { "file": "folder-click.mp3", "gain": 0.86 },
+      "folder-spill": { "file": "folder-spill.mp3", "gain": 0.82 }
+    },
+    "scenes": [
+      {
+        "scene": 1,
+        "sfx": "pulse",
+        "timeMs": 60,
+        "subCues": [
+          { "sfx": "pulse", "timeMs": 310 }
+        ]
+      },
+      {
+        "scene": 2,
+        "sfx": "whoosh-rise",
+        "timeMs": 560
+      },
+      {
+        "scene": 3,
+        "sfx": "soft-impact",
+        "timeMs": 1020,
+        "subCues": [
+          { "sfx": "word-tick", "timeMs": 1110 },
+          { "sfx": "word-tick", "timeMs": 1200 },
+          { "sfx": "word-tick", "timeMs": 1290 },
+          { "sfx": "word-tick", "timeMs": 1380 }
+        ]
+      },
+      {
+        "scene": 7,
+        "sfx": "riser-up",
+        "timeMs": 2160,
+        "subCues": [
+          { "sfx": "chime", "timeMs": 2680 }
+        ]
+      },
+      {
+        "scene": 8,
+        "sfx": "glass-glide",
+        "timeMs": 3260
+      },
+      {
+        "scene": 9,
+        "sfx": "folder-click",
+        "timeMs": 4180,
+        "subCues": [
+          { "sfx": "folder-spill", "timeMs": 4250 },
+          { "sfx": "ui-pop", "timeMs": 4360, "rate": 0.96, "gain": 0.48 },
+          { "sfx": "ui-pop", "timeMs": 4490, "rate": 1.03, "gain": 0.52 },
+          { "sfx": "ui-pop", "timeMs": 4630, "rate": 1.08, "gain": 0.54 },
+          { "sfx": "ui-pop", "timeMs": 4780, "rate": 0.99, "gain": 0.52 },
+          { "sfx": "ui-pop", "timeMs": 4940, "rate": 1.06, "gain": 0.50 },
+          { "sfx": "ui-pop", "timeMs": 5100, "rate": 0.95, "gain": 0.46 },
+          { "sfx": "ui-pop", "timeMs": 5270, "rate": 1.04, "gain": 0.44 },
+          { "sfx": "ui-pop", "timeMs": 5460, "rate": 1.10, "gain": 0.40 },
+          { "sfx": "swell-tail", "timeMs": 5720 }
+        ]
+      }
+    ]
+  },
+  "performance": {
+    "maxDpr": 1.5,
+    "maxDprMobile": 1.25,
+    "desktopParticleCount": 110,
+    "mobileParticleCount": 50,
+    "mobileBreakpoint": 768
+  }
+}

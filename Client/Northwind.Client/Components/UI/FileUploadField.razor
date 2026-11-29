@@ -3,17 +3,17 @@
    برمی‌گردد؛ همان نشانی در رکورد ذخیره و از همان مسیر هم نمایش داده می‌شود. *@
 @inject Services.V1.IV1Api Api
 
-<div class="upload">
+<div class="upload @(Compact ? "upload--compact" : "")">
     @if (!string.IsNullOrWhiteSpace(Value))
     {
-        <div class="upload__preview">
+        <div class="upload__preview @(ContainPreview ? "upload__preview--contain" : "")">
             <img src="@Value" alt="@Alt" loading="lazy" />
 
             <div class="upload__meta">
                 <span class="tiny muted upload__path" dir="ltr" title="@Value">@Value</span>
                 <div class="row-2" style="flex-wrap:wrap">
                     <label class="btn btn--ghost btn--sm upload__pick">
-                        <Icon Name="upload" Size="14" /> @(Busy ? "در حالِ بارگذاری…" : "تغییرِ تصویر")
+                        <Icon Name="upload" Size="14" /> @(Busy ? "در حالِ بارگذاری…" : ChangeTitle)
                         <InputFile OnChange="OnFile" accept="@Accept" disabled="@Busy" />
                     </label>
                     <button class="btn btn--ghost btn--sm" type="button" @onclick="Clear" disabled="@Busy">
@@ -27,8 +27,10 @@
     {
         <label class="upload__drop @(Busy ? "is-busy" : "")">
             <span class="upload__ico"><Icon Name="upload" Size="20" /></span>
-            <span class="upload__title">@(Busy ? "در حالِ بارگذاری…" : "انتخاب فایل از سیستم")</span>
-            <span class="upload__hint">@Hint</span>
+            <span class="upload__drop-body">
+                <span class="upload__title">@(Busy ? "در حالِ بارگذاری…" : PickTitle)</span>
+                <span class="upload__hint">@Hint</span>
+            </span>
             <InputFile OnChange="OnFile" accept="@Accept" disabled="@Busy" />
         </label>
     }
@@ -42,7 +44,7 @@
     {
         <button class="upload__manual" type="button" @onclick="() => manual = !manual">
             <Icon Name="@(manual ? "chevron-up" : "chevron-down")" Size="13" />
-            @(manual ? "بستنِ ورودِ دستیِ نشانی" : "یا نشانیِ تصویر را دستی وارد کن")
+            @(manual ? "بستنِ ورودِ دستیِ نشانی" : ManualToggleLabel)
         </button>
 
         @if (manual)
@@ -61,6 +63,12 @@
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
 
+    /// <summary>عنوانِ دکمه/کادرِ انتخابِ فایل.</summary>
+    [Parameter] public string PickTitle { get; set; } = "انتخاب فایل از سیستم";
+
+    /// <summary>متنِ دکمهٔ تغییر تصویر وقتی فایلی بارگذاری شده است.</summary>
+    [Parameter] public string ChangeTitle { get; set; } = "تغییرِ تصویر";
+
     /// <summary>متنِ راهنمایِ کادرِ انتخابِ فایل.</summary>
     [Parameter] public string Hint { get; set; } = "PNG، JPG یا WEBP — حداکثر ۴ مگابایت";
 
@@ -71,6 +79,14 @@
 
     /// <summary>آیا ورودِ دستیِ نشانی هم ممکن باشد؟ (برایِ تصویرهایی که از قبل نشانی دارند)</summary>
     [Parameter] public bool AllowManual { get; set; } = true;
+
+    [Parameter] public string ManualToggleLabel { get; set; } = "یا نشانیِ تصویر را دستی وارد کن";
+
+    /// <summary>پیش‌نمایشِ مربعی و کامل (مناسب برای آیکون‌ها به جای برشِ cover).</summary>
+    [Parameter] public bool ContainPreview { get; set; }
+
+    /// <summary>چینشِ جمع‌وجورِ افقی برای فرم‌های فشرده و مودال‌ها.</summary>
+    [Parameter] public bool Compact { get; set; }
 
     private bool Busy;
     private bool manual;

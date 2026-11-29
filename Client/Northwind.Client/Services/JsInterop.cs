@@ -237,4 +237,11 @@ public sealed class JsInterop
         try { await _js.InvokeVoidAsync("nw.focusById", id); }
         catch { /* نادیده گرفتن */ }
     }
+
+    /// <summary>اسکرول نرم به یک المان صفحه بر اساس شناسه.</summary>
+    public async Task ScrollToId(string id)
+    {
+        try { await _js.InvokeVoidAsync("nw.scrollToId", id); }
+        catch { /* نادیده گرفتن */ }
+    }
 }

@@ -1,0 +1,631 @@
+@inject Services.IStoreApi Api
+@inject Services.CartState Cart
+@inject Services.ToastService Toast
+@inject NavigationManager Nav
+
+<div class="module-configurator">
+    <!-- ==================== گامِ ۱ — انتخاب دسته ==================== -->
+    <div class="mc-step" id="@Step1AnchorId">
+        @if (ShowMainHeader)
+        {
+            <div class="section__head">
+                <div class="section__eyebrow">گامِ ۱ — دسته</div>
+                <h2 class="section__title">کدام بخشِ کسب‌وکارتان را سامان می‌دهید؟</h2>
+                <p class="section__sub">
+                    ماژول‌های هر دسته را ببینید؛ امکاناتِ جانبیِ همان دسته (کاربر، شرکت، موبایل)
+                    زیرِ هر ماژول ظاهر می‌شود.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="mc-subhead">
+                <span class="section__eyebrow">گامِ ۱ — دستهٔ کاری</span>
+                <p class="small muted">دسته‌بندی کسب‌وکار خود را انتخاب کنید تا ماژول‌ها و امکانات جانبی زیر آن باز شود:</p>
+            </div>
+        }
+
+        @if (allCategories.Count == 0 && loading)
+        {
+            <div class="row-2" style="gap:var(--sp-3)">
+                @for (var i = 0; i < 6; i++) { <Skeleton Kind="line" /> }
+            </div>
+        }
+        else
+        {
+            <div class="cat-grid">
+                @foreach (var cat in allCategories)
+                {
+                    <button class="cat-card @(activeCategory?.Id == cat.Id ? "is-active" : "")"
+                            @onclick="() => SelectCategoryAsync(cat)" type="button">
+                        <span class="cat-card__icon">
+                            <CategoryIcon @key="@($"{cat.Id}:{cat.Icon}")"
+                                          Icon="@cat.Icon"
+                                          FallbackSlug="@cat.Slug"
+                                          Size="40"
+                                          LinearSize="20"
+                                          Alt="@cat.Name" />
+                        </span>
+                        <b class="cat-card__name">@cat.Name</b>
+                        <span class="cat-card__desc clamp-2">@(cat.Description ?? "—")</span>
+                        <span class="cat-card__count num">@Helpers.Fa.Num(cat.ProductCount) ماژول</span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- ==================== گامِ ۲ — ماژول‌ها و امکانات ==================== -->
+    @if (activeCategory is not null)
+    {
+        <div class="mc-step mc-step--sunk" id="@Step2AnchorId">
+            <div class="section__head">
+                <div class="section__eyebrow">گامِ ۲ — ماژول و امکانات</div>
+                <h3 class="section__title">@activeCategory.Name</h3>
+                <p class="section__sub">
+                    رویِ هر ماژول بزنید تا انتخاب شود؛ بعد تعدادِ کاربر، شرکتِ اضافه و نسخه‌ها را تنظیم کنید.
+                    پیش‌فرضِ هر ماژول، نسخهٔ دسکتاپ است.
+                </p>
+            </div>
+
+            @if (loadingModules)
+            {
+                <div class="prod-grid">
+                    @for (var i = 0; i < 3; i++) { <Skeleton Kind="card" /> }
+                </div>
+            }
+            else if (modules.Count == 0)
+            {
+                <div class="card">
+                    <EmptyState Icon="package" Title="برایِ این دسته ماژولی ثبت نشده"
+                                Text="از پنلِ مدیر، محصولی در این دسته بسازید تا همین‌جا نمایش داده شود." />
+                </div>
+            }
+            else
+            {
+                <div class="stack-4">
+                    @foreach (var m in modules)
+                    {
+                        var sel = SelectionOf(m);
+                        var pricing = PricingOf(m);
+                        <div class="card card--pad @(sel is not null ? "card--selected" : "")">
+                            <div class="between" style="gap:var(--sp-4);align-items:flex-start;flex-wrap:wrap">
+                                <div class="row-3" style="align-items:flex-start">
+                                    <button class="pick @(sel is not null ? "is-on" : "")"
+                                            @onclick="() => ToggleModule(m)" type="button"
+                                            aria-label="@(sel is not null ? "حذفِ ماژول از انتخاب" : "افزودنِ ماژول به انتخاب")">
+                                        @if (sel is not null) { <Icon Name="check" Size="14" /> }
+                                    </button>
+
+                                    <div>
+                                        <div class="row-2" style="gap:var(--sp-2)">
+                                            <b>@m.Name</b>
+                                            <span class="tag tag--sm">@m.Platform</span>
+                                        </div>
+                                        <p class="small muted" style="margin:4px 0 6px">@m.Tagline</p>
+                                        <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+                                            <span class="flag flag--brand">قیمتِ پایه: <b class="num">@Helpers.Fa.Money(m.BasePriceToman)</b></span>
+                                            <span class="flag">دسکتاپ شامل است</span>
+                                            @if (m.PlanCount > 0)
+                                            {
+                                                <span class="flag flag--ok">@Helpers.Fa.Num(m.PlanCount) طرحِ قیمت</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="text-align:left;min-width:180px">
+                                    <div class="tiny muted">مبلغِ این ماژول</div>
+                                    <div class="num" style="font-weight:800;font-size:var(--fs-lg)">
+                                        @Helpers.Fa.Money(UnitPriceOf(m))
+                                    </div>
+                                    @if (sel is not null)
+                                    {
+                                        <div class="tiny muted" style="margin-top:2px">@SummaryFor(m, sel)</div>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (sel is not null)
+                            {
+                                <div class="config" style="margin-top:var(--sp-4)">
+                                    <div class="config__row">
+                                        <div>
+                                            <b class="small">تعدادِ کاربر</b>
+                                            <div class="tiny muted">
+                                                قیمتِ هر کاربرِ اضافه:
+                                                <span class="num">@Helpers.Fa.Money(pricing.PricePerUserToman)</span>
+                                                @if (pricing.UsersIncluded > 1)
+                                                {
+                                                    <text> — @Helpers.Fa.Num(pricing.UsersIncluded) کاربر شاملِ قیمتِ پایه</text>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="stepper">
+                                            <button class="stepper__btn" type="button"
+                                                    disabled="@(sel.Users <= MinUsersFor(m))"
+                                                    @onclick="() => StepUsers(m, sel, -1)">−</button>
+                                            <span class="stepper__value num">@Helpers.Fa.Num(sel.Users)</span>
+                                            <button class="stepper__btn" type="button"
+                                                    disabled="@(sel.Users >= Math.Max(MinUsersFor(m), pricing.MaxUsers))"
+                                                    @onclick="() => StepUsers(m, sel, +1)">+</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="config__row">
+                                        <div>
+                                            <b class="small">شرکتِ اضافه</b>
+                                            <div class="tiny muted">
+                                                @if (!pricing.AllowMultiCompany)
+                                                {
+                                                    <text>نسخهٔ چندشرکتی برایِ این دسته فعال نیست.</text>
+                                                }
+                                                else
+                                                {
+                                                    <text>
+                                                        هر شرکتِ اضافه <span class="num">@Helpers.Fa.Money(pricing.PricePerExtraCompanyToman)</span>
+                                                        — هر شرکت همان @Helpers.Fa.Num(sel.Users) کاربر را دارد
+                                                    </text>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="stepper">
+                                            <button class="stepper__btn" type="button"
+                                                    disabled="@(!pricing.AllowMultiCompany || sel.ExtraCompanies <= 0)"
+                                                    @onclick="() => StepCompanies(m, sel, -1)">−</button>
+                                            <span class="stepper__value num">@Helpers.Fa.Num(sel.ExtraCompanies)</span>
+                                            <button class="stepper__btn" type="button"
+                                                    disabled="@(!pricing.AllowMultiCompany || sel.ExtraCompanies >= pricing.MaxExtraCompanies)"
+                                                    @onclick="() => StepCompanies(m, sel, +1)">+</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="config__row">
+                                        <div>
+                                            <b class="small">نسخه‌ها</b>
+                                            <div class="tiny muted">دسکتاپ همیشه شامل است؛ موبایل افزونه است.</div>
+                                        </div>
+                                        <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+                                            <span class="flag flag--ok">دسکتاپ <Icon Name="check" Size="12" /></span>
+
+                                            <button class="toggle-chip @(sel.IncludeMobile ? "is-on" : "")"
+                                                    type="button"
+                                                    disabled="@(!pricing.AllowMobileAddons || pricing.PriceMobileToman <= 0)"
+                                                    @onclick="() => ToggleMobile(sel)">
+                                                <Icon Name="phone" Size="13" />
+                                                موبایل (اندروید و iOS)
+                                                <span class="num">@Helpers.Fa.Money(pricing.PriceMobileToman)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="config__breakdown">
+                                        <span>پایهٔ ماژول <b class="num">@Helpers.Fa.Money(m.BasePriceToman)</b></span>
+                                        <span>کاربران <b class="num">@Helpers.Fa.Money(UsersCost(m, sel))</b></span>
+                                        <span>شرکت‌ها <b class="num">@Helpers.Fa.Money(CompaniesCost(m, sel))</b></span>
+                                        <span>موبایل <b class="num">@Helpers.Fa.Money(MobileCost(m, sel))</b></span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <!-- ==================== گامِ ۳ — خلاصهٔ خرید ==================== -->
+    @if (selected.Count > 0)
+    {
+        <div class="mc-step">
+            <div class="card card--pad" id="@SummaryAnchorId">
+                <div class="between" style="align-items:flex-start;gap:var(--sp-4);flex-wrap:wrap">
+                    <div>
+                        <div class="section__eyebrow">گامِ ۳ — خلاصهٔ خرید</div>
+                        <h3 class="section__title" style="margin-top:4px">آنچه انتخاب کرده‌اید</h3>
+                    </div>
+                    <button class="btn btn--ghost btn--sm" @onclick="ClearSelection" type="button">
+                        <Icon Name="trash" Size="14" /> خالی کردنِ انتخاب
+                    </button>
+                </div>
+
+                <div class="table-wrap" style="margin-top:var(--sp-4)">
+                    <div class="table-scroll">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>ماژول</th>
+                                    <th>پیکربندی</th>
+                                    <th>کاربر</th>
+                                    <th>شرکتِ اضافه</th>
+                                    <th>نسخه‌ها</th>
+                                    <th style="text-align:left">مبلغ</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var line in SelectedLines())
+                                {
+                                    <tr>
+                                        <td>
+                                            <b>@line.Product.Name</b>
+                                            <div class="tiny muted">@line.Product.Platform</div>
+                                        </td>
+                                        <td class="small">@line.Summary</td>
+                                        <td class="num">@Helpers.Fa.Num(line.Selection.Users)</td>
+                                        <td class="num">@Helpers.Fa.Num(line.Selection.ExtraCompanies)</td>
+                                        <td class="small">
+                                            دسکتاپ@(line.Selection.IncludeMobile ? " + موبایل (اندروید و iOS)" : "")
+                                        </td>
+                                        <td style="text-align:left" class="num">@Helpers.Fa.Money(line.UnitPrice)</td>
+                                        <td>
+                                            <button class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                                    title="حذف از انتخاب" @onclick="() => RemoveLine(line.Product.Id)" type="button">
+                                                <Icon Name="trash" Size="13" />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="gap:var(--sp-5);align-items:start;margin-top:var(--sp-4)">
+                    <div class="stack-3">
+                        <p class="small muted" style="margin:0">
+                            مبلغِ بالا پیش از مالیات است؛ مالیات و کدِ تخفیف در صفحهٔ تسویه اعمال می‌شود.
+                            همهٔ مبلغ‌ها را سرور بر اساسِ قیمت‌هایِ تنظیم‌شده در پنلِ مدیر حساب می‌کند.
+                        </p>
+                        @if (quote is not null)
+                        {
+                            <p class="tiny muted" style="margin:0">
+                                <Icon Name="check" Size="12" /> قیمت با سرور تطبیق داده شد
+                                (@Helpers.Fa.Num(quote.ModuleCount) ماژول).
+                            </p>
+                        }
+                    </div>
+
+                    <div class="card card--pad" style="background:var(--surface-sunk)">
+                        <div class="between">
+                            <span class="muted">تعدادِ ماژول</span>
+                            <b class="num">@Helpers.Fa.Num(selected.Count)</b>
+                        </div>
+                        <div class="between" style="margin-top:var(--sp-2)">
+                            <span class="muted">جمعِ کل (پیش از مالیات)</span>
+                            <b class="num" style="font-size:var(--fs-lg)">@Helpers.Fa.Money(TotalToman())</b>
+                        </div>
+
+                        <div class="stack-2" style="margin-top:var(--sp-4)">
+                            <button class="btn btn--primary btn--block" @onclick="AddAllToCart" disabled="@busy" type="button">
+                                @if (busy) { <span class="btn__spinner"></span> } else { <Icon Name="cart" Size="16" /> }
+                                افزودنِ همه به سبد خرید
+                            </button>
+                            <button class="btn btn--buy btn--block" @onclick="PayNow" disabled="@busy" type="button">
+                                <Icon Name="credit-card" Size="16" /> پرداخت و ثبتِ سفارش
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<CategoryDto>? Categories { get; set; }
+    [Parameter] public string? InitialCategorySlug { get; set; }
+    [Parameter] public bool ShowMainHeader { get; set; } = true;
+    [Parameter] public string Step1AnchorId { get; set; } = "configurator";
+    [Parameter] public string Step2AnchorId { get; set; } = "configuratorModules";
+    [Parameter] public string SummaryAnchorId { get; set; } = "summary";
+    [Parameter] public EventCallback<IReadOnlyList<CategoryDto>> OnCategoriesLoaded { get; set; }
+    [Parameter] public EventCallback<CategoryDto> OnActiveCategoryChanged { get; set; }
+
+    private IReadOnlyList<CategoryDto> allCategories = Array.Empty<CategoryDto>();
+    private IReadOnlyList<ProductListItemDto> modules = Array.Empty<ProductListItemDto>();
+    private CategoryDto? activeCategory;
+    private ModuleQuoteDto? quote;
+    private bool loading = true;
+    private bool loadingModules;
+    private bool busy;
+    private string? loadedInitialSlug;
+
+    private sealed class Picked
+    {
+        public required ProductListItemDto Product { get; set; }
+        public int Users { get; set; } = 1;
+        public int ExtraCompanies { get; set; }
+        public bool IncludeMobile { get; set; }
+    }
+
+    private readonly List<Picked> selected = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Categories is { Count: > 0 } && allCategories.Count == 0)
+        {
+            allCategories = Categories;
+            loading = false;
+            await EnsureInitialCategoryAsync();
+        }
+        else if (!string.IsNullOrWhiteSpace(InitialCategorySlug)
+                 && InitialCategorySlug != loadedInitialSlug
+                 && allCategories.Count > 0)
+        {
+            loadedInitialSlug = InitialCategorySlug;
+            var match = allCategories.FirstOrDefault(c => c.Slug == InitialCategorySlug);
+            if (match is not null && activeCategory?.Id != match.Id)
+            {
+                await SelectCategoryAsync(match);
+            }
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Categories is { Count: > 0 })
+        {
+            allCategories = Categories;
+        }
+        else
+        {
+            allCategories = await Api.GetCategoriesAsync();
+            if (OnCategoriesLoaded.HasDelegate)
+            {
+                await OnCategoriesLoaded.InvokeAsync(allCategories);
+            }
+        }
+
+        loading = false;
+        await EnsureInitialCategoryAsync();
+    }
+
+    private async Task EnsureInitialCategoryAsync()
+    {
+        if (activeCategory is not null || allCategories.Count == 0) return;
+
+        loadedInitialSlug = InitialCategorySlug;
+        activeCategory = (string.IsNullOrWhiteSpace(InitialCategorySlug)
+            ? null
+            : allCategories.FirstOrDefault(c => c.Slug == InitialCategorySlug))
+            ?? allCategories.FirstOrDefault();
+
+        if (activeCategory is not null)
+        {
+            await LoadModulesAsync(activeCategory);
+        }
+    }
+
+    public async Task SelectCategoryBySlugAsync(string slug)
+    {
+        if (allCategories.Count == 0)
+        {
+            allCategories = await Api.GetCategoriesAsync();
+            loading = false;
+        }
+        var target = allCategories.FirstOrDefault(c => c.Slug == slug);
+        if (target is not null)
+        {
+            await SelectCategoryAsync(target);
+        }
+    }
+
+    private async Task LoadModulesAsync(CategoryDto category)
+    {
+        loadingModules = true;
+        modules = Array.Empty<ProductListItemDto>();
+        StateHasChanged();
+
+        var page = await Api.GetProductsAsync(new ProductQuery
+        {
+            Page = 1,
+            PageSize = 50,
+            Category = category.Slug,
+            SortBy = "newest"
+        });
+
+        modules = page.Items;
+        loadingModules = false;
+        StateHasChanged();
+    }
+
+    private async Task SelectCategoryAsync(CategoryDto category)
+    {
+        activeCategory = category;
+        if (OnActiveCategoryChanged.HasDelegate)
+        {
+            await OnActiveCategoryChanged.InvokeAsync(category);
+        }
+        await LoadModulesAsync(category);
+    }
+
+    private CategoryPricingDto PricingOf(ProductListItemDto product)
+        => allCategories.FirstOrDefault(c => c.Slug == product.CategorySlug)?.Pricing
+           ?? activeCategory?.Pricing
+           ?? CategoryPricingDto.Free;
+
+    private int MinUsersFor(ProductListItemDto product) => Math.Max(1, PricingOf(product).UsersIncluded);
+
+    private Picked? SelectionOf(ProductListItemDto p)
+        => selected.FirstOrDefault(s => s.Product.Id == p.Id);
+
+    private void ToggleModule(ProductListItemDto product)
+    {
+        var existing = SelectionOf(product);
+        if (existing is not null)
+        {
+            selected.Remove(existing);
+        }
+        else
+        {
+            var pricing = PricingOf(product);
+            selected.Add(new Picked
+            {
+                Product = product,
+                Users = Math.Max(1, pricing.UsersIncluded),
+                ExtraCompanies = 0
+            });
+        }
+
+        _ = RefreshQuoteAsync();
+    }
+
+    private void RemoveLine(string productId)
+    {
+        var line = selected.FirstOrDefault(s => s.Product.Id == productId);
+        if (line is not null) selected.Remove(line);
+        _ = RefreshQuoteAsync();
+    }
+
+    private void ClearSelection()
+    {
+        selected.Clear();
+        quote = null;
+    }
+
+    private void StepUsers(ProductListItemDto product, Picked sel, int delta)
+    {
+        var pricing = PricingOf(product);
+        var min = MinUsersFor(product);
+        var max = Math.Max(min, pricing.MaxUsers);
+        sel.Users = Math.Clamp(sel.Users + delta, min, max);
+        _ = RefreshQuoteAsync();
+    }
+
+    private void StepCompanies(ProductListItemDto product, Picked sel, int delta)
+    {
+        var pricing = PricingOf(product);
+        var max = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        sel.ExtraCompanies = Math.Clamp(sel.ExtraCompanies + delta, 0, max);
+        _ = RefreshQuoteAsync();
+    }
+
+    private void ToggleMobile(Picked sel)
+    {
+        sel.IncludeMobile = !sel.IncludeMobile;
+        _ = RefreshQuoteAsync();
+    }
+
+    private decimal UsersCost(ProductListItemDto p, Picked sel)
+    {
+        var pricing = PricingOf(p);
+        var included = Math.Max(1, pricing.UsersIncluded);
+        return Math.Max(0, sel.Users - included) * Math.Max(0, pricing.PricePerUserToman);
+    }
+
+    private decimal CompaniesCost(ProductListItemDto p, Picked sel)
+        => Math.Max(0, sel.ExtraCompanies) * Math.Max(0, PricingOf(p).PricePerExtraCompanyToman);
+
+    private decimal MobileCost(ProductListItemDto p, Picked sel)
+    {
+        var pricing = PricingOf(p);
+        return sel.IncludeMobile ? Math.Max(0, pricing.PriceMobileToman) : 0m;
+    }
+
+    private decimal UnitPriceOf(ProductListItemDto p)
+    {
+        var sel = SelectionOf(p);
+        if (sel is null) return p.BasePriceToman;
+
+        var server = quote?.Lines.FirstOrDefault(l => l.ProductId == p.Id);
+        if (server is not null) return server.Price.TotalToman;
+
+        return p.BasePriceToman + UsersCost(p, sel) + CompaniesCost(p, sel) + MobileCost(p, sel);
+    }
+
+    private decimal TotalToman() => quote?.TotalToman ?? selected.Sum(s => UnitPriceOf(s.Product));
+
+    private string SummaryFor(ProductListItemDto p, Picked sel)
+    {
+        var server = quote?.Lines.FirstOrDefault(l => l.ProductId == p.Id);
+        if (server is not null) return server.Summary;
+
+        var parts = new List<string>
+        {
+            sel.Users <= MinUsersFor(p) ? "نسخهٔ دسکتاپ، ۱ کاربر" : $"نسخهٔ دسکتاپ، {Helpers.Fa.Num(sel.Users)} کاربر"
+        };
+
+        if (sel.ExtraCompanies > 0)
+            parts.Add($"{Helpers.Fa.Num(sel.ExtraCompanies)} شرکتِ اضافه (هر شرکت {Helpers.Fa.Num(sel.Users)} کاربر)");
+
+        if (sel.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+
+        return string.Join(" • ", parts);
+    }
+
+    private sealed record Line(Picked Selection, ProductListItemDto Product, string Summary, decimal UnitPrice);
+
+    private List<Line> SelectedLines() => selected
+        .Select(s => new Line(s, s.Product, SummaryFor(s.Product, s), UnitPriceOf(s.Product)))
+        .ToList();
+
+    private async Task RefreshQuoteAsync()
+    {
+        if (selected.Count == 0)
+        {
+            quote = null;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        try
+        {
+            var items = selected.Select(s => new ModuleSelectionDto
+            {
+                ProductId = s.Product.Id,
+                Users = s.Users,
+                ExtraCompanies = s.ExtraCompanies,
+                IncludeMobile = s.IncludeMobile
+            }).ToList();
+
+            var result = await Api.QuoteModulesAsync(items);
+            if (result is not null) quote = result;
+        }
+        catch
+        {
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task<bool> AddAllToCart()
+    {
+        if (selected.Count == 0) return false;
+
+        busy = true;
+        var added = 0;
+
+        foreach (var s in selected.ToList())
+        {
+            var ok = await Cart.AddConfiguredAsync(new ModuleSelectionDto
+            {
+                ProductId = s.Product.Id,
+                Users = s.Users,
+                ExtraCompanies = s.ExtraCompanies,
+                IncludeMobile = s.IncludeMobile
+            });
+
+            if (!ok)
+            {
+                Toast.Push("افزودن به سبد انجام نشد", Cart.Error ?? "دوباره تلاش کنید.", ToastTone.Bad);
+                busy = false;
+                return false;
+            }
+
+            added++;
+        }
+
+        busy = false;
+        Toast.Push("به سبد اضافه شد",
+            $"{Helpers.Fa.Num(added)} ماژول با همان پیکربندی به سبدِ خرید رفت.", ToastTone.Ok);
+
+        return true;
+    }
+
+    private async Task PayNow()
+    {
+        var ok = await AddAllToCart();
+        if (ok) Nav.NavigateTo("/checkout");
+    }
+}

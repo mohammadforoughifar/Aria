@@ -60,8 +60,13 @@ else
                 }
                 else
                 {
-                    <span class="prod-card__icon" style="width:64px;height:64px;border-radius:var(--r-lg);font-size:22px;background:@(product.AccentColor)1a;color:@product.AccentColor">
-                        <Icon Name="@IconOf(product.CategorySlug)" Size="28" />
+                    <span class="prod-card__icon" style="width:68px;height:68px;border-radius:var(--r-lg);font-size:22px;background:@(product.AccentColor)1a;color:@product.AccentColor">
+                        <CategoryIcon @key="@($"{product.Id}:{product.CategoryIcon}:{product.CategorySlug}")"
+                                      Icon="@product.CategoryIcon"
+                                      FallbackSlug="@product.CategorySlug"
+                                      Size="56"
+                                      LinearSize="30"
+                                      Alt="@product.CategoryName" />
                     </span>
                 }
 
@@ -436,14 +441,4 @@ else
         reviewTitle = ""; reviewBody = ""; rating = 5;
         Toast.Push("نظر شما ثبت شد", "پس از تأییدِ تیم پشتیبانی نمایش داده می‌شود.", ToastTone.Ok);
     }
-
-    private static string IconOf(string slug) => slug switch
-    {
-        "erp-suite" => "layers",
-        "finance-accounting" => "calculator",
-        "operations-inventory" => "boxes",
-        "desktop-productivity" => "monitor",
-        "addons-integrations" => "puzzle",
-        _ => "package",
-    };
 }

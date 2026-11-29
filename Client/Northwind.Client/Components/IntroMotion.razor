@@ -1,0 +1,505 @@
+@* ==========================================================================
+   IntroMotion — کامپوننت مستقل موشن اینترو سینمایی «فروغ آریا پارسیان»
+   - فراخوانی JS Interop به ماژول wwwroot/js/intro.js + GSAP ScrollTrigger
+   - تمام متن‌ها، رنگ‌ها و زمان‌ها از wwwroot/intro.config.json خوانده می‌شود
+   - غیرمسدودکننده: بارگذاری صفحه اصلی در پس‌زمینه هم‌زمان انجام می‌شود
+   ========================================================================== *@
+
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (ShowcaseScrollMode || HeroSectionMode || AutoScrollToModules || !_done)
+{
+    <div @ref="_overlayRef"
+         class="im-overlay @(_isReady ? "is-ready" : "") @(ShowcaseScrollMode ? "is-showcase-mode" : "") @(ShowcaseScrollMode && _settled ? "is-docked" : "") @(HeroSectionMode ? "is-hero-intro" : "") @((HeroSectionMode || (!ShowcaseScrollMode)) && _done ? "is-dismissed" : "") @(_isReduced ? "is-reduced" : "") @(_isExiting ? "is-exiting" : "")"
+         role="@(ShowcaseScrollMode || HeroSectionMode ? "region" : "dialog")"
+         aria-modal="@(ShowcaseScrollMode || HeroSectionMode ? null : "true")"
+         aria-hidden="@(!ShowcaseScrollMode && HeroSectionMode && _done ? "true" : null)"
+         tabindex="@(ShowcaseScrollMode || HeroSectionMode ? 0 : null)"
+         aria-label="معرفی نرم‌افزارهای یکپارچه فروغ آریا پارسیان"
+         dir="rtl">
+
+        <canvas @ref="_canvasRef" class="im-canvas" aria-hidden="true"></canvas>
+        <div class="im-dock-backdrop" aria-hidden="true"></div>
+
+        <div class="im-viewport">
+            <div @ref="_stageRef" class="im-stage">
+                <!-- صحنه ۳: تایتل اصلی با mask-reveal کلمه‌به‌کلمه -->
+                <section class="im-scene im-scene--brand" data-im-scene="brand" aria-hidden="true">
+                    <div class="im-brand__eyebrow" data-im-el="eyebrow">فروغ آریا پارسیان</div>
+                    <h2 class="im-brand__title" data-im-el="mainTitle" dir="rtl"></h2>
+                    <div class="im-brand__rule" data-im-el="titleRule"></div>
+                    <p class="im-brand__sub" data-im-el="enSubtitle" dir="ltr"></p>
+                </section>
+
+                <!-- صحنه ۷: لوگو و نام شرکت پس از همگرایی حلقه ذرات -->
+                <section class="im-scene im-scene--logo" data-im-scene="logo" aria-hidden="true">
+                    <div class="im-logo__wrap" data-im-el="logoWrap">
+                        <div class="im-logo__frame" data-im-el="logoMedia"></div>
+                        <div class="im-logo__name" data-im-el="logoName" dir="rtl"></div>
+                        <div class="im-logo__sub" data-im-el="logoSub" dir="ltr"></div>
+                    </div>
+                </section>
+
+                <!-- صحنه ۹ (ادامهٔ یکپارچه): پوشهٔ شیشه‌ای و فوران آبشاری کارت‌ها -->
+                <section class="im-scene im-scene--folder" data-im-scene="folder" aria-hidden="true">
+                    <div class="im-folder-stage" data-im-el="folderStage">
+                        <div class="im-folder-glow" data-im-el="folderGlow"></div>
+
+                        <div class="im-folder" data-im-el="folderBox">
+                            <div class="im-folder__back" data-im-el="folderBack">
+                                <span class="im-folder__tab"></span>
+                            </div>
+                            <div class="im-folder__emblem" data-im-el="folderEmblem"></div>
+                            <div class="im-folder__front" data-im-el="folderFront">
+                                <span class="im-folder__lip"></span>
+                                <span class="im-folder__sheen"></span>
+                            </div>
+                            <div class="im-folder__ripple" data-im-el="folderRipple"></div>
+                        </div>
+
+                        <div class="im-dock-caption" data-im-el="dockCaption">
+                            <span class="im-dock-caption__badge" data-im-el="dockEyebrow">اکوسیستم یکپارچه فروغ آریا پارسیان</span>
+                            <h2 class="im-dock-caption__title" data-im-el="dockTitle">هفت ماژول یکپارچه، یک هستهٔ مشترک</h2>
+                            <p class="im-dock-caption__sub" data-im-el="dockSub">پروندهٔ نرم‌افزارهای سازمانی آمادهٔ پیاده‌سازی برای ساماندهی و رشد کسب‌وکار شما</p>
+                        </div>
+
+                        <div class="im-burst-layer" data-im-el="burstLayer"></div>
+
+                        <div class="im-cursor" data-im-el="folderCursor">
+                            <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                                <path d="M5.5 3.8L22.2 13.6C23.5 14.3 23.3 16.2 21.8 16.7L14.8 18.8L11.7 25.1C11.0 26.5 9.0 26.3 8.6 24.8L3.7 5.6C3.3 4.1 4.2 3.0 5.5 3.8Z"
+                                      fill="#F8FAFC" stroke="#2563EB" stroke-width="1.6" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="im-scroll-hint" data-im-el="scrollHint" dir="rtl">
+                        <span class="im-scroll-hint__mouse" aria-hidden="true">
+                            <i></i>
+                        </span>
+                        <span class="im-scroll-hint__text" data-im-el="scrollHintText">برای دیدن نرم‌افزارها و ماژول‌ها اسکرول کنید</span>
+                        <span class="im-scroll-hint__chev" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                        </span>
+                    </div>
+                </section>
+
+                <!-- حالت reduced-motion (در حالت غیر Showcase): فید ساده لوگو + تایتل -->
+                <section class="im-scene im-scene--reduced" data-im-scene="reduced">
+                    <div class="im-reduced__card" data-im-el="reducedCard">
+                        <div class="im-reduced__logo" data-im-el="reducedLogo"></div>
+                        <h2 class="im-reduced__title" data-im-el="reducedTitle" dir="rtl"></h2>
+                        <p class="im-reduced__sub" data-im-el="reducedSub" dir="ltr"></p>
+                    </div>
+                </section>
+            </div>
+
+            <div class="im-chrome">
+                <div class="im-controls">
+                    <button @ref="_soundBtnRef"
+                            type="button"
+                            class="im-sound @(_soundOn ? "is-on" : "")"
+                            data-im-el="soundBtn"
+                            @onclick="ToggleSoundAsync"
+                            aria-pressed="@(_soundOn ? "true" : "false")"
+                            aria-label="@(_soundOn ? "قطع صدا" : "فعال‌سازی صدا")">
+                        @if (_soundOn)
+                        {
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                            </svg>
+                            <span class="im-sound__label">صدا روشن</span>
+                            <span class="im-sound__eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                        }
+                        else
+                        {
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                            </svg>
+                            <span class="im-sound__label">فعال‌سازی صدا</span>
+                        }
+                    </button>
+
+                    @if (!_settled)
+                    {
+                        <button @ref="_skipBtnRef"
+                                type="button"
+                                class="im-skip"
+                                data-im-el="skipBtn"
+                                @onclick="SkipAsync"
+                                aria-label="رد کردن انیمیشن معرفی">
+                            <span class="im-skip__label" data-im-el="skipText">رد کردن</span>
+                            @if (!HeroSectionMode)
+                            {
+                                <span class="im-skip__kbd" aria-hidden="true">Esc</span>
+                            }
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                                <line x1="18" y1="6" x2="6" y2="18" />
+                                <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                        </button>
+                    }
+                    else if (ShowcaseScrollMode)
+                    {
+                        <button type="button"
+                                class="im-replay"
+                                data-im-el="replayBtn"
+                                @onclick="ReplayAsync"
+                                aria-label="پخش مجدد انیمیشن معرفی">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="23 4 23 10 17 10" />
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                            </svg>
+                            <span data-im-el="replayText">پخش مجدد</span>
+                        </button>
+                    }
+                </div>
+
+                <div class="im-progress" aria-hidden="true">
+                    <div class="im-progress__fill" data-im-el="progressFill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>مسیر فایل پیکربندی JSON در wwwroot.</summary>
+    [Parameter] public string ConfigPath { get; set; } = "intro.config.json";
+
+    /// <summary>در صورت true، بدون توجه به sessionStorage دوباره پخش می‌شود.</summary>
+    [Parameter] public bool ForcePlay { get; set; }
+
+    /// <summary>حالت قدیمی پوشش سکشن Hero.</summary>
+    [Parameter] public bool HeroSectionMode { get; set; }
+
+    /// <summary>حالت صحنهٔ آغازین تمام‌صفحه همراه با پوشهٔ شیشه‌ای و انتقال ScrollTrigger به سکشن ماژول‌ها.</summary>
+    [Parameter] public bool ShowcaseScrollMode { get; set; }
+
+    /// <summary>پس از فوران ماژول‌ها از پوشه، به سکشن ماژول‌ها اسکرول خودکار انجام داده و ماژول‌ها را چیدمان می‌کند.</summary>
+    [Parameter] public bool AutoScrollToModules { get; set; }
+
+    /// <summary>شناسهٔ سکشن هدف ماژول‌ها برای همگام‌سازی ScrollTrigger.</summary>
+    [Parameter] public string ModulesTargetSelector { get; set; } = "#modulesSection";
+
+    /// <summary>پس از پایان یا استقرار صحنهٔ پایانی فراخوانی می‌شود.</summary>
+    [Parameter] public EventCallback OnFinished { get; set; }
+
+    private ElementReference _overlayRef;
+    private ElementReference _canvasRef;
+    private ElementReference _stageRef;
+    private ElementReference _skipBtnRef;
+    private ElementReference _soundBtnRef;
+
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _audioModule;
+    private DotNetObjectReference<IntroMotion>? _selfRef;
+    private object[]? _pendingModules;
+
+    private bool _mounted;
+    private bool _isReady;
+    private bool _done;
+    private bool _settled;
+    private bool _notified;
+    private bool _isReduced;
+    private bool _isExiting;
+    private bool _soundOn;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        _isReady = ForcePlay || AutoScrollToModules || ShowcaseScrollMode || HeroSectionMode;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _mounted || _done || _disposed) return;
+        _mounted = true;
+        _isReady = ForcePlay || AutoScrollToModules || ShowcaseScrollMode || HeroSectionMode;
+
+        try
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro.js");
+            if (_disposed)
+            {
+                try { await module.DisposeAsync(); } catch { }
+                return;
+            }
+            _module = module;
+            _selfRef = DotNetObjectReference.Create(this);
+
+            if (_pendingModules is { Length: > 0 })
+            {
+                try { await _module.InvokeVoidAsync("setDynamicModules", (object)_pendingModules); } catch { }
+            }
+
+            var status = await _module.InvokeAsync<IntroMountResult>(
+                "mount",
+                new
+                {
+                    overlay = _overlayRef,
+                    canvas = _canvasRef,
+                    stage = _stageRef,
+                    skipBtn = _skipBtnRef,
+                    soundBtn = _soundBtnRef,
+                    configPath = ConfigPath,
+                    forcePlay = ForcePlay || HeroSectionMode || ShowcaseScrollMode || AutoScrollToModules,
+                    heroSectionMode = HeroSectionMode,
+                    showcaseScrollMode = ShowcaseScrollMode,
+                    autoScrollToModules = AutoScrollToModules,
+                    modulesTargetSelector = ModulesTargetSelector
+                },
+                _selfRef);
+
+            if (_disposed) return;
+
+            if (status is null || !status.Started)
+            {
+                await CompleteAndCloseAsync();
+                return;
+            }
+
+            if (!_isReady)
+            {
+                _isReady = true;
+                StateHasChanged();
+            }
+
+            if (status.ReducedMotion)
+            {
+                _isReduced = true;
+                StateHasChanged();
+            }
+
+            if (status.SoundOn != _soundOn)
+            {
+                _soundOn = status.SoundOn;
+                StateHasChanged();
+            }
+
+            await EnsureAudioModuleAsync();
+        }
+        catch
+        {
+            if (!_disposed) await CompleteAndCloseAsync();
+        }
+    }
+
+    private async Task<IJSObjectReference?> EnsureAudioModuleAsync()
+    {
+        if (_disposed) return null;
+        if (_audioModule is not null) return _audioModule;
+        try
+        {
+            var audioMod = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro-audio.js");
+            if (_disposed)
+            {
+                try { await audioMod.DisposeAsync(); } catch { }
+                return null;
+            }
+            _audioModule = audioMod;
+            return _audioModule;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public async Task InitAudioAsync()
+    {
+        if (_disposed) return;
+        var audioMod = await EnsureAudioModuleAsync();
+        if (audioMod is null || _disposed) return;
+        try
+        {
+            var state = await audioMod.InvokeAsync<AudioInteropState>("initAudio");
+            if (state is not null && !_disposed)
+            {
+                _soundOn = !state.Muted;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch { }
+    }
+
+    public async Task SetMutedAsync(bool muted)
+    {
+        if (_disposed) return;
+        var audioMod = await EnsureAudioModuleAsync();
+        if (audioMod is null || _disposed) return;
+        try
+        {
+            var state = await audioMod.InvokeAsync<AudioInteropState>("setMuted", muted);
+            if (!_disposed)
+            {
+                _soundOn = state is not null ? !state.Muted : !muted;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch { }
+    }
+
+    public async Task PlayCueAsync(string name)
+    {
+        if (_disposed || string.IsNullOrWhiteSpace(name)) return;
+        var audioMod = await EnsureAudioModuleAsync();
+        if (audioMod is null || _disposed) return;
+        try { await audioMod.InvokeVoidAsync("playCue", name); }
+        catch { }
+    }
+
+    public async Task StopAudioAsync(int fadeMs = 200)
+    {
+        if (_audioModule is null) return;
+        try { await _audioModule.InvokeVoidAsync("stop", fadeMs); }
+        catch { }
+    }
+
+    private Task ToggleSoundAsync() => SetMutedAsync(_soundOn);
+
+    [JSInvokable]
+    public async Task NotifyAudioStateChanged(bool soundOn)
+    {
+        if (_disposed || _soundOn == soundOn) return;
+        _soundOn = soundOn;
+        try { await InvokeAsync(StateHasChanged); }
+        catch (ObjectDisposedException) { }
+        catch (OperationCanceledException) { }
+    }
+
+    public async Task SkipAsync()
+    {
+        if (_disposed || _settled || _isExiting) return;
+        _isExiting = true;
+
+        if (_module is not null)
+        {
+            try { await _module.InvokeVoidAsync("skip"); }
+            catch { if (!_disposed) await CompleteAndCloseAsync(); }
+        }
+        else
+        {
+            await StopAudioAsync(200);
+            await CompleteAndCloseAsync();
+        }
+    }
+
+    /// <summary>همگام‌سازی کارت‌های پوشهٔ اینترو با دسته‌بندی‌های واقعی سرور.</summary>
+    public async Task SetCategoriesAsync(IReadOnlyList<CategoryDto> categories)
+    {
+        if (_disposed || categories is null || categories.Count == 0) return;
+
+        var payload = categories
+            .Where(c => !string.Equals(c.Slug, "bundles", StringComparison.OrdinalIgnoreCase))
+            .Select(c => (object)new
+            {
+                id = c.Slug,
+                title = c.Name,
+                subtitle = string.IsNullOrWhiteSpace(c.Description)
+                    ? $"{Helpers.Fa.Num(c.ProductCount)} ماژول · فروغ آریا"
+                    : c.Description,
+                icon = Helpers.CategoryIcons.Resolve(c.Icon, c.Slug),
+                href = $"/catalog?cat={Uri.EscapeDataString(c.Slug)}"
+            })
+            .ToArray();
+
+        _pendingModules = payload;
+        if (_module is not null && payload.Length > 0)
+        {
+            try { await _module.InvokeVoidAsync("setDynamicModules", (object)payload); }
+            catch { }
+        }
+    }
+
+    /// <summary>پخش مجدد اینترو از ابتدا.</summary>
+    public async Task ReplayAsync()
+    {
+        if (_disposed || (!ShowcaseScrollMode && !HeroSectionMode && !AutoScrollToModules) || _module is null) return;
+        _done = false;
+        _isReady = true;
+        _settled = false;
+        _isExiting = false;
+        _notified = false;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            await _module.InvokeAsync<IntroMountResult>("replay");
+        }
+        catch { }
+    }
+
+    [JSInvokable]
+    public async Task NotifyIntroEnded()
+    {
+        if (_disposed) return;
+        await CompleteAndCloseAsync();
+    }
+
+    private async Task CompleteAndCloseAsync()
+    {
+        if (_disposed || _notified) return;
+        _notified = true;
+        _isExiting = false;
+        _isReady = ShowcaseScrollMode || _isReady;
+        _settled = true;
+        _done = !ShowcaseScrollMode;
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+            if (!_disposed && OnFinished.HasDelegate)
+            {
+                await OnFinished.InvokeAsync();
+            }
+        }
+        catch (ObjectDisposedException) { }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+
+        if (_module is not null)
+        {
+            try { await _module.InvokeVoidAsync("dispose"); } catch { }
+            try { await _module.DisposeAsync(); } catch { }
+            _module = null;
+        }
+        if (_audioModule is not null)
+        {
+            if (!_settled)
+            {
+                try { await _audioModule.InvokeVoidAsync("stop", 200); } catch { }
+            }
+            try { await _audioModule.DisposeAsync(); } catch { }
+            _audioModule = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+
+    private sealed class IntroMountResult
+    {
+        public bool Started { get; set; }
+        public bool ReducedMotion { get; set; }
+        public bool SoundOn { get; set; }
+    }
+
+    private sealed class AudioInteropState
+    {
+        public bool Ready { get; set; }
+        public bool Muted { get; set; }
+        public bool Paused { get; set; }
+    }
+}

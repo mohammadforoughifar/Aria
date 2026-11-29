@@ -1,0 +1,22 @@
+.cat-icon-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ci-size, 36px);
+    height: var(--ci-size, 36px);
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.cat-icon-box--img {
+    padding: 3px;
+    border-radius: 10px;
+}
+
+.cat-icon-box__img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 7px;
+}

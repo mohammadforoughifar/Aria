@@ -74,7 +74,8 @@ public sealed record ProductListItemDto(
     string Id, string Slug, string Name, string Tagline, ProductType Type,
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
-    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount);
+    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
+    string? CategoryIcon = null);
 
 public sealed record ProductDetailDto(
     string Id, string Slug, string Name, string Tagline, string Description,
@@ -86,7 +87,8 @@ public sealed record ProductDetailDto(
     IReadOnlyList<string> Features, IReadOnlyList<string> SystemRequirements,
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
     IReadOnlyList<PlanDto> Plans, IReadOnlyList<ProductVersionDto> Versions,
-    IReadOnlyList<ReviewDto> Reviews);
+    IReadOnlyList<ReviewDto> Reviews,
+    string? CategoryIcon = null);
 
 /* ------------------------------- Commerce ------------------------------- */
 

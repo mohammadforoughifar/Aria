@@ -18,7 +18,12 @@
     <div class="prod-card__body">
         <div class="prod-card__top">
             <span class="prod-card__icon" style="background:@(Product.AccentColor)1a;color:@Product.AccentColor">
-                <Icon Name="@Icon" Size="19" />
+                <CategoryIcon @key="@($"{Product.Id}:{Product.CategoryIcon}:{Product.CategorySlug}")"
+                              Icon="@Product.CategoryIcon"
+                              FallbackSlug="@Product.CategorySlug"
+                              Size="38"
+                              LinearSize="20"
+                              Alt="@Product.CategoryName" />
             </span>
             <div class="grow">
                 <h3 class="prod-card__name">
@@ -65,16 +70,6 @@
 
 @code {
     [Parameter] public ProductListItemDto Product { get; set; } = default!;
-
-    private string Icon => Product.CategorySlug switch
-    {
-        "erp-suite" => "layers",
-        "finance-accounting" => "calculator",
-        "operations-inventory" => "boxes",
-        "desktop-productivity" => "monitor",
-        "addons-integrations" => "puzzle",
-        _ => "package",
-    };
 
     private string TypeLabel => Product.Type switch
     {
