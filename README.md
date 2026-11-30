@@ -176,6 +176,11 @@ dotnet run --project Client/Northwind.Client     # 5212
 
 ```bash
 bash start-preview.sh    # انتشارِ کلاینت + اجرا روی 0.0.0.0:5210
+
+**اگر بعد از F5 سایت بالا نیامد:** `TROUBLESHOOT-F5.md` (نشانه ← دلیل ← درمان) و
+`tools/check-env.ps1` / `tools/check-env.sh` برایِ سنجشِ یک‌جایِ پیش‌نیازها
+(.NET 9، SQL Server روی ۱۴۳۳، پورت‌ها، گواهیِ HTTPS). شایع‌ترین دلیل: SQL Server
+جواب نمی‌دهد و API عمداً بالا نمی‌آید.
 bash start-server.sh     # فقط API روی 0.0.0.0:5211
 ```
 

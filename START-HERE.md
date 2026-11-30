@@ -23,6 +23,30 @@ Client/Northwind.Client/Northwind.Client.csproj
 
 ---
 
+## ۰. پیش‌نیازها (پیش از F5)
+
+این برنامه برایِ بالا آمدن به دو چیز بیرون از مخزن نیاز دارد:
+
+1. **.NET 9 SDK**
+2. **SQL Server** که جواب بدهد — برنامه اگر به پایگاه‌داده نرسد **بالا نمی‌آید**
+   (عمدی است؛ جانشینی ندارد). ساده‌ترین راه:
+
+```bash
+docker compose up -d              # SQL Server روی 1433
+docker compose logs -f sqlserver   # تا «ready for client connections» (Ctrl+C)
+```
+
+اگر بعد از F5 سایت نیامد، اول این را اجرا کنید:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\check-env.ps1   # ویندوز
+bash tools/check-env.sh                                          # لینوکس/مک
+```
+
+و اگر مشکل حل نشد: **`TROUBLESHOOT-F5.md`** (نشانه ← دلیل ← درمان).
+
+---
+
 ## ۱. اجرا کردن
 
 ### راهِ اول — خط فرمان (همهٔ سیستم‌ها)
@@ -32,7 +56,11 @@ cd Aria
 dotnet run --project Client/Northwind.Client
 ```
 
-سپس مرورگر را باز کنید روی: **http://localhost:5210**
+سپس مرورگر را باز کنید روی: **http://localhost:5212**
+
+> این حالت فقط کلاینت است؛ برایِ داده‌ها **API هم باید روشن باشد** (`run-api.cmd` روی ۵۱۸۲).
+> ساده‌ترین راهِ دیدنِ کلِ سایت با یک پروسه: `run-api.cmd` و باز کردنِ **http://localhost:5182**
+> (پورتِ ۵۲۱۰ فقط در `start-preview.sh` برایِ محیطِ ابری استفاده می‌شود).
 
 > اگر گفت `dotnet یافت نشد`: باید **.NET 9 SDK** را نصب کنید
 > (از [dotnet.microsoft.com/download](https://dotnet.microsoft.com/download) — نسخهٔ SDK 9).
