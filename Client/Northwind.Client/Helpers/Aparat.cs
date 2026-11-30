@@ -84,13 +84,13 @@ public static partial class Aparat
     }
 
     /// <summary>ساختِ نشانی رسمی embed آپارات مستقیم از روی شناسهٔ ویدیو.</summary>
-    public static string? EmbedUrlFromHash(string? hash)
+    public static string? EmbedUrlFromHash(string? hash, bool autoplay = false)
         => IsValidHash(hash)
-            ? $"https://www.aparat.com/video/video/embed/videohash/{hash!.Trim()}/vt/frame"
+            ? $"https://www.aparat.com/video/video/embed/videohash/{hash!.Trim()}/vt/frame" + (autoplay ? "?autoplay=true" : "")
             : null;
 
     /// <summary>نشانیِ آماده برای <c>src</c> در <c>&lt;iframe&gt;</c>؛ برای mp4 و لینک نامعتبر null.</summary>
-    public static string? EmbedUrl(string? url) => EmbedUrlFromHash(HashOf(url));
+    public static string? EmbedUrl(string? url, bool autoplay = false) => EmbedUrlFromHash(HashOf(url), autoplay);
 
     /// <summary>نشانیِ تماشا در آپارات از روی شناسه.</summary>
     public static string? WatchUrlFromHash(string? hash)

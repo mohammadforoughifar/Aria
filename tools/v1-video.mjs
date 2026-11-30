@@ -22,7 +22,7 @@ ok('دکمهٔ پخش هست', (await p.locator('button[aria-label*="پخش"]').
 await p.locator('button[aria-label*="پخش"]').first().click();
 await p.waitForTimeout(1200);
 const iframe = await p.locator('iframe[src*="aparat.com"]').first().getAttribute('src').catch(() => null);
-ok('پخش‌کنندهٔ آپارات جای‌گذاری شد', !!iframe && iframe.includes('videohash/nlk1rob'), iframe ?? '—');
+ok('پخش‌کنندهٔ آپارات جای‌گذاری شد', !!iframe && iframe.includes('videohash/nlk1rob') && iframe.includes('autoplay=true'), iframe ?? '—');
 ok('کاور موشن پس از کلیک حذف شد', (await p.locator('.pvc-stage').count()) === 0);
 ok('allowfullscreen دارد', (await p.locator('iframe[src*="aparat.com"][allowfullscreen]').count()) > 0);
 ok('لینکِ «دیدن در آپارات» هست', (await p.locator('a[href*="aparat.com"]').count()) > 0);

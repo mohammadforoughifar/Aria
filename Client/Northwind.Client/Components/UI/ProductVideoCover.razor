@@ -13,7 +13,29 @@
 else
 {
     <div class="pvc-frame">
-        @if (!_showPlayer)
+        @if (_mountPlayer)
+        {
+            @if (EmbedSrc is not null)
+            {
+                <iframe class="pvc-iframe"
+                        src="@EmbedSrc"
+                        title="@($"ویدیوی معرفی {DisplayProductTitle}")"
+                        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                        allowfullscreen></iframe>
+            }
+            else if (!string.IsNullOrWhiteSpace(DirectVideoUrl))
+            {
+                <video class="pvc-video"
+                       controls
+                       autoplay
+                       playsinline
+                       preload="auto"
+                       src="@DirectVideoUrl"
+                       title="@($"ویدیوی معرفی {DisplayProductTitle}")"></video>
+            }
+        }
+
+        @if (!_coverRemoved)
         {
             <div class="pvc-stage @(_isLaunching ? "is-launching" : "") @(_isFading ? "is-fading" : "")"
                  @onclick="PlayAsync">
@@ -49,24 +71,6 @@ else
                 </div>
             </div>
         }
-        else if (EmbedSrc is not null)
-        {
-            <iframe class="pvc-iframe"
-                    src="@EmbedSrc"
-                    title="@($"ویدیوی معرفی {DisplayProductTitle}")"
-                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                    allowfullscreen></iframe>
-        }
-        else if (!string.IsNullOrWhiteSpace(DirectVideoUrl))
-        {
-            <video class="pvc-video"
-                   controls
-                   autoplay
-                   playsinline
-                   preload="metadata"
-                   src="@DirectVideoUrl"
-                   title="@($"ویدیوی معرفی {DisplayProductTitle}")"></video>
-        }
     </div>
 }
 
@@ -81,19 +85,20 @@ else
     private bool _disposed;
     private bool _isLaunching;
     private bool _isFading;
-    private bool _showPlayer;
+    private bool _mountPlayer;
+    private bool _coverRemoved;
 
     private bool HasAparat => Helpers.Aparat.IsValidHash(AparatHash);
     private bool HasDirect => !HasAparat && Helpers.Aparat.IsDirect(DirectVideoUrl);
     private bool HasValidVideo => HasAparat || HasDirect;
 
-    private string? EmbedSrc => HasAparat ? Helpers.Aparat.EmbedUrlFromHash(AparatHash) : null;
+    private string? EmbedSrc => HasAparat ? Helpers.Aparat.EmbedUrlFromHash(AparatHash, autoplay: true) : null;
     private string DisplayProductTitle => Helpers.Fa.DigitsOf(string.IsNullOrWhiteSpace(ProductTitle) ? "محصول" : ProductTitle.Trim());
     private string PlayAriaLabel => $"پخش ویدیوی معرفی {DisplayProductTitle}";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && HasValidVideo && !_showPlayer && !_disposed)
+        if (firstRender && HasValidVideo && !_coverRemoved && !_disposed)
         {
             _mounted = true;
             await Js.ProductVideoCoverMount(_motionEl, new
@@ -106,8 +111,9 @@ else
 
     private async Task PlayAsync()
     {
-        if (_isLaunching || _showPlayer || !HasValidVideo) return;
+        if (_isLaunching || _coverRemoved || !HasValidVideo) return;
         _isLaunching = true;
+        _mountPlayer = true;
         StateHasChanged();
 
         try
@@ -119,6 +125,8 @@ else
         }
         catch { }
 
+        if (_disposed) return;
+
         _isFading = true;
         StateHasChanged();
 
@@ -126,7 +134,7 @@ else
         if (_disposed) return;
 
         await DisposeMotionAsync();
-        _showPlayer = true;
+        _coverRemoved = true;
         StateHasChanged();
     }
 
