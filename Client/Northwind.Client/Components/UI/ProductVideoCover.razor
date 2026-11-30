@@ -1,7 +1,9 @@
 @using System.Net.Http.Json
+@using Microsoft.Extensions.Configuration
 @implements IAsyncDisposable
 @inject Services.JsInterop Js
 @inject Services.ApiEndpoint ApiEndpoint
+@inject IConfiguration Configuration
 @inject HttpClient Http
 @inject NavigationManager Nav
 
@@ -41,14 +43,30 @@ else
         @if (!_coverRemoved)
         {
             <div class="pvc-stage @(_isLaunching ? "is-launching" : "") @(_isFading ? "is-fading" : "")"
+                 @ref="_stageEl"
                  @onclick="PlayAsync">
-                @if (!string.IsNullOrWhiteSpace(PosterUrl))
-                {
-                    <img class="pvc-poster-bg" src="@PosterUrl" alt="" aria-hidden="true"
-                         loading="lazy" onerror="this.style.display='none'" />
-                }
+                <div class="pvc-media-layer" aria-hidden="true">
+                    <img class="pvc-bg-poster"
+                         src="@CoverPosterPath"
+                         alt=""
+                         aria-hidden="true"
+                         onerror="this.style.display='none'" />
+                    <video class="pvc-bg-video"
+                           muted
+                           loop
+                           playsinline
+                           autoplay
+                           preload="metadata"
+                           poster="@CoverPosterPath"
+                           tabindex="-1"
+                           disablepictureinpicture
+                           controlslist="nodownload nofullscreen noremoteplayback"
+                           aria-hidden="true">
+                        <source src="@CoverWebmPath" type="video/webm" />
+                        <source src="@CoverMp4Path" type="video/mp4" />
+                    </video>
+                </div>
 
-                <div class="pvc-motion" @ref="_motionEl" aria-hidden="true"></div>
                 <div class="pvc-vignette" aria-hidden="true"></div>
 
                 <div class="pvc-center">
@@ -83,7 +101,7 @@ else
     [Parameter] public string? PosterUrl { get; set; }
     [Parameter] public string? DirectVideoUrl { get; set; }
 
-    private ElementReference _motionEl;
+    private ElementReference _stageEl;
     private readonly CancellationTokenSource _cts = new();
     private bool _mounted;
     private bool _disposed;
@@ -106,8 +124,27 @@ else
         ? Helpers.Aparat.EmbedUrlFromHash(AparatHash, autoplay: true, muted: true)
         : null;
 
+    private string CoverWebmPath => NormalizeMediaPath(Configuration["ProductVideoCover:WebmPath"], "media/product-cover.webm");
+    private string CoverMp4Path => NormalizeMediaPath(Configuration["ProductVideoCover:Mp4Path"], "media/product-cover.mp4");
+    private string CoverPosterPath => NormalizeMediaPath(Configuration["ProductVideoCover:PosterPath"], "media/product-cover-poster.jpg");
+
     private string DisplayProductTitle => Helpers.Fa.DigitsOf(string.IsNullOrWhiteSpace(ProductTitle) ? "محصول" : ProductTitle.Trim());
     private string PlayAriaLabel => $"پخش ویدیوی معرفی {DisplayProductTitle}";
+
+    private static string NormalizeMediaPath(string? configured, string fallback)
+    {
+        var raw = string.IsNullOrWhiteSpace(configured) ? fallback : configured.Trim();
+        if (raw.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return raw;
+        }
+        if (raw.StartsWith("wwwroot/", StringComparison.OrdinalIgnoreCase))
+        {
+            raw = raw["wwwroot/".Length..];
+        }
+        return raw.TrimStart('/');
+    }
 
     protected override void OnParametersSet()
     {
@@ -122,10 +159,11 @@ else
         if (firstRender && HasValidVideo && !_coverRemoved && !_disposed)
         {
             _mounted = true;
-            await Js.ProductVideoCoverMount(_motionEl, new
+            await Js.ProductVideoCoverMount(_stageEl, new
             {
-                productTitle = DisplayProductTitle,
-                hasPoster = !string.IsNullOrWhiteSpace(PosterUrl)
+                webmPath = CoverWebmPath,
+                mp4Path = CoverMp4Path,
+                posterPath = CoverPosterPath
             });
 
             if (HasAparat)
@@ -204,7 +242,7 @@ else
         {
             if (_mounted)
             {
-                await Js.ProductVideoCoverTriggerClick(_motionEl);
+                await Js.ProductVideoCoverTriggerClick(_stageEl);
             }
         }
         catch { }
@@ -219,16 +257,16 @@ else
 
         if (_disposed) return;
 
-        await DisposeMotionAsync();
+        await DisposeCoverAsync();
         _coverRemoved = true;
         StateHasChanged();
     }
 
-    private async Task DisposeMotionAsync()
+    private async Task DisposeCoverAsync()
     {
         if (!_mounted) return;
         _mounted = false;
-        try { await Js.ProductVideoCoverDispose(_motionEl); }
+        try { await Js.ProductVideoCoverDispose(_stageEl); }
         catch { }
     }
 
@@ -237,7 +275,7 @@ else
         _disposed = true;
         _cts.Cancel();
         _cts.Dispose();
-        await DisposeMotionAsync();
+        await DisposeCoverAsync();
     }
 
     private sealed class AparatResolveDto

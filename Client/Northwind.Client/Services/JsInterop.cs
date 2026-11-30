@@ -245,7 +245,7 @@ public sealed class JsInterop
         catch { /* نادیده گرفتن */ }
     }
 
-    /* ---------------- کاور موشن سه‌بعدی ویدیوی محصول ---------------- */
+    /* ---------------- کاور ویدیویی پس‌زمینه برای ویدیوی محصول ---------------- */
 
     private IJSObjectReference? _videoCoverModule;
 
@@ -253,7 +253,7 @@ public sealed class JsInterop
     {
         try
         {
-            _videoCoverModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/product-video-cover.js?v=20261130-10");
+            _videoCoverModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/product-video-cover.js?v=20261130-11");
             return _videoCoverModule;
         }
         catch { return null; }

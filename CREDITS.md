@@ -20,15 +20,3 @@
 
 **مجموع حجم کل فایل‌های صوتی (۱۳ فایل فعال):** `198,222` بایت (**۱۹۳٫۶ کیلوبایت** — زیر سقف ۴۰۰ کیلوبایت).
 
----
-
-# 3D Hand Models & Graphics Libraries Attribution
-
-برای بخش کاور موشنی ویدیوی معرفی محصولات (`ProductVideoCover.razor` و `wwwroot/js/product-video-cover.js`) از فایل‌های محلی با مجوز تجاری آزاد زیر استفاده شده است (بدون وابستگی به CDN):
-
-| منبع / فایل | مجوز | صاحب اثر / مرجع | حجم | توضیح کاربرد |
-| --- | --- | --- | --- | --- |
-| `Client/Northwind.Client/wwwroot/models/hands/left.glb`<br>`Client/Northwind.Client/wwwroot/models/hands/right.glb` | **MIT License** (Commercial-friendly, `LICENSE.txt`) | `@webxr-input-profiles/assets@1.0.20` (`generic-hand`) — Copyright (c) 2019 Amazon / Immersive Web | 93 KB + 92 KB | مدل‌های سه‌بعدی اسکلت‌دارِ دست چپ و راست (`SkinnedMesh`) برای رندر سیمی/سایه‌روشن در کاور ویدیوی محصول |
-| `Client/Northwind.Client/wwwroot/lib/three/three.cover.min.js` | **MIT License** (`LICENSE.txt`) | `three@0.187.0` (`Three.js` + `GLTFLoader`) | 609 KB (≈157 KB gzip) | موتور رندر WebGL2 و بارگذار glTF/GLB به‌صورت باندل محلی و lazy-loaded |
-| `Client/Northwind.Client/wwwroot/lib/gsap/gsap.min.js` | **GSAP Standard License** | GreenSock `GSAP 3.15.1` | 72 KB | زمان‌بندی سینمایی چرخهٔ ورود، تعلیق، لمس و عقب‌نشینی دست‌ها |
-
