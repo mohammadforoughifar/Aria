@@ -1,0 +1,146 @@
+@implements IAsyncDisposable
+@inject Services.JsInterop Js
+
+@if (!HasValidVideo)
+{
+    <div class="pvc-empty" role="status">
+        <span class="pvc-empty__icon" aria-hidden="true">
+            <Icon Name="play" Size="20" />
+        </span>
+        <span class="pvc-empty__text">ویدیویی برای این محصول ثبت نشده است</span>
+    </div>
+}
+else
+{
+    <div class="pvc-frame">
+        @if (!_showPlayer)
+        {
+            <div class="pvc-stage @(_isLaunching ? "is-launching" : "") @(_isFading ? "is-fading" : "")"
+                 @onclick="PlayAsync">
+                @if (!string.IsNullOrWhiteSpace(PosterUrl))
+                {
+                    <img class="pvc-poster-bg" src="@PosterUrl" alt="" aria-hidden="true"
+                         loading="lazy" onerror="this.style.display='none'" />
+                }
+
+                <div class="pvc-motion" @ref="_motionEl" aria-hidden="true"></div>
+                <div class="pvc-vignette" aria-hidden="true"></div>
+
+                <div class="pvc-center">
+                    <div class="pvc-btn-wrap">
+                        <span class="pvc-ripple" aria-hidden="true"></span>
+                        <button type="button"
+                                class="pvc-play"
+                                aria-label="@PlayAriaLabel"
+                                disabled="@_isLaunching"
+                                @onclick="PlayAsync"
+                                @onclick:stopPropagation="true">
+                            <span class="pvc-play__tri" aria-hidden="true">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M8.5 5.8v12.4c0 .8.88 1.28 1.54.84l9.2-6.2a1 1 0 0 0 0-1.68l-9.2-6.2A1 1 0 0 0 8.5 5.8Z" />
+                                </svg>
+                            </span>
+                        </button>
+                    </div>
+
+                    <span class="pvc-caption" aria-hidden="true">
+                        پخش ویدیوی معرفی · <strong>@DisplayProductTitle</strong>
+                    </span>
+                </div>
+            </div>
+        }
+        else if (EmbedSrc is not null)
+        {
+            <iframe class="pvc-iframe"
+                    src="@EmbedSrc"
+                    title="@($"ویدیوی معرفی {DisplayProductTitle}")"
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                    allowfullscreen></iframe>
+        }
+        else if (!string.IsNullOrWhiteSpace(DirectVideoUrl))
+        {
+            <video class="pvc-video"
+                   controls
+                   autoplay
+                   playsinline
+                   preload="metadata"
+                   src="@DirectVideoUrl"
+                   title="@($"ویدیوی معرفی {DisplayProductTitle}")"></video>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? AparatHash { get; set; }
+    [Parameter, EditorRequired] public string ProductTitle { get; set; } = "";
+    [Parameter] public string? PosterUrl { get; set; }
+    [Parameter] public string? DirectVideoUrl { get; set; }
+
+    private ElementReference _motionEl;
+    private bool _mounted;
+    private bool _disposed;
+    private bool _isLaunching;
+    private bool _isFading;
+    private bool _showPlayer;
+
+    private bool HasAparat => Helpers.Aparat.IsValidHash(AparatHash);
+    private bool HasDirect => !HasAparat && Helpers.Aparat.IsDirect(DirectVideoUrl);
+    private bool HasValidVideo => HasAparat || HasDirect;
+
+    private string? EmbedSrc => HasAparat ? Helpers.Aparat.EmbedUrlFromHash(AparatHash) : null;
+    private string DisplayProductTitle => Helpers.Fa.DigitsOf(string.IsNullOrWhiteSpace(ProductTitle) ? "محصول" : ProductTitle.Trim());
+    private string PlayAriaLabel => $"پخش ویدیوی معرفی {DisplayProductTitle}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && HasValidVideo && !_showPlayer && !_disposed)
+        {
+            _mounted = true;
+            await Js.ProductVideoCoverMount(_motionEl, new
+            {
+                productTitle = DisplayProductTitle,
+                hasPoster = !string.IsNullOrWhiteSpace(PosterUrl)
+            });
+        }
+    }
+
+    private async Task PlayAsync()
+    {
+        if (_isLaunching || _showPlayer || !HasValidVideo) return;
+        _isLaunching = true;
+        StateHasChanged();
+
+        try
+        {
+            if (_mounted)
+            {
+                await Js.ProductVideoCoverTriggerClick(_motionEl);
+            }
+        }
+        catch { }
+
+        _isFading = true;
+        StateHasChanged();
+
+        await Task.Delay(400);
+        if (_disposed) return;
+
+        await DisposeMotionAsync();
+        _showPlayer = true;
+        StateHasChanged();
+    }
+
+    private async Task DisposeMotionAsync()
+    {
+        if (!_mounted) return;
+        _mounted = false;
+        try { await Js.ProductVideoCoverDispose(_motionEl); }
+        catch { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await DisposeMotionAsync();
+    }
+}

@@ -244,4 +244,54 @@ public sealed class JsInterop
         try { await _js.InvokeVoidAsync("nw.scrollToId", id); }
         catch { /* نادیده گرفتن */ }
     }
+
+    /* ---------------- کاور موشن سه‌بعدی ویدیوی محصول ---------------- */
+
+    private IJSObjectReference? _videoCoverModule;
+
+    private async Task<IJSObjectReference?> ProductVideoCoverModule()
+    {
+        try
+        {
+            _videoCoverModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/product-video-cover.js?v=20261130-6");
+            return _videoCoverModule;
+        }
+        catch { return null; }
+    }
+
+    public async Task ProductVideoCoverMount(ElementReference el, object? options = null)
+    {
+        var mod = await ProductVideoCoverModule();
+        if (mod is null) return;
+        try { await mod.InvokeVoidAsync("init", el, options ?? new { }); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task ProductVideoCoverPause(ElementReference el)
+    {
+        if (_videoCoverModule is null) return;
+        try { await _videoCoverModule.InvokeVoidAsync("pause", el); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task ProductVideoCoverResume(ElementReference el)
+    {
+        if (_videoCoverModule is null) return;
+        try { await _videoCoverModule.InvokeVoidAsync("resume", el); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task ProductVideoCoverTriggerClick(ElementReference el)
+    {
+        if (_videoCoverModule is null) return;
+        try { await _videoCoverModule.InvokeVoidAsync("triggerClick", el); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task ProductVideoCoverDispose(ElementReference el)
+    {
+        if (_videoCoverModule is null) return;
+        try { await _videoCoverModule.InvokeVoidAsync("dispose", el); }
+        catch { /* نادیده گرفتن */ }
+    }
 }

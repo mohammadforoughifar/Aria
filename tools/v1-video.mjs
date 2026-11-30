@@ -23,13 +23,15 @@ await p.locator('button[aria-label*="پخش"]').first().click();
 await p.waitForTimeout(1200);
 const iframe = await p.locator('iframe[src*="aparat.com"]').first().getAttribute('src').catch(() => null);
 ok('پخش‌کنندهٔ آپارات جای‌گذاری شد', !!iframe && iframe.includes('videohash/nlk1rob'), iframe ?? '—');
+ok('کاور موشن پس از کلیک حذف شد', (await p.locator('.pvc-stage').count()) === 0);
 ok('allowfullscreen دارد', (await p.locator('iframe[src*="aparat.com"][allowfullscreen]').count()) > 0);
 ok('لینکِ «دیدن در آپارات» هست', (await p.locator('a[href*="aparat.com"]').count()) > 0);
 
-// محصولی که ویدیو ندارد نباید بخشِ خالی بسازد
+// محصولی که ویدیو ندارد باید فقط حالت خالی فارسی نشان دهد و کاور موشن را نمایش ندهد
 await p.goto(BASE + '/products/kanoon', { waitUntil: 'networkidle' });
 await p.waitForTimeout(2500);
-ok('محصولِ بدونِ ویدیو بخشِ خالی ندارد', !(await p.innerText('body')).includes('ویدیویِ معرفی'));
+ok('محصولِ بدونِ ویدیو حالتِ خالیِ فارسی دارد', (await p.innerText('body')).includes('ویدیویی برای این محصول ثبت نشده است'));
+ok('محصولِ بدونِ ویدیو کاورِ موشن ندارد', (await p.locator('.pvc-stage').count()) === 0);
 
 // ── فرمِ مدیریت ──
 console.log('\n■ فرمِ مدیریت');

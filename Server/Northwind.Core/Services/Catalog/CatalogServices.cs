@@ -265,6 +265,8 @@ public sealed class ProductService : IProductService
         if (!await _db.Categories.AnyAsync(c => c.Id == input.CategoryId, ct))
             throw new BadRequestException("دستهٔ انتخاب‌شده وجود ندارد.", "category_not_found");
 
+        var demoVideoUrl = ProductVideoUrl.NormalizeAndValidate(input.DemoVideoUrl);
+
         var product = new Product
         {
             Name = input.Name.Trim(),
@@ -285,7 +287,7 @@ public sealed class ProductService : IProductService
             Features = input.Features,
             Requirements = input.SystemRequirements,
             Gallery = input.Gallery,
-            DemoVideoUrl = input.DemoVideoUrl,
+            DemoVideoUrl = demoVideoUrl,
             CategoryId = input.CategoryId
         };
 
@@ -302,6 +304,8 @@ public sealed class ProductService : IProductService
 
         if (!await _db.Categories.AnyAsync(c => c.Id == input.CategoryId, ct))
             throw new BadRequestException("دستهٔ انتخاب‌شده وجود ندارد.", "category_not_found");
+
+        var demoVideoUrl = ProductVideoUrl.NormalizeAndValidate(input.DemoVideoUrl);
 
         product.Name = input.Name.Trim();
         product.Slug = await UniqueSlugAsync(input.Slug, input.Name, id, ct);
@@ -321,7 +325,7 @@ public sealed class ProductService : IProductService
         product.Features = input.Features;
         product.Requirements = input.SystemRequirements;
         product.Gallery = input.Gallery;
-        product.DemoVideoUrl = input.DemoVideoUrl;
+        product.DemoVideoUrl = demoVideoUrl;
         product.CategoryId = input.CategoryId;
 
         await _db.SaveChangesAsync(ct);
@@ -592,5 +596,65 @@ internal static class Slug
         var slug = new string(chars).Trim('-');
 
         return string.IsNullOrWhiteSpace(slug) ? $"item-{Guid.NewGuid():N}"[..12] : slug;
+    }
+}
+
+internal static partial class ProductVideoUrl
+{
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(?:https?://)?(?:www\.)?aparat\.com/(?:v/|embed/|video/video/embed/videohash/)(?<hash>[A-Za-z0-9_-]{3,32})(?:[/?#].*)?$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex AparatRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(?:https?://)?(?:www\.)?aparat\.com/shorts(?:/|$)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex AparatShortsRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^https?://.+\.(mp4|webm|ogg)(\?.*)?$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex DirectRegex();
+
+    public static string? NormalizeAndValidate(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        var trimmed = url.Trim();
+
+        if (AparatShortsRegex().IsMatch(trimmed))
+        {
+            throw new BadRequestException(
+                "ویدیوهای کوتاه (Shorts) آپارات قابلیت پخش در صفحهٔ محصول ندارند؛ لطفاً لینک عادی ویدیو (aparat.com/v/شناسه) را وارد کنید.",
+                "invalid_demo_video_url");
+        }
+
+        var m = AparatRegex().Match(trimmed);
+        if (m.Success)
+        {
+            var hash = m.Groups["hash"].Value;
+            if (System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^(?:https?://)?(?:www\.)?aparat\.com/v/", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                return trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                    ? trimmed
+                    : $"https://{trimmed.TrimStart('/')}";
+            }
+
+            return $"https://www.aparat.com/v/{hash}";
+        }
+
+        if (DirectRegex().IsMatch(trimmed))
+            return trimmed;
+
+        if (trimmed.Contains("aparat.com", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException(
+                "این لینکِ آپارات معتبر نیست. نشانیِ صفحهٔ ویدیو باید شکلِ «https://www.aparat.com/v/کدِویدیو» داشته باشد.",
+                "invalid_demo_video_url");
+        }
+
+        throw new BadRequestException(
+            "فقط لینکِ آپارات (aparat.com/v/…) یا فایلِ ویدیویِ مستقیم (mp4) پذیرفته می‌شود.",
+            "invalid_demo_video_url");
     }
 }

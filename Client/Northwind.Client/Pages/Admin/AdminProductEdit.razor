@@ -232,6 +232,7 @@ else
                            @bind:event="oninput" placeholder="https://www.aparat.com/v/nlk1rob" />
                     <span class="field__hint">
                         شکل‌های پذیرفته‌شده: <span class="num--lat">aparat.com/v/کد</span> ·
+                        <span class="num--lat">aparat.com/embed/کد</span> ·
                         لینکِ آمادهٔ جای‌گذاری (embed) · فایلِ <span class="num--lat">mp4</span>
                     </span>
                 </label>
@@ -240,23 +241,37 @@ else
                 {
                     @if (VideoProblem is not null)
                     {
-                        <div class="tiny" style="margin-top:8px;color:var(--bad-600);background:var(--bad-50,#fdeceb);padding:8px 10px;border-radius:var(--r-md)">
+                        <div class="tiny" role="alert" style="margin-top:8px;color:var(--bad-600);background:var(--bad-50,#fdeceb);padding:8px 10px;border-radius:var(--r-md)">
                             <Icon Name="alert" Size="13" /> @VideoProblem
                         </div>
                     }
                     else
                     {
+                        var extractedHash = Aparat.HashOf(draft.DemoVideoUrl);
+                        var embedPreview = Aparat.EmbedUrlFromHash(extractedHash);
                         <div class="row-2" style="margin-top:10px;gap:10px;align-items:center">
                             <div style="width:132px;height:74px;border-radius:var(--r-md);overflow:hidden;flex:none;
-                                        border:1px solid var(--line);background:linear-gradient(135deg,#111827,#374151);
-                                        display:flex;align-items:center;justify-content:center;color:#fff">
+                                        border:1px solid var(--line);background:linear-gradient(135deg,#060D1E,#0B1F3A);
+                                        display:flex;align-items:center;justify-content:center;color:#FBBF24">
                                 <Icon Name="play" Size="20" />
                             </div>
                             <div class="stack-1">
                                 <span class="tiny" style="color:var(--ok-600,#0f7b3f)">
-                                    <Icon Name="check" Size="13" /> لینک شناسایی شد@(Aparat.HashOf(draft.DemoVideoUrl) is { } h ? $" (کدِ {h})" : "")
+                                    <Icon Name="check" Size="13" />
+                                    @if (extractedHash is not null)
+                                    {
+                                        <span>لینک شناسایی شد · شناسهٔ استخراج‌شده: <strong class="num--lat">@extractedHash</strong></span>
+                                    }
+                                    else
+                                    {
+                                        <span>فایل ویدیوی مستقیم شناسایی شد</span>
+                                    }
                                 </span>
-                                <a class="tiny muted" href="@draft.DemoVideoUrl" target="_blank" rel="noopener">دیدنِ ویدیو در آپارات ↗</a>
+                                @if (embedPreview is not null)
+                                {
+                                    <span class="tiny muted num--lat" style="word-break:break-all">@embedPreview</span>
+                                }
+                                <a class="tiny muted" href="@Aparat.NormalizeUrl(draft.DemoVideoUrl)" target="_blank" rel="noopener">دیدنِ ویدیو در آپارات ↗</a>
                             </div>
                         </div>
                     }
@@ -755,6 +770,12 @@ else
             return;
         }
 
+        if (VideoProblem is { } videoErr)
+        {
+            Toast.Push("لینک ویدیوی معرفی نامعتبر است", videoErr, ToastTone.Warn);
+            return;
+        }
+
         busy = true;
         try
         {
@@ -772,7 +793,7 @@ else
                 Platform = draft.Platform,
                 Version = draft.Version,
                 AccentColor = draft.AccentColor,
-                DemoVideoUrl = string.IsNullOrWhiteSpace(draft.DemoVideoUrl) ? null : draft.DemoVideoUrl.Trim(),
+                DemoVideoUrl = Helpers.Aparat.NormalizeUrl(draft.DemoVideoUrl),
                 HeroImage = string.IsNullOrWhiteSpace(draft.HeroImage) ? null : draft.HeroImage.Trim(),
                 TrialDays = draft.TrialDays,
                 IsFeatured = draft.IsFeatured,
