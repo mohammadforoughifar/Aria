@@ -165,43 +165,28 @@ else
     <!-- ============ اکوسیستمِ نرم‌افزار (دیاگرامِ تعاملی) ============ -->
     <Ecosystem />
 
-    <!-- ============ راهکارها بر اساس نوع کسب‌وکار ============ -->
-    <section class="section section--sunk">
+    <!-- ============ دعوت به راهکارهای سازمانی ============ -->
+    <section class="section section--tight" id="solutionsBand">
         <div class="wrap">
-            <div class="section__head section__head--split">
-                <div>
-                    <div class="section__eyebrow">بر اساس نوع کسب‌وکار</div>
-                    <h2 class="section__title">چیدمانِ آماده برای حوزهٔ فعالیت شما</h2>
+            <div class="solutions-band">
+                <div class="solutions-band__body">
+                    <div class="section__eyebrow">برای سازمان‌ها</div>
+                    <h2 class="solutions-band__title">به‌دنبالِ چیدمانِ آماده برای حوزهٔ فعالیتِ خودتان هستید؟</h2>
+                    <p class="solutions-band__text">
+                        تولید، بازرگانی، خدماتی یا خرده‌فروشی — سبدِ پیشنهادیِ هر حوزه، مسیرِ مهاجرتِ داده
+                        و استقراری که یک لحظه عملیات را متوقف نمی‌کند.
+                    </p>
+                    <div class="solutions-band__chips">
+                        @foreach (var ind in industryBand)
+                        {
+                            <span class="industry-pill">@ind</span>
+                        }
+                    </div>
                 </div>
-                <a class="btn btn--ghost btn--sm" href="/solutions">
-                    راهکارهای سازمانی <Icon Name="arrow-left" Size="15" />
-                </a>
-            </div>
 
-            <div class="industry-grid">
-                @foreach (var ind in industryTracks)
-                {
-                    <a class="industry-card" href="@ind.Href">
-                        <div class="industry-card__top">
-                            <span class="industry-card__icon" style="background:@ind.TintBg;color:@ind.TintFg">
-                                <Icon Name="@ind.Icon" Size="21" />
-                            </span>
-                            <span class="industry-card__tag">@ind.Scope</span>
-                        </div>
-                        <h3 class="industry-card__title">@ind.Title</h3>
-                        <p class="industry-card__desc">@ind.Description</p>
-                        <div class="industry-card__pills">
-                            @foreach (var pill in ind.Modules)
-                            {
-                                <span class="industry-pill">@pill</span>
-                            }
-                        </div>
-                        <span class="industry-card__foot">
-                            <span>انتخاب و پیکربندی در تب نرم‌افزارها</span>
-                            <Icon Name="arrow-left" Size="15" />
-                        </span>
-                    </a>
-                }
+                <a class="btn btn--primary btn--lg solutions-band__cta" href="/solutions">
+                    راهکارهای سازمانی <Icon Name="arrow-left" Size="17" />
+                </a>
             </div>
         </div>
     </section>
@@ -232,29 +217,6 @@ else
                     }
                 </div>
             }
-        </div>
-    </section>
-
-    <!-- ============ Value props ============ -->
-    <section class="section section--sunk">
-        <div class="wrap">
-            <div class="section__head">
-                <div class="section__eyebrow">چرا فروغ آریا پارسیان</div>
-                <h2 class="section__title">مهندسی‌شده برای کسب‌وکارهایی که تحملِ توقف ندارند</h2>
-            </div>
-
-            <div class="grid-3">
-                @foreach (var v in values)
-                {
-                    <div class="card card--pad card--hover">
-                        <span class="stat__icon" style="background:@v.TintBg;color:@v.TintFg">
-                            <Icon Name="@v.Icon" Size="18" />
-                        </span>
-                        <h3 style="margin-top:16px;font-size:var(--fs-md)">@v.Title</h3>
-                        <p class="small muted-2" style="margin-top:6px;line-height:var(--lh-relax)">@v.Text</p>
-                    </div>
-                }
-            </div>
         </div>
     </section>
 
@@ -796,15 +758,15 @@ else
 
     private void ToggleFaq(string id) => openFaq = openFaq == id ? null : id;
 
-    private static readonly IReadOnlyList<IndustryTrack> industryTracks = new[]
+    /// <summary>فهرستِ کوتاهِ حوزه‌ها برایِ نوارِ «راهکارهای سازمانی» در صفحهٔ اصلی.</summary>
+    private static readonly IReadOnlyList<string> industryBand = new[]
     {
-        new IndustryTrack("تولیدی و کارخانه", "تولید و عملیات", "کنترل بهای تمام‌شده، گردش دستور کار، مواد اولیه و موجودی خط تولید در یک نگاه.", "sliders", "/catalog?cat=manufacturing&module=workorder", "#EFF6FF", "#2563EB", new[] { "دستور کار", "انبار و لجستیک", "مالی و حسابداری" }),
-        new IndustryTrack("بازرگانی، پخش و فروش", "عمده‌فروشی و توزیع", "مدیریت شعب و فروش مویرگی، تسویه فاکتورها، کنترل موجودی انبارها و ارسال مودیان.", "truck", "/catalog?cat=sales&module=pos", "#ECFDF5", "#059669", new[] { "سامانه فروشگاهی", "انبار و لجستیک", "سامانه مودیان" }),
-        new IndustryTrack("شرکت‌های خدماتی و پیمانکاری", "پروژه و منابع انسانی", "گردش مکاتبات اداری، قراردادها، کارکرد پرسنل و گزارش‌های صورت‌وضعیت مالی.", "building", "/catalog?cat=tools&module=automation", "#EEF2FF", "#4F46E5", new[] { "اتوماسیون اداری", "منابع انسانی", "مالی و حسابداری" }),
-        new IndustryTrack("فروشگاه‌ها و خرده‌فروشی", "صندوق و فروش مستقیم", "فروش سریع صندوقی، اتصال بارکدخوان و کارت‌خوان، صدور آنی فاکتور الکترونیک.", "cart", "/catalog?cat=sales&module=pos", "#FFFBEB", "#D97706", new[] { "سامانه فروشگاهی", "سامانه مودیان", "پیام‌رسان و موبایل" }),
+        "تولیدی و کارخانه",
+        "بازرگانی و پخش",
+        "خدماتی و پیمانکاری",
+        "فروشگاه و خرده‌فروشی"
     };
 
-    private sealed record IndustryTrack(string Title, string Scope, string Description, string Icon, string Href, string TintBg, string TintFg, IReadOnlyList<string> Modules);
 
     /// <summary>بسته‌های اشتراک (از پایگاه‌داده؛ دستهٔ bundles در پنل قابلِ ویرایش است).</summary>
     private IReadOnlyList<ProductDetailDto>? bundles;
@@ -844,15 +806,5 @@ else
         StateHasChanged();
     }
 
-    private static readonly IReadOnlyList<ValueProp> values = new[]
-    {
-        new ValueProp("server", "روی زیرساخت خودتان", "داده‌ها از سازمان خارج نمی‌شود. نصب روی سرورِ داخلی یا ابرِ اختصاصی، با پشتیبان‌گیریِ خودکار.", "#eef2ff", "#4f46e5"),
-        new ValueProp("zap", "استقرار در یک بعدازظهر", "جادوگرِ نصب و ابزار مهاجرت، انتقال از سیستم قبلی را بدون توقفِ عملیات انجام می‌دهد.", "#ecfdf5", "#059669"),
-        new ValueProp("code", "API برای هر یکپارچه‌سازی", "مستنداتِ OpenAPI، کلیدهای اختصاصی و لایهٔ معنایی آماده برای ابزارهای تحلیلی.", "#f5f3ff", "#7c3aed"),
-        new ValueProp("headphones", "پشتیبانیِ مهندسی", "تیکت‌ها را مهندسانی پاسخ می‌دهند که خودِ ماژول را نوشته‌اند — نه یک مرکز تماسِ عمومی.", "#fff1f2", "#e11d48"),
-        new ValueProp("shield", "حسابرسی و ردیابی کامل", "تاریخچهٔ تغییرات، تفکیک وظایف و گزارش‌های قانونی از همان روز اول فعال‌اند.", "#eff6ff", "#2563eb"),
-        new ValueProp("database", "یک لایهٔ دادهٔ مشترک", "همهٔ ماژول‌ها روی یک هستهٔ تراکنشی کار می‌کنند؛ مغایرت‌گیریِ دستی حذف می‌شود.", "#f0fdfa", "#0d9488"),
-    };
 
-    private sealed record ValueProp(string Icon, string Title, string Text, string TintBg, string TintFg);
 }
