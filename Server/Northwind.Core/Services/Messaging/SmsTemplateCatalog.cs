@@ -14,8 +14,35 @@ public sealed record SmsTemplateDefinition(
     /// <summary>نامِ الگو در پنلِ کاوه‌نگار — همین در <c>template=</c> می‌رود.</summary>
     string PatternName,
     string Body,
-    string TokenHint,
-    int SortOrder);
+    /// <summary>
+    /// ترتیبِ متغیرها به‌ترتیبِ کاوه‌نگار: خانهٔ ۰ = <c>token</c>، ۱ = <c>token2</c>،
+    /// ۲ = <c>token3</c>. تغییرِ ترتیب یا حذفِ یک متغیر = ویرایشِ همین آرایه.
+    /// </summary>
+    string[] TokenOrder,
+    int SortOrder)
+{
+    /// <summary>راهنمایِ خوانا برایِ پنل: «token = نام · token2 = موضوع».</summary>
+    public string TokenHint
+    {
+        get
+        {
+            var names = new[] { "token", "token2", "token3" };
+            var labels = TokenOrder.Select(LabelOf).ToArray();
+            return string.Join(" · ", labels.Select((l, i) => $"{names[i]} = {l}"));
+        }
+    }
+
+    private static string LabelOf(string placeholder) => placeholder switch
+    {
+        SmsTemplateCatalog.Tokens.Name => "نام",
+        SmsTemplateCatalog.Tokens.Reference => "شماره (سفارش/درخواست)",
+        SmsTemplateCatalog.Tokens.Amount => "مبلغ (تومان)",
+        SmsTemplateCatalog.Tokens.Phone => "موبایل",
+        SmsTemplateCatalog.Tokens.Topic => "موضوع",
+        SmsTemplateCatalog.Tokens.Store => "نامِ فروشگاه",
+        _ => placeholder
+    };
+}
 
 public static class SmsTemplateCatalog
 {
@@ -65,7 +92,7 @@ public static class SmsTemplateCatalog
             "customer",
             PatternNames.OrderCustomer,
             "{نام} عزیز، سفارشِ {شماره} به مبلغِ {مبلغ} تومان ثبت شد. فاکتور در پنلِ شما آماده است. {فروشگاه}",
-            "token = نام · token2 = شمارهٔ سفارش · token3 = مبلغ (تومان)",
+            new[] { Tokens.Name, Tokens.Reference, Tokens.Amount },
             1),
 
         new SmsTemplateDefinition(
@@ -74,7 +101,7 @@ public static class SmsTemplateCatalog
             "admin",
             PatternNames.OrderAdmin,
             "سفارشِ تازه {شماره} به مبلغِ {مبلغ} تومان از {نام} ثبت شد. {فروشگاه}",
-            "token = شمارهٔ سفارش · token2 = مبلغ (تومان) · token3 = نامِ مشتری",
+            new[] { Tokens.Reference, Tokens.Amount, Tokens.Name },
             2),
 
         new SmsTemplateDefinition(
@@ -83,7 +110,7 @@ public static class SmsTemplateCatalog
             "customer",
             PatternNames.ConsultCustomer,
             "{نام} عزیز، درخواستِ مشاورهٔ شما با موضوعِ «{موضوع}» ثبت شد؛ کارشناسانِ ما در ساعتِ کاری تماس می‌گیرند. {فروشگاه}",
-            "token = نام · token2 = موضوع",
+            new[] { Tokens.Name, Tokens.Topic },
             3),
 
         new SmsTemplateDefinition(
@@ -92,7 +119,7 @@ public static class SmsTemplateCatalog
             "admin",
             PatternNames.ConsultAdmin,
             "درخواستِ مشاورهٔ تازه: {نام} — {موبایل} — موضوع: {موضوع}",
-            "token = نام · token2 = موبایل · token3 = موضوع",
+            new[] { Tokens.Name, Tokens.Phone, Tokens.Topic },
             4),
 
         new SmsTemplateDefinition(
@@ -101,7 +128,7 @@ public static class SmsTemplateCatalog
             "customer",
             PatternNames.DemoCustomer,
             "{نام} عزیز، درخواستِ دمویِ شما «{موضوع}» ثبت شد؛ برایِ هماهنگیِ زمان تماس می‌گیریم. {فروشگاه}",
-            "token = نام · token2 = موضوع",
+            new[] { Tokens.Name, Tokens.Topic },
             5),
 
         new SmsTemplateDefinition(
@@ -110,7 +137,7 @@ public static class SmsTemplateCatalog
             "admin",
             PatternNames.DemoAdmin,
             "درخواستِ دمویِ تازه: {نام} — {موبایل} — {موضوع}",
-            "token = نام · token2 = موبایل · token3 = موضوع",
+            new[] { Tokens.Name, Tokens.Phone, Tokens.Topic },
             6)
     };
 

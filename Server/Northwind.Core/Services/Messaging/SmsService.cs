@@ -399,21 +399,33 @@ public sealed class SmsService : ISmsService
     }
 
     /// <summary>
-    /// ترتیبِ توکن‌هایِ کاوه‌نگار برایِ هر الگو: token، token2، token3.
-    /// هر مقدار به ۲۵ نویسه بریده می‌شود (سقفِ الگویِ کاوه‌نگار) تا ارسال رد نشود.
+    /// توکن‌هایِ کاوه‌نگار برایِ یک الگو — ترتیبش از <c>SmsTemplateCatalog</c>
+    /// می‌آید (خانهٔ ۰ = token، ۱ = token2، ۲ = token3). پس تغییرِ متغیرهایِ یک
+    /// الگو فقط ویرایشِ همان آرایه است، نه این تابع.
     /// </summary>
-    private static string?[] BuildTokens(string key, SmsContext c) => key switch
+    private static string?[] BuildTokens(string key, SmsContext c)
     {
-        SmsTemplateCatalog.OrderCustomer => new[] { Clip(c.Name), Clip(c.Reference), Clip(Money(c.Amount)) },
-        SmsTemplateCatalog.OrderAdmin => new[] { Clip(c.Reference), Clip(Money(c.Amount)), Clip(c.Name) },
-        SmsTemplateCatalog.ConsultCustomer => new[] { Clip(c.Name), Clip(c.Topic), null },
-        SmsTemplateCatalog.ConsultAdmin => new[] { Clip(c.Name), Clip(c.Phone), Clip(c.Topic) },
-        SmsTemplateCatalog.DemoCustomer => new[] { Clip(c.Name), Clip(c.Topic), null },
-        SmsTemplateCatalog.DemoAdmin => new[] { Clip(c.Name), Clip(c.Phone), Clip(c.Topic) },
-        _ => new[] { Clip(c.Name), Clip(c.Topic), null }
-    };
+        var definition = SmsTemplateCatalog.Find(key);
+        if (definition is null || definition.TokenOrder.Length == 0)
+            return new[] { Clip(c.Name), Clip(c.Topic), null };
 
-    private static string? Money(decimal? amount) => amount?.ToString("N0");
+        var values = definition.TokenOrder.Select(placeholder => ValueOf(placeholder, c)).ToArray();
+
+        // اگر الگو بیشتر از سه متغیر بخواهد، کاوه‌نگار جایش را ندارد؛ سه‌تا کافی است.
+        return values.Length <= 3 ? values : values[..3];
+    }
+
+    /// <summary>مقدارِ هر جای‌نگهدار برایِ ارسالِ الگویی. همه به ۲۵ نویسه بریده می‌شوند.</summary>
+    private static string? ValueOf(string placeholder, SmsContext c) => placeholder switch
+    {
+        SmsTemplateCatalog.Tokens.Name => Clip(c.Name),
+        SmsTemplateCatalog.Tokens.Reference => Clip(c.Reference),
+        SmsTemplateCatalog.Tokens.Amount => Clip(c.Amount?.ToString("N0")),
+        SmsTemplateCatalog.Tokens.Phone => Clip(c.Phone),
+        SmsTemplateCatalog.Tokens.Topic => Clip(c.Topic),
+        SmsTemplateCatalog.Tokens.Store => Clip(c.StoreName),
+        _ => null
+    };
 
     private static string? Clip(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : (value.Length <= 25 ? value : value[..25]);
