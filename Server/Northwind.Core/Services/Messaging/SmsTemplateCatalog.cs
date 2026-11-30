@@ -67,6 +67,12 @@ public static class KavenegarTokens
 
 public static class SmsTemplateCatalog
 {
+    /// <summary>
+    /// نامِ برند در انتهایِ هر متن. کاوه‌نگار در بازبینی می‌خواهد «نامِ سرویس/سیستم»
+    /// در متنِ الگو **ثابت** ذکر شده باشد (نه به‌شکلِ پارامتر)، پس این‌جا ثابت است.
+    /// </summary>
+    public const string Brand = "فروغ آریا پارسیان";
+
     /* ---- کلیدها (ثابت؛ در کد استفاده می‌شوند) ---- */
     public const string OrderCustomer = "order-customer";
     public const string OrderAdmin = "order-admin";
@@ -113,8 +119,8 @@ public static class SmsTemplateCatalog
             "ثبتِ سفارش — پیامکِ مشتری",
             "customer",
             PatternNames.OrderCustomer,
-            "{نام} عزیز، سفارشِ {شماره} به مبلغِ {مبلغ} تومان ثبت شد. فاکتور در پنلِ شما آماده است. {فروشگاه}",
-            new[] { Tokens.Name, Tokens.Reference, Tokens.Amount },
+            "%token% عزیز، سفارش %token2% ثبت شد. " + Brand,
+            new[] { Tokens.Name, Tokens.Reference },
             1),
 
         new SmsTemplateDefinition(
@@ -122,8 +128,8 @@ public static class SmsTemplateCatalog
             "ثبتِ سفارش — پیامکِ مدیر",
             "admin",
             PatternNames.OrderAdmin,
-            "سفارشِ تازه {شماره} به مبلغِ {مبلغ} تومان از {نام} ثبت شد. {فروشگاه}",
-            new[] { Tokens.Reference, Tokens.Amount, Tokens.Name },
+            "سفارش تازه %token% از %token2% به مبلغ %token3% تومان. " + Brand,
+            new[] { Tokens.Reference, Tokens.Name, Tokens.Amount },
             2),
 
         new SmsTemplateDefinition(
@@ -131,8 +137,8 @@ public static class SmsTemplateCatalog
             "درخواستِ مشاوره — پیامکِ مشتری",
             "customer",
             PatternNames.ConsultCustomer,
-            "{نام} عزیز، درخواستِ مشاورهٔ شما با موضوعِ «{موضوع}» ثبت شد؛ کارشناسانِ ما در ساعتِ کاری تماس می‌گیرند. {فروشگاه}",
-            new[] { Tokens.Name, Tokens.Topic },
+            "%token% عزیز، درخواست مشاوره شما ثبت شد. " + Brand,
+            new[] { Tokens.Name },
             3),
 
         new SmsTemplateDefinition(
@@ -140,7 +146,7 @@ public static class SmsTemplateCatalog
             "درخواستِ مشاوره — پیامکِ مدیر",
             "admin",
             PatternNames.ConsultAdmin,
-            "درخواستِ مشاورهٔ تازه: {نام} — {موبایل} — موضوع: {موضوع}",
+            "مشاوره تازه: %token% %token2% موضوع %token3%. " + Brand,
             new[] { Tokens.Name, Tokens.Phone, Tokens.Topic },
             4),
 
@@ -149,8 +155,8 @@ public static class SmsTemplateCatalog
             "درخواستِ دمو — پیامکِ مشتری",
             "customer",
             PatternNames.DemoCustomer,
-            "{نام} عزیز، درخواستِ دمویِ شما «{موضوع}» ثبت شد؛ برایِ هماهنگیِ زمان تماس می‌گیریم. {فروشگاه}",
-            new[] { Tokens.Name, Tokens.Topic },
+            "%token% عزیز، درخواست دمو شما ثبت شد. " + Brand,
+            new[] { Tokens.Name },
             5),
 
         new SmsTemplateDefinition(
@@ -158,7 +164,7 @@ public static class SmsTemplateCatalog
             "درخواستِ دمو — پیامکِ مدیر",
             "admin",
             PatternNames.DemoAdmin,
-            "درخواستِ دمویِ تازه: {نام} — {موبایل} — {موضوع}",
+            "دموی تازه: %token% %token2% %token3%. " + Brand,
             new[] { Tokens.Name, Tokens.Phone, Tokens.Topic },
             6)
     };
