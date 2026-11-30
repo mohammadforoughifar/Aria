@@ -151,7 +151,8 @@ public static class Mappers
         new(a.Id, a.Slug, a.Title, a.Excerpt, a.Body, a.Category, a.IsPublished, a.PublishedAt, a.ReadMinutes);
 
     public static TestimonialViewModel ToViewModel(this Testimonial t) =>
-        new(t.Id, t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating);
+        new(t.Id, t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating,
+            t.Kind, t.MediaUrl, t.PosterUrl, t.DurationSeconds, t.SortOrder, t.IsPublished);
 
     public static FaqViewModel ToViewModel(this Faq f) => new(f.Id, f.Question, f.Answer);
 

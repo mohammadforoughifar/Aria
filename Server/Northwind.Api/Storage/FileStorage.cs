@@ -10,12 +10,21 @@ namespace Northwind.Api.Storage;
    می‌شود. نامِ فایل با GUID ساخته می‌شود تا نام‌هایِ تکراری/فارسیِ کاربر
    مشکلِ مسیر نسازد، اما پسوندِ اصلی حفظ می‌شود.                              */
 
+/// <summary>گونهٔ فایلِ بارگذاری‌شده — هر گونه پسوندها و سقفِ حجمِ خودش را دارد.</summary>
+public enum FileMediaKind { Image, Audio, Video }
+
 public interface IFileStorage
 {
     /// <summary>پوشهٔ فیزیکیِ فایل‌ها (همان که به /files سرو می‌شود).</summary>
     string RootPath { get; }
 
-    Task<StoredFile> SaveAsync(Stream content, string originalName, string? contentType, long length, CancellationToken ct = default);
+    /// <summary>
+    /// فایل را ذخیره می‌کند. گونه پیش‌فرض «تصویر» است تا رفتارِ همهٔ
+    /// فرم‌هایِ موجود (لوگو، تصویرِ محصول، آواتار) عوض نشود؛ فرم‌هایِ
+    /// صدا/ویدیو گونهٔ خودشان را می‌فرستند.
+    /// </summary>
+    Task<StoredFile> SaveAsync(Stream content, string originalName, string? contentType, long length,
+        CancellationToken ct = default, FileMediaKind kind = FileMediaKind.Image);
 
     /// <summary>
     /// فایلِ قبلی را (اگر نشانی‌اش زیرِ /files باشد) از دیسک پاک می‌کند.
@@ -29,24 +38,87 @@ public sealed record StoredFile(string Url, string FileName, long SizeBytes, str
 
 public sealed class FileStorage : IFileStorage
 {
-    /// <summary>سقفِ حجمِ هر فایل — ۴ مگابایت برایِ تصویرِ شاخص کافی است.</summary>
+    /// <summary>سقفِ حجمِ تصویر — ۴ مگابایت برایِ تصویرِ شاخص کافی است.</summary>
     public const long MaxBytes = 4 * 1024 * 1024;
+
+    /// <summary>سقفِ فایلِ صوتیِ تجربهٔ مشتری.</summary>
+    public const long MaxAudioBytes = 16 * 1024 * 1024;
+
+    /// <summary>سقفِ فایلِ ویدیوییِ تجربهٔ مشتری.</summary>
+    public const long MaxVideoBytes = 64 * 1024 * 1024;
+
+    /// <summary>بزرگ‌ترین سقف؛ برایِ RequestSizeLimit.</summary>
+    public const long MaxAnyBytes = MaxVideoBytes;
+
+    /// <summary>سقفِ حجم به‌ازایِ هر گونه.</summary>
+    public static long LimitFor(FileMediaKind kind) => kind switch
+    {
+        FileMediaKind.Audio => MaxAudioBytes,
+        FileMediaKind.Video => MaxVideoBytes,
+        _ => MaxBytes
+    };
+
+    /// <summary>فهرستِ پسوندهایِ مجازِ هر گونه با نوعِ محتوایِ متناظر.</summary>
+    private static readonly IReadOnlyDictionary<FileMediaKind, Dictionary<string, string>> Tables =
+        new Dictionary<FileMediaKind, Dictionary<string, string>>
+        {
+            [FileMediaKind.Image] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                [".png"] = "image/png",
+                [".jpg"] = "image/jpeg",
+                [".jpeg"] = "image/jpeg",
+                [".webp"] = "image/webp",
+                [".avif"] = "image/avif",
+                [".gif"] = "image/gif",
+                [".svg"] = "image/svg+xml",
+                [".ico"] = "image/x-icon"
+            },
+
+            // صدایِ تجربهٔ مشتری
+            [FileMediaKind.Audio] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                [".mp3"] = "audio/mpeg",
+                [".m4a"] = "audio/mp4",
+                [".aac"] = "audio/aac",
+                [".ogg"] = "audio/ogg",
+                [".oga"] = "audio/ogg",
+                [".opus"] = "audio/opus",
+                [".wav"] = "audio/wav",
+                [".flac"] = "audio/flac"
+            },
+
+            // ویدیویِ تجربهٔ مشتری
+            [FileMediaKind.Video] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                [".mp4"] = "video/mp4",
+                [".m4v"] = "video/x-m4v",
+                [".webm"] = "video/webm",
+                [".ogv"] = "video/ogg",
+                [".mov"] = "video/quicktime"
+            }
+        };
+
+    /// <summary>جدولِ گونه را برمی‌گرداند (گونهٔ نامعلوم = تصویر).</summary>
+    private static Dictionary<string, string> TableFor(FileMediaKind kind)
+        => Tables.TryGetValue(kind, out var table) ? table : Tables[FileMediaKind.Image];
+
+    /// <summary>متنِ «چه پسوندهایی مجاز است» برایِ پیامِ خطا.</summary>
+    private static string AllowedText(FileMediaKind kind) => kind switch
+    {
+        FileMediaKind.Audio => "فقط فایلِ صوتی با پسوندِ mp3، m4a، aac، ogg، opus، wav یا flac پذیرفته می‌شود.",
+        FileMediaKind.Video => "فقط فایلِ ویدیویی با پسوندِ mp4، m4v، webm، ogv یا mov پذیرفته می‌شود.",
+        _ => "فقط تصویر یا آیکون با پسوندِ png، jpg، jpeg، webp، avif، gif، svg یا ico پذیرفته می‌شود."
+    };
+
+    private static string EmptyMessage(FileMediaKind kind) => kind switch
+    {
+        FileMediaKind.Audio => "فایلِ صوتی خالی است؛ یک فایلِ دیگر انتخاب کنید.",
+        FileMediaKind.Video => "فایلِ ویدیویی خالی است؛ یک فایلِ دیگر انتخاب کنید.",
+        _ => "فایل خالی است؛ یک تصویرِ دیگر انتخاب کنید."
+    };
 
     /// <summary>نشانیِ عمومیِ پوشه.</summary>
     public const string RequestPath = "/files";
-
-    // تصویر و آیکون؛ هر پسوندِ دیگری با پیامِ فارسی رد می‌شود.
-    private static readonly Dictionary<string, string> Allowed = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [".png"] = "image/png",
-        [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg",
-        [".webp"] = "image/webp",
-        [".avif"] = "image/avif",
-        [".gif"] = "image/gif",
-        [".svg"] = "image/svg+xml",
-        [".ico"] = "image/x-icon"
-    };
 
     private readonly string _root;
 
@@ -82,35 +154,38 @@ public sealed class FileStorage : IFileStorage
         }
     }
 
-    public async Task<StoredFile> SaveAsync(Stream content, string originalName, string? contentType, long length, CancellationToken ct = default)
+    public async Task<StoredFile> SaveAsync(Stream content, string originalName, string? contentType, long length,
+        CancellationToken ct = default, FileMediaKind kind = FileMediaKind.Image)
     {
-        if (length <= 0)
-            throw new BadRequestException("فایل خالی است؛ یک تصویرِ دیگر انتخاب کنید.", "file_empty");
+        var limit = LimitFor(kind);
 
-        if (length > MaxBytes)
+        if (length <= 0)
+            throw new BadRequestException(EmptyMessage(kind), "file_empty");
+
+        if (length > limit)
             throw new BadRequestException(
-                $"حجمِ فایل بیش از حدِ مجاز است (حداکثر {MaxBytes / (1024 * 1024)} مگابایت).",
+                $"حجمِ فایل بیش از حدِ مجاز است (حداکثر {limit / (1024 * 1024)} مگابایت).",
                 "file_too_large");
 
         /* کلِ فایل (حداکثر ۴ مگابایت) در حافظه خوانده می‌شود تا بتوانیم
            پسوند و نوعش را از خودِ محتوا تشخیص بدهیم؛ نه فقط از نامِ فایل. */
         byte[] bytes;
-        await using (var buffer = new MemoryStream(capacity: (int)Math.Min(length, MaxBytes)))
+        await using (var buffer = new MemoryStream(capacity: (int)Math.Min(length, limit)))
         {
             await content.CopyToAsync(buffer, ct);
             bytes = buffer.ToArray();
         }
 
         if (bytes.Length == 0)
-            throw new BadRequestException("فایل خالی است؛ یک تصویرِ دیگر انتخاب کنید.", "file_empty");
+            throw new BadRequestException(EmptyMessage(kind), "file_empty");
 
-        if (bytes.Length > MaxBytes)
+        if (bytes.Length > limit)
             throw new BadRequestException(
-                $"حجمِ فایل بیش از حدِ مجاز است (حداکثر {MaxBytes / (1024 * 1024)} مگابایت).",
+                $"حجمِ فایل بیش از حدِ مجاز است (حداکثر {limit / (1024 * 1024)} مگابایت).",
                 "file_too_large");
 
-        var ext = ResolveExtension(originalName, contentType, bytes);
-        var type = Allowed[ext];
+        var ext = ResolveExtension(originalName, contentType, bytes, kind);
+        var type = TableFor(kind)[ext];
         var name = $"{Guid.NewGuid():n}{ext}";
         var path = Path.Combine(_root, name);
 
@@ -135,25 +210,25 @@ public sealed class FileStorage : IFileStorage
        سرور ناقص/بدونِ پسوند برسد و کاربر بی‌دلیل پیامِ «پسوند مجاز نیست»
        می‌گرفت. ترتیب: پسوندِ نام → نوعِ MIME → امضایِ بایتیِ فایل.        */
 
-    private static string ResolveExtension(string? originalName, string? contentType, byte[] bytes)
+    private static string ResolveExtension(string? originalName, string? contentType, byte[] bytes, FileMediaKind kind)
     {
-        var byName = NormalizeExtension(Path.GetExtension(originalName));
+        var byName = NormalizeExtension(Path.GetExtension(originalName), kind);
         if (byName is not null) return byName;
 
-        var byType = ExtensionForContentType(contentType);
+        var byType = ExtensionForContentType(contentType, kind);
         if (byType is not null) return byType;
 
-        var byMagic = SniffExtension(bytes);
+        var byMagic = SniffExtension(bytes, kind);
         if (byMagic is not null) return byMagic;
 
         var shown = string.IsNullOrWhiteSpace(originalName) ? "بدونِ نام" : originalName;
         throw new BadRequestException(
-            $"نوعِ فایلِ «{shown}» شناسایی نشد. فقط تصویر یا آیکون با پسوندِ png، jpg، jpeg، webp، avif، gif، svg یا ico پذیرفته می‌شود.",
+            $"نوعِ فایلِ «{shown}» شناسایی نشد. {AllowedText(kind)}",
             "file_type_not_allowed");
     }
 
-    /// <summary>پسوند را یک‌دست می‌کند و اگر در فهرستِ مجاز باشد برمی‌گرداند.</summary>
-    private static string? NormalizeExtension(string? ext)
+    /// <summary>پسوند را یک‌دست می‌کند و اگر در فهرستِ همان گونه باشد برمی‌گرداند.</summary>
+    private static string? NormalizeExtension(string? ext, FileMediaKind kind)
     {
         if (string.IsNullOrWhiteSpace(ext)) return null;
 
@@ -163,19 +238,26 @@ public sealed class FileStorage : IFileStorage
         value = value switch
         {
             ".jpe" or ".jfif" or ".pjpeg" => ".jpg",
+            ".mpga" or ".mp2" or ".mpa" => ".mp3",
+            ".m4b" => ".m4a",
+            ".wave" => ".wav",
+            ".mpeg" or ".mpg" or ".mpe" => ".mp4",
+            ".weba" => ".webm",
+            ".qt" => ".mov",
             _ => value
         };
 
-        return Allowed.ContainsKey(value) ? value : null;
+        return TableFor(kind).ContainsKey(value) ? value : null;
     }
 
-    private static string? ExtensionForContentType(string? contentType)
+    private static string? ExtensionForContentType(string? contentType, FileMediaKind kind)
     {
         if (string.IsNullOrWhiteSpace(contentType)) return null;
 
         var type = contentType.Split(';')[0].Trim().ToLowerInvariant();
+        var table = TableFor(kind);
 
-        return type switch
+        var ext = type switch
         {
             "image/png" => ".png",
             "image/jpeg" or "image/jpg" or "image/pjpeg" => ".jpg",
@@ -184,14 +266,33 @@ public sealed class FileStorage : IFileStorage
             "image/gif" => ".gif",
             "image/svg+xml" or "text/xml" or "application/xml" => ".svg",
             "image/x-icon" or "image/vnd.microsoft.icon" or "image/ico" => ".ico",
+
+            "audio/mpeg" or "audio/mp3" or "audio/mpeg3" => ".mp3",
+            "audio/mp4" or "audio/m4a" or "audio/x-m4a" => ".m4a",
+            "audio/aac" or "audio/x-aac" => ".aac",
+            "audio/ogg" or "application/ogg" => ".ogg",
+            "audio/opus" => ".opus",
+            "audio/wav" or "audio/wave" or "audio/x-wav" => ".wav",
+            "audio/flac" or "audio/x-flac" => ".flac",
+
+            "video/mp4" => ".mp4",
+            "video/x-m4v" or "video/m4v" => ".m4v",
+            "video/webm" => ".webm",
+            "video/ogg" => ".ogv",
+            "video/quicktime" => ".mov",
             _ => null
         };
+
+        return ext is not null && table.ContainsKey(ext) ? ext : null;
     }
 
     /// <summary>تشخیصِ آخرین راه‌حل: از امضایِ بایتیِ سرِ فایل.</summary>
-    private static string? SniffExtension(byte[] bytes)
+    private static string? SniffExtension(byte[] bytes, FileMediaKind kind)
     {
         if (bytes.Length < 4) return null;
+
+        if (kind is FileMediaKind.Audio or FileMediaKind.Video)
+            return SniffMedia(bytes, kind);
 
         // PNG
         if (bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) return ".png";
@@ -222,6 +323,58 @@ public sealed class FileStorage : IFileStorage
         if (head.StartsWith("<svg", StringComparison.OrdinalIgnoreCase)
             || (head.StartsWith("<?xml", StringComparison.OrdinalIgnoreCase) && head.Contains("<svg", StringComparison.OrdinalIgnoreCase)))
             return ".svg";
+
+        return null;
+    }
+
+    /* -------- امضایِ بایتیِ فایل‌هایِ صوتی و ویدیویی (برایِ نامِ بی‌پسوند) -------- */
+
+    private static string? SniffMedia(byte[] bytes, FileMediaKind kind)
+    {
+        // MP3 با تگِ ID3
+        if (bytes.Length > 3 && bytes[0] == (byte)'I' && bytes[1] == (byte)'D' && bytes[2] == (byte)'3')
+            return ".mp3";
+
+        // فریمِ خامِ MPEG (0xFF 0xEx/0xFx)
+        if (bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0)
+            return ".mp3";
+
+        // Ogg (صدا یا ویدیو)
+        if (bytes[0] == (byte)'O' && bytes[1] == (byte)'g' && bytes[2] == (byte)'g' && bytes[3] == (byte)'S')
+        {
+            var head = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 1024));
+            return head.Contains("theora", StringComparison.OrdinalIgnoreCase) ? ".ogv" : ".ogg";
+        }
+
+        // RIFF….WAVE
+        if (bytes.Length > 12
+            && bytes[0] == (byte)'R' && bytes[1] == (byte)'I' && bytes[2] == (byte)'F' && bytes[3] == (byte)'F'
+            && bytes[8] == (byte)'W' && bytes[9] == (byte)'A' && bytes[10] == (byte)'V' && bytes[11] == (byte)'E')
+            return ".wav";
+
+        // fLaC
+        if (bytes[0] == (byte)'f' && bytes[1] == (byte)'L' && bytes[2] == (byte)'a' && bytes[3] == (byte)'C')
+            return ".flac";
+
+        // EBML (Matroska/WebM)
+        if (bytes[0] == 0x1A && bytes[1] == 0x45 && bytes[2] == 0xDF && bytes[3] == 0xA3)
+            return ".webm";
+
+        // ISO-BMFF (mp4 / m4a / mov): ….ftyp<brand>
+        if (bytes.Length > 12
+            && bytes[4] == (byte)'f' && bytes[5] == (byte)'t' && bytes[6] == (byte)'y' && bytes[7] == (byte)'p')
+        {
+            var brand = Encoding.ASCII.GetString(bytes, 8, 4);
+
+            if (brand.StartsWith("M4A", StringComparison.OrdinalIgnoreCase)
+                || brand.StartsWith("M4B", StringComparison.OrdinalIgnoreCase))
+                return kind == FileMediaKind.Audio ? ".m4a" : null;
+
+            if (brand.StartsWith("qt", StringComparison.OrdinalIgnoreCase))
+                return kind == FileMediaKind.Video ? ".mov" : null;
+
+            return kind == FileMediaKind.Audio ? ".m4a" : ".mp4";
+        }
 
         return null;
     }

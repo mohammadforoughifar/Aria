@@ -105,7 +105,13 @@ public sealed record V1Settings(
     bool MaintenanceMode, string Announcement, string? LogoUrl = null, string SupportHours = "");
 
 public sealed record V1Testimonial(
-    Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating);
+    Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating,
+    TestimonialKind Kind = TestimonialKind.Text,
+    string? MediaUrl = null,
+    string? PosterUrl = null,
+    int? DurationSeconds = null,
+    int SortOrder = 0,
+    bool IsPublished = true);
 
 public sealed record V1Faq(Guid Id, string Question, string Answer);
 

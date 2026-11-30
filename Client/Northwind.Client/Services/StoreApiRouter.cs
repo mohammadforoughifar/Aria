@@ -162,9 +162,45 @@ public sealed class StoreApiRouter : IStoreApi
         var list = await _v1.GetAsync<List<V1Testimonial>>("api/v1/testimonials");
         if (list is null) return Array.Empty<TestimonialDto>();
 
-        return list.Select(t => new TestimonialDto(
-            t.Id.ToString(), t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating)).ToList();
+        return list.Select(ToTestimonial).ToList();
     }
+
+    public async Task<IReadOnlyList<TestimonialDto>> GetAdminTestimonialsAsync()
+    {
+        var list = await _v1.GetAsync<List<V1Testimonial>>("api/v1/admin/testimonials");
+        return list is null ? Array.Empty<TestimonialDto>() : list.Select(ToTestimonial).ToList();
+    }
+
+    public async Task<TestimonialDto> UpsertTestimonialAsync(TestimonialInput input)
+    {
+        var body = new
+        {
+            authorName = input.AuthorName,
+            authorRole = input.AuthorRole,
+            company = input.Company,
+            quote = input.Quote,
+            rating = input.Rating,
+            kind = input.Kind.ToString(),
+            mediaUrl = input.MediaUrl,
+            posterUrl = input.PosterUrl,
+            durationSeconds = input.DurationSeconds,
+            sortOrder = input.SortOrder,
+            isPublished = input.IsPublished
+        };
+
+        var saved = Guid.TryParse(input.Id, out var gid) && gid != Guid.Empty
+            ? await _v1.SendAsync<V1Testimonial>("PUT", $"api/v1/admin/testimonials/{gid}", body)
+            : await _v1.SendAsync<V1Testimonial>("POST", "api/v1/admin/testimonials", body);
+
+        return ToTestimonial(saved);
+    }
+
+    public Task DeleteTestimonialAsync(string id)
+        => _v1.SendAsync("DELETE", $"api/v1/admin/testimonials/{RequireGuid(id, "تجربهٔ مشتری")}");
+
+    private static TestimonialDto ToTestimonial(V1Testimonial t)
+        => new(t.Id.ToString(), t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating,
+            t.Kind, t.MediaUrl, t.PosterUrl, t.DurationSeconds, t.SortOrder, t.IsPublished);
 
     public async Task<IReadOnlyList<FaqDto>> GetFaqsAsync()
     {

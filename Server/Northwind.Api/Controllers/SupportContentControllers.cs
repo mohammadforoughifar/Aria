@@ -163,10 +163,45 @@ public sealed class ContentController : ControllerBase
 
     /* ------------------------------ نقلِ‌قول و پرسش ------------------------------ */
 
+    /// <summary>تجربه‌هایِ منتشرشدهٔ مشتری — متن، صدا و ویدیو، با ترتیبِ نمایش.</summary>
     [HttpGet("testimonials")]
     [AllowAnonymous]
     public Task<IReadOnlyList<TestimonialViewModel>> Testimonials(CancellationToken ct)
         => _content.TestimonialsAsync(ct);
+
+    /* ---------------------- تجربهٔ مشتری (پنلِ مدیر) ----------------------
+       مدیر از همین‌جا متن/صدا/ویدیو را می‌سازد، ویرایش و حذف می‌کند؛ سکشنِ
+       صفحهٔ اصلی همیشه از همین داده خوانده می‌شود و هیچ متنی در سورس نیست. */
+
+    [HttpGet("admin/testimonials")]
+    [Authorize(Roles = "Admin")]
+    public Task<IReadOnlyList<TestimonialViewModel>> AdminTestimonials(CancellationToken ct)
+        => _content.TestimonialsAdminAsync(ct);
+
+    [HttpPost("admin/testimonials")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<TestimonialViewModel>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<TestimonialViewModel>> CreateTestimonial(
+        [FromBody] TestimonialInput input, CancellationToken ct)
+    {
+        var created = await _content.CreateTestimonialAsync(input, ct);
+        return Created($"/api/v1/admin/testimonials/{created.Id}", created);
+    }
+
+    [HttpPut("admin/testimonials/{id:guid}")]
+    [Authorize(Roles = "Admin")]
+    public Task<TestimonialViewModel> UpdateTestimonial(
+        Guid id, [FromBody] TestimonialInput input, CancellationToken ct)
+        => _content.UpdateTestimonialAsync(id, input, ct);
+
+    [HttpDelete("admin/testimonials/{id:guid}")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeleteTestimonial(Guid id, CancellationToken ct)
+    {
+        await _content.DeleteTestimonialAsync(id, ct);
+        return NoContent();
+    }
 
     [HttpGet("faqs")]
     [AllowAnonymous]

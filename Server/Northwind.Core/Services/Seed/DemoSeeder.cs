@@ -349,11 +349,55 @@ public static class DemoSeeder
             };
             db.Articles.AddRange(articles);
 
+            /* تجربهٔ مشتریان در سه گونه: متن، صدا و ویدیو. دو نمونهٔ صوتی و
+               ویدیویی به فایل‌هایِ نمایشیِ پوشهٔ wwwroot/media اشاره می‌کنند تا
+               سکشن از روزِ اول کامل دیده شود؛ مدیر از پنل، فایلِ واقعیِ
+               مشتری را جایگزین می‌کند (فایل روی سرور ذخیره می‌شود). */
             db.Testimonials.AddRange(
-                new Testimonial { AuthorName = "سعید مرادی", AuthorRole = "مدیر مالی", Company = "زعفرانِ خراسان", Quote = "بستنِ حسابِ پایانِ ماه از یک هفته به دو روز رسید.", Rating = 5 },
-                new Testimonial { AuthorName = "لیلا سلیمانی", AuthorRole = "مدیر فروش", Company = "دارو پخش", Quote = "ویزیتورها با موبایل سفارش می‌گیرند؛ گزارش صبحِ فردا آماده است.", Rating = 5 },
-                new Testimonial { AuthorName = "نادر فتحی", AuthorRole = "مدیر تولید", Company = "صنایعِ تولیدی", Quote = "برنامه‌ریزیِ تولید از حالتِ اکسل بیرون آمد و قابلِ اتکا شد.", Rating = 4 },
-                new Testimonial { AuthorName = "کامران اکبری", AuthorRole = "مدیرعامل", Company = "بازرگانی اکسیر", Quote = "پشتیبانی واقعاً پاسخ می‌دهد — چیزی که جایِ دیگری پیدا نکردیم.", Rating = 5 }
+                new Testimonial
+                {
+                    AuthorName = "سعید مرادی", AuthorRole = "مدیر مالی", Company = "زعفرانِ خراسان",
+                    Quote = "بستنِ حسابِ پایانِ ماه از یک هفته به دو روز رسید.",
+                    Rating = 5, Kind = TestimonialKind.Text, SortOrder = 1, IsPublished = true
+                },
+                new Testimonial
+                {
+                    AuthorName = "لیلا سلیمانی", AuthorRole = "مدیر فروش", Company = "دارو پخش",
+                    Quote = "ویزیتورها با موبایل سفارش می‌گیرند؛ گزارش صبحِ فردا آماده است.",
+                    Rating = 5, Kind = TestimonialKind.Text, SortOrder = 2, IsPublished = true
+                },
+                new Testimonial
+                {
+                    AuthorName = "نادر فتحی", AuthorRole = "مدیر تولید", Company = "صنایعِ تولیدی",
+                    Quote = "برنامه‌ریزیِ تولید از حالتِ اکسل بیرون آمد و قابلِ اتکا شد.",
+                    Rating = 4, Kind = TestimonialKind.Text, SortOrder = 3, IsPublished = true
+                },
+                new Testimonial
+                {
+                    AuthorName = "کامران اکبری", AuthorRole = "مدیرعامل", Company = "بازرگانی اکسیر",
+                    Quote = "پشتیبانی واقعاً پاسخ می‌دهد — چیزی که جایِ دیگری پیدا نکردیم.",
+                    Rating = 5, Kind = TestimonialKind.Text, SortOrder = 4, IsPublished = true
+                },
+
+                // نمونهٔ صوتی (فایلِ نمایشی — از پنل جایگزین شود)
+                new Testimonial
+                {
+                    AuthorName = "مریم رضایی", AuthorRole = "مدیرِ عملیات", Company = "پخشِ سپهر",
+                    Quote = "در دو دقیقه می‌گویم چرا تصمیم گرفتیم همهٔ شعب را یک‌جا مهاجرت بدهیم.",
+                    Rating = 5, Kind = TestimonialKind.Audio,
+                    MediaUrl = "/media/demo-story-1.mp3", DurationSeconds = 11,
+                    SortOrder = 5, IsPublished = true
+                },
+
+                // نمونهٔ ویدیویی (کلیپِ نمایشیِ ۸ ثانیه‌ای — از پنل جایگزین شود)
+                new Testimonial
+                {
+                    AuthorName = "بهنام کاظمی", AuthorRole = "مدیرعامل", Company = "صنایعِ آریانا",
+                    Quote = "از نصب تا اولین فاکتورِ الکترونیک، یک روزِ کاری طول کشید.",
+                    Rating = 5, Kind = TestimonialKind.Video,
+                    MediaUrl = "/media/demo-story-1.mp4", PosterUrl = "/media/demo-story-1.jpg",
+                    DurationSeconds = 8, SortOrder = 6, IsPublished = true
+                }
             );
 
             db.Faqs.AddRange(

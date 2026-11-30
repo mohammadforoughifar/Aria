@@ -508,32 +508,132 @@ else
         </div>
     </section>
 
-    <!-- ============ Testimonials ============ -->
-    <section class="section">
-        <div class="wrap">
-            <div class="section__head">
-                <div class="section__eyebrow">تجربهٔ مشتریان</div>
-                <h2 class="section__title">از زبانِ تیم‌هایی که هر روز با آن کار می‌کنند</h2>
-            </div>
+    <!-- ============ تجربهٔ مشتریان: متن، صدا و ویدیو ============
+         همه‌چیز از پنلِ مدیر خوانده می‌شود؛ بخش فقط زمانی نمایش داده
+         می‌شود که دست‌کم یک تجربهٔ منتشرشده وجود داشته باشد.          -->
+    @if (stories.Count > 0)
+    {
+        <section class="section" id="stories">
+            <div class="wrap">
+                <div class="section__head section__head--split">
+                    <div>
+                        <div class="section__eyebrow">تجربهٔ مشتریان</div>
+                        <h2 class="section__title">از زبانِ تیم‌هایی که هر روز با آن کار می‌کنند</h2>
+                        <p class="section__sub">
+                            متنِ کوتاه، پیامِ صوتی یا ویدیویِ کوتاه — همان‌طور که خودِ مشتری گفته است.
+                        </p>
+                    </div>
 
-            <div class="quote-grid">
-                @foreach (var t in testimonials)
+                    @if (storyTabs.Count > 1)
+                    {
+                        <div class="story-tabs" role="tablist" aria-label="نوعِ تجربهٔ مشتریان">
+                            @foreach (var tab in storyTabs)
+                            {
+                                <button class="story-tab @(storyTab == tab.Kind ? "is-active" : "")"
+                                        role="tab"
+                                        aria-selected="@(storyTab == tab.Kind ? "true" : "false")"
+                                        @onclick="() => storyTab = tab.Kind">
+                                    <Icon Name="@tab.Icon" Size="14" />
+                                    <span>@tab.Label</span>
+                                    <span class="story-tab__count num">@Helpers.Fa.Num(tab.Count)</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (visibleStories.Count == 0)
                 {
-                    <figure class="quote">
-                        <div class="quote__mark">”</div>
-                        <blockquote class="quote__text">@t.Quote</blockquote>
-                        <figcaption class="quote__who">
-                            <span class="avatar">@Helpers.Fa.Initials(t.AuthorName)</span>
-                            <span>
-                                <span class="quote__name">@t.AuthorName</span>
-                                <span class="quote__role">@t.AuthorRole · @t.Company</span>
-                            </span>
-                        </figcaption>
-                    </figure>
+                    <div class="card card--pad" style="text-align:center">
+                        <p class="small muted" style="margin:0;line-height:var(--lh-relax)">
+                            هنوز تجربه‌ای از این نوع ثبت نشده است. مدیر می‌تواند از
+                            «پنلِ مدیر ← تجربهٔ مشتریان» متن، فایلِ صوتی یا ویدیو اضافه کند.
+                        </p>
+                    </div>
+                }
+                else if (storyTab == TestimonialKind.Text)
+                {
+                    <div class="quote-grid">
+                        @foreach (var t in visibleStories)
+                        {
+                            <figure class="quote">
+                                <div class="quote__mark">”</div>
+                                <blockquote class="quote__text">@t.Quote</blockquote>
+                                <figcaption class="quote__who">
+                                    <span class="avatar">@Helpers.Fa.Initials(t.AuthorName)</span>
+                                    <span>
+                                        <span class="quote__name">@t.AuthorName</span>
+                                        <span class="quote__role">@t.AuthorRole · @t.Company</span>
+                                    </span>
+                                </figcaption>
+                            </figure>
+                        }
+                    </div>
+                }
+                else if (storyTab == TestimonialKind.Audio)
+                {
+                    <div class="story-grid">
+                        @foreach (var t in visibleStories)
+                        {
+                            <figure class="story-card">
+                                <div class="story-card__top">
+                                    <span class="story-card__ico story-card__ico--audio">
+                                        <Icon Name="headphones" Size="18" />
+                                    </span>
+                                    <span class="story-card__kind">پیامِ صوتی</span>
+                                    @if (t.DurationLabel.Length > 0)
+                                    {
+                                        <span class="story-card__time num">@Helpers.Fa.DigitsOf(t.DurationLabel)</span>
+                                    }
+                                </div>
+
+                                <blockquote class="story-card__quote">@t.Quote</blockquote>
+
+                                <audio class="story-audio" controls preload="none" src="@t.MediaUrl">
+                                    مرورگرِ شما پخشِ صدا را پشتیبانی نمی‌کند.
+                                </audio>
+
+                                <figcaption class="quote__who">
+                                    <span class="avatar">@Helpers.Fa.Initials(t.AuthorName)</span>
+                                    <span>
+                                        <span class="quote__name">@t.AuthorName</span>
+                                        <span class="quote__role">@t.AuthorRole · @t.Company</span>
+                                    </span>
+                                </figcaption>
+                            </figure>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="story-grid">
+                        @foreach (var t in visibleStories)
+                        {
+                            <figure class="story-card story-card--video">
+                                <div class="story-video">
+                                    <video controls preload="metadata"
+                                           poster="@(string.IsNullOrWhiteSpace(t.PosterUrl) ? null : t.PosterUrl)"
+                                           src="@t.MediaUrl">
+                                        مرورگرِ شما پخشِ ویدیو را پشتیبانی نمی‌کند.
+                                    </video>
+                                </div>
+
+                                <blockquote class="story-card__quote">@t.Quote</blockquote>
+
+                                <figcaption class="quote__who">
+                                    <span class="avatar">@Helpers.Fa.Initials(t.AuthorName)</span>
+                                    <span>
+                                        <span class="quote__name">@t.AuthorName</span>
+                                        <span class="quote__role">@t.AuthorRole · @t.Company</span>
+                                    </span>
+                                </figcaption>
+                            </figure>
+                        }
+                    </div>
                 }
             </div>
-        </div>
-    </section>
+        </section>
+    }
 
     <!-- ============ FAQ ============ -->
     <section class="section section--sunk">
@@ -588,6 +688,29 @@ else
     private IReadOnlyList<ProductListItemDto> allProducts = Array.Empty<ProductListItemDto>();
     private IReadOnlyList<ProductListItemDto>? featured;
     private IReadOnlyList<TestimonialDto> testimonials = Array.Empty<TestimonialDto>();
+
+    /// <summary>زبانهٔ فعالِ «تجربهٔ مشتریان».</summary>
+    private TestimonialKind storyTab = TestimonialKind.Text;
+
+    /* ------------------------- تجربهٔ مشتریان -------------------------- */
+
+    /// <summary>همهٔ تجربه‌هایِ منتشرشده، با ترتیبی که مدیر خواسته است.</summary>
+    private IReadOnlyList<TestimonialDto> stories => testimonials
+        .OrderBy(t => t.SortOrder)
+        .ToList();
+
+    /// <summary>تجربه‌هایِ همان زبانهٔ فعال.</summary>
+    private IReadOnlyList<TestimonialDto> visibleStories =>
+        stories.Where(t => t.Kind == storyTab).ToList();
+
+    /// <summary>زبانه‌ها فقط برایِ گونه‌هایی که محتوا دارند ساخته می‌شوند.</summary>
+    private IReadOnlyList<(TestimonialKind Kind, string Label, string Icon, int Count)> storyTabs
+        => new[]
+        {
+            (TestimonialKind.Text, "متن", "message", stories.Count(t => t.Kind == TestimonialKind.Text)),
+            (TestimonialKind.Audio, "صدا", "headphones", stories.Count(t => t.Kind == TestimonialKind.Audio)),
+            (TestimonialKind.Video, "ویدیو", "play", stories.Count(t => t.Kind == TestimonialKind.Video)),
+        }.Where(t => t.Item4 > 0).ToList();
     private IReadOnlyList<FaqDto> faqs = Array.Empty<FaqDto>();
     private string? openFaq;
     private bool _shouldPlayIntro;
@@ -742,6 +865,11 @@ else
             _ = _introRef.SetCategoriesAsync(categories);
         }
         testimonials = await testimonialsTask;
+
+        // زبانهٔ پیش‌فرض: نخستین گونه‌ای که واقعاً محتوا دارد (متن، صدا، ویدیو)
+        storyTab = stories.Count(t => t.Kind == TestimonialKind.Text) > 0
+            ? TestimonialKind.Text
+            : stories.FirstOrDefault()?.Kind ?? TestimonialKind.Text;
         faqs = await faqsTask;
         openFaq = faqs.FirstOrDefault()?.Id;
 

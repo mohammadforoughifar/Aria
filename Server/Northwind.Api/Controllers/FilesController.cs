@@ -23,20 +23,32 @@ public sealed class FilesController : ControllerBase
 
     public FilesController(IFileStorage storage) => _storage = storage;
 
-    /// <summary>بارگذاریِ یک فایل و برگرداندنِ نشانیِ آماده برایِ ذخیره در محصول.</summary>
+    /// <summary>
+    /// بارگذاریِ یک فایل و برگرداندنِ نشانیِ آماده برایِ ذخیره در رکورد.
+    /// با <paramref name="kind"/> می‌توان گفت چه گونه‌ای است: <c>image</c>
+    /// (پیش‌فرض، همان رفتارِ قبلی)، <c>audio</c> یا <c>video</c> — هر گونه
+    /// پسوندها و سقفِ حجمِ خودش را دارد.
+    /// </summary>
     [HttpPost]
-    [RequestSizeLimit(FileStorage.MaxBytes + 1024 * 1024)]
+    [RequestSizeLimit(FileStorage.MaxAnyBytes + 1024 * 1024)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<FileUploadResult>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status400BadRequest)]
-    public async Task<FileUploadResult> Upload(IFormFile? file, CancellationToken ct)
+    public async Task<FileUploadResult> Upload(IFormFile? file, CancellationToken ct, [FromQuery] string? kind = null)
     {
+        var media = ParseKind(kind);
+
         if (file is null || file.Length == 0)
-            throw new BadRequestException("فایلی انتخاب نشده است. یک تصویر انتخاب و دوباره تلاش کنید.",
-                "file_missing");
+            throw new BadRequestException(
+                media switch
+                {
+                    FileMediaKind.Audio => "فایلی انتخاب نشده است؛ یک فایلِ صوتی انتخاب و دوباره تلاش کنید.",
+                    FileMediaKind.Video => "فایلی انتخاب نشده است؛ یک فایلِ ویدیویی انتخاب و دوباره تلاش کنید.",
+                    _ => "فایلی انتخاب نشده است. یک تصویر انتخاب و دوباره تلاش کنید."
+                }, "file_missing");
 
         await using var stream = file.OpenReadStream();
-        var saved = await _storage.SaveAsync(stream, file.FileName, file.ContentType, file.Length, ct);
+        var saved = await _storage.SaveAsync(stream, file.FileName, file.ContentType, file.Length, ct, media);
 
         return new FileUploadResult
         {
@@ -46,6 +58,14 @@ public sealed class FilesController : ControllerBase
             ContentType = saved.ContentType
         };
     }
+
+    /// <summary>رشتهٔ ?kind= را به گونه تبدیل می‌کند؛ ناشناخته = تصویر.</summary>
+    private static FileMediaKind ParseKind(string? kind) => (kind ?? "").Trim().ToLowerInvariant() switch
+    {
+        "audio" or "voice" => FileMediaKind.Audio,
+        "video" => FileMediaKind.Video,
+        _ => FileMediaKind.Image
+    };
 }
 
 /// <summary>پاسخِ بارگذاری — نشانیِ عمومیِ فایل برایِ ذخیره در رکورد.</summary>

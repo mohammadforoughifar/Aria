@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Support;
+using Northwind.Data.Enums;
 
 namespace Northwind.Core.Models.Content;
 
@@ -33,7 +34,49 @@ public sealed class ArticleInput
 /* ============================== نقلِ‌قول ============================== */
 
 public sealed record TestimonialViewModel(
-    Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating);
+    Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating,
+    TestimonialKind Kind = TestimonialKind.Text,
+    string? MediaUrl = null,
+    string? PosterUrl = null,
+    int? DurationSeconds = null,
+    int SortOrder = 0,
+    bool IsPublished = true);
+
+/// <summary>ورودیِ مدیر برایِ ساخت/ویرایشِ تجربهٔ مشتری (متن، صدا یا ویدیو).</summary>
+public sealed class TestimonialInput
+{
+    [Required(ErrorMessage = "نامِ مشتری لازم است.")]
+    [MaxLength(160)]
+    public string AuthorName { get; set; } = "";
+
+    [MaxLength(160)] public string AuthorRole { get; set; } = "";
+
+    [MaxLength(200)] public string Company { get; set; } = "";
+
+    /// <summary>متنِ تجربه؛ برایِ نوعِ «متن» اجباری است (در سرویس بررسی می‌شود).</summary>
+    [MaxLength(1000)]
+    public string Quote { get; set; } = "";
+
+    /// <summary>متن، صدا یا ویدیو.</summary>
+    public TestimonialKind Kind { get; set; } = TestimonialKind.Text;
+
+    /// <summary>نشانیِ فایلِ صدا/ویدیو که با فرمِ بارگذاری ساخته می‌شود.</summary>
+    [MaxLength(400)]
+    public string? MediaUrl { get; set; }
+
+    [MaxLength(400)]
+    public string? PosterUrl { get; set; }
+
+    /// <summary>مدت بر حسبِ ثانیه؛ تهی = نامعلوم.</summary>
+    public int? DurationSeconds { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public bool IsPublished { get; set; } = true;
+
+    [Range(1, 5, ErrorMessage = "امتیاز بینِ ۱ تا ۵ است.")]
+    public int Rating { get; set; } = 5;
+}
 
 /* ============================ پرسش‌هایِ پرتکرار ============================ */
 

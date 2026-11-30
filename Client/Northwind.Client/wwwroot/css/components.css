@@ -1306,6 +1306,16 @@
   object-fit: contain;
   padding: 6px;
 }
+
+/* برایِ صدا و ویدیو، جایِ تصویرِ کوچک یک آیکون می‌نشیند */
+.upload__fileico {
+  width: 108px; height: 72px; flex: none;
+  display: grid; place-items: center;
+  border-radius: var(--r-md, 10px);
+  border: 1px solid var(--line-soft, #eef2f8);
+  background: var(--surface-sunk, #f5f7fb);
+  color: var(--ink-500, #64748b);
+}
 .upload__meta { display: grid; gap: 8px; min-width: 0; }
 .upload__path {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1494,4 +1504,126 @@
 @media (max-width: 720px) {
   .solutions-band { padding: var(--sp-5); gap: var(--sp-4); }
   .solutions-band__cta { width: 100%; justify-content: center; }
+}
+
+/* ============== تجربهٔ مشتریان: متن، صدا و ویدیو (دورِ ۳۱) ==============
+   همهٔ محتوا از پنلِ مدیر می‌آید؛ این‌ها فقط ظرفِ نمایش‌اند.          */
+
+.story-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+}
+
+.story-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--ink-500);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-med);
+  cursor: pointer;
+  transition: background var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+
+.story-tab:hover { color: var(--ink-800); }
+
+.story-tab.is-active {
+  background: var(--surface);
+  color: var(--ink-900);
+  font-weight: var(--fw-bold);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+}
+
+.story-tab__count {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: var(--r-full);
+  background: rgba(15, 23, 42, .07);
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--sp-5);
+}
+
+.story-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.story-card--video { padding: 0 0 var(--sp-5); overflow: hidden; }
+.story-card--video .story-card__quote,
+.story-card--video .quote__who { padding-inline: var(--sp-5); }
+
+.story-card__top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.story-card__ico {
+  width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center;
+  border-radius: var(--r-md);
+}
+
+.story-card__ico--audio { background: var(--teal-50); color: var(--teal-600); }
+
+.story-card__kind {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--ink-500);
+}
+
+.story-card__time {
+  margin-inline-start: auto;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+}
+
+.story-card__quote {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relax);
+  color: var(--ink-700);
+}
+
+/* پخش‌کنندهٔ صدا — عرضِ کامل، بدونِ حاشیهٔ اضافه */
+.story-audio { width: 100%; height: 40px; }
+
+/* پخش‌کنندهٔ ویدیو — ۱۶:۹، تمام‌عرضِ کارت */
+.story-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--navy-900);
+}
+
+.story-video video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .story-grid { grid-template-columns: 1fr; }
+  .story-tabs { width: 100%; justify-content: space-between; }
+  .story-tab { flex: 1; justify-content: center; }
 }

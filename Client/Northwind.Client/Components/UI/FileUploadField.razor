@@ -7,7 +7,14 @@
     @if (!string.IsNullOrWhiteSpace(Value))
     {
         <div class="upload__preview @(ContainPreview ? "upload__preview--contain" : "")">
-            <img src="@Value" alt="@Alt" loading="lazy" />
+            @if (ShowImagePreview)
+            {
+                <img src="@Value" alt="@Alt" loading="lazy" />
+            }
+            else
+            {
+                <span class="upload__fileico"><Icon Name="@(Kind == "video" ? "play" : "headphones")" Size="22" /></span>
+            }
 
             <div class="upload__meta">
                 <span class="tiny muted upload__path" dir="ltr" title="@Value">@Value</span>
@@ -85,6 +92,18 @@
     /// <summary>پیش‌نمایشِ مربعی و کامل (مناسب برای آیکون‌ها به جای برشِ cover).</summary>
     [Parameter] public bool ContainPreview { get; set; }
 
+    /// <summary>
+    /// گونهٔ فایل که به سرور گفته می‌شود: <c>image</c> (پیش‌فرض)،
+    /// <c>audio</c> یا <c>video</c>. هر گونه پسوندها و سقفِ حجمِ خودش را دارد.
+    /// </summary>
+    [Parameter] public string Kind { get; set; } = "image";
+
+    /// <summary>سقفِ حجمِ فایل در همین فرم (هم‌خوان با سقفِ سرور).</summary>
+    [Parameter] public long MaxFileBytes { get; set; } = 4 * 1024 * 1024;
+
+    /// <summary>آیا پیش‌نمایشِ تصویری نشان داده شود؟ برایِ صدا/ویدیو خاموش است.</summary>
+    [Parameter] public bool ShowImagePreview { get; set; } = true;
+
     /// <summary>چینشِ جمع‌وجورِ افقی برای فرم‌های فشرده و مودال‌ها.</summary>
     [Parameter] public bool Compact { get; set; }
 
@@ -100,23 +119,29 @@
         var file = e.File;
         if (file is null) return;
 
-        if (file.Size > MaxBytes)
+        if (file.Size > MaxFileBytes)
         {
-            Error = "حجمِ فایل بیش از ۴ مگابایت است؛ تصویرِ کوچک‌تری انتخاب کن.";
+            var limitMb = Math.Max(1, MaxFileBytes / (1024 * 1024));
+            Error = Kind switch
+            {
+                "audio" => $"حجمِ فایل بیش از {Helpers.Fa.Num(limitMb)} مگابایت است؛ فایلِ صوتیِ کوتاه‌تری انتخاب کن.",
+                "video" => $"حجمِ فایل بیش از {Helpers.Fa.Num(limitMb)} مگابایت است؛ ویدیویِ کوتاه‌تری انتخاب کن.",
+                _ => $"حجمِ فایل بیش از {Helpers.Fa.Num(limitMb)} مگابایت است؛ تصویرِ کوچک‌تری انتخاب کن."
+            };
             return;
         }
 
         Busy = true;
         try
         {
-            await using var stream = file.OpenReadStream(MaxBytes);
+            await using var stream = file.OpenReadStream(MaxFileBytes);
 
             // نامِ بدونِ پسوند (یا نامِ به‌هم‌ریخته) باعث می‌شد سرور نوعِ فایل را
             // نشناسد؛ پسوند از contentType حدس زده و اضافه می‌شود.
             var safeName = Helpers.Files.WithExtension(file.Name, file.ContentType);
 
             var result = await Api.UploadAsync<UploadResult>(
-                "/api/v1/admin/files", stream, safeName, file.ContentType);
+                $"/api/v1/admin/files?kind={Kind}", stream, safeName, file.ContentType);
 
             if (!string.IsNullOrWhiteSpace(result?.Url))
             {
@@ -157,8 +182,6 @@
         Value = string.IsNullOrWhiteSpace(text) ? null : text;
         await ValueChanged.InvokeAsync(Value);
     }
-
-    private const long MaxBytes = 4 * 1024 * 1024;
 
     /// <summary>پاسخِ API برایِ فایلِ بارگذاری‌شده.</summary>
     public sealed class UploadResult

@@ -38,6 +38,13 @@ public class TestimonialConfiguration : IEntityTypeConfiguration<Testimonial>
         b.Property(x => x.Company).HasMaxLength(200).IsRequired();
         b.Property(x => x.Quote).HasMaxLength(1000).IsRequired();
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
+
+        // تجربهٔ مشتری: متن، صدا یا ویدیو (دورِ ۳۱)
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16).IsRequired();
+        b.Property(x => x.MediaUrl).HasMaxLength(400);
+        b.Property(x => x.PosterUrl).HasMaxLength(400);
+
+        b.HasIndex(x => new { x.IsPublished, x.SortOrder }).HasDatabaseName("IX_Testimonials_Published_Order");
     }
 }
 

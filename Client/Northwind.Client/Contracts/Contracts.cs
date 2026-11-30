@@ -178,7 +178,42 @@ public sealed record SiteSettingsDto(
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
     string SupportHours = "");
 
-public sealed record TestimonialDto(string Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating);
+/// <summary>نوعِ تجربهٔ مشتری — همان مقادیرِ سمتِ سرور (رشته‌ای سریال می‌شود).</summary>
+public enum TestimonialKind { Text, Audio, Video }
+
+/// <summary>
+/// یک تجربهٔ مشتری: متن، فایلِ صوتی یا فایلِ ویدیویی. همه‌چیز از پنلِ مدیر
+/// می‌آید؛ صفحهٔ اصلی هیچ محتوایِ سخت‌نویسی‌شده ندارد.
+/// </summary>
+public sealed record TestimonialDto(
+    string Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating,
+    TestimonialKind Kind = TestimonialKind.Text,
+    string? MediaUrl = null,
+    string? PosterUrl = null,
+    int? DurationSeconds = null,
+    int SortOrder = 0,
+    bool IsPublished = true)
+{
+    /// <summary>مدت به شکلِ «۲:۰۵» برایِ نمایش رویِ کارت.</summary>
+    public string DurationLabel => DurationSeconds is > 0
+        ? $"{DurationSeconds / 60}:{DurationSeconds % 60:00}"
+        : "";
+}
+
+/// <summary>ورودیِ فرمِ مدیر برایِ ساخت/ویرایشِ تجربهٔ مشتری.</summary>
+public sealed record TestimonialInput(
+    string? Id,
+    TestimonialKind Kind,
+    string AuthorName,
+    string AuthorRole,
+    string Company,
+    string Quote,
+    int Rating,
+    string? MediaUrl,
+    string? PosterUrl,
+    int? DurationSeconds,
+    int SortOrder,
+    bool IsPublished);
 public sealed record FaqDto(string Id, string Question, string Answer);
 
 public sealed record RevenuePointDto(string Label, decimal TotalToman);

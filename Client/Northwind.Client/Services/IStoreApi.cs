@@ -51,6 +51,11 @@ public interface IStoreApi
     Task<CategoryDto> UpsertCategoryAsync(CategoryDto category);
     Task DeleteCategoryAsync(string id);
     Task<IReadOnlyList<TestimonialDto>> GetTestimonialsAsync();
+
+    /* تجربهٔ مشتری در پنلِ مدیر (متن، صدا، ویدیو) */
+    Task<IReadOnlyList<TestimonialDto>> GetAdminTestimonialsAsync();
+    Task<TestimonialDto> UpsertTestimonialAsync(TestimonialInput input);
+    Task DeleteTestimonialAsync(string id);
     Task<IReadOnlyList<FaqDto>> GetFaqsAsync();
 
     /* ------------------------------- Cart -------------------------------- */

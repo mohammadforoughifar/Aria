@@ -36,6 +36,11 @@ public enum DemoRequestStatus { New, Contacted, Qualified, Closed }
 /// <summary>نصب حضوری (کارشناس سرِ سیستمِ مشتری) یا آنلاین (راه‌دوری).</summary>
 public enum InstallationMethod { InPerson, Online }
 
+/* --------- نوعِ تجربهٔ مشتری: متن، صدا یا ویدیو (دورِ ۳۱) --------- */
+
+/// <summary>نوعِ محتوایِ «تجربهٔ مشتری»؛ مدیر در پنل انتخاب می‌کند.</summary>
+public enum TestimonialKind { Text, Audio, Video }
+
 /// <summary>چرخهٔ کارِ یک درخواستِ نصب.</summary>
 public enum InstallationStatus
 {
