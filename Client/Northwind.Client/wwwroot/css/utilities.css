@@ -564,3 +564,17 @@ button.side__label.is-current { color: #fff; }
 }
 .sms-tpl .field__label { font-size: var(--fs-xs); }
 .sms-tpl .input, .sms-tpl .textarea { background: var(--surface); }
+
+/* نام و متنِ الگو در پنلِ پیامک — فقط‌خواندنی (منبع: سورس) */
+.sms-tpl__code {
+  padding: 9px 10px; border-radius: var(--r-sm);
+  background: var(--ink-100); color: var(--ink-800);
+  font-family: var(--font-num, ui-monospace, monospace);
+  font-size: var(--fs-sm); letter-spacing: .2px;
+}
+.sms-tpl__text {
+  padding: 10px 12px; border-radius: var(--r-sm);
+  background: var(--surface); border: 1px solid var(--line-soft);
+  font-size: var(--fs-sm); color: var(--ink-700); line-height: var(--lh-relax, 1.9);
+  white-space: pre-wrap;
+}

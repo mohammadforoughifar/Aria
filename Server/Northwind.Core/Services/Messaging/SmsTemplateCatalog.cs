@@ -8,7 +8,14 @@ namespace Northwind.Core.Services.Messaging;
 
 /// <summary>یک تعریفِ الگو — سیدر از این‌ها ردیف می‌سازد.</summary>
 public sealed record SmsTemplateDefinition(
-    string Key, string Title, string Audience, string Body, string TokenHint, int SortOrder);
+    string Key,
+    string Title,
+    string Audience,
+    /// <summary>نامِ الگو در پنلِ کاوه‌نگار — همین در <c>template=</c> می‌رود.</summary>
+    string PatternName,
+    string Body,
+    string TokenHint,
+    int SortOrder);
 
 public static class SmsTemplateCatalog
 {
@@ -34,12 +41,29 @@ public static class SmsTemplateCatalog
         public const string Store = "{فروشگاه}";
     }
 
+    /// <summary>
+    /// نامِ الگوها همان‌طور که در پنلِ کاوه‌نگار ساخته می‌شوند. این‌جا **منبعِ
+    /// حقیقت** است: هنگامِ راه‌اندازی، نام و متنِ هر الگو از همین کاتالوگ در
+    /// پایگاه‌داده هم‌گام می‌شود و در <c>template=</c> درخواستِ کاوه‌نگار می‌نشیند.
+    /// تغییرِ نام/متن = ویرایشِ همین شش خط (بدونِ دست‌زدن به پنل).
+    /// </summary>
+    public static class PatternNames
+    {
+        public const string OrderCustomer = "order-created";
+        public const string OrderAdmin = "order-admin";
+        public const string ConsultCustomer = "consult-received";
+        public const string ConsultAdmin = "consult-admin";
+        public const string DemoCustomer = "demo-received";
+        public const string DemoAdmin = "demo-admin";
+    }
+
     public static readonly IReadOnlyList<SmsTemplateDefinition> All = new[]
     {
         new SmsTemplateDefinition(
             OrderCustomer,
             "ثبتِ سفارش — پیامکِ مشتری",
             "customer",
+            PatternNames.OrderCustomer,
             "{نام} عزیز، سفارشِ {شماره} به مبلغِ {مبلغ} تومان ثبت شد. فاکتور در پنلِ شما آماده است. {فروشگاه}",
             "token = نام · token2 = شمارهٔ سفارش · token3 = مبلغ (تومان)",
             1),
@@ -48,6 +72,7 @@ public static class SmsTemplateCatalog
             OrderAdmin,
             "ثبتِ سفارش — پیامکِ مدیر",
             "admin",
+            PatternNames.OrderAdmin,
             "سفارشِ تازه {شماره} به مبلغِ {مبلغ} تومان از {نام} ثبت شد. {فروشگاه}",
             "token = شمارهٔ سفارش · token2 = مبلغ (تومان) · token3 = نامِ مشتری",
             2),
@@ -56,6 +81,7 @@ public static class SmsTemplateCatalog
             ConsultCustomer,
             "درخواستِ مشاوره — پیامکِ مشتری",
             "customer",
+            PatternNames.ConsultCustomer,
             "{نام} عزیز، درخواستِ مشاورهٔ شما با موضوعِ «{موضوع}» ثبت شد؛ کارشناسانِ ما در ساعتِ کاری تماس می‌گیرند. {فروشگاه}",
             "token = نام · token2 = موضوع",
             3),
@@ -64,6 +90,7 @@ public static class SmsTemplateCatalog
             ConsultAdmin,
             "درخواستِ مشاوره — پیامکِ مدیر",
             "admin",
+            PatternNames.ConsultAdmin,
             "درخواستِ مشاورهٔ تازه: {نام} — {موبایل} — موضوع: {موضوع}",
             "token = نام · token2 = موبایل · token3 = موضوع",
             4),
@@ -72,6 +99,7 @@ public static class SmsTemplateCatalog
             DemoCustomer,
             "درخواستِ دمو — پیامکِ مشتری",
             "customer",
+            PatternNames.DemoCustomer,
             "{نام} عزیز، درخواستِ دمویِ شما «{موضوع}» ثبت شد؛ برایِ هماهنگیِ زمان تماس می‌گیریم. {فروشگاه}",
             "token = نام · token2 = موضوع",
             5),
@@ -80,6 +108,7 @@ public static class SmsTemplateCatalog
             DemoAdmin,
             "درخواستِ دمو — پیامکِ مدیر",
             "admin",
+            PatternNames.DemoAdmin,
             "درخواستِ دمویِ تازه: {نام} — {موبایل} — {موضوع}",
             "token = نام · token2 = موبایل · token3 = موضوع",
             6)

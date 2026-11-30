@@ -111,33 +111,25 @@
                     </div>
 
                     <div class="grid-2" style="gap:var(--sp-3)">
-                        <label class="field">
-                            <span class="field__label">کدِ الگو</span>
-                            <input class="input input--ltr" style="text-align:left" placeholder="مثلاً order-created"
-                                   value="@t.PatternCode"
-                                   @onchange="e => SetPattern(t, e.Value?.ToString())" />
-                        </label>
                         <div class="field">
-                            <span class="field__label">متغیرها در کاوه‌نگار</span>
+                            <span class="field__label">نامِ الگو در کاوه‌نگار</span>
+                            <div class="sms-tpl__code num--lat">@(string.IsNullOrWhiteSpace(t.PatternCode) ? "—" : t.PatternCode)</div>
+                            <span class="field__hint">در درخواستِ کاوه‌نگار به‌صورتِ <code>template=</code> می‌رود.</span>
+                        </div>
+                        <div class="field">
+                            <span class="field__label">متغیرها (token، token2، token3)</span>
                             <div class="sms-tpl__hint">@t.TokenHint</div>
                         </div>
                     </div>
 
-                    <label class="field" style="margin-top:var(--sp-2)">
+                    <div class="field" style="margin-top:var(--sp-2)">
                         <span class="field__label">متنِ الگو</span>
-                        <textarea class="textarea" style="min-height:64px"
-                                  value="@t.Body"
-                                  @onchange="e => SetBody(t, e.Value?.ToString())"></textarea>
-                    </label>
-
-                    <div class="row-2" style="justify-content:flex-start;gap:var(--sp-2);margin-top:var(--sp-2)">
-                        <button class="btn btn--secondary btn--sm" @onclick="() => SaveTemplateAsync(t)"
-                                disabled="@savingKey.Equals(t.Key)">
-                            @if (savingKey == t.Key) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="14" /> }
-                            ذخیرهٔ این الگو
-                        </button>
-                        <span class="tiny muted">جای‌نگهدارها: نام، شماره، مبلغ، موضوع، موبایل، فروشگاه</span>
+                        <div class="sms-tpl__text">@t.Body</div>
                     </div>
+
+                    <p class="tiny muted" style="margin:var(--sp-2) 0 0">
+                        نام و متنِ الگو از سورس می‌آید؛ این‌جا فقط روشن/خاموش می‌شود.
+                    </p>
                 </div>
             }
         </div>

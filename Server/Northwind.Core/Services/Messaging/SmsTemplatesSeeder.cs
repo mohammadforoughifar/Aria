@@ -15,28 +15,50 @@ public static class SmsTemplatesSeeder
 {
     public static async Task EnsureAsync(NorthwindDbContext db, CancellationToken ct = default)
     {
-        var existing = await db.SmsTemplates.Select(t => t.Key).ToListAsync(ct);
-        var missing = SmsTemplateCatalog.All
-            .Where(d => !existing.Contains(d.Key, StringComparer.OrdinalIgnoreCase))
-            .ToList();
+        var existing = await db.SmsTemplates.ToListAsync(ct);
+        var changed = false;
 
-        if (missing.Count == 0) return;
-
-        foreach (var def in missing)
+        foreach (var def in SmsTemplateCatalog.All)
         {
-            db.SmsTemplates.Add(new SmsTemplate
+            var row = existing.FirstOrDefault(t =>
+                string.Equals(t.Key, def.Key, StringComparison.OrdinalIgnoreCase));
+
+            if (row is null)
             {
-                Key = def.Key,
-                Title = def.Title,
-                Audience = def.Audience,
-                PatternCode = "",
-                Body = def.Body,
-                TokenHint = def.TokenHint,
-                IsActive = true,
-                SortOrder = def.SortOrder
-            });
+                db.SmsTemplates.Add(new SmsTemplate
+                {
+                    Key = def.Key,
+                    Title = def.Title,
+                    Audience = def.Audience,
+                    PatternCode = def.PatternName,
+                    Body = def.Body,
+                    TokenHint = def.TokenHint,
+                    IsActive = true,
+                    SortOrder = def.SortOrder
+                });
+
+                changed = true;
+                continue;
+            }
+
+            /* نام و متنِ الگو از کاتالوگ می‌آید (دورِ ۴۱ — کاربر خواست الگوها در
+               کد باشند). «فعال/غیرفعال» و بقیهٔ وضعیت‌ها در پنل می‌مانند و
+               بازنویسی نمی‌شوند. فقط وقتی چیزی عوض شده ذخیره می‌کنیم. */
+            if (row.PatternCode != def.PatternName || row.Body != def.Body
+                || row.Title != def.Title || row.Audience != def.Audience
+                || row.TokenHint != def.TokenHint || row.SortOrder != def.SortOrder)
+            {
+                row.PatternCode = def.PatternName;
+                row.Body = def.Body;
+                row.Title = def.Title;
+                row.Audience = def.Audience;
+                row.TokenHint = def.TokenHint;
+                row.SortOrder = def.SortOrder;
+                row.UpdatedAt = DateTime.UtcNow;
+                changed = true;
+            }
         }
 
-        await db.SaveChangesAsync(ct);
+        if (changed) await db.SaveChangesAsync(ct);
     }
 }

@@ -157,8 +157,10 @@ public sealed class SmsService : ISmsService
         var template = await _db.SmsTemplates.FirstOrDefaultAsync(t => t.Id == id, ct)
                        ?? throw new NotFoundException("الگویِ پیامک", id);
 
-        template.PatternCode = Clean(input.PatternCode) ?? "";
-        template.Body = string.IsNullOrWhiteSpace(input.Body) ? template.Body : input.Body.Trim();
+        /* نامِ الگو و متنش **از سورس** می‌آید (SmsTemplateCatalog) و پنل آن‌ها را
+           عوض نمی‌کند؛ وگرنه مقدارِ دستی با هم‌گام‌سازیِ راه‌اندازی یک‌بار
+           بازنویسی می‌شد و رفتار غیرقابلِ پیش‌بینی می‌شد. تنها کلیدی که پنل
+           نگه می‌دارد «فعال/غیرفعال» است. */
         template.IsActive = input.IsActive;
         template.UpdatedAt = DateTime.UtcNow;
 
