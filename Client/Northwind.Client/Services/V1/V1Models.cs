@@ -102,7 +102,7 @@ public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, stri
 public sealed record V1Settings(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
-    bool MaintenanceMode, string Announcement, string? LogoUrl = null);
+    bool MaintenanceMode, string Announcement, string? LogoUrl = null, string SupportHours = "");
 
 public sealed record V1Testimonial(
     Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating);
@@ -205,7 +205,8 @@ public sealed record V1Discount(
 
 /// <summary>درخواستِ دمو — <c>GET /api/v1/admin/demo-requests</c>.</summary>
 public sealed record V1DemoRequest(
-    Guid Id, string Name, string Email, string? Company, DemoRequestStatus Status, DateTime CreatedAt);
+    Guid Id, string Name, string Email, string? Company, DemoRequestStatus Status, DateTime CreatedAt,
+    string? Topic = null);
 
 /// <summary>پیامِ فرمِ تماس — <c>GET /api/v1/admin/contact-messages</c>.</summary>
 public sealed record V1ContactMessage(

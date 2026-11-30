@@ -832,7 +832,7 @@ public sealed class MockStoreApi : IStoreApi
         => Task.CompletedTask;
 
     public Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company,
-        string? companySize, string? message) => Task.CompletedTask;
+        string? companySize, string? message, string? topic = null) => Task.CompletedTask;
 
     /* ------------------------------ helpers ------------------------------ */
 

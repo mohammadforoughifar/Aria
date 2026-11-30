@@ -86,7 +86,9 @@ public sealed class ContactInput
 public sealed record DemoRequestViewModel(
     Guid Id, Guid? ProductId, string? ProductName, string Name, string Email,
     string? Company, string? CompanySize, string? Phone, string? Message,
-    DemoRequestStatus Status, DateTime CreatedAt);
+    DemoRequestStatus Status, DateTime CreatedAt,
+    /// <summary>موضوعِ درخواست (فارسی).</summary>
+    string? Topic = null);
 
 public sealed class DemoRequestInput
 {
@@ -103,6 +105,9 @@ public sealed class DemoRequestInput
 
     [MaxLength(200)] public string? Company { get; set; }
     [MaxLength(40)] public string? CompanySize { get; set; }
+
+    /// <summary>موضوعِ درخواست؛ لیستش در فرمِ سایت فارسی است.</summary>
+    [MaxLength(120)] public string? Topic { get; set; }
     [MaxLength(32)] public string? Phone { get; set; }
     [MaxLength(2000)] public string? Message { get; set; }
 }

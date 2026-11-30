@@ -174,7 +174,9 @@ public sealed record SiteSettingsDto(
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
     bool MaintenanceMode, string Announcement,
     /// <summary>نشانیِ لوگویِ بارگذاری‌شده (مثلِ <c>/files/…</c>)؛ تهی = لوگویِ پیش‌فرض.</summary>
-    string? LogoUrl = null);
+    string? LogoUrl = null,
+    /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
+    string SupportHours = "");
 
 public sealed record TestimonialDto(string Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating);
 public sealed record FaqDto(string Id, string Question, string Answer);
@@ -224,7 +226,7 @@ public sealed record ArticleDto(
 public sealed record DemoRequestDto(
     string Id, string? ProductId, string? ProductName, string Name, string Email,
     string? Company, string? CompanySize, string? Phone, string? Message,
-    DemoRequestStatus Status, DateTime CreatedAt);
+    DemoRequestStatus Status, DateTime CreatedAt, string? Topic = null);
 
 public enum DemoRequestStatus { New, Contacted, Qualified, Closed }
 

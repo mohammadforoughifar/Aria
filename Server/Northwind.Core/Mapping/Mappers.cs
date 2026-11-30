@@ -157,11 +157,11 @@ public static class Mappers
 
     public static SiteSettingsViewModel ToViewModel(this SiteSettings s) =>
         new(s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone, s.HeroHeadline, s.HeroSubheading,
-            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl);
+            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl, s.SupportHours ?? "");
 
     public static DemoRequestViewModel ToViewModel(this DemoRequest d) =>
         new(d.Id, d.ProductId, d.Product?.Name, d.Name, d.Email, d.Company, d.CompanySize,
-            d.Phone, d.Message, d.Status, d.CreatedAt);
+            d.Phone, d.Message, d.Status, d.CreatedAt, d.Topic);
 
     public static ContactMessageViewModel ToViewModel(this ContactMessage c) =>
         new(c.Id, c.Name, c.Email, c.Company, c.Topic, c.Message, c.IsRead, c.CreatedAt);

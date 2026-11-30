@@ -1370,3 +1370,77 @@
   .db-warn { flex-wrap: wrap; }
   .db-warn > a { margin-inline-start: 44px; }
 }
+
+/* =================== صفحهٔ تماس و رزروِ دمو (دورِ ۲۷) ===================
+   فرم ستونِ بزرگ‌تر و اول در DOM است (در موبایل اول دیده می‌شود)؛ ستونِ
+   راهنما در دسکتاپ کنارش می‌چسبد. مراحلِ فرم با شمارهٔ کوچک جدا شده‌اند تا
+   کاربر بداند کجاست و چه چیزی مانده.                                    */
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.contact-aside {
+  display: grid;
+  gap: var(--sp-4);
+  position: sticky;
+  top: 88px;
+}
+
+@media (max-width: 960px) {
+  .contact-grid { grid-template-columns: 1fr; }
+  .contact-aside { position: static; }
+}
+
+/* هر مرحله از فرم: شمارهٔ کوچک + عنوان */
+.form-step {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.form-step__num {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--brand-50); color: var(--brand-700);
+  font-size: 11px; font-weight: var(--fw-bold);
+}
+.form-step__label {
+  font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--ink-800);
+}
+
+/* خطایِ هر فیلد، درست زیرِ همان فیلد */
+.field__error {
+  display: block;
+  margin-top: 5px;
+  font-size: var(--fs-xs);
+  color: var(--bad-600);
+  line-height: var(--lh-relax);
+}
+.input[aria-invalid="true"],
+.textarea[aria-invalid="true"],
+.select[aria-invalid="true"] {
+  border-color: var(--bad-500);
+  background: var(--bad-50);
+}
+
+/* پیام‌هایِ کوتاهِ وضعیت (موفق/هشدار) */
+.alert {
+  display: flex; align-items: flex-start; gap: var(--sp-2);
+  padding: 10px 12px; border-radius: var(--r-md);
+  font-size: var(--fs-sm); line-height: var(--lh-relax);
+}
+.alert--ok { background: var(--ok-50); color: var(--ok-700); border: 1px solid var(--ok-200); }
+.alert--warn { background: var(--warn-50); color: var(--warn-700, #92400e); border: 1px solid var(--warn-200); }
+
+/* ردیفِ راه‌هایِ ارتباط در ستونِ کنارِ فرم */
+.contact-link {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: 8px 10px; border-radius: var(--r-md);
+  color: var(--ink-700); text-decoration: none;
+  transition: background var(--dur-2) var(--ease-out);
+}
+.contact-link:hover { background: var(--surface-sunk); }

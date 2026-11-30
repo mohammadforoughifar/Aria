@@ -31,6 +31,10 @@ public interface IContentService
 
 public sealed class ContentService : IContentService
 {
+    /// <summary>ساعت‌هایِ پاسخ‌گوییِ پیش‌فرض، وقتی مدیر چیزی ثبت نکرده باشد.</summary>
+    public const string DefaultSupportHours =
+        "شنبه تا چهارشنبه: ۹:۰۰ – ۱۸:۰۰\nپنج‌شنبه: ۹:۰۰ – ۱۴:۰۰\nمواردِ بحرانی: همیشه";
+
     private readonly NorthwindDbContext _db;
 
     public ContentService(NorthwindDbContext db) => _db = db;
@@ -159,6 +163,12 @@ public sealed class ContentService : IContentService
         // یعنی مدیر «حذف» را زده و لوگویِ پیش‌فرضِ سایت برمی‌گردد.
         settings.LogoUrl = string.IsNullOrWhiteSpace(input.LogoUrl) ? null : input.LogoUrl.Trim();
 
+        // ساعت‌هایِ پاسخ‌گویی: متنِ آزاد با یک ردیف در هر خط. اگر مدیر خالی
+        // بگذارد، متنِ پیش‌فرض می‌مانَد تا صفحهٔ تماس بی‌محتوا نشود.
+        settings.SupportHours = string.IsNullOrWhiteSpace(input.SupportHours)
+            ? DefaultSupportHours
+            : input.SupportHours.Trim();
+
         await _db.SaveChangesAsync(ct);
         return settings.ToViewModel();
     }
@@ -243,6 +253,7 @@ public sealed class ContactService : IContactService
             Email = input.Email.Trim(),
             Company = input.Company,
             CompanySize = input.CompanySize,
+            Topic = string.IsNullOrWhiteSpace(input.Topic) ? "عمومی" : input.Topic.Trim(),
             Phone = input.Phone,
             Message = input.Message,
             Status = DemoRequestStatus.New

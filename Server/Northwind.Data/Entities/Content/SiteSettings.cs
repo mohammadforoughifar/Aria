@@ -19,6 +19,13 @@ public class SiteSettings
     /// پیش‌فرضِ خودِ سایت نشان داده شود.
     /// </summary>
     public string? LogoUrl { get; set; }
+
+    /// <summary>
+    /// ساعت‌هایِ پاسخ‌گویی که مدیر در تنظیماتِ فروشگاه ثبت می‌کند. هر خط یک
+    /// ردیف است با قالبِ «عنوان: ساعت» — مثلِ «شنبه تا چهارشنبه: ۹:۰۰ – ۱۸:۰۰».
+    /// صفحهٔ تماس و رزروِ دمو همین متن را نشان می‌دهد.
+    /// </summary>
+    public string SupportHours { get; set; } = "";
     public string SupportEmail { get; set; } = "";
     public string SalesEmail { get; set; } = "";
     public string SupportPhone { get; set; } = "";

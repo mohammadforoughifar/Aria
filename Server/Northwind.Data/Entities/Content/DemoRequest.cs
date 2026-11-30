@@ -14,6 +14,9 @@ public class DemoRequest : EntityBase
     public string Email { get; set; } = "";
     public string? Company { get; set; }
     public string? CompanySize { get; set; }
+
+    /// <summary>موضوعِ درخواستِ دمو (فارسی) — مثلاً «حسابداری و مالی».</summary>
+    public string? Topic { get; set; }
     public string? Phone { get; set; }
     public string? Message { get; set; }
 

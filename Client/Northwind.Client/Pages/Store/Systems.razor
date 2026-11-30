@@ -285,12 +285,22 @@
                     <label class="field">
                         <span class="field__label">تعدادِ کارکنان</span>
                         <select class="select" @bind="form.Size">
-                            <option value="">انتخاب کنید</option>
-                            <option value="1-10">۱ تا ۱۰ نفر</option>
-                            <option value="11-50">۱۱ تا ۵۰ نفر</option>
-                            <option value="51-200">۵۱ تا ۲۰۰ نفر</option>
-                            <option value="200+">بالای ۲۰۰ نفر</option>
+                            @foreach (var s in sizes)
+                            {
+                                <option value="@s">@s</option>
+                            }
                         </select>
+                    </label>
+
+                    <label class="field">
+                        <span class="field__label">موضوعِ مشاوره</span>
+                        <select class="select" @bind="form.Topic">
+                            @foreach (var t in topics)
+                            {
+                                <option value="@t">@t</option>
+                            }
+                        </select>
+                        <span class="field__hint">همان موضوع در صفحهٔ «تماس و رزروِ دمو» هم هست.</span>
                     </label>
                 </div>
 
@@ -350,7 +360,32 @@
         public string? Company { get; set; }
         public string? Size { get; set; }
         public string? Message { get; set; }
+        public string? Topic { get; set; }
     }
+
+    /* فهرست‌هایِ فارسی — مقدارِ ذخیره‌شده هم فارسی است تا در پنلِ مدیر
+       همان چیزی دیده شود که کاربر انتخاب کرده. */
+    private static readonly string[] sizes =
+    {
+        "انتخاب کنید",
+        "کمتر از ۱۰ نفر",
+        "۱۰ تا ۵۰ نفر",
+        "۵۱ تا ۲۰۰ نفر",
+        "۲۰۱ تا ۱۰۰۰ نفر",
+        "بیش از ۱۰۰۰ نفر"
+    };
+
+    private static readonly string[] topics =
+    {
+        "انتخابِ بستهٔ مناسب (مشاوره)",
+        "حسابداری و مالی",
+        "فروش و باشگاهِ مشتریان",
+        "انبار و لجستیک",
+        "منابعِ انسانی و حقوق و دستمزد",
+        "تولید و کارخانه",
+        "یکپارچگی و مهاجرتِ داده",
+        "موضوعِ دیگر"
+    };
 
     protected override void OnInitialized() => openFaq = faqs[0].Q;
 
@@ -375,8 +410,9 @@
             await Api.SubmitDemoRequestAsync(
                 null, form.Name.Trim(), form.Email.Trim(),
                 string.IsNullOrWhiteSpace(form.Company) ? null : form.Company.Trim(),
-                form.Size,
-                string.IsNullOrWhiteSpace(form.Message) ? "درخواستِ مشاوره از صفحهٔ سیستم‌های ابری" : form.Message.Trim());
+                form.Size is "" or "انتخاب کنید" ? null : form.Size,
+                string.IsNullOrWhiteSpace(form.Message) ? "درخواستِ مشاوره از صفحهٔ سیستم‌های ابری" : form.Message.Trim(),
+                form.Topic ?? topics[0]);
             sent = true;
             form = new ConsultForm();
             Toast.Push("ثبت شد", "به‌زودی با شما تماس می‌گیریم.", ToastTone.Ok);

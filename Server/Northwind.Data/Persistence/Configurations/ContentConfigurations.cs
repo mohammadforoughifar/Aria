@@ -68,6 +68,7 @@ public class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteSettings>
 
         b.Property(x => x.SiteName).HasMaxLength(160).IsRequired();
         b.Property(x => x.LogoUrl).HasMaxLength(400);
+        b.Property(x => x.SupportHours).HasMaxLength(600);
         b.Property(x => x.SupportEmail).HasMaxLength(256).IsRequired();
         b.Property(x => x.SalesEmail).HasMaxLength(256).IsRequired();
         b.Property(x => x.SupportPhone).HasMaxLength(32).IsRequired();
@@ -90,6 +91,7 @@ public class DemoRequestConfiguration : IEntityTypeConfiguration<DemoRequest>
         b.Property(x => x.Email).HasMaxLength(256).IsRequired();
         b.Property(x => x.Company).HasMaxLength(200);
         b.Property(x => x.CompanySize).HasMaxLength(40);
+        b.Property(x => x.Topic).HasMaxLength(120);
         b.Property(x => x.Phone).HasMaxLength(32);
         b.Property(x => x.Message).HasMaxLength(2000);
         b.Property(x => x.Status).HasConversion<int>();

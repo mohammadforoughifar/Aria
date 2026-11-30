@@ -36,7 +36,7 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>متقاضی</th><th>سازمان</th><th>اندازه</th><th>محصول</th><th>تاریخ</th><th>وضعیت</th><th></th></tr>
+                    <tr><th>متقاضی</th><th>سازمان</th><th>اندازه</th><th>موضوع</th><th>محصول</th><th>تاریخ</th><th>وضعیت</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var d in items)
@@ -53,7 +53,8 @@
                             </td>
                             <td class="small">@(d.Company ?? "—")</td>
                             <td class="small muted">@(d.CompanySize ?? "—")</td>
-                            <td class="small">@(d.ProductName ?? "عمومی")</td>
+                            <td class="small">@(d.Topic ?? "عمومی")</td>
+                            <td class="small muted">@(d.ProductName ?? "—")</td>
                             <td class="small muted num">@Helpers.Fa.Date(d.CreatedAt)</td>
                             <td><StatusBadge Status="@d.Status.ToString()" Kind="demo" Small="true" /></td>
                             <td>

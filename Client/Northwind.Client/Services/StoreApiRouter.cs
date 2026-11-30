@@ -43,7 +43,8 @@ public sealed class StoreApiRouter : IStoreApi
             trialDays = settings.TrialDays,
             maintenanceMode = settings.MaintenanceMode,
             announcement = settings.Announcement,
-            logoUrl = settings.LogoUrl
+            logoUrl = settings.LogoUrl,
+            supportHours = settings.SupportHours
         });
         return ToSettings(saved);
     }
@@ -1075,7 +1076,7 @@ public sealed class StoreApiRouter : IStoreApi
 
         return result.Items.Select(d => new DemoRequestDto(
             d.Id.ToString(), null, null, d.Name, d.Email, d.Company,
-            null, null, null, d.Status, d.CreatedAt)).ToList();
+            null, null, null, d.Status, d.CreatedAt, d.Topic)).ToList();
     }
 
     public Task UpdateDemoRequestStatusAsync(string id, DemoRequestStatus status)
@@ -1087,11 +1088,12 @@ public sealed class StoreApiRouter : IStoreApi
     public Task SubmitContactAsync(string name, string email, string? company, string topic, string message)
         => _v1.SendAsync("POST", "api/v1/contact", new { name, email, company, topic, message });
 
-    public Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company, string? companySize, string? message)
+    public Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company,
+        string? companySize, string? message, string? topic = null)
         => _v1.SendAsync("POST", "api/v1/demo-requests", new
         {
             productId = Guid.TryParse(productId, out var pid) ? pid : (Guid?)null,
-            name, email, company, companySize, message
+            name, email, company, companySize, message, topic
         });
 
     /* ============================== نگاشت‌ها ============================== */
@@ -1105,7 +1107,7 @@ public sealed class StoreApiRouter : IStoreApi
     private static SiteSettingsDto ToSettings(V1Settings s) => new(
         s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone,
         s.HeroHeadline, s.HeroSubheading, s.TaxRateBps, s.TrialDays,
-        s.MaintenanceMode, s.Announcement, s.LogoUrl);
+        s.MaintenanceMode, s.Announcement, s.LogoUrl, s.SupportHours);
 
     private static CategoryDto ToCategory(V1Category c) => new(
         c.Id.ToString(), c.Name, c.Slug, c.Description, c.Icon, c.ProductCount,

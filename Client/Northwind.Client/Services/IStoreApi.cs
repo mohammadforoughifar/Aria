@@ -169,5 +169,5 @@ public interface IStoreApi
     Task UpdateDemoRequestStatusAsync(string id, DemoRequestStatus status);
 
     Task SubmitContactAsync(string name, string email, string? company, string topic, string message);
-    Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company, string? companySize, string? message);
+    Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company, string? companySize, string? message, string? topic = null);
 }

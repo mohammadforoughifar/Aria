@@ -86,6 +86,21 @@ else
                         <span class="field__label">تلفن پشتیبانی</span>
                         <input class="input input--ltr" style="text-align:left" @bind="f.SupportPhone" />
                     </label>
+
+                    @* ساعت‌هایِ پاسخ‌گویی: همین متن در صفحهٔ تماس و رزروِ دمو
+                       نشان داده می‌شود. هر خط یک ردیف است با قالبِ
+                       «عنوان: ساعت»؛ ترتیبِ خطوط همان ترتیبِ نمایش است. *@
+                    <label class="field">
+                        <span class="field__label">ساعت‌های پاسخ‌گویی</span>
+                        <textarea class="textarea" style="min-height:104px;line-height:var(--lh-relax)"
+                                  @bind="f.SupportHours"
+                                  placeholder="شنبه تا چهارشنبه: ۹:۰۰ – ۱۸:۰۰&#10;پنج‌شنبه: ۹:۰۰ – ۱۴:۰۰&#10;مواردِ بحرانی: همیشه"></textarea>
+                        <span class="field__hint">
+                            هر خط یک ردیف است با قالبِ «عنوان: ساعت». همین ردیف‌ها در صفحهٔ
+                            «تماس و رزروِ دمو» برایِ مشتری نمایش داده می‌شود. اگر خالی بگذاری،
+                            متنِ پیش‌فرض می‌مانَد.
+                        </span>
+                    </label>
                 </div>
             </section>
 
@@ -216,6 +231,7 @@ else
         public string SiteName { get; set; } = "";
         /// <summary>نشانیِ لوگو؛ همان چیزی که FileUploadField برمی‌گرداند.</summary>
         public string? LogoUrl { get; set; }
+        public string SupportHours { get; set; } = "";
         public string SupportEmail { get; set; } = "";
         public string SalesEmail { get; set; } = "";
         public string SupportPhone { get; set; } = "";
@@ -238,7 +254,7 @@ else
         var s = await Api.GetSettingsAsync();
         f = new SettingsForm
         {
-            SiteName = s.SiteName, LogoUrl = s.LogoUrl,
+            SiteName = s.SiteName, LogoUrl = s.LogoUrl, SupportHours = s.SupportHours,
             SupportEmail = s.SupportEmail, SalesEmail = s.SalesEmail,
             SupportPhone = s.SupportPhone, HeroHeadline = s.HeroHeadline, HeroSubheading = s.HeroSubheading,
             TaxRateBps = s.TaxRateBps, TrialDays = s.TrialDays,
@@ -263,7 +279,7 @@ else
         await Api.UpdateSettingsAsync(new SiteSettingsDto(
             f.SiteName.Trim(), f.SupportEmail.Trim(), f.SalesEmail.Trim(), f.SupportPhone.Trim(),
             f.HeroHeadline, f.HeroSubheading, f.TaxRateBps, f.TrialDays,
-            f.MaintenanceMode, f.Announcement, f.LogoUrl));
+            f.MaintenanceMode, f.Announcement, f.LogoUrl, f.SupportHours));
 
         // آیکونِ تبِ مرورگر هم همان لحظه با لوگویِ تازه هم‌گام می‌شود.
         await Js.SetFaviconAsync(f.LogoUrl);

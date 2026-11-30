@@ -59,7 +59,9 @@ public sealed record SiteSettingsViewModel(
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
     bool MaintenanceMode, string Announcement,
     /// <summary>نشانیِ لوگویِ بارگذاری‌شده (زیرِ /files)؛ خالی = لوگویِ پیش‌فرض.</summary>
-    string? LogoUrl = null);
+    string? LogoUrl = null,
+    /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
+    string SupportHours = "");
 
 public sealed class SiteSettingsInput
 {
@@ -79,6 +81,9 @@ public sealed class SiteSettingsInput
 
     /// <summary>نشانیِ لوگو؛ با «حذف» در پنل، تهی می‌شود و لوگویِ پیش‌فرض برمی‌گردد.</summary>
     [MaxLength(400)] public string? LogoUrl { get; set; }
+
+    /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
+    [MaxLength(600)] public string SupportHours { get; set; } = "";
 }
 
 /* ============================== داشبورد ============================== */
