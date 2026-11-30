@@ -13,106 +13,155 @@
     </div>
 
     <div class="side__body">
+
+        @* سرفصلِ هر گروه کلیک‌شدنی است: با کلیک باز (و با کلیکِ دوباره بسته)
+           می‌شود. گروهی که کاربر داخلش است، هنگامِ باز شدنِ صفحه خودکار باز است
+           تا جایِ فعلی گم نشود. *@
+
         <div class="side__group">
-            <div class="side__label">حساب کاربری</div>
-            <NavLink class="side__link" href="/dashboard" Match="NavLinkMatch.All">
-                <span class="side__icon"><Icon Name="grid" Size="17" /></span> پیشخوان
-            </NavLink>
-            <NavLink class="side__link" href="/dashboard/orders">
-                <span class="side__icon"><Icon Name="file" Size="17" /></span> سفارش‌ها
-                @if (Auth.IsAdmin) { <span class="side__count">@Helpers.Fa.Num(orderCount)</span> }
-            </NavLink>
-            <NavLink class="side__link" href="/dashboard/invoices">
-                <span class="side__icon"><Icon Name="receipt" Size="17" /></span> فاکتورها
-            </NavLink>
-            <NavLink class="side__link" href="/dashboard/installations">
-                <span class="side__icon"><Icon Name="wrench" Size="17" /></span> نصب و راه‌اندازی
-            </NavLink>
-            <NavLink class="side__link" href="/dashboard/tickets">
-                <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
-                @if (ticketCount > 0) { <span class="side__count">@Helpers.Fa.Num(ticketCount)</span> }
-            </NavLink>
-            <NavLink class="side__link" href="/dashboard/my-testimonials">
-                <span class="side__icon"><Icon Name="message" Size="17" /></span> تجربهٔ من
-            </NavLink>
-            <NavLink class="side__link" href="/dashboard/profile">
-                <span class="side__icon"><Icon Name="user" Size="17" /></span> پروفایل
-            </NavLink>
+            <button type="button"
+                    class="side__label @(IsOpen("account") ? "is-open" : "") @(IsCurrent("account") ? "is-current" : "")"
+                    @onclick='() => Toggle("account")'
+                    aria-expanded="@(IsOpen("account") ? "true" : "false")" aria-controls="side-account">
+                <span>حساب کاربری</span>
+                <Icon Name="chevron-down" Size="14" />
+            </button>
+
+            @if (IsOpen("account"))
+            {
+                <div id="side-account">
+                    <NavLink class="side__link" href="/dashboard" Match="NavLinkMatch.All">
+                        <span class="side__icon"><Icon Name="grid" Size="17" /></span> پیشخوان
+                    </NavLink>
+                    <NavLink class="side__link" href="/dashboard/orders">
+                        <span class="side__icon"><Icon Name="file" Size="17" /></span> سفارش‌ها
+                        @if (Auth.IsAdmin) { <span class="side__count">@Helpers.Fa.Num(orderCount)</span> }
+                    </NavLink>
+                    <NavLink class="side__link" href="/dashboard/invoices">
+                        <span class="side__icon"><Icon Name="receipt" Size="17" /></span> فاکتورها
+                    </NavLink>
+                    <NavLink class="side__link" href="/dashboard/installations">
+                        <span class="side__icon"><Icon Name="wrench" Size="17" /></span> نصب و راه‌اندازی
+                    </NavLink>
+                    <NavLink class="side__link" href="/dashboard/tickets">
+                        <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
+                        @if (ticketCount > 0) { <span class="side__count">@Helpers.Fa.Num(ticketCount)</span> }
+                    </NavLink>
+                    <NavLink class="side__link" href="/dashboard/my-testimonials">
+                        <span class="side__icon"><Icon Name="message" Size="17" /></span> تجربهٔ من
+                    </NavLink>
+                    <NavLink class="side__link" href="/dashboard/profile">
+                        <span class="side__icon"><Icon Name="user" Size="17" /></span> پروفایل
+                    </NavLink>
+                </div>
+            }
         </div>
 
         @if (Auth.IsAdmin)
         {
             <div class="side__group">
-                <div class="side__label">مدیریت</div>
-                <NavLink class="side__link" href="/dashboard/admin">
-                    <span class="side__icon"><Icon Name="chart" Size="17" /></span> نمای کلی
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/products">
-                    <span class="side__icon"><Icon Name="package" Size="17" /></span> محصولات
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/categories">
-                    <span class="side__icon"><Icon Name="layers" Size="17" /></span> دسته‌بندی‌ها
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/customers">
-                    <span class="side__icon"><Icon Name="users" Size="17" /></span> مشتریان و تجربه‌ها
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/orders">
-                    <span class="side__icon"><Icon Name="truck" Size="17" /></span> سفارش‌ها
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/discounts">
-                    <span class="side__icon"><Icon Name="percent" Size="17" /></span> کدهای تخفیف
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/reviews">
-                    <span class="side__icon"><Icon Name="message" Size="17" /></span> نقد و بررسی
-                    @if (reviewCount > 0) { <span class="side__count">@Helpers.Fa.Num(reviewCount)</span> }
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/tickets">
-                    <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
-                </NavLink>
-            </div>
-
-            @* همهٔ درخواست‌ها زیرِ یک سرفصلِ **بازشو**: با کلیک رویِ «درخواست‌ها»
-               زیرگروه باز/بسته می‌شود. اگر کاربر داخلِ همین بخش باشد، خودکار باز
-               است تا جایِ فعلی‌اش گم نشود. *@
-            <div class="side__group">
                 <button type="button"
-                        class="side__toggle @(requestsOpen ? "is-open" : "") @(InRequests ? "is-current" : "")"
-                        @onclick="ToggleRequests"
-                        aria-expanded="@(requestsOpen ? "true" : "false")"
-                        aria-controls="side-requests">
-                    <span class="side__icon"><Icon Name="inbox" Size="17" /></span>
-                    <span>درخواست‌ها</span>
-                    <span class="side__chev"><Icon Name="chevron-down" Size="15" /></span>
+                        class="side__label @(IsOpen("admin") ? "is-open" : "") @(IsCurrent("admin") ? "is-current" : "")"
+                        @onclick='() => Toggle("admin")'
+                        aria-expanded="@(IsOpen("admin") ? "true" : "false")" aria-controls="side-admin">
+                    <span>مدیریت</span>
+                    <Icon Name="chevron-down" Size="14" />
                 </button>
 
-                @if (requestsOpen)
+                @if (IsOpen("admin"))
                 {
-                    <div class="side__sub" id="side-requests">
-                        <NavLink class="side__link side__link--sub" href="/dashboard/admin/requests/installations">
-                            <span class="side__icon"><Icon Name="wrench" Size="16" /></span> نصب و راه‌اندازی
+                    <div id="side-admin">
+                        <NavLink class="side__link" href="/dashboard/admin" Match="NavLinkMatch.All">
+                            <span class="side__icon"><Icon Name="chart" Size="17" /></span> نمای کلی
                         </NavLink>
-                        <NavLink class="side__link side__link--sub" href="/dashboard/admin/requests/demo">
-                            <span class="side__icon"><Icon Name="monitor" Size="16" /></span> دمو و مشاوره
+                        <NavLink class="side__link" href="/dashboard/admin/products">
+                            <span class="side__icon"><Icon Name="package" Size="17" /></span> محصولات
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/categories">
+                            <span class="side__icon"><Icon Name="layers" Size="17" /></span> دسته‌بندی‌ها
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/customers">
+                            <span class="side__icon"><Icon Name="users" Size="17" /></span> مشتریان و تجربه‌ها
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/orders">
+                            <span class="side__icon"><Icon Name="truck" Size="17" /></span> سفارش‌ها
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/discounts">
+                            <span class="side__icon"><Icon Name="percent" Size="17" /></span> کدهای تخفیف
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/reviews">
+                            <span class="side__icon"><Icon Name="message" Size="17" /></span> نقد و بررسی
+                            @if (reviewCount > 0) { <span class="side__count">@Helpers.Fa.Num(reviewCount)</span> }
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/tickets">
+                            <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
+                        </NavLink>
+                    </div>
+                }
+            </div>
+
+            @* همهٔ درخواست‌ها زیرِ یک سرفصل: نصب و راه‌اندازی و دمو/مشاوره. *@
+            <div class="side__group">
+                <button type="button"
+                        class="side__label @(IsOpen("requests") ? "is-open" : "") @(IsCurrent("requests") ? "is-current" : "")"
+                        @onclick='() => Toggle("requests")'
+                        aria-expanded="@(IsOpen("requests") ? "true" : "false")" aria-controls="side-requests">
+                    <span>درخواست‌ها</span>
+                    <Icon Name="chevron-down" Size="14" />
+                </button>
+
+                @if (IsOpen("requests"))
+                {
+                    <div id="side-requests">
+                        <NavLink class="side__link" href="/dashboard/admin/requests/installations">
+                            <span class="side__icon"><Icon Name="wrench" Size="17" /></span> نصب و راه‌اندازی
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/requests/demo">
+                            <span class="side__icon"><Icon Name="monitor" Size="17" /></span> دمو و مشاوره
                         </NavLink>
                     </div>
                 }
             </div>
 
             <div class="side__group">
-                <div class="side__label">محتوا و تنظیمات</div>
-                <NavLink class="side__link" href="/dashboard/admin/blog">
-                    <span class="side__icon"><Icon Name="book" Size="17" /></span> وبلاگ و مقالات
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/settings">
-                    <span class="side__icon"><Icon Name="settings" Size="17" /></span> تنظیمات سایت
-                </NavLink>
+                <button type="button"
+                        class="side__label @(IsOpen("content") ? "is-open" : "") @(IsCurrent("content") ? "is-current" : "")"
+                        @onclick='() => Toggle("content")'
+                        aria-expanded="@(IsOpen("content") ? "true" : "false")" aria-controls="side-content">
+                    <span>محتوا و تنظیمات</span>
+                    <Icon Name="chevron-down" Size="14" />
+                </button>
+
+                @if (IsOpen("content"))
+                {
+                    <div id="side-content">
+                        <NavLink class="side__link" href="/dashboard/admin/blog">
+                            <span class="side__icon"><Icon Name="book" Size="17" /></span> وبلاگ و مقالات
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/settings">
+                            <span class="side__icon"><Icon Name="settings" Size="17" /></span> تنظیمات سایت
+                        </NavLink>
+                    </div>
+                }
             </div>
         }
 
         <div class="side__group">
-            <div class="side__label">فروشگاه</div>
-            <a class="side__link" href="/"><span class="side__icon"><Icon Name="globe" Size="17" /></span> نمای فروشگاه</a>
-            <a class="side__link" href="/support"><span class="side__icon"><Icon Name="shield" Size="17" /></span> مرکز پشتیبانی</a>
+            <button type="button"
+                    class="side__label @(IsOpen("shop") ? "is-open" : "") @(IsCurrent("shop") ? "is-current" : "")"
+                    @onclick='() => Toggle("shop")'
+                    aria-expanded="@(IsOpen("shop") ? "true" : "false")" aria-controls="side-shop">
+                <span>فروشگاه</span>
+                <Icon Name="chevron-down" Size="14" />
+            </button>
+
+            @if (IsOpen("shop"))
+            {
+                <div id="side-shop">
+                    <a class="side__link" href="/"><span class="side__icon"><Icon Name="globe" Size="17" /></span> نمای فروشگاه</a>
+                    <a class="side__link" href="/support"><span class="side__icon"><Icon Name="shield" Size="17" /></span> مرکز پشتیبانی</a>
+                </div>
+            }
         </div>
     </div>
 
@@ -138,12 +187,8 @@
 
     private bool open;
 
-    /// <summary>زیرگروهِ «درخواست‌ها» باز است؟</summary>
-    private bool requestsOpen;
-
-    /// <summary>کاربر داخلِ بخشِ درخواست‌هاست؟ (برایِ برجسته‌کردن و بازکردنِ خودکار)</summary>
-    private bool InRequests =>
-        Nav.Uri.Contains("/dashboard/admin/requests", StringComparison.OrdinalIgnoreCase);
+    /// <summary>گروه‌هایی که کاربر باز کرده است (یا گروهِ صفحهٔ جاری).</summary>
+    private readonly HashSet<string> openGroups = new();
     // لایسنس از فهرستِ کنار برداشته شد، پس شمارنده‌اش هم لازم نیست.
     private int ticketCount, orderCount, reviewCount;
 
@@ -158,18 +203,44 @@
     {
         Auth.OnChange += OnAuthChanged;
         Nav.LocationChanged += OnLocationChanged;
-        requestsOpen = InRequests;
+
+        // در بارِ اول فقط گروهِ همان صفحه باز است؛ بقیه با کلیک باز می‌شوند.
+        openGroups.Add(GroupOfCurrent());
         _ = LoadBrand();
         _ = LoadCounts();
     }
 
-    private void ToggleRequests() => requestsOpen = !requestsOpen;
+    /// <summary>گروهِ صفحهٔ جاری باز است؟</summary>
+    private bool IsOpen(string key) => openGroups.Contains(key);
 
-    /// <summary>با رفتن به هر صفحهٔ درخواست‌ها، زیرگروه باز می‌مانَد.</summary>
+    /// <summary>این گروه، گروهِ صفحهٔ جاری است؟ (برایِ برجسته‌کردنِ سرفصل)</summary>
+    private bool IsCurrent(string key) => GroupOfCurrent() == key;
+
+    private void Toggle(string key)
+    {
+        if (!openGroups.Add(key)) openGroups.Remove(key);
+    }
+
+    /// <summary>با رفتن به هر صفحه، گروهِ همان صفحه باز می‌مانَد و بقیه دست‌نخورده‌اند.</summary>
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        if (InRequests) requestsOpen = true;
+        openGroups.Add(GroupOfCurrent());
         StateHasChanged();
+    }
+
+    /// <summary>کدام گروه به نشانیِ جاری مربوط است.</summary>
+    private string GroupOfCurrent()
+    {
+        var uri = Nav.Uri;
+
+        bool Has(string part) => uri.Contains(part, StringComparison.OrdinalIgnoreCase);
+
+        // ترتیب مهم است: خاص‌ترین مسیرها اول بررسی می‌شوند.
+        if (Has("/dashboard/admin/requests")) return "requests";
+        if (Has("/dashboard/admin/blog") || Has("/dashboard/admin/settings")) return "content";
+        if (Has("/dashboard/admin")) return "admin";
+        if (Has("/dashboard")) return "account";
+        return "shop";
     }
 
     private async Task LoadBrand()

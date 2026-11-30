@@ -210,6 +210,8 @@
 .side__head { border-bottom-color: rgba(255, 255, 255, .10); }
 .side__head .brand__name { color: #fff; }
 .side__label { color: rgba(255, 255, 255, .45); }
+button.side__label:hover { color: rgba(255, 255, 255, .82); }
+button.side__label.is-current { color: #fff; }
 .side__link { color: rgba(255, 255, 255, .76); }
 .side__link:hover { background: rgba(255, 255, 255, .09); color: #fff; }
 .side__link.is-active { background: rgba(255, 255, 255, .14); color: #fff; font-weight: var(--fw-semi); }
