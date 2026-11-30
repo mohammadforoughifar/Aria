@@ -111,3 +111,87 @@
   font-weight: 400;
   color: rgba(253, 230, 138, 0.90);
 }
+
+/* کادر ورود سریع آزمایشی (موقت توسعه) */
+.login-dev-demo {
+  display: grid;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px dashed rgba(96, 165, 250, 0.28);
+  background: rgba(15, 31, 68, 0.42);
+}
+
+.login-dev-demo__label {
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgba(186, 230, 253, 0.72);
+  text-align: center;
+}
+
+.login-dev-demo__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.login-dev-demo__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(96, 165, 250, 0.34);
+  background: rgba(37, 99, 235, 0.14);
+  color: #BAE6FD;
+  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 150ms ease;
+}
+
+.login-dev-demo__btn:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(56, 189, 248, 0.22);
+  color: #F8FAFC;
+  transform: translateY(-1px);
+}
+
+.login-dev-demo__btn--gold {
+  border-color: rgba(245, 158, 11, 0.36);
+  background: rgba(245, 158, 11, 0.12);
+  color: #FDE68A;
+}
+
+.login-dev-demo__btn--gold:hover:not(:disabled) {
+  border-color: rgba(251, 191, 36, 0.78);
+  background: rgba(245, 158, 11, 0.24);
+  color: #FFFBEB;
+}
+
+.login-dev-demo__btn:focus-visible {
+  outline: 2px solid #38BDF8;
+  outline-offset: 2px;
+}
+
+.login-dev-demo__btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+@media (max-width: 380px) {
+  .login-dev-demo__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-dev-demo__btn {
+    transition: none !important;
+  }
+}

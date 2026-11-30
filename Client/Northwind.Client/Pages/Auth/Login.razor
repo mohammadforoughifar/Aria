@@ -83,6 +83,27 @@
                         IsLoading="@_busy"
                         Disabled="@(_busy || _isSuccess || IsLockedOut)" />
         </EditForm>
+
+        @* بخش موقت دوران توسعه — برای حذف در نسخه نهایی کافی است این بلوک برداشته شود *@
+        <div class="login-dev-demo" role="region" aria-label="ورود سریع آزمایشی">
+            <span class="login-dev-demo__label">ورود سریع آزمایشی (موقت توسعه)</span>
+            <div class="login-dev-demo__actions">
+                <button type="button"
+                        class="login-dev-demo__btn"
+                        disabled="@(_busy || _isSuccess || IsLockedOut)"
+                        @onclick='() => QuickLoginAsync("admin@northwindsoft.example")'>
+                    <Icon Name="shield" Size="15" StrokeWidth="1.9" />
+                    <span>ورود به‌عنوان ادمین</span>
+                </button>
+                <button type="button"
+                        class="login-dev-demo__btn login-dev-demo__btn--gold"
+                        disabled="@(_busy || _isSuccess || IsLockedOut)"
+                        @onclick='() => QuickLoginAsync("casey.demo@example.com")'>
+                    <Icon Name="user" Size="15" StrokeWidth="1.9" />
+                    <span>ورود به‌عنوان مشتری</span>
+                </button>
+            </div>
+        </div>
     </ChildContent>
 
     <FooterStart>
@@ -167,6 +188,19 @@
     }
 
     private async Task HandleSubmit(EditContext _)
+        => await ExecuteLoginAsync();
+
+    private async Task QuickLoginAsync(string demoEmail)
+    {
+        if (_busy || _isSuccess || IsLockedOut) return;
+        _model.Email = demoEmail;
+        _model.Password = "Password123!";
+        _emailError = null;
+        _passwordError = null;
+        await ExecuteLoginAsync();
+    }
+
+    private async Task ExecuteLoginAsync()
     {
         if (_busy || _isSuccess || IsLockedOut) return;
 
