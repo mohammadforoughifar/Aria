@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Messaging;
 using Northwind.Core.Services.Realtime;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Services.Catalog;
@@ -515,11 +516,13 @@ public sealed class ContactService : IContactService
 {
     private readonly NorthwindDbContext _db;
     private readonly INotifyService _notify;
+    private readonly ISmsService _sms;
 
-    public ContactService(NorthwindDbContext db, INotifyService notify)
+    public ContactService(NorthwindDbContext db, INotifyService notify, ISmsService sms)
     {
         _db = db;
         _notify = notify;
+        _sms = sms;
     }
 
     public async Task<ContactMessageViewModel> SendAsync(ContactInput input, CancellationToken ct = default)
@@ -529,12 +532,18 @@ public sealed class ContactService : IContactService
             Name = input.Name.Trim(),
             Email = input.Email.Trim(),
             Company = input.Company,
+            Phone = SmsPhone.Normalize(input.Phone),
             Topic = string.IsNullOrWhiteSpace(input.Topic) ? "عمومی" : input.Topic,
             Message = input.Message.Trim()
         };
 
         _db.ContactMessages.Add(message);
         await _db.SaveChangesAsync(ct);
+
+        /* پیامکِ «درخواستِ مشاوره» (دورِ ۴۱): خبر به مدیر، و اگر شماره داده باشد
+           تأیید برایِ خودِ مشتری. خطایِ پیامک هرگز ثبتِ پیام را برنمی‌گرداند. */
+        await _sms.NotifyConsultRequestAsync(message.Phone, message.Name, message.Topic, ct);
+
         return message.ToViewModel();
     }
 
@@ -587,6 +596,8 @@ public sealed class ContactService : IContactService
             "/dashboard/admin/requests/demo",
             fromName: request.Name,
             ct: ct);
+
+        await _sms.NotifyDemoRequestAsync(request.Phone, request.Name, request.Topic, ct);
 
         return await _db.DemoRequests.AsNoTracking()
             .Include(d => d.Product)

@@ -430,3 +430,35 @@ public sealed class ManualOrderLineDto
     /// <summary>null یعنی «با موتورِ قیمتِ سایت حساب کن».</summary>
     public decimal? UnitPriceToman { get; set; }
 }
+
+/* ======================== پیامک (پنلِ مدیر — دورِ ۴۱) ======================== */
+
+/// <summary>تنظیماتِ پیامک؛ کلیدِ API فقط ماسک‌شده می‌آید (متنِ کامل هرگز به مرورگر نمی‌رود).</summary>
+public sealed record SmsSettingsDto(
+    bool Enabled, string Provider, bool HasApiKey, string ApiKeyMasked,
+    string SenderNumber, string AdminNumber, DateTime? UpdatedAt);
+
+/// <summary>یک الگویِ پیامک — متن و «کدِ الگو» را مدیر از پنل ست می‌کند.</summary>
+public sealed record SmsTemplateDto(
+    string Id, string Key, string Title, string Audience, string PatternCode,
+    string Body, string TokenHint, bool IsActive, DateTime? UpdatedAt)
+{
+    public bool IsCustomer => Audience == "customer";
+    public string AudienceText => IsCustomer ? "مشتری" : "مدیر";
+}
+
+public sealed record SmsLogDto(
+    string Id, string To, string TemplateKey, string TemplateTitle,
+    string? PatternCode, string? Body, string Status, string? Error,
+    string? ProviderMessageId, string? Reference, DateTime CreatedAt)
+{
+    public string StatusText => Status switch
+    {
+        "sent" => "فرستاده شد",
+        "failed" => "ناموفق",
+        "skipped" => "رد شد",
+        _ => "در صف"
+    };
+}
+
+public sealed record SmsTestResultDto(bool Success, bool Skipped, string Message, string? ProviderMessageId);

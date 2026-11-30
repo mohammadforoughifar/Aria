@@ -541,3 +541,26 @@ button.side__label.is-current { color: #fff; }
 .notif-page__text { font-size: var(--fs-sm); color: var(--ink-600); line-height: 1.7; }
 .notif-page__meta { margin-right: auto; display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 .notif-page__time { font-size: var(--fs-xs); color: var(--ink-400); white-space: nowrap; }
+
+/* ==========================================================================
+   پنلِ پیامک (دورِ ۴۱) — کارتِ هر الگو در تنظیمات
+   ========================================================================== */
+
+.sms-tpl {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-sunk);
+}
+.sms-tpl__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-3);
+}
+.sms-tpl__title { font-size: var(--fs-base); font-weight: var(--fw-semi); color: var(--ink-900); }
+.sms-tpl__hint {
+  padding: 9px 10px; border-radius: var(--r-sm);
+  background: var(--surface); border: 1px dashed var(--line);
+  font-size: var(--fs-xs); color: var(--ink-600); direction: rtl;
+}
+.sms-tpl .field__label { font-size: var(--fs-xs); }
+.sms-tpl .input, .sms-tpl .textarea { background: var(--surface); }

@@ -934,6 +934,59 @@ public sealed class MockStoreApi : IStoreApi
 
     /* --------------------------- Content forms --------------------------- */
 
+    /* -------------------------------- پیامک -------------------------------- */
+    private bool _smsEnabled;
+    private string _smsApiKeyMasked = "";
+    private string _smsSender = "";
+    private string _smsAdmin = "";
+    private readonly List<SmsTemplateDto> _smsTemplates = new()
+    {
+        new(Guid.NewGuid().ToString(), "order-customer", "ثبتِ سفارش — پیامکِ مشتری", "customer", "",
+            "{نام} عزیز، سفارشِ {شماره} به مبلغِ {مبلغ} تومان ثبت شد. {فروشگاه}",
+            "token = نام · token2 = شمارهٔ سفارش · token3 = مبلغ (تومان)", true, null),
+        new(Guid.NewGuid().ToString(), "consult-admin", "درخواستِ مشاوره — پیامکِ مدیر", "admin", "",
+            "درخواستِ مشاورهٔ تازه: {نام} — {موبایل} — موضوع: {موضوع}",
+            "token = نام · token2 = موبایل · token3 = موضوع", true, null)
+    };
+    private readonly List<SmsLogDto> _smsLogs = new();
+
+    public Task<SmsSettingsDto> GetSmsSettingsAsync()
+        => Task.FromResult(new SmsSettingsDto(_smsEnabled, "kavenegar", _smsApiKeyMasked.Length > 0,
+            _smsApiKeyMasked, _smsSender, _smsAdmin, DateTime.UtcNow));
+
+    public Task<SmsSettingsDto> SaveSmsSettingsAsync(SmsSettingsDto settings)
+    {
+        _smsEnabled = settings.Enabled;
+        if (!settings.ApiKeyMasked.Contains('•')) _smsApiKeyMasked = settings.ApiKeyMasked.Length == 0 ? "" : "••••" + settings.ApiKeyMasked[^Math.Min(4, settings.ApiKeyMasked.Length)..];
+        _smsSender = settings.SenderNumber;
+        _smsAdmin = settings.AdminNumber;
+        return GetSmsSettingsAsync();
+    }
+
+    public Task<IReadOnlyList<SmsTemplateDto>> GetSmsTemplatesAsync()
+        => Task.FromResult<IReadOnlyList<SmsTemplateDto>>(_smsTemplates.ToList());
+
+    public Task<SmsTemplateDto> SaveSmsTemplateAsync(SmsTemplateDto template)
+    {
+        var index = _smsTemplates.FindIndex(t => t.Id == template.Id);
+        if (index >= 0) _smsTemplates[index] = template;
+        return Task.FromResult(template);
+    }
+
+    public Task<Paged<SmsLogDto>> GetSmsLogsAsync(int page = 1, int pageSize = 20, string? search = null)
+        => Task.FromResult(new Paged<SmsLogDto>(_smsLogs.Take(pageSize).ToList(),
+            new PagedMeta(1, pageSize, _smsLogs.Count, 1)));
+
+    public Task<SmsTestResultDto> SendTestSmsAsync(string phone, string? templateKey = null)
+    {
+        var ok = _smsEnabled;
+        var message = ok ? "پیامکِ آزمایشی فرستاده شد." : "پیامک خاموش است.";
+        _smsLogs.Insert(0, new SmsLogDto(Guid.NewGuid().ToString(), phone, templateKey ?? "test",
+            "ارسالِ آزمایشی", null, "پیامکِ آزمایشی", ok ? "sent" : "skipped",
+            ok ? null : message, ok ? "1" : null, "test", DateTime.UtcNow));
+        return Task.FromResult(new SmsTestResultDto(ok, !ok, message, ok ? "1" : null));
+    }
+
     public Task<IReadOnlyList<NotificationDto>> GetNotificationsAsync()
         => Task.FromResult<IReadOnlyList<NotificationDto>>(_s.Notifications
             .Where(n => n.UserId == _s.CurrentUserId).OrderByDescending(n => n.CreatedAt).ToList());
@@ -948,7 +1001,8 @@ public sealed class MockStoreApi : IStoreApi
         return Task.CompletedTask;
     }
 
-    public Task SubmitContactAsync(string name, string email, string? company, string topic, string message)
+    public Task SubmitContactAsync(string name, string email, string? company, string topic, string message,
+        string? phone = null)
         => Task.CompletedTask;
 
     public Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company,

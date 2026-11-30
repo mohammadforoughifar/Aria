@@ -40,5 +40,24 @@ public class SiteSettings
     public bool MaintenanceMode { get; set; }
     public string? Announcement { get; set; }
 
+    /* ------------------------------ پیامک (دورِ ۴۱) ------------------------------
+       کلیدِ API در جدولِ تنظیمات می‌مانَد، نه در سورس؛ پنلِ مدیریت آن را ست می‌کند و
+       هرگز در پاسخِ عمومیِ /api/v1/settings برنمی‌گردد (فقط در مسیرِ مدیر و ماسک‌شده). */
+
+    /// <summary>کلیدِ سراسریِ پیامک؛ خاموش یعنی هیچ پیامکی فرستاده نمی‌شود.</summary>
+    public bool SmsEnabled { get; set; }
+
+    /// <summary>سرویس‌دهنده — فعلاً فقط <c>kavenegar</c>.</summary>
+    public string SmsProvider { get; set; } = "kavenegar";
+
+    /// <summary>کلیدِ API کاوه‌نگار.</summary>
+    public string? SmsApiKey { get; set; }
+
+    /// <summary>شمارهٔ خطِ فرستنده (برایِ ارسالِ متنی؛ در ارسالِ الگویی لازم نیست).</summary>
+    public string? SmsSenderNumber { get; set; }
+
+    /// <summary>موبایلِ مدیر/پشتیبان برایِ خبرِ سفارش و درخواست‌ها.</summary>
+    public string? SmsAdminNumber { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

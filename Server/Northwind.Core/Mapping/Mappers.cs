@@ -166,7 +166,7 @@ public static class Mappers
             d.Phone, d.Message, d.Status, d.CreatedAt, d.Topic);
 
     public static ContactMessageViewModel ToViewModel(this ContactMessage c) =>
-        new(c.Id, c.Name, c.Email, c.Company, c.Topic, c.Message, c.IsRead, c.CreatedAt);
+        new(c.Id, c.Name, c.Email, c.Company, c.Topic, c.Message, c.IsRead, c.CreatedAt, c.Phone);
 
     /* ------------------------------- کاربر ------------------------------- */
 

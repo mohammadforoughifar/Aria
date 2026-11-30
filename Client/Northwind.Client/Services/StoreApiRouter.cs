@@ -1123,6 +1123,86 @@ public sealed class StoreApiRouter : IStoreApi
     public Task DeleteProductAsync(string id)
         => _v1.SendAsync("DELETE", $"api/v1/products/{RequireGuid(id, "محصول")}");
 
+    /* ================================ پیامک ================================
+       مسیرها زیرِ api/v1/admin/sms هستند و فقط با نقشِ مدیر جواب می‌دهند. */
+    public async Task<SmsSettingsDto> GetSmsSettingsAsync()
+    {
+        var s = await _v1.GetAsync<V1SmsSettings>("api/v1/admin/sms/settings");
+        if (s is null) MarkUnauthorized("تنظیماتِ پیامک");
+        return ToSmsSettings(s);
+    }
+
+    public async Task<SmsSettingsDto> SaveSmsSettingsAsync(SmsSettingsDto settings)
+    {
+        var saved = await _v1.SendAsync<V1SmsSettings>("PUT", "api/v1/admin/sms/settings", new
+        {
+            enabled = settings.Enabled,
+            // کلیدِ خالی/ماسک‌شده یعنی «دست نزن» — سرور همان را نگه می‌دارد.
+            apiKey = settings.ApiKeyMasked.Contains('•') ? null : settings.ApiKeyMasked,
+            senderNumber = settings.SenderNumber,
+            adminNumber = settings.AdminNumber
+        });
+
+        return ToSmsSettings(saved);
+    }
+
+    public async Task<IReadOnlyList<SmsTemplateDto>> GetSmsTemplatesAsync()
+    {
+        var items = await _v1.GetAsync<List<V1SmsTemplate>>("api/v1/admin/sms/templates");
+        if (items is null)
+        {
+            MarkUnauthorized("الگوهایِ پیامک");
+            return Array.Empty<SmsTemplateDto>();
+        }
+
+        return items.Select(ToSmsTemplate).ToList();
+    }
+
+    public async Task<SmsTemplateDto> SaveSmsTemplateAsync(SmsTemplateDto template)
+    {
+        var saved = await _v1.SendAsync<V1SmsTemplate>("PUT",
+            $"api/v1/admin/sms/templates/{RequireGuid(template.Id, "الگویِ پیامک")}",
+            new { patternCode = template.PatternCode, body = template.Body, isActive = template.IsActive });
+
+        return saved is null ? template : ToSmsTemplate(saved);
+    }
+
+    public async Task<Paged<SmsLogDto>> GetSmsLogsAsync(int page = 1, int pageSize = 20, string? search = null)
+    {
+        var url = "api/v1/admin/sms/logs" + V1Query.Of(("page", page), ("pageSize", pageSize), ("search", search));
+        var result = await _v1.GetAsync<V1Paged<V1SmsLog>>(url);
+        if (result is null)
+        {
+            MarkUnauthorized("گزارشِ پیامک");
+            return Paged<SmsLogDto>.Empty(pageSize);
+        }
+
+        return new Paged<SmsLogDto>(
+            result.Items.Select(l => new SmsLogDto(
+                l.Id.ToString(), l.To, l.TemplateKey, l.TemplateTitle, l.PatternCode,
+                l.Body, l.Status, l.Error, l.ProviderMessageId, l.Reference, l.CreatedAt)).ToList(),
+            new PagedMeta(result.Meta.Page, result.Meta.PageSize, result.Meta.TotalCount, result.Meta.TotalPages));
+    }
+
+    public async Task<SmsTestResultDto> SendTestSmsAsync(string phone, string? templateKey = null)
+    {
+        var result = await _v1.SendAsync<V1SmsTestResult>("POST", "api/v1/admin/sms/test",
+            new { phone, templateKey });
+
+        return result is null
+            ? new SmsTestResultDto(false, false, "پاسخی از سرور نرسید.", null)
+            : new SmsTestResultDto(result.Success, result.Skipped, result.Message, result.ProviderMessageId);
+    }
+
+    private static SmsSettingsDto ToSmsSettings(V1SmsSettings? s) => s is null
+        ? new SmsSettingsDto(false, "kavenegar", false, "", "", "", null)
+        : new SmsSettingsDto(s.Enabled, s.Provider, s.HasApiKey, s.ApiKeyMasked,
+            s.SenderNumber, s.AdminNumber, s.UpdatedAt);
+
+    private static SmsTemplateDto ToSmsTemplate(V1SmsTemplate t) => new(
+        t.Id.ToString(), t.Key, t.Title, t.Audience, t.PatternCode,
+        t.Body, t.TokenHint, t.IsActive, t.UpdatedAt);
+
     /* ============================== اعلان‌ها ============================= */
 
     public async Task<IReadOnlyList<NotificationDto>> GetNotificationsAsync()
@@ -1214,8 +1294,9 @@ public sealed class StoreApiRouter : IStoreApi
 
     /* ============================ فرم‌هایِ عمومی ========================== */
 
-    public Task SubmitContactAsync(string name, string email, string? company, string topic, string message)
-        => _v1.SendAsync("POST", "api/v1/contact", new { name, email, company, topic, message });
+    public Task SubmitContactAsync(string name, string email, string? company, string topic, string message,
+        string? phone = null)
+        => _v1.SendAsync("POST", "api/v1/contact", new { name, email, company, topic, message, phone });
 
     public Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company,
         string? companySize, string? message, string? topic = null)

@@ -60,7 +60,7 @@ public sealed record NotificationViewModel(
 
 public sealed record ContactMessageViewModel(
     Guid Id, string Name, string Email, string? Company, string Topic,
-    string Message, bool IsRead, DateTime CreatedAt);
+    string Message, bool IsRead, DateTime CreatedAt, string? Phone = null);
 
 public sealed class ContactInput
 {
@@ -74,6 +74,13 @@ public sealed class ContactInput
     public string Email { get; set; } = "";
 
     [MaxLength(200)] public string? Company { get; set; }
+
+    /// <summary>
+    /// موبایلِ اختیاری — برایِ پیامکِ تأییدِ «درخواستِ مشاوره» (دورِ ۴۱).
+    /// اختیاری است تا فرمِ تماس برایِ کسی که شماره نمی‌دهد هم کار کند.
+    /// </summary>
+    [MaxLength(20)] public string? Phone { get; set; }
+
     [MaxLength(80)] public string Topic { get; set; } = "عمومی";
 
     [Required(ErrorMessage = "متنِ پیام لازم است.")]

@@ -90,6 +90,13 @@ public class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteSettings>
         b.Property(x => x.HeroHeadline).HasMaxLength(240).IsRequired();
         b.Property(x => x.HeroSubheading).HasMaxLength(600).IsRequired();
         b.Property(x => x.Announcement).HasMaxLength(400);
+
+        /* ---- پیامک (دورِ ۴۱) ---- */
+        b.Property(x => x.SmsProvider).HasMaxLength(32).IsRequired();
+        b.Property(x => x.SmsApiKey).HasMaxLength(120);
+        b.Property(x => x.SmsSenderNumber).HasMaxLength(20);
+        b.Property(x => x.SmsAdminNumber).HasMaxLength(20);
+
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
     }
 }
@@ -134,6 +141,7 @@ public class ContactMessageConfiguration : IEntityTypeConfiguration<ContactMessa
         b.Property(x => x.Company).HasMaxLength(200);
         b.Property(x => x.Topic).HasMaxLength(80).IsRequired();
         b.Property(x => x.Message).HasMaxLength(4000).IsRequired();
+        b.Property(x => x.Phone).HasMaxLength(20);
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
 
         b.HasIndex(x => new { x.IsRead, x.CreatedAt }).HasDatabaseName("IX_ContactMessages_Read_Date");

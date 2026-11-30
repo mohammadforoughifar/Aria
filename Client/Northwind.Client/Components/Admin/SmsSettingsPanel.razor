@@ -1,0 +1,342 @@
+@* پنلِ پیامک (دورِ ۴۱) — در «تنظیمات فروشگاه» می‌نشیند.
+   سه بخش: کلیدِ سرویس، الگوهایِ سه رویداد (سفارش/مشاوره/دمو)، و گزارشِ ارسال‌ها.
+   کلیدِ API هرگز به‌صورتِ کامل برنمی‌گردد؛ اگر تهی بمانَد یعنی «همان قبلی». *@
+
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+
+<section class="card card--pad">
+    <div class="row-3" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3)">
+        <div>
+            <div class="section-label" style="margin:0">پیامک</div>
+            <p class="tiny muted" style="margin:4px 0 0">
+                سفارش، درخواستِ مشاوره و درخواستِ دمو — هم برایِ مشتری، هم برایِ مدیر.
+            </p>
+        </div>
+        <div class="row-2" style="align-items:center;gap:var(--sp-3)">
+            <span class="badge @(editEnabled ? "badge--ok" : "badge--neutral")">
+                @(editEnabled ? "روشن" : "خاموش")
+            </span>
+            <button class="btn btn--primary btn--sm" @onclick="SaveSettingsAsync" disabled="@busy">
+                <Icon Name="check" Size="15" /> ذخیرهٔ تنظیماتِ پیامک
+            </button>
+        </div>
+    </div>
+
+    @if (loading)
+    {
+        <div style="margin-top:var(--sp-4)"><Skeleton Kind="card" /></div>
+    }
+    else if (error is not null)
+    {
+        <DataErrorState Title="تنظیماتِ پیامک بارگیری نشد" Message="@error" OnRetry="LoadAsync" />
+    }
+    else if (settings is not null)
+    {
+        <div class="stack-4" style="margin-top:var(--sp-4)">
+            <Switch @bind-Value="editEnabled" Text="ارسالِ پیامک فعال باشد" />
+
+            <div class="grid-2" style="gap:var(--sp-4)">
+                <label class="field">
+                    <span class="field__label">کلیدِ API کاوه‌نگار</span>
+                    <input class="input input--ltr" style="text-align:left" type="password"
+                           placeholder="@(settings.HasApiKey ? settings.ApiKeyMasked : "کلیدِ API را این‌جا بگذارید")"
+                           @bind="apiKeyInput" autocomplete="new-password" />
+                    <span class="field__hint">
+                        @(settings.HasApiKey
+                            ? "کلید ذخیره شده است؛ برایِ تغییر، کلیدِ تازه را بنویسید. خالی گذاشتن = بدونِ تغییر."
+                            : "کلید در پایگاه‌داده ذخیره می‌شود، نه در سورس.")
+                    </span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">موبایلِ مدیر / پشتیبان</span>
+                    <input class="input input--ltr" style="text-align:left" placeholder="09121234567"
+                           @bind="editAdminNumber" />
+                    <span class="field__hint">خبرِ سفارش و درخواست‌ها به این شماره می‌رود.</span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">شمارهٔ خطِ فرستنده (اختیاری)</span>
+                    <input class="input input--ltr" style="text-align:left" placeholder="1000xxxx"
+                           @bind="editSenderNumber" />
+                    <span class="field__hint">فقط برایِ ارسالِ متنی لازم است؛ در ارسالِ الگویی خالی بمانَد.</span>
+                </label>
+
+                <div class="field">
+                    <span class="field__label">ارسالِ آزمایشی</span>
+                    <div class="row-2" style="gap:var(--sp-2)">
+                        <input class="input input--ltr" style="text-align:left" placeholder="09121234567"
+                               @bind="testPhone" />
+                        <button class="btn btn--secondary btn--sm" @onclick="SendTestAsync" disabled="@testing">
+                            @if (testing) { <span class="btn__spinner"></span> } else { <Icon Name="message" Size="15" /> }
+                            آزمایش
+                        </button>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(testResult))
+                    {
+                        <span class="field__hint" style="color:var(--ink-700)">@testResult</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+@if (!loading && templates.Count > 0)
+{
+    <section class="card card--pad">
+        <div class="row-3" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2)">
+            <div>
+                <div class="section-label" style="margin:0">الگوهایِ پیامک</div>
+                <p class="tiny muted" style="margin:4px 0 0">
+                    «کدِ الگو» را از پنلِ کاوه‌نگار بردارید و این‌جا بگذارید. تا وقتی خالی است،
+                    متنِ همین کادر به‌صورتِ پیامکِ متنی فرستاده می‌شود.
+                </p>
+            </div>
+        </div>
+
+        <div class="stack-4" style="margin-top:var(--sp-3)">
+            @foreach (var t in templates)
+            {
+                <div class="sms-tpl" style="@(t.IsActive ? "" : "opacity:.62")">
+                    <div class="sms-tpl__head">
+                        <div class="row-2" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+                            <span class="sms-tpl__title">@t.Title</span>
+                            <span class="chip @(t.IsCustomer ? "" : "chip--accent")" style="height:22px;padding:0 8px;font-size:var(--fs-xs)">
+                                @t.AudienceText
+                            </span>
+                        </div>
+                        <Switch Value="t.IsActive" ValueChanged="v => ToggleAsync(t, v)" Text="فعال" />
+                    </div>
+
+                    <div class="grid-2" style="gap:var(--sp-3)">
+                        <label class="field">
+                            <span class="field__label">کدِ الگو</span>
+                            <input class="input input--ltr" style="text-align:left" placeholder="مثلاً order-created"
+                                   value="@t.PatternCode"
+                                   @onchange="e => SetPattern(t, e.Value?.ToString())" />
+                        </label>
+                        <div class="field">
+                            <span class="field__label">متغیرها در کاوه‌نگار</span>
+                            <div class="sms-tpl__hint">@t.TokenHint</div>
+                        </div>
+                    </div>
+
+                    <label class="field" style="margin-top:var(--sp-2)">
+                        <span class="field__label">متنِ الگو</span>
+                        <textarea class="textarea" style="min-height:64px"
+                                  value="@t.Body"
+                                  @onchange="e => SetBody(t, e.Value?.ToString())"></textarea>
+                    </label>
+
+                    <div class="row-2" style="justify-content:flex-start;gap:var(--sp-2);margin-top:var(--sp-2)">
+                        <button class="btn btn--secondary btn--sm" @onclick="() => SaveTemplateAsync(t)"
+                                disabled="@savingKey.Equals(t.Key)">
+                            @if (savingKey == t.Key) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="14" /> }
+                            ذخیرهٔ این الگو
+                        </button>
+                        <span class="tiny muted">جای‌نگهدارها: نام، شماره، مبلغ، موضوع، موبایل، فروشگاه</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="card card--pad">
+        <div class="row-3" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2)">
+            <div class="section-label" style="margin:0">آخرین ارسال‌ها</div>
+            <button class="btn btn--ghost btn--sm" @onclick="LoadLogsAsync">
+                <Icon Name="refresh" Size="14" /> تازه‌سازی
+            </button>
+        </div>
+
+        @if (logs.Count == 0)
+        {
+            <p class="small muted" style="margin:var(--sp-3) 0 0">هنوز پیامکی فرستاده نشده است.</p>
+        }
+        else
+        {
+            <div class="table-scroll" style="margin-top:var(--sp-3)">
+                <table class="table">
+                    <thead>
+                        <tr><th>گیرنده</th><th>الگو</th><th>وضعیت</th><th>زمان</th><th>توضیح</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in logs)
+                        {
+                            <tr>
+                                <td class="num num--lat">@l.To</td>
+                                <td class="small">@l.TemplateTitle</td>
+                                <td>
+                                    <span class="badge @StatusClass(l.Status)">@l.StatusText</span>
+                                </td>
+                                <td class="small muted">@Helpers.Fa.DateTime(l.CreatedAt)</td>
+                                <td class="tiny muted" style="max-width:280px">@(l.Error ?? l.Body)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private SmsSettingsDto? settings;
+    private readonly List<SmsTemplateDto> templates = new();
+    private readonly List<SmsLogDto> logs = new();
+
+    private bool loading = true;
+    private bool busy;
+    private bool testing;
+    private string? error;
+    private string apiKeyInput = "";
+    private bool editEnabled;
+    private string editAdminNumber = "";
+    private string editSenderNumber = "";
+    private string testPhone = "";
+    private string? testResult;
+    private string savingKey = "";
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+        try
+        {
+            settings = await Api.GetSmsSettingsAsync();
+            editEnabled = settings.Enabled;
+            editAdminNumber = settings.AdminNumber;
+            editSenderNumber = settings.SenderNumber;
+            templates.Clear();
+            templates.AddRange(await Api.GetSmsTemplatesAsync());
+            await LoadLogsAsync();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadLogsAsync()
+    {
+        try
+        {
+            var page = await Api.GetSmsLogsAsync(1, 10);
+            logs.Clear();
+            logs.AddRange(page.Items);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("[sms] logs: " + ex.Message);
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        if (settings is null) return;
+
+        busy = true;
+        try
+        {
+            settings = await Api.SaveSmsSettingsAsync(new SmsSettingsDto(
+                editEnabled, settings.Provider, settings.HasApiKey,
+                apiKeyInput, editSenderNumber, editAdminNumber, settings.UpdatedAt));
+
+            apiKeyInput = "";
+            editEnabled = settings.Enabled;
+            editAdminNumber = settings.AdminNumber;
+            editSenderNumber = settings.SenderNumber;
+
+            Toast.Push("تنظیماتِ پیامک ذخیره شد",
+                settings.Enabled ? "از این پس پیامک‌ها فرستاده می‌شوند." : "پیامک همچنان خاموش است.",
+                ToastTone.Ok);
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Bad);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SendTestAsync()
+    {
+        testing = true;
+        testResult = null;
+        try
+        {
+            var result = await Api.SendTestSmsAsync(testPhone);
+            testResult = result.Message;
+            Toast.Push(result.Success ? "پیامکِ آزمایشی" : "ارسالِ آزمایشی ناموفق",
+                result.Message, result.Success ? ToastTone.Ok : result.Skipped ? ToastTone.Warn : ToastTone.Bad);
+            await LoadLogsAsync();
+        }
+        catch (Exception ex)
+        {
+            testResult = ex.Message;
+        }
+        finally
+        {
+            testing = false;
+        }
+    }
+
+    private void SetPattern(SmsTemplateDto t, string? value)
+    {
+        var index = templates.IndexOf(t);
+        if (index >= 0) templates[index] = t with { PatternCode = value?.Trim() ?? "" };
+    }
+
+    private void SetBody(SmsTemplateDto t, string? value)
+    {
+        var index = templates.IndexOf(t);
+        if (index >= 0) templates[index] = t with { Body = value ?? t.Body };
+    }
+
+    private async Task ToggleAsync(SmsTemplateDto t, bool active)
+    {
+        var updated = t with { IsActive = active };
+        await SaveTemplateAsync(updated);
+    }
+
+    private async Task SaveTemplateAsync(SmsTemplateDto t)
+    {
+        savingKey = t.Key;
+        try
+        {
+            var saved = await Api.SaveSmsTemplateAsync(t);
+            var index = templates.FindIndex(x => x.Key == t.Key);
+            if (index >= 0) templates[index] = saved;
+            Toast.Push("الگو ذخیره شد", saved.Title, ToastTone.Ok);
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("ذخیرهٔ الگو ناموفق", ex.Message, ToastTone.Bad);
+        }
+        finally
+        {
+            savingKey = "";
+        }
+    }
+
+    private static string StatusClass(string status) => status switch
+    {
+        "sent" => "badge--ok",
+        "failed" => "badge--bad",
+        "skipped" => "badge--warn",
+        _ => "badge--neutral"
+    };
+}

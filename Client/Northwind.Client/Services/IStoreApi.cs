@@ -179,6 +179,14 @@ public interface IStoreApi
     Task<ProductDetailDto> UpsertProductAsync(ProductDetailDto product);
     Task DeleteProductAsync(string id);
 
+    /* ------------------------------ پیامک (مدیر) ------------------------------ */
+    Task<SmsSettingsDto> GetSmsSettingsAsync();
+    Task<SmsSettingsDto> SaveSmsSettingsAsync(SmsSettingsDto settings);
+    Task<IReadOnlyList<SmsTemplateDto>> GetSmsTemplatesAsync();
+    Task<SmsTemplateDto> SaveSmsTemplateAsync(SmsTemplateDto template);
+    Task<Paged<SmsLogDto>> GetSmsLogsAsync(int page = 1, int pageSize = 20, string? search = null);
+    Task<SmsTestResultDto> SendTestSmsAsync(string phone, string? templateKey = null);
+
     /* ----------------------------- Notifications -------------------------- */
     Task<IReadOnlyList<NotificationDto>> GetNotificationsAsync();
     Task MarkNotificationReadAsync(string id);
@@ -194,6 +202,7 @@ public interface IStoreApi
     Task<IReadOnlyList<DemoRequestDto>> GetDemoRequestsAsync(string? status = null);
     Task UpdateDemoRequestStatusAsync(string id, DemoRequestStatus status);
 
-    Task SubmitContactAsync(string name, string email, string? company, string topic, string message);
+    Task SubmitContactAsync(string name, string email, string? company, string topic, string message,
+        string? phone = null);
     Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company, string? companySize, string? message, string? topic = null);
 }

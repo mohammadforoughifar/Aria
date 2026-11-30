@@ -228,6 +228,9 @@ using (var scope = app.Services.CreateScope())
     if (dbOptions.SeedDemoData)
         await DemoSeeder.SeedAsync(apiDb, hasher, app.Logger);
 
+    /* الگوهایِ پیامک (دورِ ۴۱) — برایِ پایگاه‌دادهٔ موجود هم ساخته می‌شوند. */
+    await Northwind.Core.Services.Messaging.SmsTemplatesSeeder.EnsureAsync(apiDb);
+
     app.Logger.LogInformation("API روی SQL Server آماده است — پایگاه‌دادهٔ {Database}",
         apiDb.Database.GetDbConnection().Database);
 }

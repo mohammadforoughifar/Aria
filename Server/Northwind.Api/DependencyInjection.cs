@@ -10,6 +10,7 @@ using Northwind.Core;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Services.Common;
 using Northwind.Api.Storage;
+using Northwind.Core.Services.Messaging;
 using Northwind.Core.Services.Realtime;
 using Northwind.Core.Services.Security;
 using Northwind.Api.Realtime;
@@ -82,6 +83,15 @@ public static class DependencyInjection
         .AddJsonProtocol(o => o.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
         services.AddScoped<INotifyService, NotifyService>();
+
+        /* ------------------------------- پیامک -------------------------------
+           HttpClient با مهلتِ کوتاه: پیامک بخشی از جریانِ اصلی نیست و نباید
+           پاسخِ کاربر را معطل کند. */
+        services.AddHttpClient<ISmsSender, Messaging.KavenegarSmsSender>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(12);
+            c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        });
 
         // نگهبانِ نشست نتیجهٔ بررسیِ وجودِ کاربر را کوتاه‌مدت کش می‌کند
         // تا هر درخواست یک پرس‌وجویِ اضافی به پایگاه‌داده نزند.

@@ -303,3 +303,20 @@ public sealed record V1Installation(
 
 public sealed record V1InstallationSummary(
     int Pending, int Scheduled, int InProgress, int Completed, int Canceled);
+
+/* ============================ پیامک (دورِ ۴۱) ============================ */
+
+public sealed record V1SmsSettings(
+    bool Enabled, string Provider, bool HasApiKey, string ApiKeyMasked,
+    string SenderNumber, string AdminNumber, DateTime? UpdatedAt);
+
+public sealed record V1SmsTemplate(
+    Guid Id, string Key, string Title, string Audience, string PatternCode,
+    string Body, string TokenHint, bool IsActive, DateTime? UpdatedAt);
+
+public sealed record V1SmsLog(
+    Guid Id, string To, string TemplateKey, string TemplateTitle,
+    string? PatternCode, string? Body, string Status, string? Error,
+    string? ProviderMessageId, string? Reference, DateTime CreatedAt);
+
+public sealed record V1SmsTestResult(bool Success, bool Skipped, string Message, string? ProviderMessageId);

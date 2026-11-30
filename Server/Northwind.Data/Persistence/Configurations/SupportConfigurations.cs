@@ -85,3 +85,51 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
             .HasDatabaseName("IX_Notifications_User_Read_Date");
     }
 }
+
+/* ========================== پیامک (دورِ ۴۱) ========================== */
+
+public class SmsTemplateConfiguration : IEntityTypeConfiguration<SmsTemplate>
+{
+    public void Configure(EntityTypeBuilder<SmsTemplate> b)
+    {
+        b.ToTable("SmsTemplates", "dbo");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+
+        b.Property(x => x.Key).HasMaxLength(48).IsRequired();
+        b.Property(x => x.Title).HasMaxLength(160).IsRequired();
+        b.Property(x => x.Audience).HasMaxLength(16).IsRequired();
+        b.Property(x => x.PatternCode).HasMaxLength(80);
+        b.Property(x => x.Body).HasMaxLength(600);
+        b.Property(x => x.TokenHint).HasMaxLength(240);
+        b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
+
+        // هر رویداد فقط یک الگو دارد؛ کلید یکتاست تا سیدر تکراری نسازد.
+        b.HasIndex(x => x.Key).IsUnique().HasDatabaseName("UX_SmsTemplates_Key");
+    }
+}
+
+public class SmsLogConfiguration : IEntityTypeConfiguration<SmsLog>
+{
+    public void Configure(EntityTypeBuilder<SmsLog> b)
+    {
+        b.ToTable("SmsLogs", "dbo");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+
+        b.Property(x => x.To).HasMaxLength(20).IsRequired();
+        b.Property(x => x.TemplateKey).HasMaxLength(48).IsRequired();
+        b.Property(x => x.PatternCode).HasMaxLength(80);
+        b.Property(x => x.Body).HasMaxLength(600);
+        b.Property(x => x.Provider).HasMaxLength(32).IsRequired();
+        b.Property(x => x.Status).HasMaxLength(16).IsRequired();
+        b.Property(x => x.ProviderMessageId).HasMaxLength(64);
+        b.Property(x => x.Error).HasMaxLength(600);
+        b.Property(x => x.Reference).HasMaxLength(64);
+        b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
+
+        b.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_SmsLogs_CreatedAt");
+        b.HasIndex(x => new { x.TemplateKey, x.Status }).HasDatabaseName("IX_SmsLogs_Template_Status");
+    }
+}

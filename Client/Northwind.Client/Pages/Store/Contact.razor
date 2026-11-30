@@ -438,7 +438,10 @@
                 await Api.SubmitDemoRequestAsync(null, name.Trim(), email.Trim(), Blank(company),
                     sized, message.Trim(), topic);
             else
-                await Api.SubmitContactAsync(name.Trim(), email.Trim(), Blank(company), topic, message.Trim());
+                // شمارهٔ تماس هم می‌رود تا پیامکِ تأییدِ «درخواستِ مشاوره» برایِ
+                // خودِ مشتری فرستاده شود (دورِ ۴۱).
+                await Api.SubmitContactAsync(name.Trim(), email.Trim(), Blank(company), topic,
+                    message.Trim(), Blank(phone));
 
             sent = true;
             message = "";

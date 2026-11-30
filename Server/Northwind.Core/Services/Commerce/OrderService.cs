@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Messaging;
 using Northwind.Core.Services.Realtime;
 using Northwind.Core.Services.Catalog;
 using Northwind.Core.Services.Security;
@@ -43,14 +44,16 @@ public sealed class OrderService : IOrderService
     private readonly IPasswordHasher _hasher;
     private readonly IModulePricingService _pricing;
     private readonly INotifyService _notify;
+    private readonly ISmsService _sms;
 
     public OrderService(NorthwindDbContext db, IPasswordHasher hasher, IModulePricingService pricing,
-        INotifyService notify)
+        INotifyService notify, ISmsService sms)
     {
         _db = db;
         _hasher = hasher;
         _pricing = pricing;
         _notify = notify;
+        _sms = sms;
     }
 
     /// <summary>
@@ -253,6 +256,17 @@ public sealed class OrderService : IOrderService
             // بارگذاریِ روابط برایِ نگاشتِ پاسخ
             await _db.Entry(order).Reference(o => o.User).LoadAsync(ct);
 
+            /* پیامکِ سفارش (دورِ ۴۱): تأیید برایِ خریدار + خبر به مدیر.
+               تراکنش بسته شده و نامِ خریدار هم بارگذاری شده؛ خطایِ پیامک رویِ
+               فروش اثری ندارد (NotifyOrderPlacedAsync خودش همه را می‌گیرد). */
+            await _sms.NotifyOrderPlacedAsync(
+                buyerId,
+                await MobileOfAsync(buyerId, ct),
+                order.User?.FullName,
+                order.OrderNumber,
+                total,
+                ct);
+
             var vm = order.ToViewModel();
             return new CheckoutResultViewModel(vm, true, "پرداخت با موفقیت انجام شد.");
         }
@@ -262,6 +276,10 @@ public sealed class OrderService : IOrderService
             throw;
         }
     }
+
+    /// <summary>موبایلِ خریدار برایِ پیامکِ تأیید (اگر در پروفایل ثبت شده باشد).</summary>
+    private Task<string?> MobileOfAsync(Guid userId, CancellationToken ct) =>
+        _db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Phone).FirstOrDefaultAsync(ct);
 
     public async Task<PagedViewModel<OrderViewModel>> ListMineAsync(Guid userId, ListQuery query,
         OrderStatus? status = null, CancellationToken ct = default)
@@ -625,4 +643,5 @@ internal static class LicenseKeyGenerator
         }
         return new string(chars);
     }
+
 }

@@ -5,6 +5,7 @@ using Northwind.Core.Services.Catalog;
 using Northwind.Core.Services.Commerce;
 using Northwind.Core.Services.Content;
 using Northwind.Core.Services.Identity;
+using Northwind.Core.Services.Messaging;
 using Northwind.Core.Services.Security;
 using Northwind.Core.Services.Support;
 
@@ -45,6 +46,9 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IContentService, ContentService>();
         services.AddScoped<IContactService, ContactService>();
+
+        /* پیامک — سرویس‌دهنده (ISmsSender) در لایهٔ API ثبت می‌شود. */
+        services.AddScoped<ISmsService, SmsService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAdminService, AdminService>();
 
