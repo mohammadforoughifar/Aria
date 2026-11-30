@@ -212,7 +212,8 @@ public sealed class SmsService : ISmsService
             Topic: "آزمایشِ سامانه",
             StoreName: settings.SiteName);
 
-        var body = Render(template?.Body ?? "پیامکِ آزمایشیِ {فروشگاه} — {نام}، {شماره}، {مبلغ} تومان", context);
+        var body = Render(template?.Body ?? "پیامکِ آزمایشیِ {فروشگاه} — {نام}، {شماره}، {مبلغ} تومان",
+            context, template?.Key);
 
         var result = await SafeSendAsync(new SmsSendRequest(
             receptor,
@@ -313,12 +314,12 @@ public sealed class SmsService : ISmsService
         {
             // شماره نبود/نامعتبر بود: یک ردیفِ skipped تا مدیر بداند چرا پیامکی نرفت.
             await LogAsync(rawReceptor ?? "—", key, template.PatternCode,
-                Render(template.Body, context), settings,
+                Render(template.Body, context, key), settings,
                 SmsSendResult.Skip("شمارهٔ موبایل معتبر موجود نیست."), userId, reference, ct);
             return;
         }
 
-        var body = Render(template.Body, context);
+        var body = Render(template.Body, context, key);
 
         var result = await SafeSendAsync(new SmsSendRequest(
             receptor,
@@ -382,12 +383,17 @@ public sealed class SmsService : ISmsService
 
     /* --------------------------- متن و توکن‌ها --------------------------- */
 
-    /// <summary>جای‌گذاریِ جای‌نگهدارها — همان متن برایِ ارسالِ متنی و برایِ لاگ.</summary>
-    public static string Render(string? body, SmsContext context)
+    /// <summary>
+    /// جای‌گذاریِ جای‌نگهدارها — همان متن برایِ ارسالِ متنی و برایِ لاگ.
+    /// هم <c>{نام}</c>هایِ داخلی جای‌گذاری می‌شوند، هم <c>%token%</c>هایِ کاوه‌نگار
+    /// (اگر متن عیناً از پنلِ کاوه‌نگار کپی شده باشد). برایِ شکلِ درصدی باید کلیدِ
+    /// الگو را بدهید تا ترتیبِ پارامترها معلوم باشد.
+    /// </summary>
+    public static string Render(string? body, SmsContext context, string? templateKey = null)
     {
         if (string.IsNullOrWhiteSpace(body)) return "";
 
-        return body
+        var rendered = body
             .Replace(SmsTemplateCatalog.Tokens.Name, context.Name ?? "مشتری", StringComparison.Ordinal)
             .Replace(SmsTemplateCatalog.Tokens.Reference, context.Reference ?? "-", StringComparison.Ordinal)
             .Replace(SmsTemplateCatalog.Tokens.Amount,
@@ -396,12 +402,25 @@ public sealed class SmsService : ISmsService
             .Replace(SmsTemplateCatalog.Tokens.Topic, context.Topic ?? "-", StringComparison.Ordinal)
             .Replace(SmsTemplateCatalog.Tokens.Store,
                 string.IsNullOrWhiteSpace(context.StoreName) ? "فروشگاه" : context.StoreName, StringComparison.Ordinal);
+
+        // %token% … %token20% — فقط اگر ترتیبِ پارامترها را بدانیم.
+        if (!string.IsNullOrWhiteSpace(templateKey))
+        {
+            var tokens = BuildTokens(templateKey, context);
+            for (var i = 0; i < KavenegarTokens.Max; i++)
+            {
+                var value = i < tokens.Length && !string.IsNullOrWhiteSpace(tokens[i]) ? tokens[i]! : "-";
+                rendered = rendered.Replace(KavenegarTokens.Placeholder(i), value, StringComparison.Ordinal);
+            }
+        }
+
+        return rendered;
     }
 
     /// <summary>
-    /// توکن‌هایِ کاوه‌نگار برایِ یک الگو — ترتیبش از <c>SmsTemplateCatalog</c>
-    /// می‌آید (خانهٔ ۰ = token، ۱ = token2، ۲ = token3). پس تغییرِ متغیرهایِ یک
-    /// الگو فقط ویرایشِ همان آرایه است، نه این تابع.
+    /// توکن‌هایِ کاوه‌نگار برایِ یک الگو — ترتیبش از <c>TokenOrder</c> همان الگو
+    /// می‌آید (خانهٔ ۰ = token، ۱ = token2، ۲ = token3، ۳ = token10، ۴ = token20).
+    /// پس تغییرِ متغیرهایِ یک الگو فقط ویرایشِ همان آرایه است، نه این تابع.
     /// </summary>
     private static string?[] BuildTokens(string key, SmsContext c)
     {
@@ -411,8 +430,8 @@ public sealed class SmsService : ISmsService
 
         var values = definition.TokenOrder.Select(placeholder => ValueOf(placeholder, c)).ToArray();
 
-        // اگر الگو بیشتر از سه متغیر بخواهد، کاوه‌نگار جایش را ندارد؛ سه‌تا کافی است.
-        return values.Length <= 3 ? values : values[..3];
+        // سقفِ کاوه‌نگار پنج پارامتر است؛ بیشتر از آن جایی برایِ فرستادن ندارد.
+        return values.Length <= KavenegarTokens.Max ? values : values[..KavenegarTokens.Max];
     }
 
     /// <summary>مقدارِ هر جای‌نگهدار برایِ ارسالِ الگویی. همه به ۲۵ نویسه بریده می‌شوند.</summary>

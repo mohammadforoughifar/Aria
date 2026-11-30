@@ -1,8 +1,10 @@
 // کاتالوگِ الگوهایِ پیامک + متن‌هایِ پیش‌فرض (دورِ ۴۱).
 //
-// این‌جا «قرارداد» است: کلیدِ هر رویداد، متنِ فارسی، جای‌نگهدارها و معنیِ
-// توکن‌هایِ کاوه‌نگار (token / token2 / token3). پنلِ مدیریت متن و کدِ الگو را
-// عوض می‌کند، ولی کلیدها ثابت‌اند — کدِ سرویس‌ها به همین کلیدها وصل است.
+// این‌جا «قرارداد» است: کلیدِ هر رویداد، نامِ الگو، متنِ فارسی و ترتیبِ متغیرها.
+// صفحهٔ «ساختِ الگو» در پنلِ کاوه‌نگار پنج پارامتر می‌دهد (دکمه‌هایِ «افزودن
+// پارامتر»): %token%، %token2%، %token3%، %token10%، %token20%. همان پنج نام
+// در درخواستِ verify/lookup هم فرستاده می‌شوند، پس ترتیبِ این آرایه باید عیناً
+// با ترتیبِ پارامترها در متنِ همان الگو یکی باشد.
 
 namespace Northwind.Core.Services.Messaging;
 
@@ -16,7 +18,8 @@ public sealed record SmsTemplateDefinition(
     string Body,
     /// <summary>
     /// ترتیبِ متغیرها به‌ترتیبِ کاوه‌نگار: خانهٔ ۰ = <c>token</c>، ۱ = <c>token2</c>،
-    /// ۲ = <c>token3</c>. تغییرِ ترتیب یا حذفِ یک متغیر = ویرایشِ همین آرایه.
+    /// ۲ = <c>token3</c>، ۳ = <c>token10</c>، ۴ = <c>token20</c>.
+    /// تغییرِ ترتیب یا کم/زیاد کردنِ متغیر = ویرایشِ همین آرایه.
     /// </summary>
     string[] TokenOrder,
     int SortOrder)
@@ -26,9 +29,8 @@ public sealed record SmsTemplateDefinition(
     {
         get
         {
-            var names = new[] { "token", "token2", "token3" };
             var labels = TokenOrder.Select(LabelOf).ToArray();
-            return string.Join(" · ", labels.Select((l, i) => $"{names[i]} = {l}"));
+            return string.Join(" · ", labels.Select((l, i) => $"{KavenegarTokens.At(i)} = {l}"));
         }
     }
 
@@ -44,6 +46,25 @@ public sealed record SmsTemplateDefinition(
     };
 }
 
+/// <summary>
+/// نامِ پارامترهایِ کاوه‌نگار به‌ترتیبِ جایگاه (همان دکمه‌هایِ «افزودن پارامتر» در
+/// پنل): token، token2، token3، token10، token20 — و شکلِ درون‌متنی‌شان با
+/// درصد: %token%، %token2% … .
+/// </summary>
+public static class KavenegarTokens
+{
+    /// <summary>پنج نامِ مجاز، به ترتیبِ جایگاه.</summary>
+    public static readonly IReadOnlyList<string> Names = new[] { "token", "token2", "token3", "token10", "token20" };
+
+    /// <summary>همان نام‌ها با شکلِ درون‌متنی: <c>%token%</c>.</summary>
+    public static string Placeholder(int index) => "%" + At(index) + "%";
+
+    public static string At(int index) => index >= 0 && index < Names.Count ? Names[index] : Names[^1];
+
+    /// <summary>سقفِ پارامترها در یک الگو (کاوه‌نگار بیشتر از این نمی‌پذیرد).</summary>
+    public static int Max => Names.Count;
+}
+
 public static class SmsTemplateCatalog
 {
     /* ---- کلیدها (ثابت؛ در کد استفاده می‌شوند) ---- */
@@ -55,8 +76,9 @@ public static class SmsTemplateCatalog
     public const string DemoAdmin = "demo-admin";
 
     /// <summary>
-    /// جای‌نگهدارهایِ مشترک — در متن به شکلِ <c>{نام}</c> و مانندِ آن می‌آیند و
-    /// هم برایِ ارسالِ متنی (جای‌گذاری) و هم برایِ توکن‌هایِ الگو استفاده می‌شوند.
+    /// جای‌نگهدارهایِ داخلی — در متنِ ذخیره‌شده به شکلِ <c>{نام}</c> می‌آیند.
+    /// اگر متنِ الگو را عیناً از پنلِ کاوه‌نگار کپی کنید، همان <c>%token%</c>ها هم
+    /// پذیرفته و جای‌گذاری می‌شوند (برایِ ارسالِ متنی و گزارش).
     /// </summary>
     public static class Tokens
     {

@@ -23,11 +23,12 @@ public static class KavenegarProtocol
             "template=" + Uri.EscapeDataString(patternCode.Trim())
         };
 
-        var names = new[] { "token", "token2", "token3" };
-        for (var i = 0; i < names.Length && i < tokens.Count; i++)
+        // پنج پارامترِ کاوه‌نگار: token، token2، token3، token10، token20.
+        // هر جایگاهی که خالی باشد فرستاده نمی‌شود (مثلِ کادرِ خالیِ پنل).
+        for (var i = 0; i < tokens.Count && i < KavenegarTokens.Max; i++)
         {
             if (!string.IsNullOrWhiteSpace(tokens[i]))
-                query.Add($"{names[i]}=" + Uri.EscapeDataString(tokens[i]!));
+                query.Add($"{KavenegarTokens.At(i)}=" + Uri.EscapeDataString(tokens[i]!));
         }
 
         return $"{Normalize(baseUrl)}{Uri.EscapeDataString(apiKey)}/verify/lookup.json?" + string.Join('&', query);
