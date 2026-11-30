@@ -3,6 +3,7 @@ using Northwind.Core.Mapping;
 using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Realtime;
 using Northwind.Core.Services.Security;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Enums;
@@ -53,11 +54,13 @@ public sealed class InstallationService : IInstallationService
 {
     private readonly NorthwindDbContext _db;
     private readonly ICurrentUser _current;
+    private readonly INotifyService _notify;
 
-    public InstallationService(NorthwindDbContext db, ICurrentUser current)
+    public InstallationService(NorthwindDbContext db, ICurrentUser current, INotifyService notify)
     {
         _db = db;
         _current = current;
+        _notify = notify;
     }
 
     /* ----------------------- ماژول‌هایِ قابلِ نصب ----------------------- */
@@ -189,6 +192,14 @@ public sealed class InstallationService : IInstallationService
         _db.InstallationRequests.Add(request);
         await _db.SaveChangesAsync(ct);
 
+        await _notify.SendToRoleAsync(
+            Role.Admin,
+            "درخواستِ نصبِ تازه",
+            $"{product.Name} — {RealtimeText.Method(request.Method)}",
+            "info",
+            "/dashboard/admin/requests/installations",
+            ct: ct);
+
         return await GetOneAsync(request.Id, ct);
     }
 
@@ -208,6 +219,28 @@ public sealed class InstallationService : IInstallationService
         request.Status = InstallationStatus.Canceled;
         request.CompletedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
+
+        // اگر مدیر لغو کرده، به مشتری خبر می‌رود؛ اگر مشتری لغو کرده، به مدیران.
+        if (_current.IsAdmin)
+        {
+            await _notify.SendAsync(
+                request.UserId,
+                "درخواستِ نصبِ شما لغو شد",
+                request.Product?.Name,
+                "warning",
+                "/dashboard/installations",
+                ct: ct);
+        }
+        else
+        {
+            await _notify.SendToRoleAsync(
+                Role.Admin,
+                "مشتری درخواستِ نصب را لغو کرد",
+                request.Product?.Name,
+                "warning",
+                "/dashboard/admin/requests/installations",
+                ct: ct);
+        }
 
         return ToViewModel(request, _current.IsAdmin);
     }
@@ -248,6 +281,15 @@ public sealed class InstallationService : IInstallationService
             : null;
 
         await _db.SaveChangesAsync(ct);
+
+        var statusText = RealtimeText.Installation(request.Status);
+        await _notify.SendAsync(
+            request.UserId,
+            "وضعیتِ درخواستِ نصبِ شما به‌روز شد",
+            $"{request.Product?.Name} — {statusText}",
+            RealtimeText.Tone(request.Status),
+            "/dashboard/installations",
+            ct: ct);
 
         return await GetOneAsync(request.Id, ct);
     }

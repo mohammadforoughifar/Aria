@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Realtime;
 using Northwind.Core.Services.Catalog;
 using Northwind.Core.Services.Security;
 using Northwind.Data.Entities.Identity;
@@ -41,12 +42,15 @@ public sealed class OrderService : IOrderService
     private readonly NorthwindDbContext _db;
     private readonly IPasswordHasher _hasher;
     private readonly IModulePricingService _pricing;
+    private readonly INotifyService _notify;
 
-    public OrderService(NorthwindDbContext db, IPasswordHasher hasher, IModulePricingService pricing)
+    public OrderService(NorthwindDbContext db, IPasswordHasher hasher, IModulePricingService pricing,
+        INotifyService notify)
     {
         _db = db;
         _hasher = hasher;
         _pricing = pricing;
+        _notify = notify;
     }
 
     /// <summary>
@@ -223,17 +227,28 @@ public sealed class OrderService : IOrderService
 
             _db.CartItems.RemoveRange(cartItems);
 
-            _db.Notifications.Add(new Notification
-            {
-                UserId = buyerId,
-                Title = "سفارشِ شما ثبت شد",
-                Body = $"سفارش {order.OrderNumber} با موفقیت پرداخت شد و فاکتور آن صادر شد.",
-                Kind = "success",
-                Link = "/dashboard/orders"
-            });
-
             await _db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
+
+            /* اعلان پس از commit — نه داخلِ تراکنش. چرا؟ چون فرستادن رویِ سوکت
+               نباید بخشی از تراکنشِ پایگاه‌داده باشد؛ اگر اتصال نبود، سفارش
+               نباید برگردد. SendAsync اول ذخیره می‌کند و بعد می‌فرستد. */
+            await _notify.SendAsync(
+                buyerId,
+                "سفارشِ شما ثبت شد",
+                $"سفارش {order.OrderNumber} با موفقیت پرداخت شد و فاکتور آن صادر شد.",
+                "success",
+                "/dashboard/orders",
+                ct: ct);
+
+            // خبر به مدیران (در همان تراکنش نیست؛ نبودِ اتصال مانعِ فروش نمی‌شود).
+            await _notify.SendToRoleAsync(
+                Role.Admin,
+                "سفارشِ تازه ثبت شد",
+                $"سفارش {order.OrderNumber} به مبلغِ {total:N0} تومان ثبت شد.",
+                "success",
+                "/dashboard/admin/orders",
+                ct: ct);
 
             // بارگذاریِ روابط برایِ نگاشتِ پاسخ
             await _db.Entry(order).Reference(o => o.User).LoadAsync(ct);
@@ -321,8 +336,21 @@ public sealed class OrderService : IOrderService
         if (order.Status is OrderStatus.Refunded or OrderStatus.Cancelled && status == OrderStatus.Paid)
             throw new ConflictException("سفارشِ بازپرداخت‌شده را نمی‌توان دوباره «پرداخت‌شده» کرد.", "invalid_transition");
 
+        var previous = order.Status;
         order.Status = status;
         await _db.SaveChangesAsync(ct);
+
+        if (previous != status)
+        {
+            await _notify.SendAsync(
+                order.UserId,
+                "وضعیتِ سفارشِ شما تغییر کرد",
+                $"سفارش {order.OrderNumber}: {RealtimeText.Order(status)}",
+                RealtimeText.Tone(status),
+                "/dashboard/orders",
+                ct: ct);
+        }
+
         return order.ToViewModel();
     }
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Realtime;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Services.Catalog;
 using Northwind.Core.Models.Content;
@@ -67,8 +68,13 @@ public sealed class ContentService : IContentService
         "شنبه تا چهارشنبه: ۹:۰۰ – ۱۸:۰۰\nپنج‌شنبه: ۹:۰۰ – ۱۴:۰۰\nمواردِ بحرانی: همیشه";
 
     private readonly NorthwindDbContext _db;
+    private readonly INotifyService _notify;
 
-    public ContentService(NorthwindDbContext db) => _db = db;
+    public ContentService(NorthwindDbContext db, INotifyService notify)
+    {
+        _db = db;
+        _notify = notify;
+    }
 
     /* ------------------------------ مقالات ------------------------------ */
 
@@ -187,6 +193,19 @@ public sealed class ContentService : IContentService
         item.IsPublished = status == TestimonialStatus.Approved;
 
         await _db.SaveChangesAsync(ct);
+
+        // تجربه‌ای که مدیر دستی ساخته کاربر ندارد؛ برایِ او اعلان ساخته نمی‌شود.
+        if (item.UserId is { } ownerId)
+        {
+            await _notify.SendAsync(
+                ownerId,
+                "تجربهٔ شما بررسی شد",
+                RealtimeText.Testimonial(status),
+                RealtimeText.Tone(status),
+                "/dashboard/my-testimonials",
+                ct: ct);
+        }
+
         return item.ToViewModel();
     }
 
@@ -241,6 +260,15 @@ public sealed class ContentService : IContentService
 
         _db.Testimonials.Add(item);
         await _db.SaveChangesAsync(ct);
+
+        await _notify.SendToRoleAsync(
+            Role.Admin,
+            "تجربهٔ مشتریِ تازه — منتظرِ بررسی",
+            item.AuthorName,
+            "info",
+            "/dashboard/admin/customers?tab=stories",
+            fromName: item.AuthorName,
+            ct: ct);
 
         item.User = user;
         return item.ToViewModel();
@@ -486,8 +514,13 @@ public interface IContactService
 public sealed class ContactService : IContactService
 {
     private readonly NorthwindDbContext _db;
+    private readonly INotifyService _notify;
 
-    public ContactService(NorthwindDbContext db) => _db = db;
+    public ContactService(NorthwindDbContext db, INotifyService notify)
+    {
+        _db = db;
+        _notify = notify;
+    }
 
     public async Task<ContactMessageViewModel> SendAsync(ContactInput input, CancellationToken ct = default)
     {
@@ -545,6 +578,15 @@ public sealed class ContactService : IContactService
 
         _db.DemoRequests.Add(request);
         await _db.SaveChangesAsync(ct);
+
+        await _notify.SendToRoleAsync(
+            Role.Admin,
+            "درخواستِ دمویِ تازه",
+            $"{request.Name} — {request.Topic}",
+            "info",
+            "/dashboard/admin/requests/demo",
+            fromName: request.Name,
+            ct: ct);
 
         return await _db.DemoRequests.AsNoTracking()
             .Include(d => d.Product)

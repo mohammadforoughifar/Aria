@@ -1,0 +1,155 @@
+@page "/dashboard/notifications"
+@layout Components.Layout.DashboardLayout
+@implements IDisposable
+@inject Services.IStoreApi Api
+@inject Services.RealtimeService Realtime
+@inject NavigationManager Nav
+
+<PageTitle>اعلان‌ها — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">اعلان‌ها</h1>
+        <p class="page-sub">هر خبری که به حسابِ شما مربوط است — سفارش، تیکت، نصب و تجربهٔ مشتری.</p>
+    </div>
+    @if (unread > 0)
+    {
+        <button class="btn btn--secondary btn--sm" @onclick="MarkAllReadAsync" disabled="@busy">
+            <Icon Name="check" Size="15" /> خواندنِ همه (@Helpers.Fa.Num(unread))
+        </button>
+    }
+</div>
+
+<div class="card">
+    @if (loading)
+    {
+        <div style="padding:var(--sp-4)">
+            @for (var i = 0; i < 4; i++) { <Skeleton Kind="row" /> }
+        </div>
+    }
+    else if (error is not null)
+    {
+        <DataErrorState Title="اعلان‌ها بارگیری نشد" Message="@error" OnRetry="LoadAsync" />
+    }
+    else if (items.Count == 0)
+    {
+        <EmptyState Icon="bell" Title="اعلانی ندارید"
+                    Text="به‌محضِ ثبتِ سفارش یا پاسخِ پشتیبانی، اعلانِ آن همین‌جا و در نوارِ بالا دیده می‌شود." />
+    }
+    else
+    {
+        <div class="notif-page">
+            @foreach (var n in items)
+            {
+                <button class="notif-page__row @(n.IsRead ? "" : "is-unread")" @onclick="() => OpenAsync(n)">
+                    <span class="notif__dot notif__dot--@n.Kind"></span>
+                    <span class="notif-page__main">
+                        <span class="notif-page__title">@n.Title</span>
+                        @if (!string.IsNullOrWhiteSpace(n.Body))
+                        {
+                            <span class="notif-page__text">@n.Body</span>
+                        }
+                    </span>
+                    <span class="notif-page__meta">
+                        <span class="notif-page__time">@Helpers.Fa.DateTime(n.CreatedAt)</span>
+                        @if (!n.IsRead)
+                        {
+                            <span class="chip chip--accent" style="height:22px;padding:0 8px;font-size:var(--fs-xs)">تازه</span>
+                        }
+                    </span>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<Row> items = new();
+    private bool loading = true;
+    private bool busy;
+    private string? error;
+    private IDisposable? subscription;
+
+    private int unread => items.Count(i => !i.IsRead);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // صفحهٔ اعلان‌ها هم به اعلانِ فوری گوش می‌دهد؛ اگر باز باشد، تازه می‌شود.
+        subscription = Realtime.OnDataChanged(Services.RealtimeScopes.Notifications, () =>
+            InvokeAsync(async () => { await LoadAsync(); }));
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            error = null;
+            var list = await Api.GetNotificationsAsync();
+            items.Clear();
+            foreach (var n in list.OrderByDescending(n => n.CreatedAt))
+                items.Add(new Row(n.Id, n.Title, n.Body, NormalizeKind(n.Kind), n.CreatedAt, n.Link, n.IsRead));
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAsync(Row row)
+    {
+        if (!row.IsRead)
+        {
+            try { await Api.MarkNotificationReadAsync(row.Id); }
+            catch (Exception ex) { Console.WriteLine("[notif] " + ex.Message); }
+        }
+
+        if (!string.IsNullOrWhiteSpace(row.Link))
+        {
+            Nav.NavigateTo(row.Link);
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        busy = true;
+        try
+        {
+            // API فعلی «خواندنِ همه» ندارد؛ تک‌تک خوانده می‌شود (فهرست کوتاه است).
+            foreach (var item in items.Where(i => !i.IsRead).ToList())
+            {
+                try { await Api.MarkNotificationReadAsync(item.Id); }
+                catch (Exception ex) { Console.WriteLine("[notif] " + ex.Message); break; }
+            }
+
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private static string NormalizeKind(string? kind) => (kind ?? "info").ToLowerInvariant() switch
+    {
+        "success" => "success",
+        "warning" => "warning",
+        "danger" => "danger",
+        _ => "info"
+    };
+
+    public void Dispose() => subscription?.Dispose();
+
+    private sealed record Row(string Id, string Title, string? Body, string Kind,
+        DateTime CreatedAt, string? Link, bool IsRead);
+}

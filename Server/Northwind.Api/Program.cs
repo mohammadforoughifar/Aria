@@ -322,7 +322,16 @@ app.UseMiddleware<SessionGuardMiddleware>();
 
 app.UseAuthorization();
 
+/* اعلامِ خودکارِ تغییرِ داده برایِ صفحه‌هایِ باز (بدونِ حملِ داده).
+   پس از احراز هویت/مجوز و پیش از پایانه‌ها. */
+app.UseMiddleware<Northwind.Api.Realtime.RealtimeBroadcastMiddleware>();
+
 app.MapControllers();
+
+/* ------------------------------ بی‌درنگ -------------------------------
+   هابِ اعلان پشتِ همان احراز هویتِ JWT است؛ توکن از کوئریِ access_token
+   خوانده می‌شود (تنظیم در DependencyInjection). مسیر: /hubs/notify */
+app.MapHub<Northwind.Api.Hubs.NotifyHub>("/hubs/notify");
 
 /* نقطهٔ پایانیِ تشخیصی — فقط در محیطِ توسعه. برایِ آزمودنِ مسیرِ خطایِ
    پیش‌بینی‌نشده (۵۰۰) و اطمینان از این‌که هیچ استک‌تریسی به بیرون نمی‌رود. */

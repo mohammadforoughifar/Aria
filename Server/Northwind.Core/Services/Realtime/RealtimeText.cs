@@ -1,0 +1,87 @@
+// متن‌هایِ فارسیِ اعلان‌ها.
+//
+// چرا سرور؟ چون اعلان در پایگاه‌داده ذخیره می‌شود و باید بعداً — حتی وقتی
+// کلاینت اصلاً باز نیست — خوانا باشد. متنِ وضعیت را کلاینت نمی‌سازد؛ سرور
+// همان چیزی را می‌نویسد که در اعلان می‌مانَد.
+
+using Northwind.Data.Enums;
+
+namespace Northwind.Core.Services.Realtime;
+
+public static class RealtimeText
+{
+    public static string Order(OrderStatus status) => status switch
+    {
+        OrderStatus.Pending => "در انتظارِ پرداخت",
+        OrderStatus.Paid => "پرداخت‌شده",
+        OrderStatus.Processing => "در حالِ آماده‌سازی",
+        OrderStatus.Completed => "تکمیل‌شده",
+        OrderStatus.Refunded => "بازپرداخت‌شده",
+        OrderStatus.Cancelled => "لغوشده",
+        _ => "به‌روزشده"
+    };
+
+    public static string Ticket(TicketStatus status) => status switch
+    {
+        TicketStatus.Open => "باز",
+        TicketStatus.InProgress => "در حالِ بررسی",
+        TicketStatus.WaitingCustomer => "در انتظارِ پاسخِ شما",
+        TicketStatus.Resolved => "حل‌شده",
+        TicketStatus.Closed => "بسته",
+        _ => "به‌روزشده"
+    };
+
+    public static string Installation(InstallationStatus status) => status switch
+    {
+        InstallationStatus.Pending => "در انتظارِ هماهنگی",
+        InstallationStatus.Scheduled => "زمان‌بندی‌شده",
+        InstallationStatus.InProgress => "در حالِ نصب",
+        InstallationStatus.Completed => "انجام‌شده",
+        InstallationStatus.Canceled => "لغوشده",
+        _ => "به‌روزشده"
+    };
+
+    public static string Testimonial(TestimonialStatus status) => status switch
+    {
+        TestimonialStatus.Pending => "در انتظارِ بررسی",
+        TestimonialStatus.Approved => "تأییدشده",
+        TestimonialStatus.Rejected => "ردشده",
+        _ => "به‌روزشده"
+    };
+
+    public static string Method(InstallationMethod method) => method switch
+    {
+        InstallationMethod.InPerson => "نصبِ حضوری",
+        InstallationMethod.Online => "نصبِ آنلاین",
+        _ => "درخواستِ نصب"
+    };
+
+    /// <summary>رنگِ اعلان بر پایهٔ وضعیت — همان چهار مقدارِ مجازِ ستونِ Kind.</summary>
+    public static string Tone(OrderStatus status) => status switch
+    {
+        OrderStatus.Completed => "success",
+        OrderStatus.Cancelled or OrderStatus.Refunded => "warning",
+        _ => "info"
+    };
+
+    public static string Tone(TicketStatus status) => status switch
+    {
+        TicketStatus.Resolved or TicketStatus.Closed => "success",
+        TicketStatus.WaitingCustomer => "warning",
+        _ => "info"
+    };
+
+    public static string Tone(InstallationStatus status) => status switch
+    {
+        InstallationStatus.Completed => "success",
+        InstallationStatus.Canceled => "danger",
+        _ => "info"
+    };
+
+    public static string Tone(TestimonialStatus status) => status switch
+    {
+        TestimonialStatus.Approved => "success",
+        TestimonialStatus.Rejected => "danger",
+        _ => "info"
+    };
+}

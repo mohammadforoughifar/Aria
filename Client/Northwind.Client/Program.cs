@@ -54,6 +54,10 @@ builder.Services.AddScoped<CompareState>();
 builder.Services.AddSingleton<ToastService>();
 builder.Services.AddSingleton<EcosystemData>();
 builder.Services.AddSingleton<IntroPlaybackState>();
+/* ---------- بی‌درنگ (SignalR) ----------
+   در WASM یک «دامنهٔ سرویس» بیشتر وجود ندارد، پس این ثبت در عمل همان
+   نمونهٔ یگانه است و همهٔ صفحه‌ها رویِ **یک** اتصال کار می‌کنند. */
+builder.Services.AddScoped<RealtimeService>();
 
 var host = builder.Build();
 

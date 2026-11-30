@@ -1216,6 +1216,131 @@ PATCH /api/v1/admin/testimonials/{id}/publish   { "isPublished": true }
 
 ---
 
+## ۶٫۲۱. لایهٔ بی‌درنگ با SignalR — اعلانِ شخصی + تازه‌سازیِ خودکارِ صفحه‌ها (دورِ ۴۰)
+
+این دور «بی‌درنگ» را طبقِ سندِ `PROMPT-SIGNALR-IMPLEMENTATION-FA.md` پیاده می‌کند،
+با این تفاوت که شناسه‌ها در این پروژه **Guid** هستند (نه int) و اعلان رویِ همان
+موجودیتِ موجودِ `Notification` سوار شده است — نه یک جدولِ تازه.
+
+### یک اتصال برایِ کلِ برنامه
+
+| موضوع | مقدار |
+|---|---|
+| مسیرِ هاب | `/hubs/notify` |
+| احرازِ هویت | همان JWT؛ توکن از کوئریِ `access_token` خوانده می‌شود — **فقط** برایِ مسیرِ `/hubs` |
+| گروهِ شخصی | `u{userId:N}` — اعلانِ شخصی فقط این‌جا فرستاده می‌شود |
+| گروهِ نقش | `r_admin` / `r_customer` |
+| عضویت در گروه | **فقط** در `OnConnectedAsync` سمتِ سرور؛ کلاینت هیچ متدی برایِ انتخابِ گروه ندارد |
+| متدهایِ سرور ← کلاینت | `notify` (اعلانِ شخصی) و `datachanged` (فقط نامِ حوزه، بدونِ داده) |
+| سریال‌سازی | JSON با کلیدهایِ camelCase |
+| پیوندِ دوباره | `WithAutomaticReconnect` (۰، ۲، ۵، ۱۰، ۲۰، ۳۰ ثانیه)؛ گروه‌ها در هر اتصالِ تازه دوباره ساخته می‌شوند و صفحه‌ها یک بار خودشان را تازه می‌کنند |
+
+کلاینت **یک** `HubConnection` دارد: `Services/RealtimeService.cs` (در WASM یک
+دامنهٔ سرویس بیشتر نیست، پس عملاً یگانه است). اتصال را `Components/RealtimeBridge.razor`
+که در ریشهٔ `App.razor` نشسته باز/بسته می‌کند — نه چیدمان‌ها؛ وگرنه با هر جابه‌جاییِ
+صفحه اتصال قطع و وصل می‌شد.
+
+### اعلان‌هایِ شخصی (ذخیره در پایگاه‌داده، بعد فرستادن)
+
+| رویداد | گیرنده | رنگ | مقصدِ کلیک |
+|---|---|---|---|
+| ثبتِ سفارش (پرداخت) | خودِ خریدار | success | `/dashboard/orders` |
+| ثبتِ سفارش | همهٔ مدیران | success | `/dashboard/admin/orders` |
+| تغییرِ وضعیتِ سفارش | صاحبِ سفارش | بر پایهٔ وضعیت | `/dashboard/orders` |
+| تیکتِ تازه | همهٔ مدیران | info | `/dashboard/admin/tickets` |
+| پاسخِ پشتیبانی | صاحبِ تیکت | info | `/dashboard/tickets/{id}` |
+| پیامِ مشتری در تیکت | همهٔ مدیران | info | `/dashboard/admin/tickets` |
+| تغییرِ وضعیتِ تیکت | صاحبِ تیکت | بر پایهٔ وضعیت | `/dashboard/tickets/{id}` |
+| درخواستِ نصبِ تازه | همهٔ مدیران | info | `/dashboard/admin/requests/installations` |
+| تغییر/لغوِ نصب توسطِ مدیر | مشتری | بر پایهٔ وضعیت | `/dashboard/installations` |
+| لغوِ نصب توسطِ مشتری | همهٔ مدیران | warning | `/dashboard/admin/requests/installations` |
+| ارسالِ تجربهٔ مشتری | همهٔ مدیران | info | `/dashboard/admin/customers?tab=stories` |
+| تأیید/ردِ تجربه | نویسندهٔ تجربه | success/danger | `/dashboard/my-testimonials` |
+| درخواستِ دمویِ تازه | همهٔ مدیران | info | `/dashboard/admin/requests/demo` |
+
+قاعده‌ها: اعلان **اول** در `Notifications` ذخیره می‌شود و بعد رویِ سوکت می‌رود؛ هر
+فراخوانیِ هاب در `try/catch` است؛ `SendToRoleAsync` برایِ هر کاربرِ آن نقش یک ردیفِ
+جدا می‌سازد (وضعیتِ خوانده‌شدن شخصی است). زنگِ نوارِ بالا شمارنده + فهرست + توستِ
+فوری را نشان می‌دهد و صفحهٔ کاملِ `/dashboard/notifications` هم اضافه شد.
+
+### تازه‌سازیِ خودکارِ صفحه‌ها (`datachanged`)
+
+به‌جایِ تکرارِ اعلام در تک‌تکِ متدهایِ نوشتن، یک میان‌افزار
+(`Realtime/RealtimeBroadcastMiddleware.cs`) هر درخواستِ `POST/PUT/PATCH/DELETE` رویِ
+`/api/v1` را که با **۲xx** تمام شود می‌بیند و نامِ حوزه را پخش می‌کند. مزیت: هیچ
+متدِ نویسی فراموش نمی‌شود. `notifications`، `account` و `uploads` عمداً مستثنا هستند.
+
+| مسیرِ API | حوزه |
+|---|---|
+| `orders` | `orders` |
+| `tickets` | `tickets` |
+| `installations` | `installations` |
+| `testimonials` | `testimonials` |
+| `demo-requests` | `demo-requests` |
+| `customers` / `users` | `customers` |
+| `products` / `categories` / `catalog` / `modules` | `catalog` |
+| `discounts` / `discount-codes` | `discounts` |
+| `settings` / `store-settings` | `settings` |
+| `reviews` | `reviews` |
+| `articles` / `blog` | `articles` |
+
+صفحه‌هایی که خودشان را تازه می‌کنند (و اشتراکِ خود را در `Dispose` برمی‌دارند):
+`/dashboard/admin/requests`، `/dashboard/admin/orders`، `/dashboard/admin/tickets`،
+`/dashboard/admin/customers`، `/dashboard/orders`، `/dashboard/tickets`،
+`/dashboard/installations`، `/dashboard/my-testimonials`، `/dashboard/notifications`.
+
+### امنیت
+
+- توکن در کوئری فقط برایِ `/hubs` پذیرفته می‌شود؛ APIِ عادی همان هدرِ `Bearer` را
+  می‌خواهد (میان‌افزارِ `SessionGuard` هم فقط رویِ `/api` کار می‌کند و هاب را
+  نمی‌بندد).
+- کلاینت هیچ متدی رویِ هاب صدا نمی‌زند و متدی برایِ عضویت در گروه ندارد؛ گروه‌ها
+  از رویِ کلیم‌هایِ توکن ساخته می‌شوند. پس کسی نمی‌تواند اعلانِ دیگری را بگیرد.
+- `datachanged` هیچ داده‌ای حمل نمی‌کند؛ هر صفحه داده را با همان مجوزهایِ همیشگی
+  از API می‌خواند.
+
+### نبودِ اتصال، هیچ نوشتنی را نمی‌شکند
+
+هیچ درخواستِ نوشتن به سوکت وابسته نیست: اعلان داخلِ تراکنشِ اصلی نیست (پس از
+commit فرستاده می‌شود)، خطاهایِ هاب فقط لاگ می‌شوند، و اگر کلاینت اصلاً وصل نشود
+تنها اثرش این است که صفحه خودبه‌خود تازه نمی‌شود و اعلان با بازکردنِ زنگ دیده
+می‌شود.
+
+### فایل‌هایِ دست‌خورده
+
+- سرور: `Core/Services/Realtime/{RealtimeContracts,RealtimeText}.cs`،
+  `Api/Hubs/NotifyHub.cs`، `Api/Realtime/{NotifyService,RealtimeBroadcastMiddleware}.cs`،
+  `Api/DependencyInjection.cs` (SignalR + camelCase + `OnMessageReceived`)،
+  `Api/Program.cs` (`MapHub` + میان‌افزار)، و تزریقِ `INotifyService` در
+  `OrderService`، `InstallationService`، `TicketService`، `ContentService`،
+  `ContactService`.
+- کلاینت: `Services/RealtimeService.cs`، `Components/RealtimeBridge.razor`،
+  `Components/Layout/NotificationBell.razor`، `Pages/Dashboard/Notifications.razor`،
+  `App.razor`، `Program.cs`، `DashboardLayout.razor`، `wwwroot/css/utilities.css`،
+  و بستهٔ تازهٔ `Microsoft.AspNetCore.SignalR.Client` (۹٫۰٫۲۲).
+
+### آزمونِ پذیرش (دستی — رویِ F5)
+
+۱. ورود با دو مرورگر (مدیر + مشتری) → در کنسولِ مرورگر یک اتصالِ WebSocket به
+   `/hubs/notify` دیده می‌شود و زنگ بدونِ نقطهٔ خطا می‌مانَد.
+۲. مشتری سفارش می‌دهد → مدیر بدونِ تازه‌سازی، توست «سفارشِ تازه ثبت شد» و شمارندهٔ
+   زنگ را می‌بیند و فهرستِ `/dashboard/admin/orders` خودش تازه می‌شود.
+۳. مدیر وضعیتِ سفارش را عوض می‌کند → مشتری توستِ وضعیت را می‌بیند و صفحهٔ سفارش‌ها
+   تازه می‌شود.
+۴. مشتری تیکت می‌زند / مدیر پاسخ می‌دهد → هر طرف در گروهِ خودش خبر می‌گیرد (نه
+   دیگران).
+۵. در DevTools شبکه را «Offline» کنید، اعلان بفرستید، بعد «Online» کنید → اتصال
+   خودکار برمی‌گردد و صفحه‌ها یک بار تازه می‌شوند.
+۶. با سوکتِ قطع‌شده یک سفارش/تیکتِ تازه ثبت کنید → ذخیره موفق است و اعلان بعد از
+   اتصال در فهرست دیده می‌شود.
+
+> یادآوریِ صداقت: در محیطِ ساختِ این دور هیچ SQL Server و مرورگری در دسترس نبود،
+> بنابراین این شش آزمون **اجرا نشده‌اند**؛ درستیِ کد با بیلدِ بدونِ خطا/هشدار و
+> بازبینیِ قراردادها تأیید شده است. آزمون‌ها رویِ Visual Studio با F5 در چند دقیقه
+> انجام می‌شوند.
+
+---
+
 ## ۷. کارهای باقی‌مانده (در صورت نیازِ شما)
 
 1. **احرازِ هویتِ واقعی**: سرور اکنون از هدرِ سادهٔ `X-User-Id` استفاده می‌کند.

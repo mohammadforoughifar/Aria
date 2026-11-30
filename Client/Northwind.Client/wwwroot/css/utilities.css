@@ -439,3 +439,105 @@ button.side__label.is-current { color: #fff; }
   border-color: rgba(248, 113, 113, .25);
 }
 .api-error .icon-btn { color: inherit; flex: none; }
+
+/* ==========================================================================
+   اعلان‌ها — زنگِ نوارِ بالا و فهرستِ کشویی (دورِ ۴۰)
+   ========================================================================== */
+
+.notif__badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--r-full);
+  background: var(--bad-500); color: #fff;
+  font-size: 10px; font-weight: var(--fw-bold); line-height: 1;
+  border: 2px solid var(--surface);
+  font-family: var(--font-num);
+}
+.notif__live {
+  position: absolute; top: 8px; right: 8px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ok-500); border: 2px solid var(--surface);
+}
+
+.notif__menu {
+  width: min(380px, calc(100vw - 32px));
+  padding: 0; min-width: 0;
+  overflow: hidden;
+}
+
+.notif__head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+.notif__title { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--ink-900); }
+.notif__title .chip { height: 22px; padding: 0 8px; font-size: var(--fs-xs); }
+
+.notif__list { max-height: 342px; overflow-y: auto; padding: 4px; }
+
+.notif__item {
+  display: flex; align-items: flex-start; gap: var(--sp-2);
+  width: 100%; padding: 9px 10px; border: 0; border-radius: var(--r-sm);
+  background: transparent; text-align: right; cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+}
+.notif__item:hover { background: var(--ink-50); }
+.notif__item.is-unread { background: var(--brand-50); }
+.notif__item.is-unread:hover { background: var(--brand-100); }
+
+.notif__dot {
+  flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%;
+  background: var(--info-500);
+}
+.notif__dot--success { background: var(--ok-500); }
+.notif__dot--warning { background: var(--warn-500); }
+.notif__dot--danger  { background: var(--bad-500); }
+
+.notif__body { display: grid; gap: 2px; min-width: 0; }
+.notif__item-title { font-size: var(--fs-sm); font-weight: var(--fw-semi); color: var(--ink-900); }
+.notif__item-text {
+  font-size: var(--fs-xs); color: var(--ink-600); line-height: 1.6;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.notif__item-time { font-size: 11px; color: var(--ink-400); }
+
+.notif__pip {
+  flex: none; width: 6px; height: 6px; margin-top: 6px; margin-right: auto;
+  border-radius: 50%; background: var(--brand-600);
+}
+
+.notif__empty {
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  padding: var(--sp-6) var(--sp-3);
+  font-size: var(--fs-sm); color: var(--ink-500);
+}
+
+.notif__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  padding: 8px var(--sp-3);
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-sunk);
+}
+.notif__more { font-size: var(--fs-sm); color: var(--brand-700); font-weight: var(--fw-semi); }
+.notif__more:hover { text-decoration: underline; }
+.notif__state { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--warn-700, #B45309); }
+
+/* فهرستِ اعلان‌ها در صفحهٔ کامل */
+.notif-page { display: grid; }
+.notif-page__row {
+  display: flex; align-items: flex-start; gap: var(--sp-3);
+  width: 100%; padding: var(--sp-3) var(--sp-4);
+  border: 0; border-bottom: 1px solid var(--line-soft);
+  background: transparent; text-align: right; cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+}
+.notif-page__row:last-child { border-bottom: 0; }
+.notif-page__row:hover { background: var(--ink-25); }
+.notif-page__row.is-unread { background: var(--brand-50); }
+.notif-page__row.is-unread:hover { background: var(--brand-100); }
+.notif-page__main { display: grid; gap: 3px; min-width: 0; }
+.notif-page__title { font-size: var(--fs-base); font-weight: var(--fw-semi); color: var(--ink-900); }
+.notif-page__text { font-size: var(--fs-sm); color: var(--ink-600); line-height: 1.7; }
+.notif-page__meta { margin-right: auto; display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+.notif-page__time { font-size: var(--fs-xs); color: var(--ink-400); white-space: nowrap; }

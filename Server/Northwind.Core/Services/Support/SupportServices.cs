@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Realtime;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Models.Support;
 using Northwind.Data.Entities.Support;
@@ -22,8 +23,13 @@ public interface ITicketService
 public sealed class TicketService : ITicketService
 {
     private readonly NorthwindDbContext _db;
+    private readonly INotifyService _notify;
 
-    public TicketService(NorthwindDbContext db) => _db = db;
+    public TicketService(NorthwindDbContext db, INotifyService notify)
+    {
+        _db = db;
+        _notify = notify;
+    }
 
     public async Task<TicketDetailViewModel> CreateAsync(NewTicketInput input, Guid userId, string authorName, CancellationToken ct = default)
     {
@@ -56,6 +62,14 @@ public sealed class TicketService : ITicketService
 
         _db.Tickets.Add(ticket);
         await _db.SaveChangesAsync(ct);
+
+        await _notify.SendToRoleAsync(
+            Role.Admin,
+            "تیکتِ پشتیبانیِ تازه",
+            $"{ticket.Reference} — {ticket.Subject}",
+            "info",
+            "/dashboard/admin/tickets",
+            ct: ct);
 
         return await GetAsync(ticket.Id, userId, true, ct);
     }
@@ -120,6 +134,31 @@ public sealed class TicketService : ITicketService
         ticket.Status = isAdmin ? TicketStatus.WaitingCustomer : TicketStatus.InProgress;
 
         await _db.SaveChangesAsync(ct);
+
+        if (isAdmin)
+        {
+            // پاسخِ پشتیبانی ← به خودِ صاحبِ تیکت (گروهِ شخصی، نه گروهِ نقش).
+            await _notify.SendAsync(
+                ticket.UserId,
+                "پاسخِ تازه در تیکتِ شما",
+                ticket.Subject,
+                "info",
+                $"/dashboard/tickets/{ticket.Id}",
+                fromName: authorName,
+                ct: ct);
+        }
+        else
+        {
+            await _notify.SendToRoleAsync(
+                Role.Admin,
+                "پیامِ تازه از مشتری در تیکت",
+                $"{ticket.Reference} — {ticket.Subject}",
+                "info",
+                "/dashboard/admin/tickets",
+                fromName: authorName,
+                ct: ct);
+        }
+
         return await GetAsync(id, userId, true, ct);
     }
 
@@ -165,6 +204,16 @@ public sealed class TicketService : ITicketService
         ticket.LastActivityAt = now;
 
         await _db.SaveChangesAsync(ct);
+
+        await _notify.SendAsync(
+            ticket.UserId,
+            "وضعیتِ تیکتِ شما تغییر کرد",
+            $"{ticket.Reference} — {RealtimeText.Ticket(input.Status)}",
+            RealtimeText.Tone(input.Status),
+            $"/dashboard/tickets/{ticket.Id}",
+            fromName: staffName,
+            ct: ct);
+
         return await GetAsync(id, ticket.UserId, true, ct);
     }
 

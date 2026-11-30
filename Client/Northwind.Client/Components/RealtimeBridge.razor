@@ -1,0 +1,49 @@
+@* پلِ بی‌درنگ — یک مؤلفهٔ نامرئی که در ریشهٔ برنامه (App.razor) می‌نشیند.
+
+   کارش فقط دو چیز است:
+     · وقتی کاربر وارد شد، اتصال را **یک‌بار** باز می‌کند؛
+     · وقتی نشست تمام شد، می‌بندد.
+
+   هیچ چیدمانی (store/dashboard) اتصال نمی‌سازد؛ اگر در چیدمان بود، با هر جابه‌جاییِ
+   صفحه اتصال قطع و وصل می‌شد. هیچ مؤلفهٔ دیگری هم مسئولِ اتصال نیست. *@
+
+@implements IDisposable
+@inject Services.RealtimeService Realtime
+@inject Services.AuthState Auth
+
+@code {
+    private bool _startedOnce;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.OnChange += OnAuthChanged;
+        await SyncAsync();
+    }
+
+    private void OnAuthChanged() => _ = SyncAsync();
+
+    private async Task SyncAsync()
+    {
+        try
+        {
+            if (Auth.IsAuthenticated)
+            {
+                await Realtime.EnsureStartedAsync();
+                _startedOnce = true;
+            }
+            else if (_startedOnce)
+            {
+                // خروج یا انقضایِ نشست ← اتصال بسته می‌شود.
+                await Realtime.StopAsync();
+                _startedOnce = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            // اتصالِ بی‌درنگ هرگز نباید چیزی را بشکند.
+            Console.WriteLine("[realtime] bridge: " + ex.Message);
+        }
+    }
+
+    public void Dispose() => Auth.OnChange -= OnAuthChanged;
+}

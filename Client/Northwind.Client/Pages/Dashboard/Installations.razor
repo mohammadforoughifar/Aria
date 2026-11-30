@@ -1,5 +1,7 @@
 @page "/dashboard/installations"
 @layout Components.Layout.DashboardLayout
+@implements IDisposable
+@inject Services.RealtimeService Realtime
 @inject Services.IStoreApi Api
 @inject Services.ToastService Toast
 @inject Services.AuthState Auth
@@ -298,4 +300,19 @@ else
         }
         finally { busy = false; }
     }
+
+    /* ------------------- تازه‌سازیِ خودکار از کانالِ بی‌درنگ -------------------
+       اتصال را این صفحه نمی‌سازد (یک اتصال برایِ کلِ برنامه)؛ فقط به حوزه‌هایِ
+       مربوط گوش می‌دهد و با هر تغییر خودش را دوباره از API پر می‌کند. */
+    private IDisposable? realtimeSubscription;
+
+    protected override void OnInitialized()
+    {
+        realtimeSubscription = Realtime.OnDataChangedMany(
+            new[] { RealtimeScopes.Installations },
+            () => InvokeAsync(async () => { await Reload(); StateHasChanged(); }));
+    }
+
+    public void Dispose() => realtimeSubscription?.Dispose();
+
 }

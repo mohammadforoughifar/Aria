@@ -1,0 +1,234 @@
+@* زنگِ اعلانِ نوارِ بالایِ داشبورد.
+   سه کار: شمارندهٔ خوانده‌نشده‌ها، فهرستِ اعلان‌ها، و توستِ فوری وقتی اعلانی
+   از سوکت می‌رسد. اعلانِ رسیده همان لحظه به بالایِ فهرست اضافه می‌شود، پس
+   حتی اگر کاربر درخواستِ شبکه‌ای نبیند، اعلان را می‌بیند. *@
+
+@implements IDisposable
+@inject Services.IStoreApi Api
+@inject Services.RealtimeService Realtime
+@inject Services.ToastService Toasts
+@inject NavigationManager Nav
+
+<div class="dropdown">
+    <button class="icon-btn" @onclick="Toggle" aria-expanded="@_open"
+            aria-haspopup="true" aria-label="@AriaLabel" title="اعلان‌ها">
+        <Icon Name="bell" Size="18" />
+        @if (Unread > 0)
+        {
+            <span class="notif__badge num--lat">@Helpers.Fa.Num(Unread)</span>
+        }
+        else if (Realtime.State is Services.RealtimeService.Status.Connected)
+        {
+            <span class="notif__live" title="اتصالِ زنده برقرار است"></span>
+        }
+    </button>
+
+    @if (_open)
+    {
+        <div class="dropdown__menu notif__menu">
+            <div class="notif__head">
+                <span class="notif__title">
+                    اعلان‌ها
+                    @if (Unread > 0)
+                    {
+                        <span class="chip chip--accent num--lat">@Helpers.Fa.Num(Unread) تازه</span>
+                    }
+                </span>
+                @if (Unread > 0)
+                {
+                    <button class="btn btn--ghost btn--sm" @onclick="MarkAllReadAsync" disabled="@_busy">
+                        خواندنِ همه
+                    </button>
+                }
+            </div>
+
+            @if (_loading)
+            {
+                <div class="notif__empty">در حالِ خواندن…</div>
+            }
+            else if (_items.Count == 0)
+            {
+                <div class="notif__empty">
+                    <Icon Name="bell" Size="18" />
+                    <span>هنوز اعلانی ندارید.</span>
+                </div>
+            }
+            else
+            {
+                <div class="notif__list">
+                    @foreach (var n in _items)
+                    {
+                        <button class="notif__item @(n.IsRead ? "" : "is-unread")" @onclick="() => OpenAsync(n)">
+                            <span class="notif__dot notif__dot--@n.Kind"></span>
+                            <span class="notif__body">
+                                <span class="notif__item-title">@n.Title</span>
+                                @if (!string.IsNullOrWhiteSpace(n.Body))
+                                {
+                                    <span class="notif__item-text">@n.Body</span>
+                                }
+                                <span class="notif__item-time">@Helpers.Fa.TimeAgo(n.CreatedAt)</span>
+                            </span>
+                            @if (!n.IsRead)
+                            {
+                                <span class="notif__pip" title="خوانده‌نشده"></span>
+                            }
+                        </button>
+                    }
+                </div>
+            }
+
+            <div class="notif__foot">
+                <a class="notif__more" href="/dashboard/notifications" @onclick="() => _open = false">همهٔ اعلان‌ها</a>
+                @if (Realtime.State is not Services.RealtimeService.Status.Connected)
+                {
+                    <span class="notif__state" title="اتصالِ زنده برقرار نیست؛ اعلان‌ها با تازه‌سازی دیده می‌شوند">
+                        <Icon Name="alert" Size="13" /> بی‌درنگ وصل نیست
+                    </span>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<Row> _items = new();
+    private bool _open;
+    private bool _loading = true;
+    private bool _busy;
+
+    private int Unread => _items.Count(i => !i.IsRead);
+    private string AriaLabel => Unread > 0 ? $"اعلان‌ها، {Helpers.Fa.Num(Unread)} خوانده‌نشده" : "اعلان‌ها";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Realtime.NotifyReceived += OnNotify;
+        await LoadAsync();
+        // اتصالِ تازه یعنی اعلان‌هایِ دورهٔ قطعی شاید جامانده باشند.
+        Realtime.StatusChanged += OnStatusChanged;
+    }
+
+    private void OnStatusChanged(Services.RealtimeService.Status status)
+    {
+        if (status is Services.RealtimeService.Status.Connected)
+            _ = InvokeAsync(LoadAsync);
+        else
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var list = await Api.GetNotificationsAsync();
+            _items.Clear();
+            foreach (var n in list.OrderByDescending(n => n.CreatedAt))
+                _items.Add(new Row(n.Id, n.Title, n.Body, NormalizeKind(n.Kind), n.CreatedAt, n.Link, n.IsRead));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("[notif] load: " + ex.Message);
+        }
+        finally
+        {
+            _loading = false;
+            if (!_open) { /* فهرست پنهان است؛ فقط شمارنده به‌روز شد */ }
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>اعلانِ فوری از سوکت — بدونِ انتظار برایِ درخواستِ بعدی.</summary>
+    private void OnNotify(Services.RealtimeNotification n)
+    {
+        _ = InvokeAsync(() =>
+        {
+            // تکراری نیفتد (اگر فهرست هم‌زمان تازه شده باشد).
+            if (_items.All(i => i.Id != n.Id))
+                _items.Insert(0, new Row(n.Id, n.Title, n.Body, NormalizeKind(n.Kind), n.CreatedAt, n.Link, false));
+
+            Toasts.Push(n.Title, n.Body, Tone(n.Kind));
+            StateHasChanged();
+        });
+    }
+
+    private async Task Toggle()
+    {
+        _open = !_open;
+        if (_open) await LoadAsync();
+    }
+
+    private async Task OpenAsync(Row row)
+    {
+        _open = false;
+
+        if (!row.IsRead)
+        {
+            try
+            {
+                await Api.MarkNotificationReadAsync(row.Id);
+                var index = _items.FindIndex(i => i.Id == row.Id);
+                if (index >= 0) _items[index] = _items[index] with { IsRead = true };
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[notif] mark read: " + ex.Message);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(row.Link))
+            Nav.NavigateTo(row.Link);
+        else
+            StateHasChanged();
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        _busy = true;
+        try
+        {
+            foreach (var item in _items.Where(i => !i.IsRead).ToList())
+            {
+                try
+                {
+                    await Api.MarkNotificationReadAsync(item.Id);
+                    var index = _items.FindIndex(i => i.Id == item.Id);
+                    if (index >= 0) _items[index] = _items[index] with { IsRead = true };
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("[notif] mark all: " + ex.Message);
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string NormalizeKind(string? kind) => (kind ?? "info").ToLowerInvariant() switch
+    {
+        "success" => "success",
+        "warning" => "warning",
+        "danger" => "danger",
+        _ => "info"
+    };
+
+    private static Services.ToastTone Tone(string? kind) => NormalizeKind(kind) switch
+    {
+        "success" => Services.ToastTone.Ok,
+        "warning" => Services.ToastTone.Warn,
+        "danger" => Services.ToastTone.Bad,
+        _ => Services.ToastTone.Info
+    };
+
+    public void Dispose()
+    {
+        Realtime.NotifyReceived -= OnNotify;
+        Realtime.StatusChanged -= OnStatusChanged;
+    }
+
+    private sealed record Row(string Id, string Title, string? Body, string Kind,
+        DateTime CreatedAt, string? Link, bool IsRead);
+}

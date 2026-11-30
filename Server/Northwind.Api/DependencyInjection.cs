@@ -10,7 +10,9 @@ using Northwind.Core;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Services.Common;
 using Northwind.Api.Storage;
+using Northwind.Core.Services.Realtime;
 using Northwind.Core.Services.Security;
+using Northwind.Api.Realtime;
 
 namespace Northwind.Api;
 
@@ -43,9 +45,43 @@ public static class DependencyInjection
                     IssuerSigningKey = jwt.SigningKey,
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
+
+                /* توکن برایِ اتصالِ بی‌درنگ (WebSocket/SSE) از کوئری می‌آید.
+                   چرا؟ مرورگر برایِ WebSocket امکانِ گذاشتنِ هدرِ Authorization
+                   نمی‌دهد. این پرش **فقط** برایِ مسیرِ /hubs است؛ بقیهٔ درخواست‌ها
+                   همچنان باید هدرِ Bearer داشته باشند و نوشتنِ توکن در URL برایِ
+                   API عادی راه باز نمی‌کند. */
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = ctx =>
+                    {
+                        var token = ctx.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token)
+                            && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ctx.Token = token;
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
         services.AddAuthorization();
+
+        /* --------------------------- بی‌درنگ (SignalR) --------------------------- */
+        // یک هاب، یک پروتکل: JSON با کلیدهایِ camelCase تا نامِ فیلدها با همان
+        // چیزی که بقیهٔ API می‌دهد یکی باشد.
+        services.AddSignalR(o =>
+        {
+            // کلاینت هیچ پیامی نمی‌فرستد؛ سقفِ کوچک کافی و امن است.
+            o.MaximumReceiveMessageSize = 32 * 1024;
+            o.EnableDetailedErrors = false;
+            o.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
+            o.KeepAliveInterval = TimeSpan.FromSeconds(15);
+        })
+        .AddJsonProtocol(o => o.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
+
+        services.AddScoped<INotifyService, NotifyService>();
 
         // نگهبانِ نشست نتیجهٔ بررسیِ وجودِ کاربر را کوتاه‌مدت کش می‌کند
         // تا هر درخواست یک پرس‌وجویِ اضافی به پایگاه‌داده نزند.
