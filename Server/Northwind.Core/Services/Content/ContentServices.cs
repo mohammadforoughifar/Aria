@@ -35,6 +35,9 @@ public interface IContentService
     /// <summary>تأیید یا ردِ تجربه‌ای که مشتری فرستاده است.</summary>
     Task<TestimonialViewModel> SetTestimonialStatusAsync(Guid id, TestimonialStatus status, CancellationToken ct = default);
 
+    /// <summary>تجربه را در سکشنِ صفحهٔ اصلی می‌گذارد یا از آن برمی‌دارد.</summary>
+    Task<TestimonialViewModel> SetTestimonialPublishedAsync(Guid id, bool isPublished, CancellationToken ct = default);
+
     /// <summary>تجربه‌هایِ یک مشتریِ مشخص — برایِ بخشِ «مشتریان» در پنلِ مدیر.</summary>
     Task<IReadOnlyList<TestimonialViewModel>> TestimonialsOfUserAsync(Guid userId, CancellationToken ct = default);
 
@@ -182,6 +185,24 @@ public sealed class ContentService : IContentService
 
         // تأیید یعنی «برو رویِ سایت»؛ رد یعنی «فعلاً نرو».
         item.IsPublished = status == TestimonialStatus.Approved;
+
+        await _db.SaveChangesAsync(ct);
+        return item.ToViewModel();
+    }
+
+    /// <summary>«در سکشن بماند یا نه» — جدا از «تأیید شدن».</summary>
+    public async Task<TestimonialViewModel> SetTestimonialPublishedAsync(
+        Guid id, bool isPublished, CancellationToken ct = default)
+    {
+        var item = await _db.Testimonials.Include(t => t.User).FirstOrDefaultAsync(t => t.Id == id, ct)
+                   ?? throw new NotFoundException("تجربهٔ مشتری", id);
+
+        /* جایگاه در سکشن از تأیید جداست: مدیر می‌تواند تجربه‌ای را تأییدشده نگه
+           دارد ولی فعلاً از صفحهٔ اصلی بردارد. اگر تجربه‌ای که «در سکشن» گذاشته
+           می‌شود هنوز تأیید نشده باشد، تأیید هم می‌شود. */
+        item.IsPublished = isPublished;
+        if (isPublished && item.Status != TestimonialStatus.Approved)
+            item.Status = TestimonialStatus.Approved;
 
         await _db.SaveChangesAsync(ct);
         return item.ToViewModel();

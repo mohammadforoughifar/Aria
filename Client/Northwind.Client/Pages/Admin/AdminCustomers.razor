@@ -21,8 +21,17 @@
             تصمیمِ انتشار رویِ صفحهٔ اصلی.
         </p>
     </div>
+</div>
 
-    <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+@* نوارِ ابزارِ مشترکِ هر دو تب: تب‌ها + سه کارِ اصلی (سکشن، مشتریِ تازه، تجربهٔ تازه) *@
+<div class="toolbar" style="margin-bottom:var(--sp-3);flex-wrap:wrap">
+    <Segmented TValue="string" Items="@tabs" Value="@tab" ValueChanged="OnTabChanged" />
+
+    <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap;margin-inline-start:auto">
+        <a class="btn btn--secondary btn--sm" href="/#stories" target="_blank" rel="noopener"
+           title="بخشِ «تجربه‌های مشتریان» در صفحهٔ اصلی">
+            <Icon Name="globe" Size="15" /> نمایشِ سکشن
+        </a>
         <button class="btn btn--secondary btn--sm" @onclick="OpenNewCustomer">
             <Icon Name="user" Size="15" /> مشتریِ تازه
         </button>
@@ -32,12 +41,10 @@
     </div>
 </div>
 
-<div class="toolbar" style="margin-bottom:var(--sp-4)">
-    <Segmented TValue="string" Items="@tabs" Value="@tab" ValueChanged="OnTabChanged" />
-
-    @if (tab == "stories")
-    {
-        <div class="row-2" style="gap:6px;flex-wrap:wrap;margin-inline-start:auto">
+@if (tab == "stories")
+{
+    <div class="toolbar" style="margin-bottom:var(--sp-4);flex-wrap:wrap">
+        <div class="row-2" style="gap:6px;flex-wrap:wrap">
             @foreach (var f in statusFilters)
             {
                 <button class="chip @(statusFilter == f.Value ? "chip--active" : "")"
@@ -50,8 +57,22 @@
                 </button>
             }
         </div>
-    }
-</div>
+
+        <div class="row-2" style="gap:6px;flex-wrap:wrap;margin-inline-start:auto">
+            @foreach (var f in sectionFilters)
+            {
+                <button class="chip @(sectionFilter == f.Value ? "chip--active" : "")"
+                        @onclick="() => SetSectionFilter(f.Value)">
+                    @f.Label
+                    @if (f.Count > 0)
+                    {
+                        <span class="tiny num">(@Helpers.Fa.Num(f.Count))</span>
+                    }
+                </button>
+            }
+        </div>
+    </div>
+}
 
 @* ============================== تبِ مشتریان ============================== *@
 @if (tab == "customers")
@@ -59,9 +80,19 @@
     <div class="toolbar">
         <div class="search" style="flex:1;max-width:340px">
             <span class="search__icon"><Icon Name="search" Size="16" /></span>
-            <input class="input" placeholder="نام، ایمیل یا شرکت…" @bind="search" @bind:event="oninput" @onkeyup="OnSearch" />
+            <input class="input" placeholder="نام، ایمیل یا شرکت…" value="@search" @oninput="OnSearchInput"
+                   aria-label="جست‌وجویِ مشتری" />
         </div>
+
+        @* صافیِ نقش واقعاً رویِ داده اعمال می‌شود (نه فقط ظاهری). *@
         <Segmented TValue="string" Size="sm" Items="@roleTabs" Value="@role" ValueChanged="OnRoleChanged" />
+
+        @if (paged is not null)
+        {
+            <span class="small muted num" style="margin-inline-start:auto">
+                @Helpers.Fa.Num(paged.Meta.TotalCount) نفر
+            </span>
+        }
     </div>
 
     <div class="card table-wrap" style="margin-top:var(--sp-4)">
@@ -175,7 +206,7 @@ else
                     <thead>
                         <tr>
                             <th>نوع</th><th>فرستنده</th><th>متن / عنوان</th><th>رسانه</th>
-                            <th>وضعیت</th><th>تاریخ</th><th></th>
+                            <th>وضعیت</th><th>سکشن</th><th>تاریخ</th><th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -223,6 +254,11 @@ else
                                         @StatusLabel(t.Status)
                                     </span>
                                 </td>
+                                <td>
+                                    <span class="badge badge--sm @(t.IsPublished ? "badge--ok" : "badge--neutral")">
+                                        @(t.IsPublished ? "در سکشن" : "خارج از سکشن")
+                                    </span>
+                                </td>
                                 <td class="small muted num">@Helpers.Fa.Date(t.CreatedAt)</td>
                                 <td>
                                     <div class="table__actions">
@@ -236,6 +272,10 @@ else
                                             <button class="btn btn--ghost btn--xs" style="color:var(--warn-600)"
                                                     @onclick="() => SetStatus(t, TestimonialStatus.Rejected)">رد</button>
                                         }
+                                        <button class="btn btn--ghost btn--xs" style="color:var(--brand-600)"
+                                                @onclick="() => TogglePublish(t)">
+                                            @(t.IsPublished ? "از سکشن بردار" : "در سکشن بگذار")
+                                        </button>
                                         <button class="icon-btn" style="width:30px;height:30px" title="ویرایش"
                                                 @onclick="() => EditStory(t)">
                                             <Icon Name="edit" Size="14" />
@@ -258,7 +298,8 @@ else
 @* =============================== مودال‌ها =============================== *@
 
 @* ویرایشِ حسابِ مشتری *@
-<Modal IsOpen="@customerOpen" Title="ویرایش مشتری" Subtitle="@editing?.Email" OnClose="@(() => customerOpen = false)">
+<Modal IsOpen="@customerOpen" Wide="true" Title="ویرایش مشتری" Subtitle="@editing?.Email"
+       OnClose="@(() => customerOpen = false)">
     <ChildContent>
         <div class="stack-4">
 
@@ -321,6 +362,69 @@ else
                     <div class="field" style="padding-top:6px">
                         <Switch @bind-Value="form.Locked" Text="قفل‌شده" />
                     </div>
+                </div>
+            </div>
+
+            @* تجربه‌هایِ همین مشتری — همان‌جا ویرایش/حذف/ثبتِ تازه می‌شود. *@
+            <div class="field">
+                <span class="field__label">
+                    تجربه‌هایِ این مشتری
+                    @if (editStories is not null)
+                    {
+                        <span class="tiny muted num">(@Helpers.Fa.Num(editStories.Count))</span>
+                    }
+                </span>
+
+                @if (editStories is null)
+                {
+                    <div class="tiny muted">در حالِ بارگذاری…</div>
+                }
+                else if (editStories.Count == 0)
+                {
+                    <div class="tiny muted">هنوز تجربه‌ای ثبت نکرده است.</div>
+                }
+                else
+                {
+                    <div class="stack-2">
+                        @foreach (var t in editStories)
+                        {
+                            <div class="card card--pad"
+                                 style="display:flex;gap:var(--sp-2);align-items:flex-start;flex-wrap:wrap;background:var(--surface-sunk)">
+                                <span class="badge badge--sm @KindClass(t.Kind)">
+                                    <Icon Name="@KindIcon(t.Kind)" Size="12" /> @KindLabel(t.Kind)
+                                </span>
+                                <span class="badge badge--sm @StatusClass(t.Status)">@StatusLabel(t.Status)</span>
+                                <span class="badge badge--sm @(t.IsPublished ? "badge--ok" : "badge--neutral")">
+                                    @(t.IsPublished ? "در سکشن" : "خارج از سکشن")
+                                </span>
+
+                                <div class="small" style="flex:1;min-width:160px">
+                                    <span class="clamp-2">@(string.IsNullOrWhiteSpace(t.Quote) ? "—" : t.Quote)</span>
+                                </div>
+
+                                <div class="row-2" style="gap:4px;flex-wrap:wrap">
+                                    <button class="btn btn--ghost btn--xs" style="color:var(--brand-600)"
+                                            @onclick="() => TogglePublish(t)">
+                                        @(t.IsPublished ? "از سکشن بردار" : "در سکشن بگذار")
+                                    </button>
+                                    <button class="btn btn--ghost btn--xs" @onclick="() => EditStory(t)">ویرایش</button>
+                                    <button class="btn btn--ghost btn--xs" style="color:var(--bad-600)"
+                                            @onclick="() => RemoveStory(t)">حذف</button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="row-2" style="gap:6px;margin-top:6px">
+                    <button class="btn btn--secondary btn--xs" @onclick="() => NewStory(TestimonialKind.Text, editing)"
+                            disabled="@(editing is null)">
+                        <Icon Name="plus" Size="13" /> تجربهٔ تازه برای این مشتری
+                    </button>
+                    <button class="btn btn--ghost btn--xs" @onclick="OpenStoriesOfEditing"
+                            disabled="@(editing is null)">
+                        <Icon Name="message" Size="13" /> پنجرهٔ تجربه‌ها
+                    </button>
                 </div>
             </div>
         </div>
@@ -525,21 +629,35 @@ else
                 </div>
             }
 
-            <div class="grid-2" style="gap:var(--sp-4)">
-                <label class="field">
-                    <span class="field__label">مدت (ثانیه) <span class="tiny muted">(اختیاری)</span></span>
-                    <input class="input input--ltr" style="text-align:left" type="number" min="1" max="3600"
-                           @bind="storyForm.DurationSeconds" placeholder="مثلاً ۴۵" />
-                </label>
-                <div class="field" style="align-self:end">
-                    <Switch @bind-Value="storyForm.IsPublished" Text="در صفحهٔ اصلی منتشر شود" />
-                </div>
+            <label class="field">
+                <span class="field__label">مدت (ثانیه) <span class="tiny muted">(اختیاری)</span></span>
+                <input class="input input--ltr" style="text-align:left" type="number" min="1" max="3600"
+                       @bind="storyForm.DurationSeconds" placeholder="مثلاً ۴۵" />
+            </label>
+        }
+
+        @* جایگاهِ نمایش — تصمیمِ مدیر هنگامِ ثبت/ویرایش، مستقل از تأیید. *@
+        <div class="field">
+            <span class="field__label">این تجربه کجا دیده شود؟</span>
+            <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+                <button type="button"
+                        class="chip @(storyForm.IsPublished ? "chip--active" : "")"
+                        @onclick="() => storyForm.IsPublished = true">
+                    <Icon Name="globe" Size="14" /> در سکشنِ «تجربه‌های مشتریان» صفحهٔ اصلی
+                </button>
+                <button type="button"
+                        class="chip @(!storyForm.IsPublished ? "chip--active" : "")"
+                        @onclick="() => storyForm.IsPublished = false">
+                    <Icon Name="lock" Size="14" /> فقط در پنل بماند (در سکشن نگذار)
+                </button>
             </div>
-        }
-        else
-        {
-            <Switch @bind-Value="storyForm.IsPublished" Text="در صفحهٔ اصلی منتشر شود" />
-        }
+            <span class="field__hint">
+                @(storyForm.IsPublished
+                    ? "بعد از ذخیره، همین تجربه در بخشِ «تجربه‌های مشتریان» صفحهٔ اصلی نمایش داده می‌شود."
+                    : "ذخیره می‌شود ولی در صفحهٔ اصلی دیده نمی‌شود؛ هر زمان خواستید از جدولِ تجربه‌ها «در سکشن بگذار» را بزنید.")
+            </span>
+            <a class="tiny" href="/#stories" target="_blank" rel="noopener">دیدنِ سکشن در سایت ↗</a>
+        </div>
 
         <div class="grid-2" style="gap:var(--sp-4);align-items:end">
             <label class="field">
@@ -592,6 +710,14 @@ else
     private IReadOnlyList<CustomerDto> customerOptions = Array.Empty<CustomerDto>();
 
     private string statusFilter = "all";
+
+    /// <summary>صافیِ جایگاه: همه / در سکشن / خارج از سکشن.</summary>
+    private string sectionFilter = "all";
+
+    /// <summary>تجربه‌هایِ مشتریِ در حالِ ویرایش (داخلِ مودالِ ویرایشِ مشتری).</summary>
+    private IReadOnlyList<TestimonialDto>? editStories;
+
+    private CancellationTokenSource? searchCts;
     private string? editingStoryId;
     private CustomerDto? storyForCustomer;
     private TestimonialForm storyForm = new();
@@ -661,13 +787,25 @@ else
 
     /* ----------------------------- بارگذاری ----------------------------- */
 
+    private Role? roleFilter => role switch
+    {
+        nameof(Role.Customer) => Role.Customer,
+        nameof(Role.Admin) => Role.Admin,
+        _ => null
+    };
+
     private async Task LoadCustomers()
     {
-        paged = await Api.GetCustomersAsync(current, 12, string.IsNullOrWhiteSpace(search) ? null : search.Trim());
+        // صافیِ نقش به سرور می‌رود تا با صفحه‌بندی و جست‌وجو درست جمع شود.
+        paged = await Api.GetCustomersAsync(
+            current, 12, string.IsNullOrWhiteSpace(search) ? null : search.Trim(), roleFilter);
 
-        // فهرستِ کامل برایِ کمبویِ «اتصال به مشتری» (فقط وقتی لازم است).
-        var all = await Api.GetCustomersAsync(1, 100, null);
-        customerOptions = all.Items;
+        // فهرستِ کامل برایِ کمبویِ «اتصال به مشتری» — یک‌بار کافی است.
+        if (customerOptions.Count == 0)
+        {
+            var all = await Api.GetCustomersAsync(1, 100, null);
+            customerOptions = all.Items;
+        }
     }
 
     private async Task LoadStories() => stories = await Api.GetAdminTestimonialsAsync();
@@ -676,7 +814,26 @@ else
 
     private Task OnRoleChanged(string? v) { role = v ?? "all"; current = 1; return LoadCustomers(); }
 
-    private Task OnSearch(KeyboardEventArgs e) => e.Key == "Enter" ? Go(1) : Task.CompletedTask;
+    /// <summary>جست‌وجویِ زنده: با هر نویسه، پس از ۳۵۰ میلی‌ثانیه سکوت، فهرست تازه می‌شود.</summary>
+    private async Task OnSearchInput(ChangeEventArgs e)
+    {
+        search = e.Value?.ToString() ?? "";
+
+        searchCts?.Cancel();
+        var cts = searchCts = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(350, cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (cts.IsCancellationRequested) return;
+        current = 1;
+        await LoadCustomers();
+    }
 
     private async Task OnTabChanged(string? v)
     {
@@ -690,6 +847,12 @@ else
 
     private IReadOnlyList<TestimonialDto> filteredStories => allStories
         .Where(t => statusFilter == "all" || t.Status.ToString() == statusFilter)
+        .Where(t => sectionFilter switch
+        {
+            "in" => t.IsPublished,
+            "out" => !t.IsPublished,
+            _ => true
+        })
         .ToList();
 
     private IReadOnlyList<(string Value, string Label, int Count)> statusFilters => new[]
@@ -701,6 +864,15 @@ else
     };
 
     private void SetStatusFilter(string value) => statusFilter = value;
+
+    private IReadOnlyList<(string Value, string Label, int Count)> sectionFilters => new[]
+    {
+        ("all", "همهٔ جایگاه‌ها", 0),
+        ("in", "در سکشن", allStories.Count(t => t.IsPublished)),
+        ("out", "خارج از سکشن", allStories.Count(t => !t.IsPublished)),
+    };
+
+    private void SetSectionFilter(string value) => sectionFilter = value;
 
     private IReadOnlyList<TestimonialDto> StoriesOf(CustomerDto c)
         => allStories.Where(t => t.UserId == c.Id).ToList();
@@ -753,9 +925,41 @@ else
                     : $"{t.AuthorName} — از صفحهٔ اصلی برداشته شد.",
                 status == TestimonialStatus.Approved ? ToastTone.Ok : ToastTone.Info);
 
-            await LoadStories();
-            if (customerStoriesOpen && customerForStories is not null)
-                customerStories = await Api.GetCustomerTestimonialsAsync(customerForStories.Id);
+            await RefreshExperiences();
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("انجام نشد", ex.Message, ToastTone.Bad);
+        }
+    }
+
+    /// <summary>هر سه جایِ نمایشِ تجربه‌ها را تازه می‌کند: جدول، مودالِ مشتری و پنجرهٔ تجربه‌ها.</summary>
+    private async Task RefreshExperiences()
+    {
+        await LoadStories();
+
+        if (editing is not null)
+            editStories = await Api.GetCustomerTestimonialsAsync(editing.Id);
+
+        if (customerStoriesOpen && customerForStories is not null)
+            customerStories = await Api.GetCustomerTestimonialsAsync(customerForStories.Id);
+    }
+
+    /// <summary>«در سکشن بگذار / از سکشن بردار» — مستقل از تأیید.</summary>
+    private async Task TogglePublish(TestimonialDto t)
+    {
+        try
+        {
+            await Api.SetTestimonialPublishedAsync(t.Id, !t.IsPublished);
+
+            Toast.Push(
+                t.IsPublished ? "از سکشن برداشته شد" : "در سکشن گذاشته شد",
+                t.IsPublished
+                    ? $"{t.AuthorName} — دیگر در صفحهٔ اصلی دیده نمی‌شود."
+                    : $"{t.AuthorName} — در بخشِ «تجربه‌های مشتریان» صفحهٔ اصلی رفت.",
+                t.IsPublished ? ToastTone.Info : ToastTone.Ok);
+
+            await RefreshExperiences();
         }
         catch (Exception ex)
         {
@@ -772,9 +976,7 @@ else
             await Api.DeleteTestimonialAsync(t.Id);
             Toast.Push("حذف شد", t.AuthorName, ToastTone.Info);
 
-            await LoadStories();
-            if (customerStoriesOpen && customerForStories is not null)
-                customerStories = await Api.GetCustomerTestimonialsAsync(customerForStories.Id);
+            await RefreshExperiences();
         }
         catch (Exception ex)
         {
@@ -784,9 +986,10 @@ else
 
     /* ------------------------------ فرم‌ها ------------------------------ */
 
-    private void OpenCustomer(CustomerDto c)
+    private async Task OpenCustomer(CustomerDto c)
     {
         editing = c;
+        editStories = null;
         form = new CustomerForm
         {
             FullName = c.FullName, Company = c.Company, Country = c.Country,
@@ -795,7 +998,14 @@ else
 
         avatarUrl = c.AvatarUrl;
         customerOpen = true;
+
+        // تجربه‌هایِ همین مشتری، همان‌جا در دسترسِ ویرایش/حذف.
+        editStories = await Api.GetCustomerTestimonialsAsync(c.Id);
     }
+
+    /// <summary>پنجرهٔ تجربه‌هایِ همان مشتری (نمایِ بازتر).</summary>
+    private Task OpenStoriesOfEditing()
+        => editing is null ? Task.CompletedTask : OpenCustomerStories(editing);
 
     private async Task SaveCustomer()
     {
@@ -989,13 +1199,15 @@ else
                 storyForm.IsPublished,
                 Blank(storyForm.UserId)));
 
-            Toast.Push(editingStoryId is null ? "اضافه شد" : "ویرایش شد", storyForm.AuthorName, ToastTone.Ok);
+            Toast.Push(
+                editingStoryId is null ? "اضافه شد" : "ویرایش شد",
+                storyForm.IsPublished
+                    ? $"{storyForm.AuthorName} — در سکشنِ صفحهٔ اصلی دیده می‌شود."
+                    : $"{storyForm.AuthorName} — ذخیره شد و در سکشن نمایش داده نمی‌شود.",
+                ToastTone.Ok);
+
             editorOpen = false;
-
-            await LoadStories();
-
-            if (customerStoriesOpen && customerForStories is not null)
-                customerStories = await Api.GetCustomerTestimonialsAsync(customerForStories.Id);
+            await RefreshExperiences();
         }
         catch (Exception ex)
         {

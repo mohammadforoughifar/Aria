@@ -154,6 +154,18 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(updated);
     }
 
+    public Task<TestimonialDto> SetTestimonialPublishedAsync(string id, bool isPublished)
+    {
+        var existing = _s.Testimonials.First(t => t.Id == id);
+        var updated = existing with
+        {
+            IsPublished = isPublished,
+            Status = isPublished ? TestimonialStatus.Approved : existing.Status
+        };
+        _s.Testimonials[_s.Testimonials.IndexOf(existing)] = updated;
+        return Task.FromResult(updated);
+    }
+
     public Task<IReadOnlyList<TestimonialDto>> GetCustomerTestimonialsAsync(string customerId)
         => Task.FromResult<IReadOnlyList<TestimonialDto>>(
             _s.Testimonials.Where(t => t.UserId == customerId).ToList());
@@ -831,9 +843,11 @@ public sealed class MockStoreApi : IStoreApi
 
     /* -------------------------- Admin: customers ------------------------- */
 
-    public Task<Paged<CustomerDto>> GetCustomersAsync(int page = 1, int pageSize = 10, string? search = null)
+    public Task<Paged<CustomerDto>> GetCustomersAsync(
+        int page = 1, int pageSize = 10, string? search = null, Role? role = null)
     {
         IEnumerable<UserDto> users = _s.Users;
+        if (role is not null) users = users.Where(u => u.Role == role);
         if (!string.IsNullOrWhiteSpace(search))
             users = users.Where(u => u.FullName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                                      u.Email.Contains(search, StringComparison.OrdinalIgnoreCase) ||

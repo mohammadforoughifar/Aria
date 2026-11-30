@@ -208,6 +208,15 @@ public sealed class StoreApiRouter : IStoreApi
         return ToTestimonial(saved);
     }
 
+    public async Task<TestimonialDto> SetTestimonialPublishedAsync(string id, bool isPublished)
+    {
+        var saved = await _v1.SendAsync<V1Testimonial>("PATCH",
+            $"api/v1/admin/testimonials/{RequireGuid(id, "تجربهٔ مشتری")}/publish",
+            new { isPublished });
+
+        return ToTestimonial(saved);
+    }
+
     public async Task<IReadOnlyList<TestimonialDto>> GetCustomerTestimonialsAsync(string customerId)
     {
         var list = await _v1.GetAsync<List<V1Testimonial>>(
@@ -958,10 +967,12 @@ public sealed class StoreApiRouter : IStoreApi
             o.SpendSeries.Select(p => new RevenuePointDto(p.Label, p.TotalToman)).ToList());
     }
 
-    public async Task<Paged<CustomerDto>> GetCustomersAsync(int page = 1, int pageSize = 10, string? search = null)
+    public async Task<Paged<CustomerDto>> GetCustomersAsync(
+        int page = 1, int pageSize = 10, string? search = null, Role? role = null)
     {
         var url = "api/v1/admin/customers" + V1Query.Of(
-            ("page", page), ("pageSize", pageSize), ("search", search));
+            ("page", page), ("pageSize", pageSize), ("search", search),
+            ("role", role?.ToString()));
 
         var result = await _v1.GetAsync<V1Paged<V1Customer>>(url);
         if (result is null)

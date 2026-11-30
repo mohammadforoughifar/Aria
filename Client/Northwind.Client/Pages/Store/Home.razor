@@ -597,7 +597,7 @@ else
     }
 
     <!-- ============ FAQ ============ -->
-    <section class="section section--sunk">
+    <section class="section section--sunk" id="faq">
         <div class="wrap wrap-sm">
             <div class="section__head" style="text-align:center;justify-items:center">
                 <div class="section__eyebrow">پرسش‌های پرتکرار</div>
@@ -649,6 +649,9 @@ else
     private IReadOnlyList<ProductListItemDto> allProducts = Array.Empty<ProductListItemDto>();
     private IReadOnlyList<ProductListItemDto>? featured;
     private IReadOnlyList<TestimonialDto> testimonials = Array.Empty<TestimonialDto>();
+
+    /// <summary>آخرین لنگرِ نشانی که به آن پرش کردیم (تا هر رندر دوباره پرش نکند).</summary>
+    private string? scrolledHash;
 
     /* ------------------------- تجربهٔ مشتریان --------------------------
        همهٔ گونه‌ها با هم و به ترتیبِ نمایشِ مدیر می‌آیند؛ چیدمانِ داخلِ
@@ -825,6 +828,28 @@ else
         }
         StateHasChanged();
         _ = LoadBundles();
+
+        // اگر کاربر با نشانیِ لنگر (مثلِ «/#stories») آمده باشد، بعد از رندرِ
+        // داده‌ها به همان بخش می‌رویم؛ پیش از این فقط بالایِ صفحه می‌ماند.
+        await ScrollToHash();
+    }
+
+    /// <summary>پرش به بخشِ خواسته‌شده با لنگرِ نشانی (پس از آماده‌شدنِ محتوا).</summary>
+    private async Task ScrollToHash()
+    {
+        var hash = new Uri(Nav.Uri).Fragment.TrimStart('#');
+        if (string.IsNullOrWhiteSpace(hash) || hash == scrolledHash) return;
+
+        var element = hash switch
+        {
+            "stories" when stories.Count > 0 => "#stories",
+            "faq" => "#faq",
+            _ => "#" + hash
+        };
+
+        scrolledHash = hash;
+        await Task.Delay(80);
+        await Js.ScrollTo(element, -90);
     }
 
     private void ToggleFaq(string id) => openFaq = openFaq == id ? null : id;

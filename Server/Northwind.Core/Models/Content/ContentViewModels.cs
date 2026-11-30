@@ -78,6 +78,12 @@ public sealed class TestimonialStatusInput
     public TestimonialStatus Status { get; set; } = TestimonialStatus.Approved;
 }
 
+/// <summary>«این تجربه در سکشنِ صفحهٔ اصلی دیده شود یا نه».</summary>
+public sealed class TestimonialPublishInput
+{
+    public bool IsPublished { get; set; } = true;
+}
+
 /// <summary>ورودیِ مدیر برایِ ساخت/ویرایشِ تجربهٔ مشتری (متن، صدا یا ویدیو).</summary>
 public sealed class TestimonialInput
 {

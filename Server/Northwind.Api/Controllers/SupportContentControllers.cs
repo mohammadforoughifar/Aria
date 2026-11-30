@@ -201,6 +201,13 @@ public sealed class ContentController : ControllerBase
         Guid id, [FromBody] TestimonialStatusInput input, CancellationToken ct)
         => _content.SetTestimonialStatusAsync(id, input.Status, ct);
 
+    /// <summary>گذاشتن/برداشتنِ تجربه از سکشنِ صفحهٔ اصلی (مستقل از تأیید).</summary>
+    [HttpPatch("admin/testimonials/{id:guid}/publish")]
+    [Authorize(Roles = "Admin")]
+    public Task<TestimonialViewModel> SetTestimonialPublished(
+        Guid id, [FromBody] TestimonialPublishInput input, CancellationToken ct)
+        => _content.SetTestimonialPublishedAsync(id, input.IsPublished, ct);
+
     /// <summary>تجربه‌هایِ یک مشتری — در بخشِ «مشتریان» پنلِ مدیر.</summary>
     [HttpGet("admin/customers/{id:guid}/testimonials")]
     [Authorize(Roles = "Admin")]

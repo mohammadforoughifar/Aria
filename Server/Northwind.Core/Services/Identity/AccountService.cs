@@ -26,7 +26,9 @@ public interface IAccountService
 
     Task<CustomerOverviewViewModel> OverviewAsync(Guid userId, CancellationToken ct = default);
 
-    Task<PagedViewModel<CustomerViewModel>> ListCustomersAsync(ListQuery query, CancellationToken ct = default);
+    /// <summary>فهرستِ کاربران؛ <paramref name="role"/> = فقط مشتری یا فقط مدیر (تهی = همه).</summary>
+    Task<PagedViewModel<CustomerViewModel>> ListCustomersAsync(
+        ListQuery query, Role? role = null, CancellationToken ct = default);
 
     /// <summary>ساختِ حسابِ مشتری از پنلِ مدیر (همراه با تجربه‌اش).</summary>
     Task<CustomerViewModel> CreateCustomerAsync(CreateCustomerInput input, CancellationToken ct = default);
@@ -240,11 +242,16 @@ public sealed class AccountService : IAccountService
 
     /* --------------------------- مدیریتِ مشتریان --------------------------- */
 
-    public async Task<PagedViewModel<CustomerViewModel>> ListCustomersAsync(ListQuery query, CancellationToken ct = default)
+    public async Task<PagedViewModel<CustomerViewModel>> ListCustomersAsync(
+        ListQuery query, Role? role = null, CancellationToken ct = default)
     {
         query.Normalize();
 
         var q = _db.Users.AsNoTracking();
+
+        // صافیِ نقش باید در پایگاه‌داده اعمال شود، نه رویِ صفحهٔ جاری؛
+        // وگرنه با صفحه‌بندی، نتیجه گمراه‌کننده می‌شود.
+        if (role is not null) q = q.Where(u => u.Role == role);
 
         if (query.Search is not null)
         {

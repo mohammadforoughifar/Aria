@@ -60,6 +60,9 @@ public interface IStoreApi
     /// <summary>تأیید یا ردِ تجربهٔ ارسالیِ مشتری.</summary>
     Task<TestimonialDto> SetTestimonialStatusAsync(string id, TestimonialStatus status);
 
+    /// <summary>«این تجربه در سکشنِ صفحهٔ اصلی دیده شود یا نه» — مستقل از تأیید.</summary>
+    Task<TestimonialDto> SetTestimonialPublishedAsync(string id, bool isPublished);
+
     /// <summary>تجربه‌هایِ یک مشتری — در بخشِ «مشتریان و تجربه‌ها».</summary>
     Task<IReadOnlyList<TestimonialDto>> GetCustomerTestimonialsAsync(string customerId);
 
@@ -158,7 +161,9 @@ public interface IStoreApi
     Task<Paged<ReviewDto>> GetAdminReviewsAsync(int page = 1, int pageSize = 10, ReviewStatus? status = null);
 
     /* -------------------------- Admin: customers ------------------------- */
-    Task<Paged<CustomerDto>> GetCustomersAsync(int page = 1, int pageSize = 10, string? search = null);
+    /// <summary>فهرستِ کاربران؛ <paramref name="role"/> = فقط مشتری یا فقط مدیر (تهی = همه).</summary>
+    Task<Paged<CustomerDto>> GetCustomersAsync(
+        int page = 1, int pageSize = 10, string? search = null, Role? role = null);
     Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked);
     Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input);
 

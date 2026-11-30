@@ -10,6 +10,7 @@ using Northwind.Core.Models.Common;
 using Northwind.Core.Models.Content;
 using Northwind.Api.Storage;
 using Northwind.Core.Services.Common;
+using Northwind.Data.Enums;
 
 namespace Northwind.Api.Controllers;
 
@@ -218,9 +219,11 @@ public sealed class AdminController : ControllerBase
     public Task<AdminOverviewViewModel> Overview(CancellationToken ct)
         => _admin.OverviewAsync(ct);
 
+    /// <summary>فهرستِ کاربران با جست‌وجو و صافیِ نقش (<c>role=Customer|Admin</c>).</summary>
     [HttpGet("customers")]
-    public Task<PagedViewModel<CustomerViewModel>> Customers([FromQuery] ListQuery query, CancellationToken ct)
-        => _accounts.ListCustomersAsync(query, ct);
+    public Task<PagedViewModel<CustomerViewModel>> Customers(
+        [FromQuery] ListQuery query, [FromQuery] Role? role, CancellationToken ct)
+        => _accounts.ListCustomersAsync(query, role, ct);
 
     /// <summary>ساختِ حسابِ مشتری از پنلِ مدیر — بعد از آن می‌شود تجربه‌اش را ثبت کرد.</summary>
     [HttpPost("customers")]
