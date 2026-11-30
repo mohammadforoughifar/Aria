@@ -11,7 +11,8 @@ const instances = new WeakMap();
 const DEFAULT_COVER_PATHS = {
   webmPath: 'media/product-cover.webm',
   mp4Path: 'media/product-cover.mp4',
-  posterPath: 'media/product-cover-poster.jpg'
+  posterPath: 'media/product-cover-poster.jpg',
+  gifFallbackPath: 'media/product-cover.gif'
 };
 
 function prefersReducedMotion() {
@@ -70,6 +71,32 @@ function releaseBgVideo(bgVideo) {
   } catch { }
 }
 
+function releaseGifFallback(inst) {
+  if (!inst || !inst.gifEl) return;
+  try { inst.gifEl.removeAttribute('src'); } catch { }
+  try {
+    if (inst.gifEl.remove) inst.gifEl.remove();
+    else if (inst.gifEl.parentNode) inst.gifEl.parentNode.removeChild(inst.gifEl);
+  } catch { }
+  inst.gifEl = null;
+}
+
+function activateGifFallback(inst) {
+  if (!inst || inst.disposed || inst.clicked || inst.staticOnly || inst.hasPlayed || inst.gifEl) return;
+  const gifPath = (inst.options && inst.options.gifFallbackPath) || DEFAULT_COVER_PATHS.gifFallbackPath;
+  if (!gifPath || !inst.mediaLayer || typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+  try {
+    const img = document.createElement('img');
+    img.className = 'pvc-bg-gif';
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    img.onerror = () => { try { img.style.display = 'none'; } catch { } };
+    img.src = gifPath;
+    inst.mediaLayer.appendChild(img);
+    inst.gifEl = img;
+  } catch { }
+}
+
 function setupBgVideo(inst) {
   const { stageEl, bgVideo, mediaLayer } = inst;
   if (!bgVideo) return;
@@ -80,6 +107,7 @@ function setupBgVideo(inst) {
     inst.staticOnly = true;
     try { stageEl.classList.add('is-static-only'); } catch { }
     releaseBgVideo(bgVideo);
+    releaseGifFallback(inst);
   };
 
   if (isStaticOnly()) {
@@ -90,14 +118,16 @@ function setupBgVideo(inst) {
   const onPlaying = () => {
     if (inst.disposed || inst.clicked || inst.staticOnly) return;
     inst.hasPlayed = true;
+    releaseGifFallback(inst);
     try { bgVideo.classList.add('is-ready'); } catch { }
   };
 
   const onSourceError = () => {
     if (inst.disposed) return;
-    // اگر منبع‌ها موجود نباشند یا همه خطا دهند، بدون هیچ خطایی placeholder/poster دیده می‌شود
+    // اگر منبع‌ها موجود نباشند یا مرورگر کدک را نپذیرد، به انیمیشن GIF پشتیبان یا پوستر سوئیچ می‌کنیم
     if (bgVideo.networkState === 3 || !inst.hasPlayed) {
       try { bgVideo.classList.remove('is-ready'); } catch { }
+      activateGifFallback(inst);
     }
   };
 
@@ -316,6 +346,7 @@ function setupSingleClickPlayback(inst) {
     inst.clicked = true;
     startPlayerVideoSynchronously();
     releaseBgVideo(bgVideo);
+    releaseGifFallback(inst);
   };
 
   stageEl.addEventListener('click', onCaptureClick, { capture: true });
@@ -325,6 +356,7 @@ function setupSingleClickPlayback(inst) {
     inst.clicked = true;
     startPlayerVideoSynchronously();
     releaseBgVideo(bgVideo);
+    releaseGifFallback(inst);
   };
 
   inst.cleanups.push(() => {
@@ -408,6 +440,7 @@ export function dispose(el) {
   }
   inst.cleanups = [];
   releaseBgVideo(inst.bgVideo);
+  releaseGifFallback(inst);
   instances.delete(inst.stageEl);
   instances.delete(el);
 }

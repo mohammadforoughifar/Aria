@@ -59,6 +59,7 @@
 }
 
 .pvc-bg-poster,
+.pvc-bg-gif,
 .pvc-bg-video {
   position: absolute;
   inset: 0;
@@ -73,8 +74,12 @@
   z-index: 0;
 }
 
-.pvc-bg-video {
+.pvc-bg-gif {
   z-index: 1;
+}
+
+.pvc-bg-video {
+  z-index: 2;
   opacity: 0;
   transition: opacity 0.38s ease;
 }

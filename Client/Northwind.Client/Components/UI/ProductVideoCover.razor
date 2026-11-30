@@ -127,6 +127,7 @@ else
     private string CoverWebmPath => NormalizeMediaPath(Configuration["ProductVideoCover:WebmPath"], "media/product-cover.webm");
     private string CoverMp4Path => NormalizeMediaPath(Configuration["ProductVideoCover:Mp4Path"], "media/product-cover.mp4");
     private string CoverPosterPath => NormalizeMediaPath(Configuration["ProductVideoCover:PosterPath"], "media/product-cover-poster.jpg");
+    private string CoverGifFallbackPath => NormalizeMediaPath(Configuration["ProductVideoCover:GifFallbackPath"], "media/product-cover.gif");
 
     private string DisplayProductTitle => Helpers.Fa.DigitsOf(string.IsNullOrWhiteSpace(ProductTitle) ? "محصول" : ProductTitle.Trim());
     private string PlayAriaLabel => $"پخش ویدیوی معرفی {DisplayProductTitle}";
@@ -163,7 +164,8 @@ else
             {
                 webmPath = CoverWebmPath,
                 mp4Path = CoverMp4Path,
-                posterPath = CoverPosterPath
+                posterPath = CoverPosterPath,
+                gifFallbackPath = CoverGifFallbackPath
             });
 
             if (HasAparat)
