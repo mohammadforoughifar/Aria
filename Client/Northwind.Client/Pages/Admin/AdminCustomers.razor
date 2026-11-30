@@ -558,18 +558,60 @@ else
             </div>
         </div>
 
+        @* مشتری از فهرستِ مشتریان انتخاب می‌شود؛ نام و شرکتش خودکار پر می‌شود.
+           گزینهٔ «بدونِ مشتری» برایِ تجربه‌هایِ دستی می‌مانَد (مشتریِ ثبت‌نام‌نکرده). *@
+        <div class="field">
+            <span class="field__label">مشتری <span class="field__req">*</span></span>
+            <select class="select" @bind="storyForm.UserId" @bind:after="OnStoryCustomerPicked"
+                    aria-label="انتخابِ مشتری از فهرست">
+                <option value="">— بدونِ مشتری (نام و شرکت را خودم می‌نویسم) —</option>
+                @foreach (var c in customerOptions)
+                {
+                    <option value="@c.Id">@c.FullName — @c.Email</option>
+                }
+            </select>
+
+            @if (pickedCustomer is { } pc)
+            {
+                <div class="row-2" style="gap:10px;align-items:center;margin-top:6px;
+                                          background:var(--surface-sunk);border:1px solid var(--line-soft);
+                                          border-radius:var(--r-md);padding:8px 10px">
+                    <UserAvatar Url="@pc.AvatarUrl" Name="@pc.FullName" Size="34" />
+                    <span style="min-width:0">
+                        <span class="small strong" style="display:block">@pc.FullName</span>
+                        <span class="tiny muted num--lat" style="display:block">@pc.Email</span>
+                    </span>
+                    <span class="tiny muted" style="margin-inline-start:auto">
+                        @(string.IsNullOrWhiteSpace(pc.Company) ? "بدونِ شرکت" : pc.Company)
+                    </span>
+                </div>
+                <span class="field__hint">
+                    نام و شرکت از پروفایلِ همین مشتری برداشته می‌شود؛ تجربه در پنلِ خودش هم دیده می‌شود.
+                </span>
+            }
+            else
+            {
+                <span class="field__hint">
+                    اگر مشتری حساب ندارد، همین‌جا بمانید و نامش را دستی بنویسید.
+                </span>
+            }
+        </div>
+
         <div class="grid-2" style="gap:var(--sp-4)">
-            <label class="field">
-                <span class="field__label">نامِ مشتری <span class="field__req">*</span></span>
-                <input class="input" @bind="storyForm.AuthorName" placeholder="مثلاً سعید مرادی" />
-            </label>
+            @if (pickedCustomer is null)
+            {
+                <label class="field">
+                    <span class="field__label">نامِ مشتری <span class="field__req">*</span></span>
+                    <input class="input" @bind="storyForm.AuthorName" placeholder="مثلاً سعید مرادی" />
+                </label>
+                <label class="field">
+                    <span class="field__label">شرکت</span>
+                    <input class="input" @bind="storyForm.Company" placeholder="زعفرانِ خراسان" />
+                </label>
+            }
             <label class="field">
                 <span class="field__label">سمت</span>
                 <input class="input" @bind="storyForm.AuthorRole" placeholder="مدیر مالی" />
-            </label>
-            <label class="field">
-                <span class="field__label">شرکت</span>
-                <input class="input" @bind="storyForm.Company" placeholder="زعفرانِ خراسان" />
             </label>
             <label class="field">
                 <span class="field__label">امتیاز</span>
@@ -667,15 +709,11 @@ else
                 <span class="field__hint">عددِ کوچک‌تر جلوتر می‌آید.</span>
             </label>
             <div class="field">
-                <span class="field__label">اتصال به مشتری</span>
-                <select class="select" @bind="storyForm.UserId">
-                    <option value="">بدونِ مشتری (تجربهٔ دستی)</option>
-                    @foreach (var c in customerOptions)
-                    {
-                        <option value="@c.Id">@c.FullName — @c.Email</option>
-                    }
-                </select>
-                <span class="field__hint">با اتصال، تجربه در پنلِ خودِ مشتری هم دیده می‌شود.</span>
+                <span class="field__label">جایگاه</span>
+                <div class="small muted" style="padding-top:8px">
+                    @(pickedCustomer is null ? "تجربهٔ دستی — بدونِ حسابِ مشتری" : "رویِ پروفایلِ مشتری می‌نشیند")
+                </div>
+                <span class="field__hint">از فهرستِ «مشتری» در بالایِ همین فرم تغییرش دهید.</span>
             </div>
         </div>
 
@@ -1127,6 +1165,10 @@ else
         editingStoryId = t.Id;
         storyForCustomer = null;
 
+        /* اگر مشتریِ این تجربه در فهرستِ کش‌شده نبود (مثلاً صفحهٔ دومِ مشتریان)،
+           همان‌جا اضافه می‌شود تا فهرستِ انتخاب او را نشان دهد. */
+        EnsureCustomerOption(t);
+
         storyForm = new TestimonialForm
         {
             Kind = t.Kind,
@@ -1144,6 +1186,33 @@ else
         };
 
         editorOpen = true;
+    }
+
+    /// <summary>مشتریِ تجربه را (اگر در فهرست نبود) به گزینه‌هایِ انتخاب اضافه می‌کند.</summary>
+    private void EnsureCustomerOption(TestimonialDto t)
+    {
+        if (t.UserId is not { } id || customerOptions.Any(c => c.Id == id)) return;
+
+        customerOptions = customerOptions
+            .Append(new CustomerDto(
+                id, t.AuthorEmail ?? "", t.AuthorName, Role.Customer,
+                Blank(t.Company), null, null, DateTime.MinValue, null,
+                0, 0, 0, t.AuthorAvatarUrl))
+            .ToList();
+    }
+
+    /// <summary>مشتریِ انتخاب‌شده در فرمِ تجربه (تهی = تجربهٔ دستی).</summary>
+    private CustomerDto? pickedCustomer => string.IsNullOrWhiteSpace(storyForm.UserId)
+        ? null
+        : customerOptions.FirstOrDefault(c => c.Id == storyForm.UserId);
+
+    /// <summary>با انتخابِ مشتری، نام و شرکتش خودکار پر می‌شود.</summary>
+    private void OnStoryCustomerPicked()
+    {
+        if (pickedCustomer is not { } c) return;
+
+        storyForm.AuthorName = c.FullName;
+        storyForm.Company = c.Company ?? "";
     }
 
     private void SetKind(TestimonialKind kind)
