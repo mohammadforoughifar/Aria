@@ -1,0 +1,65 @@
+@* ==========================================================================
+   AuthBackground — پس‌زمینه موشن کره هولوگرامی مشترک صفحه‌های احراز هویت
+   - فقط یک‌بار در AuthLayout سوار می‌شود تا هنگام جابه‌جایی بین ورود، ثبت‌نام
+     و بازیابی رمز دوباره ساخته نشود.
+   - کاملاً تزئینی: pointer-events: none، aria-hidden="true"، z-index پایین.
+   ========================================================================== *@
+@implements IAsyncDisposable
+@inject Services.JsInterop Js
+
+<div @ref="_rootRef"
+     class="auth-bg"
+     aria-hidden="true">
+
+    <div class="auth-bg__base"></div>
+    <div class="auth-bg__dots"></div>
+
+    <img class="auth-bg__poster"
+         src="@PosterPath"
+         alt=""
+         aria-hidden="true"
+         decoding="async"
+         onerror="this.style.display='none'" />
+
+    <div class="auth-bg__canvas-host" data-auth-bg-canvas></div>
+    <div class="auth-bg__video-slot" data-auth-bg-video></div>
+
+    <div class="auth-bg__vignette"></div>
+</div>
+
+@code {
+    [Parameter] public string ConfigPath { get; set; } = "intro.config.json";
+    [Parameter] public string PosterPath { get; set; } = "media/auth-bg-poster.jpg";
+    [Parameter] public string? ModeOverride { get; set; }
+    [Parameter] public bool AutoInit { get; set; } = true;
+
+    private ElementReference _rootRef;
+    private bool _mounted;
+
+    public ElementReference HostElement => _rootRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AutoInit)
+        {
+            _mounted = true;
+            await Js.AuthBackgroundInit(_rootRef, BuildOptions());
+        }
+    }
+
+    public object BuildOptions() => string.IsNullOrWhiteSpace(ModeOverride)
+        ? new { configPath = ConfigPath, posterPath = PosterPath }
+        : new { configPath = ConfigPath, posterPath = PosterPath, mode = ModeOverride };
+
+    public Task PauseAsync() => Js.AuthBackgroundPause(_rootRef);
+    public Task ResumeAsync() => Js.AuthBackgroundResume(_rootRef);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_mounted && AutoInit)
+        {
+            _mounted = false;
+            await Js.AuthBackgroundDispose(_rootRef);
+        }
+    }
+}

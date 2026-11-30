@@ -6,15 +6,8 @@
 @inject NavigationManager Nav
 
 <div class="auth-layout">
-    @* لایه‌های ظریف پس‌زمینه شبانه (شبکه نقطه‌ای + هاله‌های سرمه‌ای/طلایی + ذرات کم‌جان) *@
-    <div class="auth-layout__bg" aria-hidden="true">
-        <div class="auth-layout__dots"></div>
-        <div class="auth-layout__orb auth-layout__orb--blue"></div>
-        <div class="auth-layout__orb auth-layout__orb--gold"></div>
-        <div class="auth-layout__particles">
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
-    </div>
+    @* پس‌زمینه موشن کره هولوگرامی — فقط یک‌بار برای کل صفحه‌های ورود، ثبت‌نام و بازیابی رمز *@
+    <AuthBackground @ref="_authBg" ConfigPath="intro.config.json" AutoInit="false" />
 
     <header class="auth-layout__topbar">
         <a class="auth-brand" href="/" aria-label="@(_siteName + " — صفحه اصلی")">
@@ -42,6 +35,7 @@
 <ToastHost />
 
 @code {
+    private AuthBackground _authBg = default!;
     private ElementReference _stageOuter;
     private ElementReference _stageInner;
     private bool _mounted;
@@ -76,6 +70,7 @@
         {
             _mounted = true;
             await Js.AuthShellMount(_stageOuter, _stageInner);
+            await Js.AuthBackgroundInit(_authBg.HostElement, _authBg.BuildOptions());
         }
     }
 
@@ -90,6 +85,10 @@
     public async ValueTask DisposeAsync()
     {
         if (_mounted)
+        {
+            _mounted = false;
+            await Js.AuthBackgroundDispose(_authBg.HostElement);
             await Js.AuthShellUnmount(_stageOuter);
+        }
     }
 }

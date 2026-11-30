@@ -20,3 +20,18 @@
 
 **مجموع حجم کل فایل‌های صوتی (۱۳ فایل فعال):** `198,222` بایت (**۱۹۳٫۶ کیلوبایت** — زیر سقف ۴۰۰ کیلوبایت).
 
+---
+
+# Auth Background Assets, Map Data & Libraries
+
+- **Earth Land Mask (`Client/Northwind.Client/wwwroot/media/earth-land-mask.png`)**
+  - اندازه: `2048×1024` (تصویر باینری equirectangular با حجم حدود `20.8 KB`).
+  - منبع داده: داده‌های برداری **Natural Earth** (`ne_50m_land.geojson`, نسخهٔ ۱:۵۰ میلیون — `https://www.naturalearthdata.com/`).
+  - مجوز: **Public Domain (CC0 / بدون محدودیت استفاده و انتشار)** — *"Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com."*
+- **Auth Background Static Poster (`Client/Northwind.Client/wwwroot/media/auth-bg-poster.jpg`)**
+  - تولیدشده به‌صورت رویه‌ای (Original Procedural Render — **CC0 1.0**) با پایتون (`numpy` / `opencv` / `Pillow`) از روی ماسک دامنه‌ی عمومی Natural Earth برای مسیر پشتیبان ایستا و پیش‌بارگذاری صفحه‌های احراز هویت.
+- **Three.js (`Client/Northwind.Client/wwwroot/lib/three/three.auth.min.js`)**
+  - نسخه: `three@0.174.0` (باندل اختصاصی و درخت‌تکان‌خورده فقط برای پس‌زمینهٔ صفحات احراز هویت).
+  - مجوز: **MIT License** — متن کامل در `Client/Northwind.Client/wwwroot/lib/three/LICENSE.txt`.
+
+
