@@ -1506,49 +1506,9 @@
   .solutions-band__cta { width: 100%; justify-content: center; }
 }
 
-/* ============== تجربهٔ مشتریان: متن، صدا و ویدیو (دورِ ۳۱) ==============
-   همهٔ محتوا از پنلِ مدیر می‌آید؛ این‌ها فقط ظرفِ نمایش‌اند.          */
-
-.story-tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--surface-sunk);
-  border: 1px solid var(--line);
-  border-radius: var(--r-full);
-}
-
-.story-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border: 0;
-  border-radius: var(--r-full);
-  background: transparent;
-  color: var(--ink-500);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-med);
-  cursor: pointer;
-  transition: background var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
-}
-
-.story-tab:hover { color: var(--ink-800); }
-
-.story-tab.is-active {
-  background: var(--surface);
-  color: var(--ink-900);
-  font-weight: var(--fw-bold);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
-}
-
-.story-tab__count {
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: var(--r-full);
-  background: rgba(15, 23, 42, .07);
-}
+/* ============== تجربهٔ مشتریان: ویدیو، متن، صدا (دورِ ۳۲) ==============
+   بدونِ زبانه: یک شبکهٔ یکدست. چیدمانِ هر کارت همیشه از بالا به پایین
+   «ویدیو ← متن ← صدا ← نامِ مشتری» است.                               */
 
 .story-grid {
   display: grid;
@@ -1560,18 +1520,29 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--sp-5);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
+  overflow: hidden;
 }
 
-.story-card--video { padding: 0 0 var(--sp-5); overflow: hidden; }
-.story-card--video .story-card__quote,
-.story-card--video .quote__who { padding-inline: var(--sp-5); }
+/* بدنهٔ کارت: متن، پخش‌کنندهٔ صدا و نامِ مشتری زیرِ هم */
+.story-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  flex: 1;
+}
 
-.story-card__top {
+/* نامِ مشتری ته ٔ کارت می‌نشیند تا کارت‌هایِ کوتاه و بلند هم‌تراز دیده شوند */
+.story-card__body .quote__who { margin-top: auto; }
+
+/* ویدیو همیشه اولِ کارت است و گوشه‌هایش با کارت یکی می‌شود */
+.story-card--video .story-video { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+
+/* سرِ کارتِ صوتی: آیکون + برچسبِ «پیامِ صوتی» + مدت */
+.story-card__head {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -1604,8 +1575,21 @@
   color: var(--ink-700);
 }
 
-/* پخش‌کنندهٔ صدا — عرضِ کامل، بدونِ حاشیهٔ اضافه */
-.story-audio { width: 100%; height: 40px; }
+/* پخش‌کنندهٔ صدا — پایینِ متن، تمام‌عرضِ کارت */
+.story-audio { width: 100%; height: 40px; margin-top: 2px; }
+
+/* مدتِ ویدیو، گوشهٔ پخش‌کننده */
+.story-video__time {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 10px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: rgba(8, 15, 30, .72);
+  color: #fff;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
 
 /* پخش‌کنندهٔ ویدیو — ۱۶:۹، تمام‌عرضِ کارت */
 .story-video {
@@ -1624,6 +1608,5 @@
 
 @media (max-width: 640px) {
   .story-grid { grid-template-columns: 1fr; }
-  .story-tabs { width: 100%; justify-content: space-between; }
-  .story-tab { flex: 1; justify-content: center; }
+  .story-card__body { padding: var(--sp-4); }
 }
