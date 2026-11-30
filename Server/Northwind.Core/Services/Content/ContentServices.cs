@@ -152,6 +152,7 @@ public sealed class ContentService : IContentService
 
     public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAsync(CancellationToken ct = default)
         => (await _db.Testimonials.AsNoTracking()
+                .Include(t => t.User)
                 .Where(t => t.IsPublished && t.Status == TestimonialStatus.Approved)
                 .OrderBy(t => t.SortOrder).ThenByDescending(t => t.CreatedAt)
                 .ToListAsync(ct))

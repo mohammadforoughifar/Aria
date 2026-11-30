@@ -48,7 +48,9 @@ public sealed record TestimonialViewModel(
     /// <summary>ایمیلِ صاحبِ تجربه (برایِ پنلِ مدیر)؛ تهی برایِ تجربه‌هایِ دستی.</summary>
     string? AuthorEmail = null,
     /// <summary>تاریخِ ثبت — برایِ نمایش در پنل‌ها.</summary>
-    DateTime? CreatedAt = null);
+    DateTime? CreatedAt = null,
+    /// <summary>تصویرِ پروفایلِ صاحبِ تجربه؛ تهی ⇒ تصویرِ پیش‌فرضِ سایت.</summary>
+    string? AuthorAvatarUrl = null);
 
 /// <summary>
 /// تجربه‌ای که خودِ مشتری از پنلِ خودش می‌فرستد. نام/شرکت از پروفایلِ خودش

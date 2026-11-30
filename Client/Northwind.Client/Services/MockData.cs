@@ -7,6 +7,14 @@ using Northwind.Client.Contracts;
 
 namespace Northwind.Client.Services;
 
+/// <summary>دادهٔ نمونهٔ mock — تصویرِ SVG درون‌خطی تا بدونِ شبکه هم نمایش داده شود.</summary>
+internal static class MockAssets
+{
+    /// <summary>تصویرِ پروفایلِ نمونه (data URI).</summary>
+    public const string SampleAvatar =
+        "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Itm+2LHbjNinINix2Kfar9in2YjYp9mGIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM3YzVjZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZjhjZmYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48Y2lyY2xlIGN4PSI0OCIgY3k9IjQ4IiByPSI0OCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjQ4IiBjeT0iMzciIHI9IjE1IiBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjkyIi8+PHBhdGggZD0iTTQ4IDU4Yy0xNiAwLTI5IDkuNi0zMi40IDIyLjZBNDggNDggMCAwIDAgNDggOTZhNDggNDggMCAwIDAgMzIuNC0xNS40Qzc3IDY3LjYgNjQgNTggNDggNThaIiBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjkyIi8+PC9zdmc+";
+}
+
 public static class MockData
 {
     private static DateTime DaysAgo(int d) => System.DateTime.UtcNow.AddDays(-d);
@@ -34,7 +42,9 @@ public static class MockData
         {
             new UserDto("u-admin", "admin@northwindsoft.example", "الکساندرا ریز", Role.Admin, "فروغ آریا پارسیان", "+۱ ۵۵۵ ۰۱۴۲", "ایالات متحده", DaysAgo(420), DaysAgo(1)),
             new UserDto("u-casey", "casey.demo@example.com", "کیسی ویتفیلد", Role.Customer, "تولیدی ساحل", "+۱ ۵۵۵ ۰۱۸۸", "ایالات متحده", DaysAgo(365), DaysAgo(2)),
-            new UserDto("u-priya", "priya.demo@example.com", "پریا راگاوان", Role.Customer, "توزیع پیشرو", "+۴۴ ۲۰ ۷۹۴۶", "بریتانیا", DaysAgo(300), DaysAgo(5)),
+            // یک مشتری از پیش تصویر دارد تا «تصویرِ واقعی» و «تصویرِ پیش‌فرض» کنارِ هم دیده شود.
+            new UserDto("u-priya", "priya.demo@example.com", "پریا راگاوان", Role.Customer, "توزیع پیشرو", "+۴۴ ۲۰ ۷۹۴۶", "بریتانیا", DaysAgo(300), DaysAgo(5),
+                AvatarUrl: MockAssets.SampleAvatar),
             new UserDto("u-marcus", "marcus.demo@example.com", "مارکوس دلگادو", Role.Customer, "گروه خرده‌فروشی دلگادو", "+۳۴ ۹۱ ۱۲۳", "اسپانیا", DaysAgo(240), DaysAgo(9)),
             new UserDto("u-hana", "hana.demo@example.com", "هانا کوبایاشی", Role.Customer, "دقت کوبایاشی", "+۸۱ ۳ ۱۲۳۴", "ژاپن", DaysAgo(180), DaysAgo(14)),
         });
@@ -183,7 +193,8 @@ public static class MockData
         s.Testimonials.AddRange(new[]
         {
             new TestimonialDto("t-1","کیسی ویتفیلد","مدیر مالی","تولیدی ساحل","زمان بستنِ ماهانهٔ ما از ۹ روز به ۳ روز رسید. این فقط یک تغییرِ نرم‌افزاری نبود، تغییرِ ریتمِ تیم بود.",5, TestimonialKind.Text, null, null, null, 1),
-            new TestimonialDto("t-2","پریا راگاوان","مدیر عملیات","توزیع پیشرو","دادهٔ ما بالاخره در یک جا جمع شد. داشبوردها همان روز اول برای مدیران قابل استفاده بود.",5, TestimonialKind.Text, null, null, null, 2),
+            new TestimonialDto("t-2","پریا راگاوان","مدیر عملیات","توزیع پیشرو","دادهٔ ما بالاخره در یک جا جمع شد. داشبوردها همان روز اول برای مدیران قابل استفاده بود.",5, TestimonialKind.Text, null, null, null, 2,
+                AuthorAvatarUrl: MockAssets.SampleAvatar),
             new TestimonialDto("t-3","مارکوس دلگادو","مدیر فروش","گروه خرده‌فروشی دلگادو","CRM دسکتاپ را تیم فروش خودش انتخاب کرد؛ این بزرگ‌ترین تعریفی است که می‌توانم بکنم.",5, TestimonialKind.Text, null, null, null, 3),
         });
 

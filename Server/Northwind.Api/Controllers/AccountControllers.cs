@@ -204,11 +204,13 @@ public sealed class AdminController : ControllerBase
 {
     private readonly IAdminService _admin;
     private readonly IAccountService _accounts;
+    private readonly IFileStorage _storage;
 
-    public AdminController(IAdminService admin, IAccountService accounts)
+    public AdminController(IAdminService admin, IAccountService accounts, IFileStorage storage)
     {
         _admin = admin;
         _accounts = accounts;
+        _storage = storage;
     }
 
     /// <summary>شاخص‌ها، درآمدِ ۱۲ ماه، پرفروش‌ها و آخرین رویدادها.</summary>
@@ -229,6 +231,27 @@ public sealed class AdminController : ControllerBase
     {
         var created = await _accounts.CreateCustomerAsync(input, ct);
         return Created($"/api/v1/admin/customers/{created.Id}", created);
+    }
+
+    /// <summary>
+    /// مدیر تصویرِ پروفایلِ مشتری را می‌گذارد. فایل پیش‌تر با
+    /// <c>POST /api/v1/admin/files</c> بارگذاری شده و فقط نشانی‌اش این‌جا
+    /// ثبت می‌شود؛ تصویرِ قبلی از دیسک پاک می‌شود. تهی = تصویرِ پیش‌فرض.
+    /// </summary>
+    [HttpPut("customers/{id:guid}/avatar")]
+    [ProducesResponseType<CustomerViewModel>(StatusCodes.Status200OK)]
+    public async Task<CustomerViewModel> SetCustomerAvatar(
+        Guid id, [FromBody] CustomerAvatarInput input, CancellationToken ct)
+    {
+        var updated = await _accounts.SetCustomerAvatarAsync(id, input.AvatarUrl, ct);
+
+        /* فایلِ قبلی اگر مالِ خودِ سایت بود و دیگر به کاری نمی‌آید، پاک می‌شود.
+           نشانیِ قبلی را کلاینت می‌فرستد چون پیش از تغییر، آن را می‌داند. */
+        if (!string.IsNullOrWhiteSpace(input.PreviousUrl)
+            && !string.Equals(input.PreviousUrl, updated.AvatarUrl, StringComparison.OrdinalIgnoreCase))
+            _storage.TryDelete(input.PreviousUrl);
+
+        return updated;
     }
 
     [HttpPut("customers/{id:guid}")]

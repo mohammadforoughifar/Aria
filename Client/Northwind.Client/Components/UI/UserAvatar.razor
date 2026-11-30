@@ -1,24 +1,21 @@
 @* تصویرِ کاربر در یک جا: اگر تصویرِ پروفایل داشته باشد همان را نشان
-   می‌دهد، وگرنه حروفِ اولِ نام رویِ زمینهٔ رنگی (رفتارِ قبلی). *@
+   می‌دهد و اگر نداشته باشد **تصویرِ پیش‌فرض** (/images/avatar-default.svg)
+   — نه حروفِ اولِ نام. *@
 
-<span class="avatar @CssClass @(HasImage ? "avatar--img" : "")"
-      style="@(Size is null ? "" : $"width:{Size}px;height:{Size}px;font-size:{FontSize}px")"
+<span class="avatar avatar--img @CssClass"
+      style="@(Size is null ? "" : $"width:{Size}px;height:{Size}px")"
       title="@Name">
-    @if (HasImage)
-    {
-        <img src="@Url" alt="@Name" loading="lazy" />
-    }
-    else
-    {
-        @Helpers.Fa.Initials(string.IsNullOrWhiteSpace(Name) ? "م" : Name)
-    }
+    <img src="@Source" alt="@AltText" loading="lazy" />
 </span>
 
 @code {
-    /// <summary>نشانیِ تصویر؛ خالی = حروفِ اولِ نام.</summary>
+    /// <summary>تصویرِ پیش‌فرضی که وقتی کاربر عکس ندارد نشان داده می‌شود.</summary>
+    public const string DefaultImage = "/images/avatar-default.svg";
+
+    /// <summary>نشانیِ تصویر؛ خالی = تصویرِ پیش‌فرض.</summary>
     [Parameter] public string? Url { get; set; }
 
-    /// <summary>نامِ کاربر — برایِ حروفِ اول و متنِ جایگزینِ تصویر.</summary>
+    /// <summary>نامِ کاربر — برایِ متنِ جایگزین (alt) و tooltip.</summary>
     [Parameter] public string? Name { get; set; }
 
     /// <summary>کلاس‌هایِ اضافی (مثلِ <c>avatar--sm</c> یا <c>avatar--lg</c>).</summary>
@@ -29,5 +26,8 @@
 
     private bool HasImage => !string.IsNullOrWhiteSpace(Url);
 
-    private string FontSize => Size is null ? "" : $"{Math.Max(11, Size.Value / 3.4):0}px";
+    private string Source => HasImage ? Url! : DefaultImage;
+
+    private string AltText =>
+        string.IsNullOrWhiteSpace(Name) ? "کاربر" : Name!;
 }

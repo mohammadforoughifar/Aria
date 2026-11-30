@@ -115,7 +115,8 @@ public sealed record V1Testimonial(
     TestimonialStatus Status = TestimonialStatus.Approved,
     Guid? UserId = null,
     string? AuthorEmail = null,
-    DateTime? CreatedAt = null);
+    DateTime? CreatedAt = null,
+    string? AuthorAvatarUrl = null);
 
 public sealed record V1Faq(Guid Id, string Question, string Answer);
 
@@ -206,7 +207,8 @@ public sealed record V1AdminOverview(
 /// <summary>کاربر در فهرستِ مدیران — <c>GET /api/v1/admin/customers</c>.</summary>
 public sealed record V1Customer(
     Guid Id, string Email, string FullName, Role Role, string? Company, string? Country,
-    DateTime CreatedAt, int OrderCount, decimal TotalSpentToman, int LicenseCount);
+    DateTime CreatedAt, int OrderCount, decimal TotalSpentToman, int LicenseCount,
+    string? AvatarUrl = null, string? Phone = null);
 
 /// <summary>کدِ تخفیف — <c>/api/v1/admin/discounts</c>.</summary>
 public sealed record V1Discount(

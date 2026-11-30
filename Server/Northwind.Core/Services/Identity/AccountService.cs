@@ -31,6 +31,9 @@ public interface IAccountService
     /// <summary>ساختِ حسابِ مشتری از پنلِ مدیر (همراه با تجربه‌اش).</summary>
     Task<CustomerViewModel> CreateCustomerAsync(CreateCustomerInput input, CancellationToken ct = default);
 
+    /// <summary>مدیر تصویرِ پروفایلِ مشتری را می‌گذارد یا (با null) برمی‌دارد.</summary>
+    Task<CustomerViewModel> SetCustomerAvatarAsync(Guid id, string? avatarUrl, CancellationToken ct = default);
+
     Task<CustomerViewModel> UpdateCustomerAsync(Guid id, UpdateCustomerInput input, CancellationToken ct = default);
 }
 
@@ -307,6 +310,34 @@ public sealed class AccountService : IAccountService
         await _db.SaveChangesAsync(ct);
 
         return user.ToCustomer(0, 0, 0);
+    }
+
+    public async Task<CustomerViewModel> SetCustomerAvatarAsync(Guid id, string? avatarUrl, CancellationToken ct = default)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id, ct)
+                   ?? throw new NotFoundException("کاربر", id);
+
+        var url = string.IsNullOrWhiteSpace(avatarUrl) ? null : avatarUrl.Trim();
+
+        // فقط فایلِ خودِ سایت یا نشانیِ امن.
+        if (url is not null
+            && !url.StartsWith("/files/", StringComparison.OrdinalIgnoreCase)
+            && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            throw new BadRequestException("نشانیِ تصویر معتبر نیست.", "avatar_url_invalid");
+
+        if (url is not null && url.Length > 400)
+            throw new BadRequestException("نشانیِ تصویر بیش از حد بلند است.", "avatar_url_too_long");
+
+        user.AvatarUrl = url;
+        await _db.SaveChangesAsync(ct);
+
+        var orders = await _db.Orders.Where(o => o.UserId == id).ToListAsync(ct);
+        var licenseCount = await _db.Licenses.CountAsync(l => l.UserId == id, ct);
+
+        return user.ToCustomer(
+            orders.Count,
+            orders.Where(o => o.Status is OrderStatus.Paid or OrderStatus.Completed).Sum(o => o.TotalToman),
+            licenseCount);
     }
 
     public async Task<CustomerViewModel> UpdateCustomerAsync(Guid id, UpdateCustomerInput input, CancellationToken ct = default)

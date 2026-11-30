@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="تصویرِ پیش‌فرضِ کاربر">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef2f9"/>
+      <stop offset="1" stop-color="#dde5f1"/>
+    </linearGradient>
+    <linearGradient id="who" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9b8cd"/>
+      <stop offset="1" stop-color="#8d9fb8"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="48" cy="48" r="48" fill="url(#bg)"/>
+  <circle cx="48" cy="37" r="15" fill="url(#who)"/>
+  <path d="M48 58c-16 0-29 9.6-32.4 22.6A48 48 0 0 0 48 96a48 48 0 0 0 32.4-15.4C77 67.6 64 58 48 58Z" fill="url(#who)"/>
+</svg>

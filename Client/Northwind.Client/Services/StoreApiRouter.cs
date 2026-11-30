@@ -259,7 +259,7 @@ public sealed class StoreApiRouter : IStoreApi
     private static TestimonialDto ToTestimonial(V1Testimonial t)
         => new(t.Id.ToString(), t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating,
             t.Kind, t.MediaUrl, t.PosterUrl, t.DurationSeconds, t.SortOrder, t.IsPublished,
-            t.Status, t.UserId?.ToString(), t.AuthorEmail, t.CreatedAt);
+            t.Status, t.UserId?.ToString(), t.AuthorEmail, t.CreatedAt, t.AuthorAvatarUrl);
 
     public async Task<IReadOnlyList<FaqDto>> GetFaqsAsync()
     {
@@ -982,6 +982,15 @@ public sealed class StoreApiRouter : IStoreApi
         return ToCustomer(user);
     }
 
+    public async Task<CustomerDto> SetCustomerAvatarAsync(string id, string? avatarUrl, string? previousUrl = null)
+    {
+        var user = await _v1.SendAsync<V1Customer>("PUT",
+            $"api/v1/admin/customers/{RequireGuid(id, "مشتری")}/avatar",
+            new { avatarUrl, previousUrl });
+
+        return ToCustomer(user);
+    }
+
     public async Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input)
     {
         var user = await _v1.SendAsync<V1Customer>("POST", "api/v1/admin/customers", new
@@ -1229,8 +1238,8 @@ public sealed class StoreApiRouter : IStoreApi
 
     private static CustomerDto ToCustomer(V1Customer c) => new(
         c.Id.ToString(), c.Email, c.FullName, c.Role, c.Company,
-        null, c.Country, c.CreatedAt, null,
-        c.OrderCount, c.TotalSpentToman, c.LicenseCount);
+        c.Phone, c.Country, c.CreatedAt, null,
+        c.OrderCount, c.TotalSpentToman, c.LicenseCount, c.AvatarUrl);
 
     private static DiscountCodeDto ToDiscount(V1Discount d) => new(
         d.Id.ToString(), d.Code, d.Description, d.PercentOff, d.MaxRedemptions,

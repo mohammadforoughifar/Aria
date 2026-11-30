@@ -162,6 +162,9 @@ public interface IStoreApi
     Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked);
     Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input);
 
+    /// <summary>گذاشتن/برداشتنِ تصویرِ پروفایلِ مشتری (مدیر).</summary>
+    Task<CustomerDto> SetCustomerAvatarAsync(string id, string? avatarUrl, string? previousUrl = null);
+
     /* ------------------------ Admin: discounts --------------------------- */
     Task<IReadOnlyList<DiscountCodeDto>> GetDiscountCodesAsync();
     Task<DiscountCodeDto> UpsertDiscountAsync(DiscountCodeDto code);

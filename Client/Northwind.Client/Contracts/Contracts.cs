@@ -167,7 +167,9 @@ public sealed record TicketDetailDto(
 public sealed record CustomerDto(
     string Id, string Email, string FullName, Role Role, string? Company, string? Phone,
     string? Country, DateTime CreatedAt, DateTime? LastLoginAt,
-    int OrderCount, decimal TotalSpentToman, int LicenseCount);
+    int OrderCount, decimal TotalSpentToman, int LicenseCount,
+    /// <summary>تصویرِ پروفایل؛ تهی = تصویرِ پیش‌فرضِ سایت.</summary>
+    string? AvatarUrl = null);
 
 public sealed record SiteSettingsDto(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
@@ -199,7 +201,8 @@ public sealed record TestimonialDto(
     TestimonialStatus Status = TestimonialStatus.Approved,
     string? UserId = null,
     string? AuthorEmail = null,
-    DateTime? CreatedAt = null)
+    DateTime? CreatedAt = null,
+    string? AuthorAvatarUrl = null)
 {
     /// <summary>مدت به شکلِ «۲:۰۵» برایِ نمایش رویِ کارت.</summary>
     public string DurationLabel => DurationSeconds is > 0

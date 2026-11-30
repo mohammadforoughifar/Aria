@@ -166,7 +166,8 @@ public sealed class MockStoreApi : IStoreApi
         var saved = new TestimonialDto(
             Guid.NewGuid().ToString("n"), "من", "", "", input.Quote, 5,
             input.Kind, input.MediaUrl, input.PosterUrl, input.DurationSeconds,
-            100, false, TestimonialStatus.Pending);
+            100, false, TestimonialStatus.Pending,
+            AuthorAvatarUrl: Me.AvatarUrl);
 
         _s.Testimonials.Add(saved);
         return Task.FromResult(saved);
@@ -834,10 +835,23 @@ public sealed class MockStoreApi : IStoreApi
             var orders = _s.Orders.Where(o => o.UserId == u.Id && o.Status != OrderStatus.Refunded).ToList();
             return new CustomerDto(u.Id, u.Email, u.FullName, u.Role, u.Company, u.Phone, u.Country,
                 u.CreatedAt, u.LastLoginAt, orders.Count, orders.Sum(o => o.TotalToman),
-                _s.Licenses.Count(l => l.UserId == u.Id));
+                _s.Licenses.Count(l => l.UserId == u.Id), u.AvatarUrl);
         }).OrderByDescending(c => c.TotalSpentToman).ToList();
 
         return Task.FromResult(Page(list, page, pageSize));
+    }
+
+    public Task<CustomerDto> SetCustomerAvatarAsync(string id, string? avatarUrl, string? previousUrl = null)
+    {
+        var user = _s.Users.First(u => u.Id == id);
+        var updated = user with { AvatarUrl = avatarUrl };
+        _s.Users[_s.Users.IndexOf(user)] = updated;
+
+        var orders = _s.Orders.Where(o => o.UserId == updated.Id && o.Status != OrderStatus.Refunded).ToList();
+        return Task.FromResult(new CustomerDto(updated.Id, updated.Email, updated.FullName, updated.Role,
+            updated.Company, updated.Phone, updated.Country, updated.CreatedAt, updated.LastLoginAt,
+            orders.Count, orders.Sum(o => o.TotalToman),
+            _s.Licenses.Count(l => l.UserId == updated.Id), updated.AvatarUrl));
     }
 
     public Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input)

@@ -94,7 +94,7 @@
                             <tr>
                                 <td>
                                     <div class="cell-user">
-                                        <span class="avatar avatar--sm cell-user__avatar">@Helpers.Fa.Initials(c.FullName)</span>
+                                        <UserAvatar Url="@c.AvatarUrl" Name="@c.FullName" CssClass="avatar--sm cell-user__avatar" />
                                         <div>
                                             <div class="cell-user__name">
                                                 @c.FullName
@@ -189,7 +189,7 @@ else
                                 </td>
                                 <td>
                                     <div class="cell-user">
-                                        <span class="avatar avatar--sm">@Helpers.Fa.Initials(t.AuthorName)</span>
+                                        <UserAvatar Url="@t.AuthorAvatarUrl" Name="@t.AuthorName" Size="34" />
                                         <span class="cell-user__meta">
                                             <span class="cell-user__name">@t.AuthorName</span>
                                             <span class="tiny muted">
@@ -261,6 +261,35 @@ else
 <Modal IsOpen="@customerOpen" Title="ویرایش مشتری" Subtitle="@editing?.Email" OnClose="@(() => customerOpen = false)">
     <ChildContent>
         <div class="stack-4">
+
+            @* تصویرِ پروفایل — مدیر می‌تواند برایِ مشتری عکس بگذارد یا بردارد. *@
+            <div class="field">
+                <span class="field__label">تصویرِ پروفایل</span>
+                <div class="row-2" style="gap:var(--sp-3);align-items:center">
+                    <UserAvatar Url="@avatarUrl" Name="@form.FullName" Size="56" />
+
+                    <div style="flex:1;min-width:0">
+                        <FileUploadField @bind-Value="avatarUrl"
+                                         Compact="true"
+                                         PickTitle="انتخاب تصویر از سیستم"
+                                         ChangeTitle="تغییرِ تصویر"
+                                         Hint="JPG، PNG یا WEBP — حداکثر ۴ مگابایت"
+                                         Alt="تصویرِ پروفایلِ مشتری" />
+
+                        @if (!string.IsNullOrWhiteSpace(avatarUrl))
+                        {
+                            <button class="btn btn--ghost btn--xs" style="margin-top:6px;color:var(--bad-600)"
+                                    @onclick="ClearAvatar" disabled="@busy">
+                                <Icon Name="trash" Size="13" /> برداشتنِ تصویر
+                            </button>
+                        }
+                    </div>
+                </div>
+                <span class="field__hint">
+                    اگر تصویری نگذاری، تصویرِ پیش‌فرضِ سایت برایِ این مشتری نشان داده می‌شود.
+                </span>
+            </div>
+
             <label class="field">
                 <span class="field__label">نام کامل</span>
                 <input class="input" @bind="form.FullName" />
@@ -553,6 +582,9 @@ else
     private CustomerDto? editing, customerForStories;
 
     private CustomerForm form = new();
+
+    /// <summary>تصویرِ جاری در فرمِ ویرایش؛ با انتخابِ فایل همان‌جا آپلود می‌شود.</summary>
+    private string? avatarUrl;
     private NewCustomerForm newCustomer = new();
 
     private IReadOnlyList<TestimonialDto>? stories;
@@ -760,6 +792,8 @@ else
             FullName = c.FullName, Company = c.Company, Country = c.Country,
             Phone = c.Phone, Role = c.Role
         };
+
+        avatarUrl = c.AvatarUrl;
         customerOpen = true;
     }
 
@@ -771,12 +805,32 @@ else
             return;
         }
 
-        await Api.UpdateCustomerAsync(editing.Id, form.FullName.Trim(), form.Company, form.Role, form.Locked);
-        customerOpen = false;
-        editing = null;
-        Toast.Push("ذخیره شد", form.FullName, ToastTone.Ok);
-        await LoadCustomers();
+        busy = true;
+        try
+        {
+            await Api.UpdateCustomerAsync(editing.Id, form.FullName.Trim(), form.Company, form.Role, form.Locked);
+
+            // تصویر فقط وقتی عوض شده باشد فرستاده می‌شود (فایلِ قبلی پاک می‌شود).
+            if (!string.Equals(avatarUrl, editing.AvatarUrl, StringComparison.OrdinalIgnoreCase))
+                await Api.SetCustomerAvatarAsync(editing.Id, Blank(avatarUrl), editing.AvatarUrl);
+
+            customerOpen = false;
+            editing = null;
+            Toast.Push("ذخیره شد", form.FullName, ToastTone.Ok);
+            await LoadCustomers();
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Bad);
+        }
+        finally
+        {
+            busy = false;
+        }
     }
+
+    /// <summary>برداشتنِ تصویر: مشتری به تصویرِ پیش‌فرض برمی‌گردد.</summary>
+    private void ClearAvatar() => avatarUrl = null;
 
     private async Task ToggleRole(CustomerDto c)
     {

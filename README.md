@@ -1022,6 +1022,63 @@ POST /api/v1/admin/files    (multipart) → { "url": "/files/9c1e….png", … }
 
 ---
 
+## ۶٫۱۶. تصویرِ پروفایلِ مشتری + تصویرِ پیش‌فرض (دورِ ۳۵)
+
+هر مشتری می‌تواند **تصویرِ پروفایل** داشته باشد. تا پیش از این، وقتی کاربر
+عکسی نداشت، حروفِ اولِ نامش نشان داده می‌شد؛ حالا در همه‌جا **یک تصویرِ
+پیش‌فرض** (`wwwroot/images/avatar-default.svg` — آدمکِ خاکستریِ ۹۶×۹۶) نشان
+داده می‌شود. مؤلفهٔ مشترکِ `UserAvatar` همین را تضمین می‌کند:
+
+```razor
+<UserAvatar Url="@c.AvatarUrl" Name="@c.FullName" Size="34" />
+```
+
+| ویژگی | رفتار |
+|---|---|
+| `Url` خالی | `<img src="/images/avatar-default.svg">` — نه حروفِ اولِ نام |
+| `Size` | فقط `width`/`height` را می‌گذارد؛ کلاس‌ها در `CssClass` |
+| متنِ جایگزین | نامِ کاربر (برایِ صفحه‌خوان و tooltip) |
+
+### مدیر: گذاشتن/برداشتنِ تصویرِ مشتری
+
+در **پنلِ مدیر ← مشتریان و تجربه‌ها ← تبِ «مشتریان»**، ستونِ نام اکنون تصویرِ
+مشتری را نشان می‌دهد. در مودالِ ویرایشِ مشتری، بالایِ فیلدها بلوکِ «تصویرِ
+پروفایل» هست: انتخابِ فایل همان‌جا آپلود می‌شود
+(`POST /api/v1/admin/files`) و با «ذخیره» به پروفایلِ مشتری می‌چسبد. دکمهٔ
+«برداشتنِ تصویر» مشتری را به تصویرِ پیش‌فرض برمی‌گرداند.
+
+```
+PUT /api/v1/admin/customers/{id}/avatar
+{ "avatarUrl": "/files/abc123.png", "previousUrl": "/files/old.png" }
+```
+
+- `avatarUrl = null` ⇒ تصویرِ پیش‌فرض.
+- فایلِ قبلی (`previousUrl`) اگر عوض شده باشد از دیسک پاک می‌شود.
+- خطاها: `avatar_url_invalid` (فقط `/files/…` یا `https://…`)،
+  `avatar_url_too_long` (بیش از ۴۰۰ نویسه)، و ۴۰۴ برایِ کاربرِ ناشناس.
+- پاسخ: همان `CustomerViewModel` با `AvatarUrl` تازه.
+
+### کجا این تصویر دیده می‌شود
+
+- پنلِ مشتری: هدرِ داشبورد، سایدبار، و صفحهٔ «پروفایل» (خودش هم می‌تواند
+  عکس بگذارد/بردارد — `POST|DELETE /api/v1/account/avatar`).
+- کارت‌هایِ «تجربه‌های مشتریان» در صفحهٔ اصلی: تصویرِ نویسندهٔ تجربه
+  (`GET /api/v1/testimonials` اکنون `authorAvatarUrl` هم برمی‌گرداند؛ تهی ⇒
+  تصویرِ پیش‌فرض).
+- پنلِ مدیر: جدولِ مشتریان و لیستِ تجربه‌ها.
+
+فایل‌هایِ دست‌خورده: `Components/UI/UserAvatar.razor` ·
+`wwwroot/images/avatar-default.svg` · `Pages/Admin/AdminCustomers.razor` ·
+`Pages/Store/Home.razor` · `Contracts/Contracts.cs` · `Services/IStoreApi.cs` ·
+`Services/StoreApiRouter.cs` · `Services/V1/V1Models.cs` · `Services/MockStoreApi.cs` ·
+`Services/MockData.cs`؛ سمتِ سرور: `AccountViewModels`، `Mappers`، `AccountService`،
+`AccountControllers`، `ContentViewModels`، `ContentServices`.
+
+پیش‌نمایشِ ثابت: `customer-avatars-preview.html` (تصویر:
+`shots/customer-avatars.png`).
+
+---
+
 ## ۷. کارهای باقی‌مانده (در صورت نیازِ شما)
 
 1. **احرازِ هویتِ واقعی**: سرور اکنون از هدرِ سادهٔ `X-User-Id` استفاده می‌کند.

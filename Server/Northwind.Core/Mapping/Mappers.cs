@@ -153,7 +153,7 @@ public static class Mappers
     public static TestimonialViewModel ToViewModel(this Testimonial t) =>
         new(t.Id, t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating,
             t.Kind, t.MediaUrl, t.PosterUrl, t.DurationSeconds, t.SortOrder, t.IsPublished,
-            t.Status, t.UserId, t.User?.Email, t.CreatedAt);
+            t.Status, t.UserId, t.User?.Email, t.CreatedAt, t.User?.AvatarUrl);
 
     public static FaqViewModel ToViewModel(this Faq f) => new(f.Id, f.Question, f.Answer);
 
@@ -175,5 +175,5 @@ public static class Mappers
 
     public static CustomerViewModel ToCustomer(this User u, int orderCount, decimal totalSpent, int licenseCount) =>
         new(u.Id, u.Email, u.FullName, u.Role, u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt,
-            orderCount, totalSpent, licenseCount);
+            orderCount, totalSpent, licenseCount, u.AvatarUrl);
 }

@@ -16,7 +16,21 @@ public sealed record UserViewModel(
 public sealed record CustomerViewModel(
     Guid Id, string Email, string FullName, Role Role, string? Company, string? Phone,
     string? Country, DateTime CreatedAt, DateTime? LastLoginAt,
-    int OrderCount, decimal TotalSpentToman, int LicenseCount);
+    int OrderCount, decimal TotalSpentToman, int LicenseCount,
+    /// <summary>تصویرِ پروفایل؛ تهی = تصویرِ پیش‌فرضِ سایت.</summary>
+    string? AvatarUrl = null);
+
+/// <summary>گذاشتن/برداشتنِ تصویرِ پروفایلِ یک مشتری توسطِ مدیر.</summary>
+public sealed class CustomerAvatarInput
+{
+    /// <summary>نشانیِ فایل (مثلِ <c>/files/….png</c>)؛ تهی = برگشت به تصویرِ پیش‌فرض.</summary>
+    [MaxLength(400)]
+    public string? AvatarUrl { get; set; }
+
+    /// <summary>نشانیِ قبلی — سرور فایلِ بی‌مصرفش را پاک می‌کند.</summary>
+    [MaxLength(400)]
+    public string? PreviousUrl { get; set; }
+}
 
 /* ============================== احراز هویت ============================== */
 
