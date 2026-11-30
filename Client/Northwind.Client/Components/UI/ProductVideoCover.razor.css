@@ -98,8 +98,8 @@
 
 .pvc-ripple {
   position: absolute;
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   border: 2px solid rgba(245, 158, 11, 0.72);
   box-shadow: 0 0 22px rgba(245, 158, 11, 0.45);
@@ -125,21 +125,22 @@
 
 .pvc-play {
   position: relative;
-  width: 68px;
-  height: 68px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  border: 2px solid rgba(251, 191, 36, 0.85);
-  background: linear-gradient(155deg, rgba(30, 58, 138, 0.88), rgba(11, 31, 58, 0.94));
-  color: #FDE68A;
+  border: 1.5px solid rgba(191, 219, 254, 0.45);
+  background: rgba(15, 34, 74, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #E2E8F0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
   box-shadow:
-    0 0 0 6px rgba(245, 158, 11, 0.12),
-    0 12px 30px rgba(4, 10, 26, 0.65),
-    0 0 24px rgba(245, 158, 11, 0.25);
+    0 0 0 5px rgba(96, 165, 250, 0.08),
+    0 10px 28px rgba(4, 10, 26, 0.55);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
               border-color 0.28s ease,
               box-shadow 0.28s ease,
@@ -156,14 +157,14 @@
 
 .pvc-stage:hover .pvc-play,
 .pvc-play:hover {
-  transform: scale(1.08);
-  border-color: #FDE68A;
+  transform: scale(1.09);
+  border-color: rgba(253, 230, 138, 0.9);
   color: #FFFFFF;
-  background: linear-gradient(155deg, #2563EB, #1E3A8A);
+  background: linear-gradient(155deg, rgba(37, 99, 235, 0.9), rgba(30, 58, 138, 0.94));
   box-shadow:
-    0 0 0 9px rgba(245, 158, 11, 0.22),
-    0 14px 34px rgba(4, 10, 26, 0.72),
-    0 0 34px rgba(251, 191, 36, 0.55);
+    0 0 0 8px rgba(245, 158, 11, 0.2),
+    0 14px 34px rgba(4, 10, 26, 0.7),
+    0 0 30px rgba(251, 191, 36, 0.45);
 }
 
 .pvc-play:focus-visible {
@@ -177,23 +178,26 @@
 }
 
 .pvc-caption {
-  margin-top: 4px;
-  padding: 6px 14px;
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(6, 13, 30, 0.68);
-  border: 1px solid rgba(147, 197, 253, 0.2);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #E2E8F0;
-  font-size: 0.84rem;
+  background: rgba(6, 13, 30, 0.56);
+  border: 1px solid rgba(147, 197, 253, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(226, 232, 240, 0.88);
+  font-size: 0.78rem;
   font-weight: 500;
   line-height: 1.5;
   text-align: center;
-  max-width: min(90%, 440px);
+  max-width: min(88%, 400px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 }
 
 .pvc-caption strong {

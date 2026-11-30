@@ -1,22 +1,28 @@
 /* ============================================================================
    product-video-cover.js — کاور تعاملی موشن برای ویدیوی معرفی محصول
    ----------------------------------------------------------------------------
-   - مرجع حرکتی: ذرات فضایی کم‌نور + دکمه مرکزی + دو دستِ رو‌به‌رو هم که
-     انگشت اشاره را به‌سمت مرکز دراز می‌کنند، مکث/لرزش ظریف دارند و عقب می‌کشند.
-   - پالت اختصاصی سایت: آبی نیمه‌شب (#060D1E / #0B1F3A)، دست خطی آبی روشن
-     (#60A5FA)، دست سایه‌روشن آبی سرمه‌ای (#1E3A8A / #3B82F6)، تأکید طلایی (#F59E0B).
+   - الهام دقیق حرکتی از ویدیوی مرجع (pinterest-video57.mp4):
+     · ذرات ریزِ ستاره‌مانند و آرام در پس‌زمینهٔ سرمه‌ای عمیق
+     · دکمهٔ مرکزی پخش
+     · دو دستِ رو‌به‌رو هم از گوشهٔ بالا-چپ (خطی سیمیِ کوادِ تمیز با پنهان‌کردن
+       خطوط پشت) و گوشهٔ پایین-راست (سه‌بعدیِ نرم با نورپردازی لبه):
+       در حالت استراحت با مچِ خم و انگشت‌های رها در لبهٔ کادر نفس می‌کشند؛
+       هنگام پیشروی یا هاور موس، هم‌زمان مچ صاف شده، انگشت اشاره کشیده و
+       روبه‌روی لبه‌های دکمهٔ Play قرار می‌گیرد و سپس به حالت استراحت برمی‌گردد.
    - مسیر A (پیش‌فرض): Three.js + GLTFLoader + مدل‌های محلی دست MIT + GSAP
-   - مسیر B (پشتیبان): Canvas 2D ذرات + دو دست SVG خطی/سایه‌روشن بدون WebGL
+     (با امتداد ساعد تا لبهٔ کادر، حذف قطرهای کواد با جوش مختصات، و انیمیشن
+     مستقیم استخوان‌های اسکلت در هر فریم)
+   - مسیر B (پشتیبان): Canvas 2D ذرات + دو دست SVG متحرک با انگشتِ بازشونده
    - حالت reduced-motion: پوستر ایستای تمیز بدون انیمیشن
    ============================================================================ */
 
 const DEFAULT_CFG = {
-  cycleDurationSec: 7.2,
+  cycleDurationSec: 7.4,
   fadeOutMs: 400,
   desktopParticles: 240,
-  mobileParticles: 90,
-  liteDesktopParticles: 70,
-  liteMobileParticles: 38,
+  mobileParticles: 95,
+  liteDesktopParticles: 80,
+  liteMobileParticles: 40,
   maxDpr: 2,
   models: {
     left: 'models/hands/left.glb',
@@ -24,11 +30,12 @@ const DEFAULT_CFG = {
   },
   palette: {
     bgTop: '#060D1E',
+    bgFill: '#08132B',
     bgBottom: '#0B1F3A',
     wireBlue: '#60A5FA',
     wireHighlight: '#BAE6FD',
-    solidBase: '#162F66',
-    solidRim: '#3B82F6',
+    solidBase: '#132D66',
+    solidRim: '#60A5FA',
     accentGold: '#F59E0B',
     accentBright: '#FDE68A'
   }
@@ -65,20 +72,17 @@ function detectTier() {
   if (isReducedMotion()) return 'reduced';
   if (typeof window === 'undefined' || typeof document === 'undefined') return 'reduced';
 
-  const cores = Number(navigator.hardwareConcurrency || 4);
-  const mem = Number(navigator.deviceMemory || 4);
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth < 768;
-
-  if (cores <= 2 || mem <= 2 || (isMobile && cores <= 4 && mem <= 2)) {
+  const nav = typeof navigator !== 'undefined' ? navigator : {};
+  const cores = Number(nav.hardwareConcurrency || 4);
+  const mem = Number(nav.deviceMemory || 4);
+  if (cores <= 1 || mem <= 1) {
     return 'lite';
   }
 
   try {
     const testCanvas = document.createElement('canvas');
-    const gl = testCanvas.getContext('webgl2', {
-      powerPreference: 'high-performance',
-      failIfMajorPerformanceCaveat: true
-    });
+    const gl = testCanvas.getContext('webgl2', { powerPreference: 'high-performance' })
+      || testCanvas.getContext('webgl', { powerPreference: 'high-performance' });
     if (!gl) return 'lite';
     const lose = gl.getExtension('WEBGL_lose_context');
     if (lose) lose.loseContext();
@@ -162,7 +166,7 @@ function reconcileActiveCovers() {
 
   if (!visibleEntries.length) return;
 
-  // حداکثر یک کاور در هر زمان بالای صفحه فعال باشد: نزدیک‌ترین به بالای دید با بیشترین دید
+  // حداکثر یک کاور در هر زمان بالای صفحه فعال باشد
   visibleEntries.sort((a, b) => {
     const aAboveFold = a.lastTop >= -a.el.clientHeight * 0.4 ? 0 : 1;
     const bAboveFold = b.lastTop >= -b.el.clientHeight * 0.4 ? 0 : 1;
@@ -180,8 +184,226 @@ function reconcileActiveCovers() {
 }
 
 /* ============================================================================
-   ابزار هندسهٔ دست GLB: تشخیص لبه‌های کواد + بازسازی اسکلت + پوزینگ
+   ابزار هندسهٔ دست GLB: امتداد ساعد + حذف قطرهای کواد + انیمیشن استخوان
    ============================================================================ */
+
+function buildSpatialVertexMap(posAttr) {
+  const vertCount = posAttr.count;
+  const uniqueMap = new Map();
+  const vertToUnique = new Int32Array(vertCount);
+  for (let i = 0; i < vertCount; i++) {
+    const rx = Math.round(posAttr.getX(i) * 100000);
+    const ry = Math.round(posAttr.getY(i) * 100000);
+    const rz = Math.round(posAttr.getZ(i) * 100000);
+    const key = `${rx}_${ry}_${rz}`;
+    let u = uniqueMap.get(key);
+    if (u === undefined) {
+      u = i;
+      uniqueMap.set(key, i);
+    }
+    vertToUnique[i] = u;
+  }
+  return vertToUnique;
+}
+
+/**
+ * درپوشِ بالاییِ مچ (۱۸ مثلثِ انتهایی) را حذف کرده و ۹ حلقهٔ کوادِ پیوسته
+ * برای امتداد طبیعی ساعد به هندسه اضافه می‌کند تا مچ دست از لبه‌های کادر خارج شود.
+ */
+function extendForearmGeometry(THREE, srcGeo, wristSkinIndex) {
+  const posAttr = srcGeo.attributes.position;
+  const indexAttr = srcGeo.index;
+  const skinIdxAttr = srcGeo.attributes.skinIndex;
+  const skinWgtAttr = srcGeo.attributes.skinWeight;
+  const uvAttr = srcGeo.attributes.uv;
+
+  if (!indexAttr || !posAttr || !skinIdxAttr || !skinWgtAttr) {
+    return srcGeo.clone();
+  }
+
+  const v2u = buildSpatialVertexMap(posAttr);
+  const idxArr = indexAttr.array;
+  const triCount = (idxArr.length / 3) | 0;
+
+  const pA = new THREE.Vector3();
+  const pB = new THREE.Vector3();
+  const pC = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const fn = new THREE.Vector3();
+
+  const keptIndices = [];
+  const edgeCounts = new Map();
+  const edgeHalf = new Map();
+
+  for (let t = 0; t < triCount; t++) {
+    const a = idxArr[t * 3];
+    const b = idxArr[t * 3 + 1];
+    const c = idxArr[t * 3 + 2];
+
+    pA.fromBufferAttribute(posAttr, a);
+    pB.fromBufferAttribute(posAttr, b);
+    pC.fromBufferAttribute(posAttr, c);
+    e1.subVectors(pB, pA);
+    e2.subVectors(pC, pA);
+    fn.crossVectors(e1, e2);
+    const len = fn.length();
+    const minY = Math.min(pA.y, pB.y, pC.y);
+    const ny = len > 1e-9 ? fn.y / len : 0;
+
+    // ۱۸ مثلثِ درپوشِ صاف روی سر مچ را حذف کن
+    if (ny > 0.72 && minY > 0.062) {
+      continue;
+    }
+
+    keptIndices.push(a, b, c);
+    const pairs = [[a, b], [b, c], [c, a]];
+    for (let k = 0; k < 3; k++) {
+      const u0 = v2u[pairs[k][0]];
+      const u1 = v2u[pairs[k][1]];
+      const key = u0 < u1 ? `${u0}_${u1}` : `${u1}_${u0}`;
+      edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
+      edgeHalf.set(key, [u0, u1]);
+    }
+  }
+
+  const nextMap = new Map();
+  let startVert = -1;
+  for (const [key, cnt] of edgeCounts.entries()) {
+    if (cnt === 1) {
+      const [u0, u1] = edgeHalf.get(key);
+      // جهت معکوسِ نصف‌البهٔ بدنه تا پیچش مثلث‌های جدید با بدنه هم‌جهت شود
+      nextMap.set(u1, u0);
+      if (startVert < 0) startVert = u1;
+    }
+  }
+
+  const ring = [];
+  if (startVert >= 0) {
+    let cur = startVert;
+    const seen = new Set();
+    while (cur !== undefined && !seen.has(cur) && ring.length < 64) {
+      seen.add(cur);
+      ring.push(cur);
+      cur = nextMap.get(cur);
+    }
+  }
+
+  // کپی آرایه‌های پایه و افزودن حلقه‌های ساعد
+  const origVertCount = posAttr.count;
+  const ringLen = ring.length;
+  const ringsSpec = [
+    { dy: 0.020, yFlat: 0.25, sc: 1.01 },
+    { dy: 0.044, yFlat: 0.60, sc: 1.03 },
+    { dy: 0.072, yFlat: 0.90, sc: 1.06 },
+    { dy: 0.105, yFlat: 1.00, sc: 1.09 },
+    { dy: 0.142, yFlat: 1.00, sc: 1.13 },
+    { dy: 0.184, yFlat: 1.00, sc: 1.17 },
+    { dy: 0.232, yFlat: 1.00, sc: 1.22 },
+    { dy: 0.286, yFlat: 1.00, sc: 1.27 },
+    { dy: 0.346, yFlat: 1.00, sc: 1.32 }
+  ];
+
+  const extraVertCount = ringLen >= 3 ? ringsSpec.length * ringLen : 0;
+  const totalVerts = origVertCount + extraVertCount;
+
+  const newPos = new Float32Array(totalVerts * 3);
+  const newSkinIdx = new Uint16Array(totalVerts * 4);
+  const newSkinWgt = new Float32Array(totalVerts * 4);
+  const newUv = uvAttr ? new Float32Array(totalVerts * 2) : null;
+
+  for (let i = 0; i < origVertCount; i++) {
+    newPos[i * 3] = posAttr.getX(i);
+    newPos[i * 3 + 1] = posAttr.getY(i);
+    newPos[i * 3 + 2] = posAttr.getZ(i);
+
+    newSkinIdx[i * 4] = skinIdxAttr.getX(i);
+    newSkinIdx[i * 4 + 1] = skinIdxAttr.getY(i);
+    newSkinIdx[i * 4 + 2] = skinIdxAttr.getZ(i);
+    newSkinIdx[i * 4 + 3] = skinIdxAttr.getW(i);
+
+    newSkinWgt[i * 4] = skinWgtAttr.getX(i);
+    newSkinWgt[i * 4 + 1] = skinWgtAttr.getY(i);
+    newSkinWgt[i * 4 + 2] = skinWgtAttr.getZ(i);
+    newSkinWgt[i * 4 + 3] = skinWgtAttr.getW(i);
+
+    if (newUv && uvAttr) {
+      newUv[i * 2] = uvAttr.getX(i);
+      newUv[i * 2 + 1] = uvAttr.getY(i);
+    }
+  }
+
+  if (extraVertCount > 0) {
+    let cx = 0, cy = 0, cz = 0;
+    for (let k = 0; k < ringLen; k++) {
+      const vi = ring[k];
+      cx += posAttr.getX(vi);
+      cy += posAttr.getY(vi);
+      cz += posAttr.getZ(vi);
+    }
+    cx /= ringLen;
+    cy /= ringLen;
+    cz /= ringLen;
+
+    let prevRing = ring.slice();
+    let writeCursor = origVertCount;
+
+    for (let r = 0; r < ringsSpec.length; r++) {
+      const { dy, yFlat, sc } = ringsSpec[r];
+      const nextRing = new Array(ringLen);
+
+      for (let k = 0; k < ringLen; k++) {
+        const baseIdx = ring[k];
+        const x0 = posAttr.getX(baseIdx);
+        const y0 = posAttr.getY(baseIdx);
+        const z0 = posAttr.getZ(baseIdx);
+
+        const vx = cx + (x0 - cx) * sc;
+        const vy = y0 * (1 - yFlat) + cy * yFlat + dy;
+        const vz = cz + (z0 - cz) * sc;
+
+        const ni = writeCursor++;
+        newPos[ni * 3] = vx;
+        newPos[ni * 3 + 1] = vy;
+        newPos[ni * 3 + 2] = vz;
+
+        newSkinIdx[ni * 4] = wristSkinIndex;
+        newSkinIdx[ni * 4 + 1] = 0;
+        newSkinIdx[ni * 4 + 2] = 0;
+        newSkinIdx[ni * 4 + 3] = 0;
+
+        newSkinWgt[ni * 4] = 1.0;
+        newSkinWgt[ni * 4 + 1] = 0;
+        newSkinWgt[ni * 4 + 2] = 0;
+        newSkinWgt[ni * 4 + 3] = 0;
+
+        if (newUv && uvAttr) {
+          newUv[ni * 2] = uvAttr.getX(baseIdx);
+          newUv[ni * 2 + 1] = uvAttr.getY(baseIdx);
+        }
+        nextRing[k] = ni;
+      }
+
+      for (let k = 0; k < ringLen; k++) {
+        const a0 = prevRing[k];
+        const b0 = prevRing[(k + 1) % ringLen];
+        const a1 = nextRing[k];
+        const b1 = nextRing[(k + 1) % ringLen];
+        keptIndices.push(a0, b0, b1, a0, b1, a1);
+      }
+      prevRing = nextRing;
+    }
+  }
+
+  const outGeo = new THREE.BufferGeometry();
+  outGeo.setAttribute('position', new THREE.BufferAttribute(newPos, 3));
+  outGeo.setAttribute('skinIndex', new THREE.BufferAttribute(newSkinIdx, 4));
+  outGeo.setAttribute('skinWeight', new THREE.BufferAttribute(newSkinWgt, 4));
+  if (newUv) outGeo.setAttribute('uv', new THREE.BufferAttribute(newUv, 2));
+  outGeo.setIndex(keptIndices);
+  outGeo.computeVertexNormals();
+  return outGeo;
+}
 
 function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
   const posAttr = srcGeo.attributes.position;
@@ -189,6 +411,7 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
   const edgeTris = new Map();
 
   if (indexAttr) {
+    const v2u = buildSpatialVertexMap(posAttr);
     const idxArr = indexAttr.array;
     const triCount = (idxArr.length / 3) | 0;
     const normals = new Float32Array(triCount * 3);
@@ -216,9 +439,9 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
 
       const pairs = [[a, b], [b, c], [c, a]];
       for (let k = 0; k < 3; k++) {
-        const i0 = pairs[k][0];
-        const i1 = pairs[k][1];
-        const key = i0 < i1 ? `${i0}_${i1}` : `${i1}_${i0}`;
+        const u0 = v2u[pairs[k][0]];
+        const u1 = v2u[pairs[k][1]];
+        const key = u0 < u1 ? `${u0}_${u1}` : `${u1}_${u0}`;
         let list = edgeTris.get(key);
         if (!list) {
           list = [];
@@ -243,7 +466,7 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
       const dot = normals[t0 * 3] * normals[t1 * 3]
         + normals[t0 * 3 + 1] * normals[t1 * 3 + 1]
         + normals[t0 * 3 + 2] * normals[t1 * 3 + 2];
-      if (dot <= 0.88) continue;
+      if (dot <= 0.60) continue;
 
       const sep = key.indexOf('_');
       const e0 = Number(key.slice(0, sep));
@@ -258,12 +481,15 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
         const c = idxArr[t * 3 + 2];
         const pairs = [[a, b], [b, c], [c, a]];
         for (const [p0, p1] of pairs) {
-          if ((p0 === e0 && p1 === e1) || (p0 === e1 && p1 === e0)) continue;
+          const u0 = v2u[p0];
+          const u1 = v2u[p1];
+          const k2 = u0 < u1 ? `${u0}_${u1}` : `${u1}_${u0}`;
+          if (k2 === key) continue;
           outerSum += dist(p0, p1);
           outerCount++;
         }
       }
-      if (outerCount > 0 && el > (outerSum / outerCount) * 1.12) {
+      if (outerCount > 0 && el > (outerSum / outerCount) * 1.05) {
         diagEdges.add(key);
       }
     }
@@ -273,10 +499,12 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
     const vertCount = nPos.count;
     const baryArr = new Float32Array(vertCount * 3);
     const maskArr = new Float32Array(vertCount * 3);
-    const metaArr = new Float32Array(vertCount * 2); // x: tipGlow, y: wristFade
+    const metaArr = new Float32Array(vertCount * 2); // x: tipGlow, y: armFade
 
     const keepKey = (i0, i1) => {
-      const k = i0 < i1 ? `${i0}_${i1}` : `${i1}_${i0}`;
+      const u0 = v2u[i0];
+      const u1 = v2u[i1];
+      const k = u0 < u1 ? `${u0}_${u1}` : `${u1}_${u0}`;
       return diagEdges.has(k) ? 0.0 : 1.0;
     };
 
@@ -284,7 +512,7 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
       const a = idxArr[t * 3];
       const b = idxArr[t * 3 + 1];
       const c = idxArr[t * 3 + 2];
-      // opposite edges: v0->edge(b,c), v1->edge(c,a), v2->edge(a,b)
+      // اضلاع روبه‌رو: v0->(b,c), v1->(c,a), v2->(a,b)
       const m0 = keepKey(b, c);
       const m1 = keepKey(c, a);
       const m2 = keepKey(a, b);
@@ -306,11 +534,11 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
         const dy = vy - tipModelPos.y;
         const dz = vz - tipModelPos.z;
         const dTip = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        const tipGlow = Math.max(0, Math.min(1, 1 - dTip / 0.052));
-        // محو شدن نرم انتهای ساعد/مچ (mچ حول +0.056 تا +0.078)
-        const wristFade = Math.max(0.04, Math.min(1, (0.076 - vy) / 0.062));
+        const tipGlow = Math.max(0, Math.min(1, 1 - dTip / 0.048));
+        // محوشدن بسیار نرم فقط در انتهای دورِ ساعد بیرون از کادر
+        const armFade = vy < 0.24 ? 1.0 : Math.max(0.05, Math.min(1, (0.43 - vy) / 0.19));
         metaArr[vi * 2] = tipGlow;
-        metaArr[vi * 2 + 1] = wristFade;
+        metaArr[vi * 2 + 1] = armFade;
       }
     }
 
@@ -323,7 +551,12 @@ function buildQuadNonIndexedGeometry(THREE, srcGeo, tipModelPos) {
   return srcGeo.clone();
 }
 
-function poseHandSkeleton(THREE, rootScene, isLeft) {
+/**
+ * سلسله‌مراتب واقعی استخوان‌های دست را می‌سازد و دو حالت دقیق
+ * استراحت (انگشتان خم و آویزان) و کشش (انگشت اشاره صاف به سمت دکمه)
+ * را محاسبه می‌کند تا در هر فریم با slerp پویا درون‌یابی شوند.
+ */
+function setupHandSkeletonAnimator(THREE, rootScene, isLeft) {
   rootScene.updateMatrixWorld(true);
   const byName = new Map();
   let skinnedMesh = null;
@@ -333,16 +566,15 @@ function poseHandSkeleton(THREE, rootScene, isLeft) {
     if (obj.isSkinnedMesh && !skinnedMesh) skinnedMesh = obj;
   });
 
-  // اتصال سلسله‌مراتبی واقعی استخوان‌ها (در فایل اصلی زیر Armature هم‌سطح‌اند)
   const fingerDefs = [
-    { prefix: 'thumb', chain: ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'] },
-    { prefix: 'index', chain: ['wrist', 'index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip'] },
-    { prefix: 'middle', chain: ['wrist', 'middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip'] },
-    { prefix: 'ring', chain: ['wrist', 'ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip'] },
-    { prefix: 'pinky', chain: ['wrist', 'pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-phalanx-distal', 'pinky-finger-tip'] }
+    ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'],
+    ['wrist', 'index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip'],
+    ['wrist', 'middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip'],
+    ['wrist', 'ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip'],
+    ['wrist', 'pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-phalanx-distal', 'pinky-finger-tip']
   ];
 
-  for (const { chain } of fingerDefs) {
+  for (const chain of fingerDefs) {
     for (let i = 0; i < chain.length - 1; i++) {
       const parent = byName.get(chain[i]);
       const child = byName.get(chain[i + 1]);
@@ -352,6 +584,35 @@ function poseHandSkeleton(THREE, rootScene, isLeft) {
     }
   }
   rootScene.updateMatrixWorld(true);
+
+  const wristBone = byName.get('wrist');
+  let wristSkinIndex = 0;
+  if (skinnedMesh && skinnedMesh.skeleton && wristBone) {
+    const idx = skinnedMesh.skeleton.bones.indexOf(wristBone);
+    if (idx >= 0) wristSkinIndex = idx;
+  }
+
+  // ذخیره کواترنیون پایه پیش از پوزینگ
+  const animBoneNames = [];
+  const bindQuats = new Map();
+  for (const chain of fingerDefs) {
+    for (let i = 1; i < chain.length - 1; i++) {
+      const bn = chain[i];
+      const b = byName.get(bn);
+      if (b && !bindQuats.has(bn)) {
+        animBoneNames.push(bn);
+        bindQuats.set(bn, b.quaternion.clone());
+      }
+    }
+  }
+
+  const resetToBind = () => {
+    for (const bn of animBoneNames) {
+      const b = byName.get(bn);
+      if (b) b.quaternion.copy(bindQuats.get(bn));
+    }
+    rootScene.updateMatrixWorld(true);
+  };
 
   const rotateInModelSpace = (boneName, axisArr, angle) => {
     const bone = byName.get(boneName);
@@ -371,42 +632,107 @@ function poseHandSkeleton(THREE, rootScene, isLeft) {
   };
 
   const s = isLeft ? 1 : -1;
-  // شست به آرامی به سمت داخل کف دست جمع می‌شود تا سیلوئت مثل مرجع تمیز باشد
-  rotateInModelSpace('thumb-metacarpal', [0.05 * s, 0.85 * s, 0.45 * s], 0.56);
-  rotateInModelSpace('thumb-phalanx-proximal', [0.1 * s, 0.2 * s, s], 0.38);
-  rotateInModelSpace('thumb-phalanx-distal', [0, 0, s], 0.34);
 
-  // انگشت اشاره: کشیده و کمی آمادهٔ لمس
-  rotateInModelSpace('index-finger-phalanx-proximal', [0, 0, s], -0.10);
-  rotateInModelSpace('index-finger-phalanx-intermediate', [0, 0, s], 0.05);
-  rotateInModelSpace('index-finger-phalanx-distal', [0, 0, s], 0.04);
-
-  // سه انگشت دیگر با انحنای طبیعی رو به کف دست
-  rotateInModelSpace('middle-finger-phalanx-proximal', [0, 0, s], 0.56);
-  rotateInModelSpace('middle-finger-phalanx-intermediate', [0, 0, s], 0.66);
-  rotateInModelSpace('middle-finger-phalanx-distal', [0, 0, s], 0.38);
-
-  rotateInModelSpace('ring-finger-phalanx-proximal', [0, 0, s], 0.76);
-  rotateInModelSpace('ring-finger-phalanx-intermediate', [0, 0, s], 0.84);
-  rotateInModelSpace('ring-finger-phalanx-distal', [0, 0, s], 0.48);
-
-  rotateInModelSpace('pinky-finger-phalanx-proximal', [0, 0, s], 0.90);
-  rotateInModelSpace('pinky-finger-phalanx-intermediate', [0, 0, s], 0.92);
-  rotateInModelSpace('pinky-finger-phalanx-distal', [0, 0, s], 0.54);
-
+  // پوز ۱: حالت استراحت (کل انگشت‌ها با انحنای آرام رو به پایین)
+  resetToBind();
+  if (isLeft) {
+    rotateInModelSpace('thumb-metacarpal', [0.05 * s, 0.8 * s, 0.45 * s], 0.18);
+    rotateInModelSpace('thumb-phalanx-proximal', [0.1 * s, 0.2 * s, s], 0.55);
+    rotateInModelSpace('thumb-phalanx-distal', [0, 0, s], 0.45);
+    rotateInModelSpace('index-finger-phalanx-proximal', [0, 0, s], 0.75);
+    rotateInModelSpace('index-finger-phalanx-intermediate', [0, 0, s], 0.85);
+    rotateInModelSpace('index-finger-phalanx-distal', [0, 0, s], 0.48);
+    rotateInModelSpace('middle-finger-phalanx-proximal', [0, 0, s], 0.88);
+    rotateInModelSpace('middle-finger-phalanx-intermediate', [0, 0, s], 0.95);
+    rotateInModelSpace('middle-finger-phalanx-distal', [0, 0, s], 0.55);
+    rotateInModelSpace('ring-finger-phalanx-proximal', [0, 0, s], 0.96);
+    rotateInModelSpace('ring-finger-phalanx-intermediate', [0, 0, s], 1.00);
+    rotateInModelSpace('ring-finger-phalanx-distal', [0, 0, s], 0.58);
+    rotateInModelSpace('pinky-finger-phalanx-proximal', [0, 0, s], 1.06);
+    rotateInModelSpace('pinky-finger-phalanx-intermediate', [0, 0, s], 1.05);
+    rotateInModelSpace('pinky-finger-phalanx-distal', [0, 0, s], 0.60);
+  } else {
+    rotateInModelSpace('thumb-metacarpal', [0.05 * s, 0.8 * s, 0.45 * s], 0.42);
+    rotateInModelSpace('thumb-phalanx-proximal', [0.1 * s, 0.2 * s, s], 0.45);
+    rotateInModelSpace('thumb-phalanx-distal', [0, 0, s], 0.40);
+    rotateInModelSpace('index-finger-phalanx-proximal', [0, 0, s], 0.55);
+    rotateInModelSpace('index-finger-phalanx-intermediate', [0, 0, s], 0.65);
+    rotateInModelSpace('index-finger-phalanx-distal', [0, 0, s], 0.40);
+    rotateInModelSpace('middle-finger-phalanx-proximal', [0, 0, s], 0.80);
+    rotateInModelSpace('middle-finger-phalanx-intermediate', [0, 0, s], 0.85);
+    rotateInModelSpace('middle-finger-phalanx-distal', [0, 0, s], 0.50);
+    rotateInModelSpace('ring-finger-phalanx-proximal', [0, 0, s], 0.92);
+    rotateInModelSpace('ring-finger-phalanx-intermediate', [0, 0, s], 0.95);
+    rotateInModelSpace('ring-finger-phalanx-distal', [0, 0, s], 0.55);
+    rotateInModelSpace('pinky-finger-phalanx-proximal', [0, 0, s], 1.00);
+    rotateInModelSpace('pinky-finger-phalanx-intermediate', [0, 0, s], 1.00);
+    rotateInModelSpace('pinky-finger-phalanx-distal', [0, 0, s], 0.58);
+  }
   rootScene.updateMatrixWorld(true);
+  const restQuats = new Map();
+  for (const bn of animBoneNames) {
+    restQuats.set(bn, byName.get(bn).quaternion.clone());
+  }
 
-  const tipBone = byName.get('index-finger-tip');
-  const tipWorld = new THREE.Vector3(0, -0.114, -0.011);
-  if (tipBone) tipBone.getWorldPosition(tipWorld);
+  // پوز ۲: حالت کشش (انگشت اشاره مستقیم کشیده به مرکز، سایر انگشتان با قوس زیبا)
+  resetToBind();
+  if (isLeft) {
+    rotateInModelSpace('thumb-metacarpal', [0.05 * s, 0.8 * s, 0.45 * s], 0.14);
+    rotateInModelSpace('thumb-phalanx-proximal', [0.1 * s, 0.2 * s, s], 0.22);
+    rotateInModelSpace('thumb-phalanx-distal', [0, 0, s], 0.18);
+    rotateInModelSpace('index-finger-phalanx-proximal', [0, 0, s], -0.04);
+    rotateInModelSpace('index-finger-phalanx-intermediate', [0, 0, s], 0.04);
+    rotateInModelSpace('index-finger-phalanx-distal', [0, 0, s], 0.03);
+    rotateInModelSpace('middle-finger-phalanx-proximal', [0, 0, s], 0.62);
+    rotateInModelSpace('middle-finger-phalanx-intermediate', [0, 0, s], 0.78);
+    rotateInModelSpace('middle-finger-phalanx-distal', [0, 0, s], 0.44);
+    rotateInModelSpace('ring-finger-phalanx-proximal', [0, 0, s], 0.80);
+    rotateInModelSpace('ring-finger-phalanx-intermediate', [0, 0, s], 0.88);
+    rotateInModelSpace('ring-finger-phalanx-distal', [0, 0, s], 0.48);
+    rotateInModelSpace('pinky-finger-phalanx-proximal', [0, 0, s], 0.94);
+    rotateInModelSpace('pinky-finger-phalanx-intermediate', [0, 0, s], 0.94);
+    rotateInModelSpace('pinky-finger-phalanx-distal', [0, 0, s], 0.52);
+  } else {
+    rotateInModelSpace('thumb-metacarpal', [0.05 * s, 0.8 * s, 0.45 * s], 0.55);
+    rotateInModelSpace('thumb-phalanx-proximal', [0.1 * s, 0.2 * s, s], 0.30);
+    rotateInModelSpace('thumb-phalanx-distal', [0, 0, s], 0.28);
+    rotateInModelSpace('index-finger-phalanx-proximal', [0, 0, s], -0.06);
+    rotateInModelSpace('index-finger-phalanx-intermediate', [0, 0, s], 0.04);
+    rotateInModelSpace('index-finger-phalanx-distal', [0, 0, s], 0.02);
+    rotateInModelSpace('middle-finger-phalanx-proximal', [0, 0, s], 0.55);
+    rotateInModelSpace('middle-finger-phalanx-intermediate', [0, 0, s], 0.68);
+    rotateInModelSpace('middle-finger-phalanx-distal', [0, 0, s], 0.38);
+    rotateInModelSpace('ring-finger-phalanx-proximal', [0, 0, s], 0.78);
+    rotateInModelSpace('ring-finger-phalanx-intermediate', [0, 0, s], 0.86);
+    rotateInModelSpace('ring-finger-phalanx-distal', [0, 0, s], 0.46);
+    rotateInModelSpace('pinky-finger-phalanx-proximal', [0, 0, s], 0.92);
+    rotateInModelSpace('pinky-finger-phalanx-intermediate', [0, 0, s], 0.92);
+    rotateInModelSpace('pinky-finger-phalanx-distal', [0, 0, s], 0.50);
+  }
+  rootScene.updateMatrixWorld(true);
+  const reachQuats = new Map();
+  for (const bn of animBoneNames) {
+    reachQuats.set(bn, byName.get(bn).quaternion.clone());
+  }
 
-  // موقعیت نوک در فضای مدل اولیه برای گرادیانت حرارتی نوک انگشت
   const tipBindApprox = new THREE.Vector3(isLeft ? -0.025 : 0.027, -0.114, -0.011);
 
-  return { skinnedMesh, tipInRoot: tipWorld, tipBindApprox };
+  const applyPoseFactor = (t) => {
+    const k = Math.max(0, Math.min(1, t));
+    for (const bn of animBoneNames) {
+      const b = byName.get(bn);
+      if (b) b.quaternion.slerpQuaternions(restQuats.get(bn), reachQuats.get(bn), k);
+    }
+    rootScene.updateMatrixWorld(true);
+  };
+
+  // آغاز در حالت کشش کامل برای محاسبه دقیق لنگر نوک انگشت اشاره
+  applyPoseFactor(1);
+
+  return { skinnedMesh, wristSkinIndex, tipBindApprox, applyPoseFactor };
 }
 
-function buildHandBasisQuaternion(THREE, isLeft, fingersDirArr, backHintArr) {
+function buildHandBasisQuaternion(THREE, isLeft, fingersDirArr, backHintArr, rollRad = 0) {
   const f = new THREE.Vector3(...fingersDirArr).normalize();
   const Y = f.clone().negate();
   const backHint = new THREE.Vector3(...backHintArr);
@@ -414,25 +740,32 @@ function buildHandBasisQuaternion(THREE, isLeft, fingersDirArr, backHintArr) {
   const X = isLeft ? bOrth.clone().negate() : bOrth.clone();
   const Z = new THREE.Vector3().crossVectors(X, Y).normalize();
   const m = new THREE.Matrix4().makeBasis(X, Y, Z);
-  return new THREE.Quaternion().setFromRotationMatrix(m);
+  const q = new THREE.Quaternion().setFromRotationMatrix(m);
+  if (Math.abs(rollRad) > 1e-5) {
+    const qRoll = new THREE.Quaternion().setFromAxisAngle(Y, rollRad);
+    q.premultiply(qRoll);
+  }
+  return q;
 }
 
 function createWireframeQuadMaterial(THREE, uniforms) {
   const mat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#091632'),
-    emissive: new THREE.Color('#060D1E'),
-    roughness: 0.5,
-    metalness: 0.1,
+    color: new THREE.Color(DEFAULT_CFG.palette.bgFill),
+    emissive: new THREE.Color(DEFAULT_CFG.palette.bgTop),
+    roughness: 0.9,
+    metalness: 0.0,
     transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide
+    depthWrite: true,
+    side: THREE.FrontSide
   });
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTouchGlow = uniforms.uTouchGlow;
     shader.uniforms.uWireOpacity = uniforms.uWireOpacity;
     shader.uniforms.uLineThickness = uniforms.uLineThickness;
+    shader.uniforms.uBgColor = uniforms.uBgColor;
     shader.uniforms.uWireColor = uniforms.uWireColor;
+    shader.uniforms.uWireHighlight = uniforms.uWireHighlight;
     shader.uniforms.uGoldColor = uniforms.uGoldColor;
 
     shader.vertexShader = shader.vertexShader
@@ -461,7 +794,9 @@ function createWireframeQuadMaterial(THREE, uniforms) {
         uniform float uTouchGlow;
         uniform float uWireOpacity;
         uniform float uLineThickness;
+        uniform vec3 uBgColor;
         uniform vec3 uWireColor;
+        uniform vec3 uWireHighlight;
         uniform vec3 uGoldColor;
         varying vec3 vBary;
         varying vec3 vEdgeMask;
@@ -474,26 +809,27 @@ function createWireframeQuadMaterial(THREE, uniforms) {
         vec3 a3 = smoothstep(vec3(0.0), max(dB * uLineThickness, vec3(0.0005)), vBary);
         vec3 masked = mix(vec3(1.0), a3, vEdgeMask);
         float edge = 1.0 - min(min(masked.x, masked.y), masked.z);
-        float facing = gl_FrontFacing ? 1.0 : 0.24;
-        float wrist = vHandMeta.y;
+        float arm = vHandMeta.y;
         float tip = vHandMeta.x * uTouchGlow;
-        vec3 lineCol = mix(uWireColor, uGoldColor, clamp(tip * 0.85, 0.0, 1.0));
-        float fillAlpha = gl_FrontFacing ? 0.06 * wrist : 0.0;
-        float lineAlpha = edge * uWireOpacity * facing * wrist;
-        gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.45, lineCol * (1.0 + tip * 0.45), clamp(edge, 0.0, 1.0));
-        gl_FragColor.a = max(fillAlpha, lineAlpha);`
+        vec3 baseWire = mix(uWireColor, uWireHighlight, clamp(vHandMeta.x * 0.55 + 0.15, 0.0, 1.0));
+        vec3 lineCol = mix(baseWire, uGoldColor, clamp(tip * 0.88, 0.0, 1.0));
+        vec3 occludeFill = uBgColor;
+        float lineStrength = clamp(edge * uWireOpacity * arm, 0.0, 1.0);
+        gl_FragColor.rgb = mix(occludeFill, lineCol * (1.0 + tip * 0.40), lineStrength);
+        gl_FragColor.a = arm;`
       );
   };
   return mat;
 }
 
 function createSolidHandMaterial(THREE, uniforms) {
+  // دستِ سه‌بعدی نرم بدون خطوط شبکه، با نور لبهٔ قوی روی پشت انگشت اشاره
   const mat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#1B3B7B'),
-    emissive: new THREE.Color('#091738'),
-    emissiveIntensity: 0.65,
-    roughness: 0.42,
-    metalness: 0.16,
+    color: new THREE.Color('#1B3F8B'),
+    emissive: new THREE.Color('#07122D'),
+    emissiveIntensity: 0.55,
+    roughness: 0.44,
+    metalness: 0.10,
     transparent: true,
     depthWrite: true,
     side: THREE.FrontSide
@@ -501,25 +837,19 @@ function createSolidHandMaterial(THREE, uniforms) {
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTouchGlow = uniforms.uTouchGlow;
-    shader.uniforms.uSolidWireColor = uniforms.uSolidWireColor;
+    shader.uniforms.uSolidRimColor = uniforms.uSolidRimColor;
     shader.uniforms.uGoldColor = uniforms.uGoldColor;
 
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
-        attribute vec3 aBary;
-        attribute vec3 aEdgeMask;
         attribute vec2 aHandMeta;
-        varying vec3 vBary;
-        varying vec3 vEdgeMask;
         varying vec2 vHandMeta;`
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vBary = aBary;
-        vEdgeMask = aEdgeMask;
         vHandMeta = aHandMeta;`
       );
 
@@ -528,26 +858,22 @@ function createSolidHandMaterial(THREE, uniforms) {
         '#include <common>',
         `#include <common>
         uniform float uTouchGlow;
-        uniform vec3 uSolidWireColor;
+        uniform vec3 uSolidRimColor;
         uniform vec3 uGoldColor;
-        varying vec3 vBary;
-        varying vec3 vEdgeMask;
         varying vec2 vHandMeta;`
       )
       .replace(
         '#include <dithering_fragment>',
         `#include <dithering_fragment>
-        vec3 dB = fwidth(vBary);
-        vec3 a3 = smoothstep(vec3(0.0), max(dB * 1.15, vec3(0.0005)), vBary);
-        vec3 masked = mix(vec3(1.0), a3, vEdgeMask);
-        float edge = 1.0 - min(min(masked.x, masked.y), masked.z);
-        float wrist = vHandMeta.y;
+        float arm = vHandMeta.y;
         float tip = vHandMeta.x;
-        // سایه‌روشن نرم همراه با شبکه بسیار لطیف و درخشش طلایی هنگام تماس
-        vec3 glowCol = mix(uSolidWireColor, uGoldColor, clamp(tip * uTouchGlow * 0.95, 0.0, 1.0));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, glowCol, edge * (0.22 + 0.35 * tip * uTouchGlow));
-        gl_FragColor.rgb += uGoldColor * (tip * uTouchGlow * 0.38);
-        gl_FragColor.a = wrist;`
+        // درخشش ظریفِ ریم و نور گرم روی نوک انگشت اشاره هنگام کشیده شدن
+        vec3 normalView = normalize(vNormal);
+        float rim = pow(clamp(1.0 - max(normalView.z, 0.0), 0.0, 1.0), 2.3);
+        float topRim = rim * smoothstep(-0.15, 0.75, normalView.y);
+        gl_FragColor.rgb += uSolidRimColor * (topRim * 0.42);
+        gl_FragColor.rgb += mix(uSolidRimColor, uGoldColor, uTouchGlow) * (tip * (0.20 + 0.48 * uTouchGlow));
+        gl_FragColor.a = arm;`
       );
   };
   return mat;
@@ -592,7 +918,7 @@ async function loadModelBuffersOnce() {
 }
 
 /* ============================================================================
-   مسیر A: WebGL2 Three.js + مدل دست سه‌بعدی + GSAP
+   مسیر A: WebGL2 Three.js + مدل دست سه‌بعدی + امتداد ساعد + GSAP
    ============================================================================ */
 
 async function mountWebGLCover(inst) {
@@ -628,10 +954,10 @@ async function mountWebGLCover(inst) {
   renderer.setPixelRatio(currentDpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.18;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(DEFAULT_CFG.palette.bgTop, 0.065);
+  scene.fog = new THREE.FogExp2(DEFAULT_CFG.palette.bgTop, 0.055);
 
   const width = Math.max(el.clientWidth || 720, 300);
   const height = Math.max(el.clientHeight || 405, 169);
@@ -639,17 +965,19 @@ async function mountWebGLCover(inst) {
   camera.position.set(0, 0, 5.2);
   renderer.setSize(width, height, false);
 
-  // نورپردازی نرم و سینمایی در طیف آبی و طلایی
-  const ambient = new THREE.AmbientLight('#476CA8', 0.85);
-  const keyLight = new THREE.DirectionalLight('#DCEBFF', 1.65);
-  keyLight.position.set(2.2, 3.4, 3.8);
-  const rimLight = new THREE.DirectionalLight('#60A5FA', 1.35);
-  rimLight.position.set(-3.2, -1.6, -1.5);
-  const centerGoldLight = new THREE.PointLight(DEFAULT_CFG.palette.accentGold, 0.4, 3.6, 2);
-  centerGoldLight.position.set(0, 0, 0.35);
-  scene.add(ambient, keyLight, rimLight, centerGoldLight);
+  // نورپردازی سینمایی: کلید از بالا-مرکز-چپ (مطابق روشنایی روی انگشت دست راست) + ریم آبی
+  const ambient = new THREE.AmbientLight('#4B6FA8', 0.72);
+  const keyLight = new THREE.DirectionalLight('#EBF4FF', 2.05);
+  keyLight.position.set(-1.6, 4.2, 3.0);
+  const fillLight = new THREE.DirectionalLight('#3B82F6', 0.90);
+  fillLight.position.set(2.5, -1.8, 2.2);
+  const rimLight = new THREE.DirectionalLight('#93C5FD', 1.45);
+  rimLight.position.set(-3.0, 1.5, -1.8);
+  const centerGoldLight = new THREE.PointLight(DEFAULT_CFG.palette.accentBright, 0.55, 3.8, 2);
+  centerGoldLight.position.set(0, 0.15, 0.45);
+  scene.add(ambient, keyLight, fillLight, rimLight, centerGoldLight);
 
-  // ذرات ریز و کم‌نور ستاره‌مانند (THREE.Points)
+  // ذرات ریزِ ستاره‌مانند (THREE.Points)
   const particleTotal = isMobile ? DEFAULT_CFG.mobileParticles : DEFAULT_CFG.desktopParticles;
   const pPos = new Float32Array(particleTotal * 3);
   const pCol = new Float32Array(particleTotal * 3);
@@ -659,15 +987,15 @@ async function mountWebGLCover(inst) {
   const cWarmStar = new THREE.Color('#FDE68A');
 
   for (let i = 0; i < particleTotal; i++) {
-    pPos[i * 3] = (Math.random() - 0.5) * 8.2;
+    pPos[i * 3] = (Math.random() - 0.5) * 8.4;
     pPos[i * 3 + 1] = (Math.random() - 0.5) * 4.8;
     pPos[i * 3 + 2] = -0.6 - Math.random() * 6.0;
-    pVel[i * 2] = (Math.random() - 0.5) * 0.025;
-    pVel[i * 2 + 1] = 0.015 + Math.random() * 0.032;
+    pVel[i * 2] = (Math.random() - 0.5) * 0.022;
+    pVel[i * 2 + 1] = 0.012 + Math.random() * 0.028;
 
     const r = Math.random();
-    const c = r > 0.88 ? cWarmStar : (r > 0.45 ? cWhiteBlue : cSoftBlue);
-    const dim = 0.42 + Math.random() * 0.58;
+    const c = r > 0.88 ? cWarmStar : (r > 0.42 ? cWhiteBlue : cSoftBlue);
+    const dim = 0.40 + Math.random() * 0.58;
     pCol[i * 3] = c.r * dim;
     pCol[i * 3 + 1] = c.g * dim;
     pCol[i * 3 + 2] = c.b * dim;
@@ -678,7 +1006,7 @@ async function mountWebGLCover(inst) {
   particleGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
   const starTex = createStarSpriteTexture(THREE);
   const particleMat = new THREE.PointsMaterial({
-    size: isMobile ? 0.082 : 0.068,
+    size: isMobile ? 0.078 : 0.062,
     map: starTex,
     vertexColors: true,
     transparent: true,
@@ -689,8 +1017,8 @@ async function mountWebGLCover(inst) {
   const stars = new THREE.Points(particleGeo, particleMat);
   scene.add(stars);
 
-  // حلقهٔ نوری زرد/طلایی ظریف در محل تماس نزدیک دکمه
-  const ringGeo = new THREE.RingGeometry(0.24, 0.275, 48);
+  // حلقهٔ نوری ظریف دور دکمهٔ مرکزی هنگام کشیده شدن
+  const ringGeo = new THREE.RingGeometry(0.24, 0.272, 48);
   const ringMat = new THREE.MeshBasicMaterial({
     color: DEFAULT_CFG.palette.accentGold,
     transparent: true,
@@ -704,33 +1032,41 @@ async function mountWebGLCover(inst) {
 
   const uniforms = {
     uTouchGlow: { value: 0 },
-    uWireOpacity: { value: 0.92 },
-    uLineThickness: { value: isMobile ? 1.45 : 1.25 },
+    uWireOpacity: { value: 0.94 },
+    uLineThickness: { value: isMobile ? 1.35 : 1.15 },
+    uBgColor: { value: new THREE.Color(DEFAULT_CFG.palette.bgFill) },
     uWireColor: { value: new THREE.Color(DEFAULT_CFG.palette.wireBlue) },
-    uSolidWireColor: { value: new THREE.Color(DEFAULT_CFG.palette.solidRim) },
+    uWireHighlight: { value: new THREE.Color(DEFAULT_CFG.palette.wireHighlight) },
+    uSolidRimColor: { value: new THREE.Color(DEFAULT_CFG.palette.solidRim) },
     uGoldColor: { value: new THREE.Color(DEFAULT_CFG.palette.accentGold) }
   };
 
-  // آماده‌سازی دست بالا-چپ (خطی سیمی آبی روشن)
+  // دست بالا-چپ (خطی کواد با پنهان‌کردن خطوط پشت و ساعد امتدادیافته)
   const leftRoot = freshLeft.scene;
-  const leftPose = poseHandSkeleton(THREE, leftRoot, true);
-  if (leftPose.skinnedMesh) {
-    const oldGeo = leftPose.skinnedMesh.geometry;
-    leftPose.skinnedMesh.geometry = buildQuadNonIndexedGeometry(THREE, oldGeo, leftPose.tipBindApprox);
-    oldGeo.dispose();
-    leftPose.skinnedMesh.material = createWireframeQuadMaterial(THREE, uniforms);
-    leftPose.skinnedMesh.frustumCulled = false;
+  const leftAnim = setupHandSkeletonAnimator(THREE, leftRoot, true);
+  if (leftAnim.skinnedMesh) {
+    const baseGeo = leftAnim.skinnedMesh.geometry;
+    const armGeo = extendForearmGeometry(THREE, baseGeo, leftAnim.wristSkinIndex);
+    baseGeo.dispose();
+    leftAnim.skinnedMesh.geometry = buildQuadNonIndexedGeometry(THREE, armGeo, leftAnim.tipBindApprox);
+    armGeo.dispose();
+    leftAnim.skinnedMesh.material = createWireframeQuadMaterial(THREE, uniforms);
+    leftAnim.skinnedMesh.frustumCulled = false;
+    leftAnim.skinnedMesh.renderOrder = 1;
   }
 
-  // آماده‌سازی دست پایین-راست (سایه‌روشن نرم + مش ظریف)
+  // دست پایین-راست (سه‌بعدیِ نرم بدون خطوط شبکه و ساعد امتدادیافته)
   const rightRoot = freshRight.scene;
-  const rightPose = poseHandSkeleton(THREE, rightRoot, false);
-  if (rightPose.skinnedMesh) {
-    const oldGeo = rightPose.skinnedMesh.geometry;
-    rightPose.skinnedMesh.geometry = buildQuadNonIndexedGeometry(THREE, oldGeo, rightPose.tipBindApprox);
-    oldGeo.dispose();
-    rightPose.skinnedMesh.material = createSolidHandMaterial(THREE, uniforms);
-    rightPose.skinnedMesh.frustumCulled = false;
+  const rightAnim = setupHandSkeletonAnimator(THREE, rightRoot, false);
+  if (rightAnim.skinnedMesh) {
+    const baseGeo = rightAnim.skinnedMesh.geometry;
+    const armGeo = extendForearmGeometry(THREE, baseGeo, rightAnim.wristSkinIndex);
+    baseGeo.dispose();
+    rightAnim.skinnedMesh.geometry = buildQuadNonIndexedGeometry(THREE, armGeo, rightAnim.tipBindApprox);
+    armGeo.dispose();
+    rightAnim.skinnedMesh.material = createSolidHandMaterial(THREE, uniforms);
+    rightAnim.skinnedMesh.frustumCulled = false;
+    rightAnim.skinnedMesh.renderOrder = 2;
   }
 
   const leftAnchor = new THREE.Group();
@@ -739,25 +1075,31 @@ async function mountWebGLCover(inst) {
   rightAnchor.add(rightRoot);
   scene.add(leftAnchor, rightAnchor);
 
+  const leftReachQ = buildHandBasisQuaternion(THREE, true, [0.84, -0.44, 0.10], [0.24, 0.86, 0.45], 0.16);
+  const leftRestQ = buildHandBasisQuaternion(THREE, true, [0.84, -0.80, 0.10], [0.24, 0.86, 0.45], 0.16);
+
+  const rightReachQ = buildHandBasisQuaternion(THREE, false, [-0.87, 0.44, 0.10], [-0.42, 0.84, 0.36], -0.20);
+  const rightRestQ = buildHandBasisQuaternion(THREE, false, [-0.87, 0.20, 0.10], [-0.42, 0.84, 0.36], -0.20);
+
   const computeHandLayout = (w, h) => {
     const asp = w / Math.max(h, 1);
     const narrow = w < 600 || asp < 1.5;
-    const scale = narrow ? 13.8 : 16.5;
+    const lScale = narrow ? 14.2 : 16.5;
+    const rScale = narrow ? 15.0 : 17.5;
 
-    leftRoot.scale.setScalar(scale);
-    rightRoot.scale.setScalar(scale);
+    leftRoot.scale.setScalar(lScale);
+    rightRoot.scale.setScalar(rScale);
 
-    // جهت‌گیری دقیق: دست بالا-چپ رو به پایین-راست، دست پایین-راست رو به بالا-چپ
-    const leftQ = buildHandBasisQuaternion(THREE, true, [0.90, -0.44, 0.08], [0.35, 0.86, 0.42]);
-    const rightQ = buildHandBasisQuaternion(THREE, false, [-0.88, 0.47, 0.08], [0.35, 0.86, 0.42]);
-    leftRoot.quaternion.copy(leftQ);
-    rightRoot.quaternion.copy(rightQ);
+    // کالیبره‌کردن افست بر مبنای حالت کشش کامل تا نوک انگشت دقیق به لبه دکمه برسد
+    leftAnim.applyPoseFactor(1);
+    rightAnim.applyPoseFactor(1);
+    leftRoot.quaternion.copy(leftReachQ);
+    rightRoot.quaternion.copy(rightReachQ);
     leftRoot.position.set(0, 0, 0);
     rightRoot.position.set(0, 0, 0);
     leftRoot.updateMatrixWorld(true);
     rightRoot.updateMatrixWorld(true);
 
-    // محاسبه offset تا مرکز دست همیشه بر مبنای نوک انگشت اشاره تراز شود (مستقل از position لنگر)
     const lTipPos = new THREE.Vector3();
     const rTipPos = new THREE.Vector3();
     const lTipBone = leftRoot.getObjectByName('index-finger-tip');
@@ -774,22 +1116,28 @@ async function mountWebGLCover(inst) {
     leftRoot.position.sub(lTipPos);
     rightRoot.position.sub(rTipPos);
 
-    const restDistX = narrow ? 0.92 : 1.05;
-    const restDistY = narrow ? 0.42 : 0.46;
-    const nearDistX = narrow ? 0.34 : 0.36;
-    const nearDistY = narrow ? 0.14 : 0.15;
-    const touchDistX = narrow ? 0.25 : 0.27;
-    const touchDistY = narrow ? 0.10 : 0.11;
+    return {
+      leftRestX: narrow ? -1.85 : -2.10,
+      leftRestY: narrow ? -0.34 : -0.40,
+      leftNearX: narrow ? -0.34 : -0.36,
+      leftNearY: narrow ? 0.07 : 0.08,
+      leftTouchX: narrow ? -0.25 : -0.27,
+      leftTouchY: narrow ? 0.05 : 0.06,
 
-    return { restDistX, restDistY, nearDistX, nearDistY, touchDistX, touchDistY };
+      rightRestX: narrow ? 0.78 : 0.86,
+      rightRestY: narrow ? -1.24 : -1.40,
+      rightNearX: narrow ? 0.32 : 0.34,
+      rightNearY: narrow ? -0.09 : -0.10,
+      rightTouchX: narrow ? 0.24 : 0.26,
+      rightTouchY: narrow ? -0.07 : -0.08
+    };
   };
 
   let layout = computeHandLayout(width, height);
 
-  // وضعیت متحرک‌سازی‌شده توسط GSAP + تعامل هاور
   const motion = {
-    reach: 0,       // 0 = استراحت در کنار، 1 = آستانه تماس، 1.15 = لمس کلیک
-    tremble: 0,     // نوسان ظریف لحظه تماس
+    reach: 0,       // 0 = استراحت خمیده در لبه کادر، 1 = کشش تا دکمه، 1.18 = تماس کلیک
+    tremble: 0,
     touchGlow: 0,
     rippleScale: 1,
     rippleAlpha: 0,
@@ -800,47 +1148,48 @@ async function mountWebGLCover(inst) {
     smoothMouseY: 0
   };
 
+  const lerpNum = (a, b, t) => a + (b - a) * t;
+
   const applyFrameState = (dt) => {
-    const reachTotal = Math.min(1.22, motion.reach + motion.hoverReach * 0.14);
-    const lx = -layout.restDistX + (layout.restDistX - layout.nearDistX) * Math.min(1, reachTotal)
-      + (reachTotal > 1 ? (reachTotal - 1) * (layout.nearDistX - layout.touchDistX) / 0.2 : 0);
-    const ly = layout.restDistY - (layout.restDistY - layout.nearDistY) * Math.min(1, reachTotal)
-      - (reachTotal > 1 ? (reachTotal - 1) * (layout.nearDistY - layout.touchDistY) / 0.2 : 0);
+    const reachTotal = Math.min(1.22, Math.max(0, motion.reach + motion.hoverReach * (1 - Math.min(1, motion.reach)) * 0.92 + motion.hoverReach * 0.08));
+    const baseReach = Math.min(1, reachTotal);
+    const overReach = Math.max(0, reachTotal - 1) / 0.22;
 
-    const rx = layout.restDistX - (layout.restDistX - layout.nearDistX) * Math.min(1, reachTotal)
-      - (reachTotal > 1 ? (reachTotal - 1) * (layout.nearDistX - layout.touchDistX) / 0.2 : 0);
-    const ry = -layout.restDistY + (layout.restDistY - layout.nearDistY) * Math.min(1, reachTotal)
-      + (reachTotal > 1 ? (reachTotal - 1) * (layout.nearDistY - layout.touchDistY) / 0.2 : 0);
+    // به‌روزرسانی پوز استخوان‌ها (انگشت اشاره هم‌زمان باز می‌شود!)
+    leftAnim.applyPoseFactor(baseReach);
+    rightAnim.applyPoseFactor(baseReach);
 
-    // نوسان میکروسکوپی + پارالاکس ماوس
+    leftRoot.quaternion.slerpQuaternions(leftRestQ, leftReachQ, baseReach);
+    rightRoot.quaternion.slerpQuaternions(rightRestQ, rightReachQ, baseReach);
+
+    const lx = lerpNum(layout.leftRestX, layout.leftNearX, baseReach) + (layout.leftTouchX - layout.leftNearX) * overReach;
+    const ly = lerpNum(layout.leftRestY, layout.leftNearY, baseReach) + (layout.leftTouchY - layout.leftNearY) * overReach;
+    const rx = lerpNum(layout.rightRestX, layout.rightNearX, baseReach) + (layout.rightTouchX - layout.rightNearX) * overReach;
+    const ry = lerpNum(layout.rightRestY, layout.rightNearY, baseReach) + (layout.rightTouchY - layout.rightNearY) * overReach;
+
     motion.smoothMouseX += (motion.mouseX - motion.smoothMouseX) * Math.min(1, dt * 6);
     motion.smoothMouseY += (motion.mouseY - motion.smoothMouseY) * Math.min(1, dt * 6);
 
     const t = performance.now() * 0.001;
-    const jitX = Math.sin(t * 17.3) * 0.009 * motion.tremble;
-    const jitY = Math.cos(t * 21.7) * 0.009 * motion.tremble;
-    const floatY = Math.sin(t * 1.1) * 0.018;
+    const jitX = Math.sin(t * 17.3) * 0.007 * motion.tremble;
+    const jitY = Math.cos(t * 21.7) * 0.007 * motion.tremble;
+    const floatY = Math.sin(t * 1.15) * 0.016;
 
     leftAnchor.position.set(
-      lx + jitX + motion.smoothMouseX * 0.09,
-      ly + jitY + floatY + motion.smoothMouseY * 0.07,
+      lx + jitX + motion.smoothMouseX * 0.07,
+      ly + jitY + floatY + motion.smoothMouseY * 0.05,
       0
     );
     rightAnchor.position.set(
-      rx - jitX * 0.8 + motion.smoothMouseX * 0.11,
-      ry - jitY * 0.8 - floatY * 0.8 + motion.smoothMouseY * 0.08,
-      0.08
+      rx - jitX * 0.8 + motion.smoothMouseX * 0.09,
+      ry - jitY * 0.8 - floatY * 0.8 + motion.smoothMouseY * 0.06,
+      0.12
     );
 
-    leftAnchor.rotation.z = -0.04 * (1 - Math.min(1, reachTotal)) + motion.smoothMouseX * 0.03;
-    rightAnchor.rotation.z = -0.04 * (1 - Math.min(1, reachTotal)) - motion.smoothMouseX * 0.03;
-
-    // حرکت بسیار کم دوربین
-    camera.position.x = Math.sin(t * 0.42) * 0.045 + motion.smoothMouseX * 0.10;
-    camera.position.y = Math.cos(t * 0.36) * 0.035 + motion.smoothMouseY * 0.08;
+    camera.position.x = Math.sin(t * 0.42) * 0.035 + motion.smoothMouseX * 0.08;
+    camera.position.y = Math.cos(t * 0.36) * 0.025 + motion.smoothMouseY * 0.06;
     camera.lookAt(0, 0, 0);
 
-    // به‌روزرسانی ذرات شناور
     const posArr = particleGeo.attributes.position.array;
     for (let i = 0; i < particleTotal; i++) {
       posArr[i * 3] += pVel[i * 2] * dt;
@@ -850,28 +1199,30 @@ async function mountWebGLCover(inst) {
       if (posArr[i * 3] < -4.2) posArr[i * 3] = 4.2;
     }
     particleGeo.attributes.position.needsUpdate = true;
-    stars.rotation.z = t * 0.008;
+    stars.rotation.z = t * 0.007;
 
-    uniforms.uTouchGlow.value = motion.touchGlow;
-    centerGoldLight.intensity = 0.35 + motion.touchGlow * 1.8;
+    const effectiveGlow = Math.max(motion.touchGlow, motion.hoverReach * 0.65);
+    uniforms.uTouchGlow.value = effectiveGlow;
+    centerGoldLight.intensity = 0.45 + effectiveGlow * 1.65;
     rippleMesh.scale.setScalar(motion.rippleScale);
     ringMat.opacity = motion.rippleAlpha;
   };
 
-  // تایم‌لاین سینمایی GSAP (~7.2 ثانیه، تکرار بی‌نهایت)
+  // چرخهٔ سینمایی ۷.۴ ثانیه‌ای: استراحت خمیده -> کشش به دکمه -> مکث -> بازگشت نرم
   let tl = null;
   if (gsap) {
     tl = gsap.timeline({ repeat: -1 });
-    tl.to(motion, { reach: 1.0, duration: 2.35, ease: 'power2.inOut' }, 0)
-      .to(motion, { tremble: 1.0, touchGlow: 0.9, duration: 0.45, ease: 'sine.inOut' }, 2.15)
-      .fromTo(motion, { rippleScale: 1.0, rippleAlpha: 0 }, { rippleScale: 2.4, rippleAlpha: 0.65, duration: 0.65, ease: 'power2.out' }, 2.45)
-      .to(motion, { rippleAlpha: 0, duration: 0.7, ease: 'power1.out' }, 3.1)
-      .to(motion, { tremble: 0, touchGlow: 0, duration: 0.5, ease: 'sine.out' }, 3.85)
-      .to(motion, { reach: 0.0, duration: 2.35, ease: 'power2.inOut' }, 4.25)
-      .to({}, { duration: 0.6 });
+    tl.to({}, { duration: 0.7 })
+      .to(motion, { reach: 1.0, duration: 1.85, ease: 'power2.inOut' }, 0.7)
+      .to(motion, { tremble: 1.0, touchGlow: 0.85, duration: 0.45, ease: 'sine.inOut' }, 2.35)
+      .fromTo(motion, { rippleScale: 1.0, rippleAlpha: 0 }, { rippleScale: 2.35, rippleAlpha: 0.58, duration: 0.65, ease: 'power2.out' }, 2.6)
+      .to(motion, { rippleAlpha: 0, duration: 0.65, ease: 'power1.out' }, 3.25)
+      .to(motion, { tremble: 0, touchGlow: 0, duration: 0.5, ease: 'sine.out' }, 4.25)
+      .to(motion, { reach: 0.0, duration: 1.95, ease: 'power2.inOut' }, 4.55)
+      .to({}, { duration: 0.9 });
   }
 
-  // هاور دسکتاپ (پارالاکس ملایم + نزدیک‌تر شدن دست‌ها)
+  // هاور دسکتاپ: مثل ویدیوی مرجع دست‌ها با حضور موس روی کادر به دکمه نزدیک می‌شوند
   const stageContainer = el.closest('.pvc-stage') || el;
   const touch = isTouchDevice();
   const onPointerMove = (e) => {
@@ -883,11 +1234,11 @@ async function mountWebGLCover(inst) {
   };
   const onPointerEnter = () => {
     if (touch || inst.clicked || !gsap) return;
-    gsap.to(motion, { hoverReach: 1, duration: 0.4, ease: 'power2.out' });
+    gsap.to(motion, { hoverReach: 1, duration: 0.55, ease: 'power2.out' });
   };
   const onPointerLeave = () => {
     if (touch || inst.clicked || !gsap) return;
-    gsap.to(motion, { hoverReach: 0, mouseX: 0, mouseY: 0, duration: 0.5, ease: 'power2.out' });
+    gsap.to(motion, { hoverReach: 0, mouseX: 0, mouseY: 0, duration: 0.65, ease: 'power2.out' });
   };
 
   if (!touch) {
@@ -896,7 +1247,6 @@ async function mountWebGLCover(inst) {
     stageContainer.addEventListener('pointerleave', onPointerLeave, { passive: true });
   }
 
-  // ResizeObserver
   let resizeObs = null;
   if (typeof ResizeObserver === 'function') {
     resizeObs = new ResizeObserver(() => {
@@ -912,7 +1262,6 @@ async function mountWebGLCover(inst) {
     resizeObs.observe(el);
   }
 
-  // حلقه رندر + پایش افت فریم خودکار
   let rafId = 0;
   let lastTime = performance.now();
   let slowFrames = 0;
@@ -936,7 +1285,6 @@ async function mountWebGLCover(inst) {
         particleGeo.setDrawRange(0, Math.floor(particleTotal * 0.5));
         slowFrames = 0;
       } else if (slowFrames === 60 && qualityLevel === 1) {
-        // افت مداوم به <30fps -> سوییچ خودکار به مسیر B سبک
         inst.cleanupRender();
         inst.tier = 'lite';
         mountLiteCover(inst);
@@ -947,11 +1295,10 @@ async function mountWebGLCover(inst) {
     }
 
     if (!gsap) {
-      // fallback اگر GSAP به هر دلیل لود نشد
       const cyc = ((now * 0.001) % DEFAULT_CFG.cycleDurationSec) / DEFAULT_CFG.cycleDurationSec;
       const wave = 0.5 - 0.5 * Math.cos(cyc * Math.PI * 2);
       motion.reach = wave;
-      motion.touchGlow = wave > 0.85 ? (wave - 0.85) / 0.15 : 0;
+      motion.touchGlow = wave > 0.82 ? (wave - 0.82) / 0.18 : 0;
       motion.tremble = motion.touchGlow;
     }
 
@@ -1033,7 +1380,7 @@ async function mountWebGLCover(inst) {
 }
 
 /* ============================================================================
-   مسیر B و Reduced-Motion: دو دست SVG خطی/سایه‌روشن + ذرات Canvas 2D سبک
+   مسیر B و Reduced-Motion: دو دست SVG با ساعد بلند + انیمیشنِ کششِ انگشت اشاره
    ============================================================================ */
 
 function createLiteHandsSvg(isStatic, uid = 1) {
@@ -1046,19 +1393,25 @@ function createLiteHandsSvg(isStatic, uid = 1) {
 
   const gWire = `pvcWireFade-${uid}`;
   const gSolid = `pvcSolidGrad-${uid}`;
+  const gIndexHi = `pvcSolidHi-${uid}`;
   const gGold = `pvcTipGold-${uid}`;
 
   svg.innerHTML = `
     <defs>
       <linearGradient id="${gWire}" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.06"/>
-        <stop offset="30%" stop-color="#60A5FA" stop-opacity="0.78"/>
-        <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.96"/>
+        <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.35"/>
+        <stop offset="45%" stop-color="#60A5FA" stop-opacity="0.88"/>
+        <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.98"/>
       </linearGradient>
       <linearGradient id="${gSolid}" x1="100%" y1="100%" x2="0%" y2="0%">
-        <stop offset="0%" stop-color="#0B1F3A" stop-opacity="0.25"/>
-        <stop offset="38%" stop-color="#1E3A8A" stop-opacity="0.92"/>
-        <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.96"/>
+        <stop offset="0%" stop-color="#091532"/>
+        <stop offset="50%" stop-color="#1A3A8A"/>
+        <stop offset="100%" stop-color="#3B82F6"/>
+      </linearGradient>
+      <linearGradient id="${gIndexHi}" x1="100%" y1="100%" x2="0%" y2="0%">
+        <stop offset="0%" stop-color="#1E40AF"/>
+        <stop offset="68%" stop-color="#60A5FA"/>
+        <stop offset="100%" stop-color="#E0F2FE"/>
       </linearGradient>
       <radialGradient id="${gGold}" cx="50%" cy="50%" r="50%">
         <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.95"/>
@@ -1067,37 +1420,46 @@ function createLiteHandsSvg(isStatic, uid = 1) {
       </radialGradient>
     </defs>
 
-    <!-- دست بالا-چپ: سیمی خطی در طیف آبی روشن -->
-    <g class="pvc-svg-hand pvc-svg-hand--left" transform="translate(${isStatic ? 24 : 0}, ${isStatic ? 12 : 0})">
-      <g fill="none" stroke="url(#${gWire})" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
-        <!-- طرح مچ، کف دست و انگشت اشاره کشیده -->
-        <path d="M-24 28 C58 58, 128 84, 186 112 C232 134, 274 162, 326 196 C334 202, 328 212, 316 208 C272 191, 228 175, 192 178 C178 194, 170 218, 152 224 C140 227, 134 214, 140 198 C120 214, 100 224, 86 214 C75 206, 86 184, 96 172 C52 178, 12 162, -26 130 Z"/>
-        <!-- انگشت شست جمع‌شده -->
-        <path d="M134 176 C122 198, 92 222, 66 226 C52 228, 48 214, 62 200 C80 184, 98 168, 114 156"/>
-        <!-- خطوط عرضی کواد روی ساعد و کف دست -->
-        <path d="M22 46 Q12 88 18 148" opacity="0.55"/>
-        <path d="M56 58 Q46 102 52 162" opacity="0.68"/>
-        <path d="M92 72 Q82 114 88 172" opacity="0.78"/>
-        <path d="M128 86 Q118 128 124 176" opacity="0.86"/>
-        <path d="M164 102 Q156 142 162 178" opacity="0.9"/>
-        <path d="M204 122 Q198 152 204 178" opacity="0.92"/>
-        <path d="M246 146 Q240 168 246 186" opacity="0.94"/>
-        <path d="M286 171 Q282 186 286 198" opacity="0.96"/>
-        <!-- خطوط طولی مش -->
-        <path d="M-8 56 C74 88, 158 124, 294 188" opacity="0.72"/>
-        <path d="M-12 84 C68 116, 148 148, 258 186" opacity="0.62"/>
-        <path d="M-14 112 C56 138, 118 160, 178 176" opacity="0.5"/>
+    <!-- دست بالا-چپ: ساعدِ بلند + کف دست وایر فریم کوادِ مات + انگشت اشارهٔ مفصل‌دار -->
+    <g class="pvc-svg-hand pvc-svg-hand--left" transform="translate(${isStatic ? 0 : -118}, ${isStatic ? 0 : 12}) rotate(${isStatic ? 0 : -12} 40 60)">
+      <!-- ساعد، مچ و انگشتان خمیده زیر دست (با پرکردن مات برای پنهان کردن پشت) -->
+      <path d="M-40 -12 C34 18, 108 50, 174 82 C206 98, 232 114, 248 134 C252 146, 240 162, 224 166 C224 192, 206 232, 184 242 C172 246, 162 232, 170 212 C176 196, 184 180, 186 168 C170 190, 148 220, 128 218 C116 216, 118 196, 130 176 C140 162, 146 150, 148 140 C128 164, 104 202, 82 200 C68 198, 72 174, 88 150 C60 156, 24 148, -40 112 Z"
+            fill="#08132B" stroke="url(#${gWire})" stroke-width="1.35" stroke-linejoin="round"/>
+      <!-- خطوط شبکه کواد روی ساعد و کف دست -->
+      <g fill="none" stroke="url(#${gWire})" stroke-width="1.05" stroke-linecap="round" opacity="0.82">
+        <path d="M-8 10 Q-16 62 -10 120"/>
+        <path d="M26 24 Q16 78 24 134"/>
+        <path d="M60 40 Q48 92 56 146"/>
+        <path d="M96 56 Q84 106 94 152"/>
+        <path d="M132 72 Q122 118 134 154"/>
+        <path d="M168 88 Q160 126 172 158"/>
+        <path d="M204 106 Q198 134 210 158"/>
+        <path d="M-32 22 C44 52, 124 88, 220 132"/>
+        <path d="M-36 52 C38 82, 116 116, 198 148"/>
+        <path d="M-38 82 C26 108, 88 134, 144 150"/>
       </g>
-      <circle class="pvc-svg-tip-glow" cx="326" cy="202" r="18" fill="url(#${gGold})" opacity="${isStatic ? 0.55 : 0}"/>
+      <!-- انگشت اشاره مفصل‌دار: در حالت استراحت رو به پایین خم و در کشش رو به دکمه صاف می‌شود -->
+      <g class="pvc-svg-index--left" transform="rotate(${isStatic ? 0 : 48} 226 128)">
+        <path d="M214 114 C248 128, 294 152, 344 182 C354 188, 350 202, 336 200 C290 184, 246 164, 206 146 Z"
+              fill="#08132B" stroke="#BAE6FD" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M242 128 Q236 144 232 156 M268 142 Q262 156 258 168 M296 156 Q290 169 286 180 M322 170 Q316 182 312 191 M214 130 L338 190"
+              fill="none" stroke="#93C5FD" stroke-width="1.0" opacity="0.88"/>
+        <circle class="pvc-svg-tip-glow" cx="348" cy="193" r="20" fill="url(#${gGold})" opacity="${isStatic ? 0.55 : 0}"/>
+      </g>
     </g>
 
-    <!-- دست پایین-راست: سایه‌روشن نرم سرمه‌ای-آبی با خط ظریف -->
-    <g class="pvc-svg-hand pvc-svg-hand--right" transform="translate(${isStatic ? -24 : 0}, ${isStatic ? -12 : 0})">
-      <path d="M824 416 C742 384, 672 356, 614 328 C568 306, 526 278, 474 244 C466 238, 472 228, 484 232 C528 249, 572 265, 608 262 C622 246, 630 222, 648 216 C660 213, 666 226, 660 242 C680 226, 700 216, 714 226 C725 234, 714 256, 704 268 C748 262, 788 278, 826 310 Z"
-            fill="url(#${gSolid})" stroke="#60A5FA" stroke-opacity="0.34" stroke-width="1.2"/>
-      <path d="M666 264 C678 242, 708 218, 734 214 C748 212, 752 226, 738 240 C720 256, 702 272, 686 284"
-            fill="none" stroke="#93C5FD" stroke-opacity="0.35" stroke-width="1.2"/>
-      <circle class="pvc-svg-tip-glow" cx="474" cy="238" r="18" fill="url(#${gGold})" opacity="${isStatic ? 0.55 : 0}"/>
+    <!-- دست پایین-راست: مجسمه سه‌بعدی نرم بدون خطوط شبکه با نور ریم بالای انگشت اشاره -->
+    <g class="pvc-svg-hand pvc-svg-hand--right" transform="translate(${isStatic ? 0 : 88}, ${isStatic ? 0 : 124}) rotate(${isStatic ? 0 : -8} 760 410)">
+      <path d="M840 344 C774 316, 704 290, 646 270 C618 260, 588 262, 566 278 C550 294, 540 326, 524 342 C514 352, 524 366, 540 356 C558 342, 574 322, 588 312 C580 334, 572 362, 564 378 C556 392, 572 400, 586 382 C598 364, 610 340, 620 324 C638 354, 658 394, 696 420 C744 446, 804 452, 846 436 Z"
+            fill="url(#${gSolid})"/>
+      <!-- انگشت اشاره مفصل‌دار با هایلایت لبهٔ بالایی -->
+      <g class="pvc-svg-index--right" transform="rotate(${isStatic ? 0 : -40} 588 282)">
+        <path d="M598 272 C558 260, 504 242, 456 226 C444 222, 442 238, 456 246 C504 268, 554 288, 594 302 Z"
+              fill="url(#${gSolid})"/>
+        <path d="M598 274 C558 262, 506 244, 458 228 C448 225, 446 230, 454 234 C504 252, 554 270, 592 282 Z"
+              fill="url(#${gIndexHi})" opacity="0.88"/>
+        <circle class="pvc-svg-tip-glow" cx="450" cy="234" r="20" fill="url(#${gGold})" opacity="${isStatic ? 0.55 : 0}"/>
+      </g>
     </g>
   `;
   return svg;
@@ -1169,22 +1531,27 @@ async function mountLiteCover(inst) {
 
   const leftHand = svg.querySelector('.pvc-svg-hand--left');
   const rightHand = svg.querySelector('.pvc-svg-hand--right');
+  const leftIndex = svg.querySelector('.pvc-svg-index--left');
+  const rightIndex = svg.querySelector('.pvc-svg-index--right');
   const tipGlows = svg.querySelectorAll('.pvc-svg-tip-glow');
   const stageContainer = el.closest('.pvc-stage') || el;
   const touch = isTouchDevice();
 
   let tl = null;
-  if (gsap && leftHand && rightHand) {
+  if (gsap && leftHand && rightHand && leftIndex && rightIndex) {
     tl = gsap.timeline({ repeat: -1 });
-    tl.to(leftHand, { x: 46, y: 24, duration: 2.35, ease: 'power2.inOut' }, 0)
-      .to(rightHand, { x: -46, y: -24, duration: 2.35, ease: 'power2.inOut' }, 0)
-      .to(tipGlows, { attr: { opacity: 0.9 }, duration: 0.45, ease: 'sine.inOut' }, 2.15)
-      .to(leftHand, { x: 48, y: 25, duration: 0.14, repeat: 6, yoyo: true, ease: 'sine.inOut' }, 2.45)
-      .to(rightHand, { x: -48, y: -25, duration: 0.14, repeat: 6, yoyo: true, ease: 'sine.inOut' }, 2.45)
-      .to(tipGlows, { attr: { opacity: 0 }, duration: 0.45 }, 3.85)
-      .to(leftHand, { x: 0, y: 0, duration: 2.35, ease: 'power2.inOut' }, 4.25)
-      .to(rightHand, { x: 0, y: 0, duration: 2.35, ease: 'power2.inOut' }, 4.25)
-      .to({}, { duration: 0.6 });
+    tl.to({}, { duration: 0.7 })
+      .to(leftHand, { x: 0, y: 0, rotation: 0, svgOrigin: '40 60', duration: 1.85, ease: 'power2.inOut' }, 0.7)
+      .to(rightHand, { x: 0, y: 0, rotation: 0, svgOrigin: '760 410', duration: 1.85, ease: 'power2.inOut' }, 0.7)
+      .to(leftIndex, { rotation: 0, svgOrigin: '226 128', duration: 1.75, ease: 'power2.inOut' }, 0.7)
+      .to(rightIndex, { rotation: 0, svgOrigin: '588 282', duration: 1.75, ease: 'power2.inOut' }, 0.7)
+      .to(tipGlows, { attr: { opacity: 0.9 }, duration: 0.45, ease: 'sine.inOut' }, 2.35)
+      .to(tipGlows, { attr: { opacity: 0 }, duration: 0.45 }, 4.25)
+      .to(leftHand, { x: -118, y: 12, rotation: -12, svgOrigin: '40 60', duration: 1.95, ease: 'power2.inOut' }, 4.55)
+      .to(rightHand, { x: 88, y: 124, rotation: -8, svgOrigin: '760 410', duration: 1.95, ease: 'power2.inOut' }, 4.55)
+      .to(leftIndex, { rotation: 48, svgOrigin: '226 128', duration: 1.85, ease: 'power2.inOut' }, 4.55)
+      .to(rightIndex, { rotation: -40, svgOrigin: '588 282', duration: 1.85, ease: 'power2.inOut' }, 4.55)
+      .to({}, { duration: 0.9 });
   }
 
   const onPointerMove = (e) => {
@@ -1235,9 +1602,10 @@ async function mountLiteCover(inst) {
   };
   inst.playClickPulse = () => new Promise((resolve) => {
     if (tl) tl.pause();
-    if (gsap && leftHand && rightHand) {
-      gsap.to(leftHand, { x: 56, y: 30, duration: 0.16, ease: 'power2.out' });
-      gsap.to(rightHand, { x: -56, y: -30, duration: 0.16, ease: 'power2.out' });
+    if (gsap && leftHand && rightHand && leftIndex && rightIndex) {
+      gsap.to(leftHand, { x: 14, y: 4, rotation: 0, duration: 0.16, ease: 'power2.out' });
+      gsap.to(rightHand, { x: -14, y: -4, rotation: 0, duration: 0.16, ease: 'power2.out' });
+      gsap.to([leftIndex, rightIndex], { rotation: 0, duration: 0.16, ease: 'power2.out' });
       gsap.to(tipGlows, { attr: { opacity: 1 }, duration: 0.16, onComplete: resolve });
     } else {
       resolve();
@@ -1258,7 +1626,7 @@ async function mountLiteCover(inst) {
 }
 
 /* ============================================================================
-   رابط عمومی (C# JS Interop)
+   رابط عمومی (C# JS Interop) + پخش فوری هم‌زمان در کلیک اول
    ============================================================================ */
 
 function tryStartFrameVideo(frameEl) {
@@ -1298,6 +1666,7 @@ export function init(el, options = {}) {
   const inst = {
     id: nextUid++,
     el,
+    frameEl,
     options,
     tier,
     inView: false,
@@ -1355,8 +1724,6 @@ export function init(el, options = {}) {
       stageEl.removeEventListener('click', onInstantStageClick, { capture: true });
     };
   }
-
-  inst.frameEl = frameEl;
 
   instances.set(el, inst);
 
