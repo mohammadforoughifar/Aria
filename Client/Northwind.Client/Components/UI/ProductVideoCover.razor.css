@@ -106,17 +106,14 @@
   position: absolute;
   inset: 0;
   z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
   pointer-events: none;
 }
 
 .pvc-btn-wrap {
-  position: relative;
+  position: absolute;
+  left: 50.1%;
+  top: 52.3%;
+  transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -153,13 +150,13 @@
 
 .pvc-play {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  border: 1.5px solid rgba(147, 197, 253, 0.48);
-  background: rgba(11, 31, 58, 0.62);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(147, 197, 253, 0.56);
+  background: rgba(11, 31, 58, 0.44);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: #F8FAFC;
   display: inline-flex;
   align-items: center;
@@ -168,7 +165,7 @@
   padding: 0;
   box-shadow:
     0 0 0 5px rgba(37, 99, 235, 0.12),
-    0 10px 28px rgba(4, 10, 26, 0.58);
+    0 10px 28px rgba(4, 10, 26, 0.52);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
               border-color 0.28s ease,
               box-shadow 0.28s ease,
@@ -207,6 +204,10 @@
 }
 
 .pvc-caption {
+  position: absolute;
+  left: 50.1%;
+  top: calc(52.3% + 42px);
+  transform: translateX(-50%);
   padding: 4px 12px;
   border-radius: 999px;
   background: rgba(6, 13, 30, 0.60);
@@ -283,23 +284,19 @@
 
 @media (max-width: 640px) {
   .pvc-play {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
   }
 
   .pvc-play__tri svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .pvc-center {
-    gap: 10px;
-    padding: 10px;
+    width: 19px;
+    height: 19px;
   }
 
   .pvc-caption {
-    font-size: 0.75rem;
-    padding: 4px 11px;
+    top: calc(52.3% + 32px);
+    font-size: 0.72rem;
+    padding: 3px 10px;
   }
 }
 
