@@ -216,6 +216,13 @@
 .side__link.is-active::before { background: var(--accent); }
 .side__count { background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .82); }
 .side__link.is-active .side__count { background: var(--accent); color: #3B2708; }
+/* سرفصلِ بازشو و زیرگروه در تمِ سرمه‌ای */
+.side__toggle { color: rgba(255, 255, 255, .76); }
+.side__toggle:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.side__toggle.is-open, .side__toggle.is-current { color: #fff; }
+.side__chev { color: rgba(255, 255, 255, .5); }
+.side__sub { border-inline-start-color: rgba(255, 255, 255, .16); }
+.side__link--sub { color: rgba(255, 255, 255, .68); }
 .side__foot { border-top-color: rgba(255, 255, 255, .10); }
 .side__user:hover { background: rgba(255, 255, 255, .09); }
 .side__user-name { color: #fff; }

@@ -71,16 +71,31 @@
                 </NavLink>
             </div>
 
-            @* همهٔ درخواست‌ها زیرِ یک سرفصل: نصب و راه‌اندازی و دمو/مشاوره.
-               هر دو در یک صفحه (‎/dashboard/admin/requests‎) با دو تب. *@
+            @* همهٔ درخواست‌ها زیرِ یک سرفصلِ **بازشو**: با کلیک رویِ «درخواست‌ها»
+               زیرگروه باز/بسته می‌شود. اگر کاربر داخلِ همین بخش باشد، خودکار باز
+               است تا جایِ فعلی‌اش گم نشود. *@
             <div class="side__group">
-                <div class="side__label">درخواست‌ها</div>
-                <NavLink class="side__link" href="/dashboard/admin/requests/installations">
-                    <span class="side__icon"><Icon Name="wrench" Size="17" /></span> نصب و راه‌اندازی
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/requests/demo">
-                    <span class="side__icon"><Icon Name="monitor" Size="17" /></span> دمو و مشاوره
-                </NavLink>
+                <button type="button"
+                        class="side__toggle @(requestsOpen ? "is-open" : "") @(InRequests ? "is-current" : "")"
+                        @onclick="ToggleRequests"
+                        aria-expanded="@(requestsOpen ? "true" : "false")"
+                        aria-controls="side-requests">
+                    <span class="side__icon"><Icon Name="inbox" Size="17" /></span>
+                    <span>درخواست‌ها</span>
+                    <span class="side__chev"><Icon Name="chevron-down" Size="15" /></span>
+                </button>
+
+                @if (requestsOpen)
+                {
+                    <div class="side__sub" id="side-requests">
+                        <NavLink class="side__link side__link--sub" href="/dashboard/admin/requests/installations">
+                            <span class="side__icon"><Icon Name="wrench" Size="16" /></span> نصب و راه‌اندازی
+                        </NavLink>
+                        <NavLink class="side__link side__link--sub" href="/dashboard/admin/requests/demo">
+                            <span class="side__icon"><Icon Name="monitor" Size="16" /></span> دمو و مشاوره
+                        </NavLink>
+                    </div>
+                }
             </div>
 
             <div class="side__group">
@@ -122,6 +137,13 @@
     [Parameter] public bool Open { get; set; }
 
     private bool open;
+
+    /// <summary>زیرگروهِ «درخواست‌ها» باز است؟</summary>
+    private bool requestsOpen;
+
+    /// <summary>کاربر داخلِ بخشِ درخواست‌هاست؟ (برایِ برجسته‌کردن و بازکردنِ خودکار)</summary>
+    private bool InRequests =>
+        Nav.Uri.Contains("/dashboard/admin/requests", StringComparison.OrdinalIgnoreCase);
     // لایسنس از فهرستِ کنار برداشته شد، پس شمارنده‌اش هم لازم نیست.
     private int ticketCount, orderCount, reviewCount;
 
@@ -135,8 +157,19 @@
     protected override void OnInitialized()
     {
         Auth.OnChange += OnAuthChanged;
+        Nav.LocationChanged += OnLocationChanged;
+        requestsOpen = InRequests;
         _ = LoadBrand();
         _ = LoadCounts();
+    }
+
+    private void ToggleRequests() => requestsOpen = !requestsOpen;
+
+    /// <summary>با رفتن به هر صفحهٔ درخواست‌ها، زیرگروه باز می‌مانَد.</summary>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (InRequests) requestsOpen = true;
+        StateHasChanged();
     }
 
     private async Task LoadBrand()
@@ -175,5 +208,9 @@
         Nav.NavigateTo("/", forceLoad: false);
     }
 
-    public void Dispose() => Auth.OnChange -= OnAuthChanged;
+    public void Dispose()
+    {
+        Auth.OnChange -= OnAuthChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
 }

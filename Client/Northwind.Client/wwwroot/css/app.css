@@ -1009,6 +1009,30 @@ main { min-height: calc(100dvh - var(--header-h)); }
   font-variant-numeric: tabular-nums;
 }
 .side__link.is-active .side__count { background: var(--brand-100); color: var(--brand-700); }
+
+/* سرفصلِ بازشو (مثلِ «درخواست‌ها») و زیرگروهِ تودرتوی آن */
+.side__toggle {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 9px var(--sp-3); border: 0; border-radius: var(--r-md); margin-bottom: 2px;
+  background: none; cursor: pointer; font-family: inherit; text-align: right;
+  font-size: var(--fs-base); font-weight: var(--fw-med); color: var(--ink-600);
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.side__toggle:hover { background: var(--ink-100); color: var(--ink-900); }
+.side__toggle.is-open { color: var(--ink-900); }
+.side__toggle.is-current { color: var(--brand-700); font-weight: var(--fw-semi); }
+.side__toggle:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+.side__chev {
+  margin-inline-start: auto; display: grid; place-items: center; color: var(--text-4);
+  transition: transform var(--dur-1) var(--ease);
+}
+.side__toggle.is-open .side__chev { transform: rotate(180deg); }
+.side__sub {
+  margin: 2px 0 4px; margin-inline-start: 15px; padding-inline-start: 9px;
+  border-inline-start: 1.5px solid var(--line-soft);
+}
+.side__link--sub { font-size: var(--fs-sm); }
+.side__link--sub.is-active::before { display: none; }
 .side__foot { padding: var(--sp-3); border-top: 1px solid var(--line-soft); }
 .side__user { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2); border-radius: var(--r-md); transition: background-color var(--dur-1) var(--ease); width: 100%; text-align: right; }
 .side__user:hover { background: var(--ink-100); }
