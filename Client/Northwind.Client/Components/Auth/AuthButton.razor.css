@@ -1,0 +1,101 @@
+.ab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(96, 165, 250, 0.62);
+  background: rgba(15, 29, 64, 0.36);
+  color: #E0F2FE;
+  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition: border-color 260ms ease, color 260ms ease, box-shadow 260ms ease, transform 150ms ease, opacity 200ms ease;
+}
+
+.ab-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(270deg, #2563EB 0%, #38BDF8 52%, #F59E0B 100%);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ab-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ab-btn:hover:not(:disabled),
+.ab-btn:focus-visible:not(:disabled) {
+  border-color: rgba(251, 191, 36, 0.85);
+  color: #061024;
+  box-shadow:
+    0 12px 28px -8px rgba(56, 189, 248, 0.42),
+    0 8px 22px -10px rgba(245, 158, 11, 0.45);
+}
+
+.ab-btn:hover:not(:disabled) .ab-fill,
+.ab-btn:focus-visible:not(:disabled) .ab-fill {
+  transform: scaleX(1);
+}
+
+.ab-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ab-btn:focus-visible {
+  outline: 2px solid #FBBF24;
+  outline-offset: 3px;
+}
+
+.ab-btn:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.ab-btn.is-loading .ab-fill {
+  transform: scaleX(1);
+  opacity: 0.25;
+}
+
+.ab-spinner {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: abSpin 680ms linear infinite;
+  flex: none;
+}
+
+@keyframes abSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-fill,
+  .ab-btn {
+    transition: none !important;
+  }
+
+  .ab-spinner {
+    animation-duration: 1.4s;
+  }
+}

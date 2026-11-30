@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Auth Border Keyframes & @property — انیمیشن زاویه حاشیه نئونی کارت
+   ایزوله برای چرخش گرادیان مخروطی بدون نیاز به جاوااسکریپت و بدون اثر روی
+   سایر بخش‌های سایت.
+   ========================================================================== */
+
+@property --auth-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --auth-angle-boost {
+  syntax: "<angle>";
+  initial-value: 90deg;
+  inherits: false;
+}
+
+@keyframes authBorderSpin {
+  from {
+    --auth-angle: 0deg;
+  }
+  to {
+    --auth-angle: 360deg;
+  }
+}
+
+@keyframes authBorderBoostSpin {
+  from {
+    --auth-angle-boost: 90deg;
+  }
+  to {
+    --auth-angle-boost: 450deg;
+  }
+}

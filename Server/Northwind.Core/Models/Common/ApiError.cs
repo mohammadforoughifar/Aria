@@ -20,4 +20,7 @@ public sealed record ApiErrorViewModel
 
     /// <summary>شناسهٔ ردیابی برایِ پیگیری در لاگ.</summary>
     public string? TraceId { get; init; }
+
+    /// <summary>زمانِ انتظار (به ثانیه) برایِ خطایِ ۴۲۹.</summary>
+    public int? RetryAfterSeconds { get; init; }
 }

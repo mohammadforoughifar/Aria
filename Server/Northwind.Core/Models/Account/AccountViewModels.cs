@@ -79,6 +79,37 @@ public sealed class RegisterInput
 public sealed record AuthResultViewModel(
     UserViewModel User, string Token, DateTime ExpiresAt);
 
+public sealed class ForgotPasswordRequestInput
+{
+    [Required(ErrorMessage = "ایمیل یا شماره موبایل لازم است.")]
+    [MaxLength(256)]
+    public string Identifier { get; set; } = "";
+}
+
+public sealed record ForgotPasswordRequestResultViewModel(
+    string Message,
+    int CooldownSeconds,
+    int ExpiresInSeconds,
+    string? DevCode = null);
+
+public sealed class ResetPasswordInput
+{
+    [Required(ErrorMessage = "ایمیل یا شماره موبایل لازم است.")]
+    [MaxLength(256)]
+    public string Identifier { get; set; } = "";
+
+    [Required(ErrorMessage = "کدِ تأیید لازم است.")]
+    [MaxLength(16)]
+    public string Code { get; set; } = "";
+
+    [Required(ErrorMessage = "رمز عبورِ جدید لازم است.")]
+    [MinLength(8, ErrorMessage = "رمز عبورِ جدید حداقل ۸ نویسه است.")]
+    [MaxLength(128)]
+    public string NewPassword { get; set; } = "";
+}
+
+public sealed record ResetPasswordResultViewModel(string Message);
+
 public sealed class UpdateProfileInput
 {
     [Required(ErrorMessage = "نام و نامِ خانوادگی لازم است.")]

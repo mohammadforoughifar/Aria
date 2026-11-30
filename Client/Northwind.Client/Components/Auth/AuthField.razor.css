@@ -1,0 +1,178 @@
+.af-field {
+  display: grid;
+  gap: 6px;
+}
+
+.af-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: rgba(203, 213, 225, 0.86);
+  transition: color 200ms ease;
+}
+
+.af-req {
+  color: #FBBF24;
+  font-weight: 700;
+}
+
+.af-field:focus-within .af-label {
+  color: #7DD3FC;
+}
+
+.af-field.has-error .af-label {
+  color: #FCA5A5;
+}
+
+.af-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding-inline-start: 34px;
+}
+
+.af-icon {
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: rgba(148, 163, 184, 0.72);
+  pointer-events: none;
+  transition: color 220ms ease, transform 220ms ease;
+}
+
+.af-field.has-value .af-icon {
+  color: #60A5FA;
+}
+
+.af-field:focus-within .af-icon {
+  color: #FBBF24;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.af-field.has-error .af-icon {
+  color: #F87171;
+}
+
+.af-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px 9px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-size: 0.94rem;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0;
+  color: #F8FAFC;
+  caret-color: #38BDF8;
+}
+
+.af-input--ltr {
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+.af-input--rtl {
+  text-align: right;
+}
+
+.af-input::placeholder {
+  direction: rtl;
+  text-align: right;
+  font-size: 0.84rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: rgba(148, 163, 184, 0.56);
+}
+
+.af-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.af-input:focus-visible {
+  outline: none;
+}
+
+/* جلوگیری از پس‌زمینه زرد/سفید Auto-fill مرورگر روی زمینه تیره */
+.af-input:-webkit-autofill,
+.af-input:-webkit-autofill:hover,
+.af-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #F8FAFC;
+  caret-color: #38BDF8;
+  -webkit-box-shadow: 0 0 0 1000px #0A1633 inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* زیرخط نازک پایه و خط گرادیان راست‌به‌چپ در حالت فوکوس */
+.af-line {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: rgba(148, 163, 184, 0.30);
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 99px;
+}
+
+.af-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #F59E0B 0%, #38BDF8 65%, #2563EB 100%);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.af-field:focus-within .af-line::after {
+  transform: scaleX(1);
+}
+
+.af-field.has-error .af-line {
+  background: rgba(248, 113, 113, 0.65);
+}
+
+.af-field.has-error .af-line::after {
+  background: linear-gradient(90deg, #F87171 0%, #F59E0B 100%);
+}
+
+.af-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
+  color: #FCA5A5;
+}
+
+.af-hint {
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+  color: rgba(148, 163, 184, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-icon,
+  .af-line::after {
+    transition: none !important;
+  }
+}

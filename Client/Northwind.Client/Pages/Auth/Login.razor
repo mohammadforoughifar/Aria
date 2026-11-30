@@ -1,147 +1,279 @@
 @page "/login"
+@layout AuthLayout
+@implements IDisposable
+@using Northwind.Client.Models
 @inject Services.AuthState Auth
 @inject Services.ApiHealth Health
 @inject Services.ToastService Toast
 @inject NavigationManager Nav
-@inject Services.IStoreApi Api
 
-<PageTitle>ورود — فروغ آریا پارسیان</PageTitle>
+<PageTitle>ورود به حساب — فروغ آریا پارسیان</PageTitle>
 
-<div class="auth">
-    <aside class="auth__aside">
-        <div class="brand">
-            <BrandMark Url="@logoUrl" Alt="@siteName">
-                <span class="brand__mark" style="background:rgba(255,255,255,.18);box-shadow:none">NW</span>
-            </BrandMark>
-            <span class="brand__name" style="color:#fff">@siteName</span>
-        </div>
-        <h1 class="auth__title">به پورتالِ مشتریان خوش آمدید</h1>
-        <p class="auth__lead">
-            لایسنس‌ها، فاکتورها، درخواست‌هایِ نصب و تیکت‌های پشتیبانیِ شما — همه در یک جا،
-            با دسترسیِ مستقیم به مهندسانِ هر ماژول.
-        </p>
-        <div class="auth__points">
-            <div class="auth__point"><i><Icon Name="key" Size="12" /></i> فاکتور آنی پس از پرداخت، نصب توسطِ کارشناسِ پشتیبانی</div>
-            <div class="auth__point"><i><Icon Name="file" Size="12" /></i> بایگانیِ کاملِ فاکتورها</div>
-            <div class="auth__point"><i><Icon Name="headphones" Size="12" /></i> رشتهٔ گفت‌وگوی پیوسته با پشتیبانی</div>
-        </div>
-    </aside>
+<AuthCard Title="ورود به حساب"
+          Subtitle="برای دسترسی به پنل کاربری و لایسنس‌ها وارد شوید."
+          BadgeText="پورتال مشتریان"
+          IsError="@_hasCardError"
+          ErrorNonce="@_errorNonce"
+          IsSuccess="@_isSuccess">
 
-    <section class="auth__panel">
-        <div class="auth__form">
-            <div class="auth__head">
-                <h1 class="auth__h">ورود به حساب</h1>
-                <p class="auth__p">ایمیل و رمز عبورِ خود را وارد کنید.</p>
+    <ChildContent>
+        <EditForm EditContext="_editContext" OnSubmit="HandleSubmit" novalidate class="auth-form-stack">
+            <AuthField Id="login-email"
+                       Label="ایمیل"
+                       Placeholder="ایمیل خود را وارد کنید"
+                       Icon="mail"
+                       Type="email"
+                       Autocomplete="email"
+                       InputMode="email"
+                       Dir="ltr"
+                       Required="true"
+                       Disabled="@_busy"
+                       MaxLength="256"
+                       Value="@_model.Email"
+                       ValueChanged="OnEmailChanged"
+                       OnBlur="@(() => ValidateEmail())"
+                       ErrorMessage="@_emailError" />
+
+            <PasswordField Id="login-password"
+                           Label="رمز عبور"
+                           Placeholder="رمز عبور خود را وارد کنید"
+                           Autocomplete="current-password"
+                           Required="true"
+                           Disabled="@_busy"
+                           MaxLength="128"
+                           Value="@_model.Password"
+                           ValueChanged="OnPasswordChanged"
+                           OnBlur="@(() => ValidatePassword())"
+                           ErrorMessage="@_passwordError" />
+
+            <div class="login-options">
+                <label class="auth-check" for="login-remember">
+                    <input id="login-remember"
+                           type="checkbox"
+                           checked="@_model.RememberMe"
+                           disabled="@_busy"
+                           @onchange="OnRememberChanged" />
+                    <span class="auth-check__box" aria-hidden="true">
+                        <Icon Name="check" Size="12" StrokeWidth="2.8" />
+                    </span>
+                    <span class="auth-check__text">مرا به خاطر بسپار</span>
+                </label>
             </div>
 
-            <label class="field">
-                <span class="field__label">ایمیل</span>
-                <div class="input-group">
-                    <span class="input-group__icon"><Icon Name="mail" Size="16" /></span>
-                    <input class="input input--ltr" style="padding-right:var(--sp-9);text-align:left"
-                           placeholder="name@company.com" @bind="email" @onkeyup="OnKey" />
-                </div>
-            </label>
-
-            <label class="field">
-                <span class="field__label">رمز عبور</span>
-                <div class="input-group">
-                    <span class="input-group__icon"><Icon Name="lock" Size="16" /></span>
-                    <input class="input input--ltr" style="padding-right:var(--sp-9);text-align:left"
-                           type="@(show ? "text" : "password")" @bind="password" @onkeyup="OnKey" />
-                    <button type="button" class="input-group__tail" @onclick="() => show = !show"
-                            style="background:none;border:0;cursor:pointer;color:var(--text-4)">
-                        <Icon Name="@(show ? "eye" : "lock")" Size="16" />
-                    </button>
-                </div>
-            </label>
-
-            @if (!string.IsNullOrWhiteSpace(error))
+            @if (!string.IsNullOrWhiteSpace(_serverError))
             {
-                <div class="badge badge--bad" style="height:auto;padding:8px 12px;justify-content:flex-start">
-                    <Icon Name="alert" Size="13" /> @error
+                <div class="auth-alert @(IsLockedOut ? "auth-alert--warn" : "auth-alert--bad")"
+                     role="alert"
+                     aria-live="polite">
+                    <Icon Name="alert" Size="16" StrokeWidth="2" />
+                    <div class="auth-alert__copy">
+                        <span>@_serverError</span>
+                        @if (_lockoutRemainingSeconds > 0)
+                        {
+                            <small class="auth-alert__timer">
+                                زمان باقی‌مانده تا تلاش مجدد: @AuthInputNormalizer.FormatCountdown(_lockoutRemainingSeconds)
+                            </small>
+                        }
+                    </div>
                 </div>
             }
 
-            <div class="between">
-                <label class="check"><input type="checkbox" @bind="remember" /> مرا به خاطر بسپار</label>
-                <a class="small" href="/support">رمز را فراموش کرده‌ام</a>
-            </div>
+            <AuthButton Text="ورود به حساب"
+                        LoadingText="در حال ورود…"
+                        IsLoading="@_busy"
+                        Disabled="@(_busy || _isSuccess || IsLockedOut)" />
+        </EditForm>
+    </ChildContent>
 
-            <button class="btn btn--primary btn--lg btn--block" @onclick="Submit" disabled="@busy">
-                @if (busy) { <span class="btn__spinner"></span> <span>در حال ورود…</span> }
-                else { <span>ورود</span> <Icon Name="arrow-left" Size="16" /> }
-            </button>
+    <FooterStart>
+        <a href="/forgot-password">رمز عبور را فراموش کرده‌اید؟</a>
+    </FooterStart>
 
-            <p class="auth__alt">حساب ندارید؟ <a href="/register">ثبت‌نام کنید</a></p>
-
-            <div class="auth__demo">
-                <div class="heavy" style="font-size:var(--fs-xs)">حساب‌های دمو (رمز: <code>Password123!</code>)</div>
-                <div class="row-2" style="flex-wrap:wrap;margin-top:6px">
-                    <button class="chip chip--filter" @onclick='() => LoginAs("admin@northwindsoft.example")'>ورود به‌عنوان ادمین</button>
-                    <button class="chip chip--filter" @onclick='() => LoginAs("casey.demo@example.com")'>ورود به‌عنوان مشتری</button>
-                </div>
-            </div>
-        </div>
-    </section>
-</div>
+    <FooterEnd>
+        <a href="/register">ایجاد حساب کاربری</a>
+    </FooterEnd>
+</AuthCard>
 
 @code {
-    private string email = "";
-    private string password = "";
-    private string? error;
-    private bool busy;
-    private bool remember = true;
-    private bool show;
+    private readonly LoginFormModel _model = new();
+    private EditContext _editContext = default!;
 
-    // هویتِ برند از تنظیماتِ فروشگاه (نام و لوگویِ بارگذاری‌شده)
-    private string siteName = "فروغ آریا پارسیان";
-    private string? logoUrl;
+    private string? _emailError;
+    private string? _passwordError;
+    private string? _serverError;
+    private int _errorNonce;
+    private bool _hasCardError;
+    private bool _busy;
+    private bool _isSuccess;
 
-    protected override async Task OnInitializedAsync()
+    private int _lockoutRemainingSeconds;
+    private PeriodicTimer? _lockoutTimer;
+    private CancellationTokenSource? _lockoutCts;
+
+    private bool IsLockedOut => _lockoutRemainingSeconds > 0;
+
+    protected override void OnInitialized()
     {
-        var s = await Api.GetSettingsAsync();
-        if (!string.IsNullOrWhiteSpace(s.SiteName)) siteName = s.SiteName;
-        logoUrl = s.LogoUrl;
+        _editContext = new EditContext(_model);
     }
 
-    private string ReturnUrl => Helpers.QueryString.Get(Nav.Uri, "returnUrl") ??
-                                (Helpers.QueryString.Get(Nav.Uri, "redirect") ?? "/dashboard");
-
-    private async Task OnKey(KeyboardEventArgs e) { if (e.Key == "Enter") await Submit(); }
-
-    private async Task Submit()
+    private void OnEmailChanged(string value)
     {
-        error = null;
-        if (!email.Contains('@') || password.Length < 6)
+        _model.Email = AuthInputNormalizer.ToEnglishDigits(value);
+        _emailError = null;
+        _serverError = null;
+        _hasCardError = false;
+    }
+
+    private void OnPasswordChanged(string value)
+    {
+        _model.Password = value;
+        _passwordError = null;
+        _serverError = null;
+        _hasCardError = false;
+    }
+
+    private void OnRememberChanged(ChangeEventArgs e)
+    {
+        _model.RememberMe = e.Value is bool b ? b : string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool ValidateEmail()
+    {
+        if (string.IsNullOrWhiteSpace(_model.Email))
         {
-            error = "ایمیل معتبر و رمز عبور با حداقل ۶ نویسه وارد کنید.";
+            _emailError = "نشانی ایمیل را وارد کنید.";
+            return false;
+        }
+        if (!AuthInputNormalizer.IsValidEmail(_model.Email))
+        {
+            _emailError = "نشانی ایمیل معتبر نیست.";
+            return false;
+        }
+        _emailError = null;
+        return true;
+    }
+
+    private bool ValidatePassword()
+    {
+        // در صفحه ورود، حداقل طول رمز را بررسی نمی‌کنیم تا سیاست رمز افشا نشود.
+        if (string.IsNullOrEmpty(_model.Password))
+        {
+            _passwordError = "رمز عبور را وارد کنید.";
+            return false;
+        }
+        _passwordError = null;
+        return true;
+    }
+
+    private async Task HandleSubmit(EditContext _)
+    {
+        if (_busy || _isSuccess || IsLockedOut) return;
+
+        _serverError = null;
+        var emailOk = ValidateEmail();
+        var passOk = ValidatePassword();
+        if (!emailOk || !passOk)
+        {
+            TriggerErrorShake();
             return;
         }
 
-        busy = true;
-        var ok = await Auth.LoginAsync(email, password);
-        busy = false;
+        _busy = true;
+        var ok = await Auth.LoginAsync(_model.Email.Trim(), _model.Password, _model.RememberMe);
+        _busy = false;
 
         if (!ok)
         {
-            // پیام را خودِ سرور می‌دهد و همان یک پیام برایِ «رمزِ اشتباه» و
-            // «ایمیلِ ناشناس» است تا معلوم نشود کدام ایمیل ثبت شده است.
-            error = Auth.LastError
+            _serverError = Auth.LastError
                 ?? (Health.Reachable
-                    ? "ورود انجام نشد."
-                    : "ارتباط با سرور برقرار نیست، بنابراین ورود بررسی نشد.");
+                    ? "ایمیل یا رمزِ عبور درست نیست."
+                    : "ارتباط با سرور برقرار نیست؛ بنابراین ورود بررسی نشد.");
+
+            if (Auth.LastRetryAfterSeconds is > 0)
+                StartLockoutCountdown(Auth.LastRetryAfterSeconds.Value);
+
+            TriggerErrorShake();
             return;
         }
 
+        _hasCardError = false;
+        _isSuccess = true;
+        StateHasChanged();
+
         Toast.Push("خوش آمدید", Auth.User?.FullName, ToastTone.Ok);
-        Nav.NavigateTo(ReturnUrl, forceLoad: false);
+        await Task.Delay(380);
+        Nav.NavigateTo(ResolveSafeReturnUrl(), forceLoad: false);
     }
 
-    private async Task LoginAs(string demoEmail)
+    private void TriggerErrorShake()
     {
-        email = demoEmail;
-        password = "Password123!";
-        await Submit();
+        _hasCardError = true;
+        _errorNonce++;
     }
+
+    private string ResolveSafeReturnUrl()
+    {
+        var raw = Helpers.QueryString.Get(Nav.Uri, "returnUrl")
+            ?? Helpers.QueryString.Get(Nav.Uri, "redirect");
+
+        if (string.IsNullOrWhiteSpace(raw)) return "/dashboard";
+
+        var trimmed = raw.Trim();
+        if (trimmed.StartsWith("/", StringComparison.Ordinal) && !trimmed.StartsWith("//", StringComparison.Ordinal))
+            return trimmed;
+
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var target)
+            && Uri.TryCreate(Nav.BaseUri, UriKind.Absolute, out var current)
+            && string.Equals(target.Authority, current.Authority, StringComparison.OrdinalIgnoreCase))
+        {
+            return target.PathAndQuery;
+        }
+
+        return "/dashboard";
+    }
+
+    private void StartLockoutCountdown(int seconds)
+    {
+        StopLockoutCountdown();
+        _lockoutRemainingSeconds = Math.Max(1, seconds);
+        _lockoutCts = new CancellationTokenSource();
+        var token = _lockoutCts.Token;
+        _lockoutTimer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+
+        _ = RunLockoutTickAsync(_lockoutTimer, token);
+    }
+
+    private async Task RunLockoutTickAsync(PeriodicTimer timer, CancellationToken ct)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                if (_lockoutRemainingSeconds <= 1)
+                {
+                    _lockoutRemainingSeconds = 0;
+                    _serverError = null;
+                    _hasCardError = false;
+                    await InvokeAsync(StateHasChanged);
+                    break;
+                }
+
+                _lockoutRemainingSeconds--;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void StopLockoutCountdown()
+    {
+        try { _lockoutCts?.Cancel(); } catch { }
+        _lockoutCts?.Dispose();
+        _lockoutCts = null;
+        _lockoutTimer?.Dispose();
+        _lockoutTimer = null;
+    }
+
+    public void Dispose() => StopLockoutCountdown();
 }

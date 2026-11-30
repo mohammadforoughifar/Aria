@@ -56,7 +56,8 @@ public sealed class ApiExceptionMiddleware
         catch (AppException ex)
         {
             _logger.LogInformation("خطایِ دامنه [{Code}] {Path}: {Message}", ex.Code, context.Request.Path, ex.Message);
-            await WriteAsync(context, ex.StatusCode, ex.Code, ex.Message);
+            int? retryAfter = ex is TooManyRequestsException rateEx ? rateEx.RetryAfterSeconds : null;
+            await WriteAsync(context, ex.StatusCode, ex.Code, ex.Message, retryAfter);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -127,7 +128,7 @@ public sealed class ApiExceptionMiddleware
         _ => ("error", "درخواست انجام نشد.")
     };
 
-    private async Task WriteAsync(HttpContext context, int status, string? code, string? message)
+    private async Task WriteAsync(HttpContext context, int status, string? code, string? message, int? retryAfterSeconds = null)
     {
         if (context.Response.HasStarted) return;
 
@@ -140,13 +141,16 @@ public sealed class ApiExceptionMiddleware
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/json; charset=utf-8";
         context.Response.Headers["X-Trace-Id"] = context.TraceIdentifier;
+        if (retryAfterSeconds is > 0)
+            context.Response.Headers["Retry-After"] = retryAfterSeconds.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         var payload = new ApiErrorViewModel
         {
             Code = string.IsNullOrWhiteSpace(code) ? defaultCode : code!,
             Message = string.IsNullOrWhiteSpace(message) ? defaultMessage : message!,
             Status = status,
-            TraceId = context.TraceIdentifier
+            TraceId = context.TraceIdentifier,
+            RetryAfterSeconds = retryAfterSeconds
         };
 
         await context.Response.WriteAsync(JsonSerializer.Serialize(payload, JsonOptions));

@@ -1,0 +1,120 @@
+.auth-form-stack {
+  display: grid;
+  gap: 15px;
+}
+
+.reg-field-block {
+  display: grid;
+  gap: 10px;
+}
+
+.reg-terms {
+  display: grid;
+  gap: 6px;
+}
+
+.auth-check {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding-block: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.auth-check input {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.auth-check__box {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: rgba(10, 22, 51, 0.72);
+  color: #061024;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.auth-check__box ::deep svg {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.auth-check input:checked + .auth-check__box {
+  border-color: #38BDF8;
+  background: linear-gradient(135deg, #38BDF8 0%, #F59E0B 100%);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.auth-check input:checked + .auth-check__box ::deep svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.auth-check input:focus-visible + .auth-check__box {
+  outline: 2px solid #FBBF24;
+  outline-offset: 2px;
+}
+
+.auth-check__text {
+  font-size: 0.81rem;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0;
+  color: rgba(203, 213, 225, 0.84);
+}
+
+.auth-check__text a {
+  color: #7DD3FC;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-check__text a:hover {
+  color: #FBBF24;
+}
+
+.reg-terms__error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #FCA5A5;
+}
+
+.auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.auth-alert ::deep svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.auth-alert--bad {
+  background: rgba(220, 38, 38, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  color: #FECACA;
+}

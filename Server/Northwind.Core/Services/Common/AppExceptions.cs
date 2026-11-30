@@ -50,3 +50,14 @@ public sealed class BusinessRuleException : AppException
     public BusinessRuleException(string message, string code = "business_rule") : base(code, message) { }
     public override int StatusCode => StatusCodes.Status422UnprocessableEntity;
 }
+
+/// <summary>۴۲۹ — درخواست‌ها یا تلاش‌هایِ ناموفق بیش از حدِ مجاز بوده است.</summary>
+public sealed class TooManyRequestsException : AppException
+{
+    public TooManyRequestsException(string message, int retryAfterSeconds, string code = "too_many_requests")
+        : base(code, message)
+        => RetryAfterSeconds = Math.Max(1, retryAfterSeconds);
+
+    public int RetryAfterSeconds { get; }
+    public override int StatusCode => StatusCodes.Status429TooManyRequests;
+}

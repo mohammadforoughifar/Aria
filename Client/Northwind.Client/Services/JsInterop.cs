@@ -294,4 +294,33 @@ public sealed class JsInterop
         try { await _videoCoverModule.InvokeVoidAsync("dispose", el); }
         catch { /* نادیده گرفتن */ }
     }
+
+    /* ---------------- پوستهٔ صفحاتِ احراز هویت ---------------- */
+
+    private IJSObjectReference? _authShellModule;
+
+    private async Task<IJSObjectReference?> AuthShellModule()
+    {
+        try
+        {
+            _authShellModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/auth-shell.js?v=20261130-14");
+            return _authShellModule;
+        }
+        catch { return null; }
+    }
+
+    public async Task AuthShellMount(ElementReference outerEl, ElementReference innerEl)
+    {
+        var mod = await AuthShellModule();
+        if (mod is null) return;
+        try { await mod.InvokeVoidAsync("mount", outerEl, innerEl); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task AuthShellUnmount(ElementReference outerEl)
+    {
+        if (_authShellModule is null) return;
+        try { await _authShellModule.InvokeVoidAsync("unmount", outerEl); }
+        catch { /* نادیده گرفتن */ }
+    }
 }

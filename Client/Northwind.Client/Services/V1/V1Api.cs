@@ -19,17 +19,22 @@ namespace Northwind.Client.Services.V1;
 /// <summary>خطایِ بازگشتیِ سرور با پیامِ آمادهٔ نمایش.</summary>
 public sealed class V1ApiException : Exception
 {
-    public V1ApiException(string message, string? code = null, int status = 0, Exception? inner = null)
+    public V1ApiException(string message, string? code = null, int status = 0,
+        int? retryAfterSeconds = null, Exception? inner = null)
         : base(message, inner)
     {
         Code = code;
         Status = status;
+        RetryAfterSeconds = retryAfterSeconds;
     }
 
     /// <summary>کدِ ماشینیِ خطا، مثلِ <c>discount_expired</c> یا <c>invalid_credentials</c>.</summary>
     public string? Code { get; }
 
     public int Status { get; }
+
+    /// <summary>مدت زمانِ انتظارِ پیشنهادی (به ثانیه) در خطایِ ۴۲۹.</summary>
+    public int? RetryAfterSeconds { get; }
 
     /// <summary>سرور در دسترس نبود — نه اینکه درخواست غلط بود.</summary>
     public bool IsOffline => Status == 0 || Status is 404 or 502 or 503;
@@ -247,7 +252,8 @@ public sealed class V1Api : IV1Api
             : error!.Message!;
 
         if (details is not null) message = $"{message} — {details}";
-        throw new V1ApiException(message, error?.Code, status);
+        var retryAfter = error?.RetryAfterSeconds ?? RetryAfterHeader(res);
+        throw new V1ApiException(message, error?.Code, status, retryAfter);
     }
 
     /// <summary>
@@ -292,6 +298,13 @@ public sealed class V1Api : IV1Api
     /// <summary>شناسهٔ پیگیری از هدرِ پاسخ (سرور همیشه آن را می‌فرستد).</summary>
     private static string? TraceIdHeader(HttpResponseMessage res)
         => res.Headers.TryGetValues("X-Trace-Id", out var values) ? values.FirstOrDefault() : null;
+
+    private static int? RetryAfterHeader(HttpResponseMessage res)
+        => res.Headers.TryGetValues("Retry-After", out var values)
+           && int.TryParse(values.FirstOrDefault(), System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+           && seconds > 0
+            ? seconds
+            : null;
 
     /* ------------------------------ زیرساخت ----------------------------- */
 

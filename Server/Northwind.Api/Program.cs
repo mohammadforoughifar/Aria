@@ -191,8 +191,8 @@ builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = Compre
 
 builder.Services.AddCors(o => o.AddPolicy("client", p =>
     p.AllowAnyHeader().AllowAnyMethod().AllowCredentials().SetIsOriginAllowed(_ => true)
-     // کلاینت برایِ نمایشِ «کدِ پیگیری» به این هدر نیاز دارد.
-     .WithExposedHeaders("X-Trace-Id")));
+     // کلاینت برایِ نمایشِ «کدِ پیگیری» و «زمانِ انتظار» به این هدرها نیاز دارد.
+     .WithExposedHeaders("X-Trace-Id", "Retry-After")));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>

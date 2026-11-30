@@ -39,8 +39,28 @@ public sealed class AuthController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType<AuthResultViewModel>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status429TooManyRequests)]
     public Task<AuthResultViewModel> Login([FromBody] LoginInput input, CancellationToken ct)
         => _accounts.LoginAsync(input, ct);
+
+    [HttpPost("forgot-password/request")]
+    [AllowAnonymous]
+    [ProducesResponseType<ForgotPasswordRequestResultViewModel>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status429TooManyRequests)]
+    public Task<ForgotPasswordRequestResultViewModel> RequestPasswordReset(
+        [FromBody] ForgotPasswordRequestInput input, CancellationToken ct)
+        => _accounts.RequestPasswordResetAsync(input, ct);
+
+    [HttpPost("forgot-password/reset")]
+    [AllowAnonymous]
+    [ProducesResponseType<ResetPasswordResultViewModel>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status429TooManyRequests)]
+    public Task<ResetPasswordResultViewModel> ResetPassword(
+        [FromBody] ResetPasswordInput input, CancellationToken ct)
+        => _accounts.ResetPasswordAsync(input, ct);
 }
 
 /* ============================== حساب من ============================== */

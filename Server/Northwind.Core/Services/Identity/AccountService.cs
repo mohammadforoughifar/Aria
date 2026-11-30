@@ -1,4 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
 using Northwind.Core.Services.Security;
@@ -16,6 +22,8 @@ public interface IAccountService
 {
     Task<AuthResultViewModel> RegisterAsync(RegisterInput input, CancellationToken ct = default);
     Task<AuthResultViewModel> LoginAsync(LoginInput input, CancellationToken ct = default);
+    Task<ForgotPasswordRequestResultViewModel> RequestPasswordResetAsync(ForgotPasswordRequestInput input, CancellationToken ct = default);
+    Task<ResetPasswordResultViewModel> ResetPasswordAsync(ResetPasswordInput input, CancellationToken ct = default);
 
     Task<UserViewModel> MeAsync(Guid userId, CancellationToken ct = default);
     Task<UserViewModel> UpdateProfileAsync(Guid userId, UpdateProfileInput input, CancellationToken ct = default);
@@ -41,15 +49,36 @@ public interface IAccountService
 
 public sealed class AccountService : IAccountService
 {
+    private static readonly EmailAddressAttribute EmailValidator = new();
+    private static readonly Regex IranMobileRegex = new(@"^09\d{9}$", RegexOptions.Compiled);
+
     private readonly NorthwindDbContext _db;
     private readonly IPasswordHasher _hasher;
     private readonly ITokenService _tokens;
+    private readonly IAuthSecurityService _security;
+    private readonly IHttpContextAccessor _http;
+    private readonly IHostEnvironment _env;
+    private readonly IConfiguration _config;
+    private readonly ILogger<AccountService> _logger;
 
-    public AccountService(NorthwindDbContext db, IPasswordHasher hasher, ITokenService tokens)
+    public AccountService(
+        NorthwindDbContext db,
+        IPasswordHasher hasher,
+        ITokenService tokens,
+        IAuthSecurityService security,
+        IHttpContextAccessor http,
+        IHostEnvironment env,
+        IConfiguration config,
+        ILogger<AccountService> logger)
     {
         _db = db;
         _hasher = hasher;
         _tokens = tokens;
+        _security = security;
+        _http = http;
+        _env = env;
+        _config = config;
+        _logger = logger;
     }
 
     /* ------------------------------ احراز هویت ------------------------------ */
@@ -71,7 +100,7 @@ public sealed class AccountService : IAccountService
             {
                 existing.FullName = input.FullName.Trim();
                 existing.PasswordHash = _hasher.Hash(input.Password);
-                existing.Phone = existing.Phone ?? input.Phone;
+                existing.Phone = existing.Phone ?? NormalizeOptionalPhone(input.Phone);
                 existing.Company = existing.Company ?? input.Company;
                 existing.Country = existing.Country ?? input.Country;
                 existing.AccountType = input.AccountType;
@@ -92,7 +121,7 @@ public sealed class AccountService : IAccountService
             Email = email,
             FullName = input.FullName.Trim(),
             PasswordHash = _hasher.Hash(input.Password),
-            Phone = input.Phone,
+            Phone = NormalizeOptionalPhone(input.Phone),
             Company = input.Company,
             Country = input.Country,
             AccountType = input.AccountType,
@@ -111,20 +140,152 @@ public sealed class AccountService : IAccountService
     public async Task<AuthResultViewModel> LoginAsync(LoginInput input, CancellationToken ct = default)
     {
         var email = input.Email.Trim().ToLowerInvariant();
+        var clientIp = ResolveClientIp();
+
+        _security.EnsureLoginAllowed(email, clientIp);
+
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
 
         // پیامِ یکسان برایِ «کاربر نیست» و «رمز غلط» — جلوگیری از شناساییِ ایمیل‌هایِ ثبت‌شده.
         if (user is null || !_hasher.Verify(input.Password, user.PasswordHash))
+        {
+            _security.RecordLoginFailure(email, clientIp);
             throw new BusinessRuleException("ایمیل یا رمزِ عبور درست نیست.", "invalid_credentials");
+        }
 
         if (user.Locked)
             throw new ForbiddenException("حسابِ شما قفل شده است. با پشتیبانی تماس بگیرید.");
 
+        _security.ResetLoginFailures(email, clientIp);
         user.LastLoginAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
 
         var (token, expiresAt) = _tokens.Create(user);
         return new AuthResultViewModel(user.ToViewModel(), token, expiresAt);
+    }
+
+    public async Task<ForgotPasswordRequestResultViewModel> RequestPasswordResetAsync(
+        ForgotPasswordRequestInput input, CancellationToken ct = default)
+    {
+        var (normalizedIdentifier, isEmail) = ParseResetIdentifier(input.Identifier);
+        var clientIp = ResolveClientIp();
+
+        Guid? userId = null;
+        if (isEmail)
+        {
+            userId = await _db.Users.AsNoTracking()
+                .Where(u => u.Email.ToLower() == normalizedIdentifier)
+                .Select(u => (Guid?)u.Id)
+                .FirstOrDefaultAsync(ct);
+        }
+        else
+        {
+            var candidates = await _db.Users.AsNoTracking()
+                .Where(u => u.Phone != null && u.Phone != "")
+                .Select(u => new { u.Id, u.Phone })
+                .ToListAsync(ct);
+
+            var matched = candidates.FirstOrDefault(u => NormalizeMobileOrRaw(u.Phone) == normalizedIdentifier);
+            userId = matched?.Id;
+        }
+
+        var challenge = _security.IssuePasswordResetChallenge(normalizedIdentifier, clientIp, userId);
+
+        if (challenge.HasUser)
+        {
+            _logger.LogInformation("کد بازیابی رمز برای {Identifier} صادر شد.", normalizedIdentifier);
+        }
+
+        var exposeDevCode = _env.IsDevelopment() || _config.GetValue("AuthSecurity:ExposeDevResetCode", false);
+
+        return new ForgotPasswordRequestResultViewModel(
+            "اگر حسابی با این مشخصات ثبت شده باشد، کدِ تأیید ۶ رقمی برایتان ارسال شد.",
+            challenge.CooldownSeconds,
+            challenge.ExpiresInSeconds,
+            exposeDevCode ? challenge.Code : null);
+    }
+
+    public async Task<ResetPasswordResultViewModel> ResetPasswordAsync(
+        ResetPasswordInput input, CancellationToken ct = default)
+    {
+        var (normalizedIdentifier, _) = ParseResetIdentifier(input.Identifier);
+        var code = ToAsciiDigits(input.Code).Trim();
+        if (code.Length != 6 || !code.All(char.IsDigit))
+            throw new BadRequestException("کدِ تأیید باید ۶ رقم باشد.", "invalid_reset_code_format");
+
+        var clientIp = ResolveClientIp();
+        var userId = _security.VerifyAndConsumeResetCode(normalizedIdentifier, code, clientIp);
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
+            ?? throw new BusinessRuleException("کدِ تأیید معتبر نیست یا منقضی شده است.", "invalid_reset_code");
+
+        user.PasswordHash = _hasher.Hash(input.NewPassword);
+        await _db.SaveChangesAsync(ct);
+
+        _security.ResetLoginFailures(user.Email.ToLowerInvariant(), clientIp);
+        _logger.LogInformation("رمز عبور کاربر {UserId} با کد تأیید تغییر یافت.", user.Id);
+
+        return new ResetPasswordResultViewModel("رمز عبور با موفقیت تغییر یافت. اکنون می‌توانید وارد شوید.");
+    }
+
+    private string? ResolveClientIp()
+        => _http.HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    private static (string Normalized, bool IsEmail) ParseResetIdentifier(string raw)
+    {
+        var trimmed = ToAsciiDigits(raw).Trim();
+        if (trimmed.Contains('@'))
+        {
+            var email = trimmed.ToLowerInvariant();
+            if (!EmailValidator.IsValid(email))
+                throw new BadRequestException("نشانیِ ایمیل معتبر نیست.", "invalid_identifier");
+            return (email, true);
+        }
+
+        var mobile = NormalizeMobileOrRaw(trimmed);
+        if (!IranMobileRegex.IsMatch(mobile))
+            throw new BadRequestException("ایمیل معتبر یا شماره موبایل با قالب ۰۹xxxxxxxxx وارد کنید.", "invalid_identifier");
+
+        return (mobile, false);
+    }
+
+    private static string? NormalizeOptionalPhone(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var normalized = NormalizeMobileOrRaw(raw);
+        return string.IsNullOrWhiteSpace(normalized) ? null : normalized;
+    }
+
+    private static string NormalizeMobileOrRaw(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        var ascii = ToAsciiDigits(raw).Trim()
+            .Replace(" ", "", StringComparison.Ordinal)
+            .Replace("-", "", StringComparison.Ordinal)
+            .Replace("(", "", StringComparison.Ordinal)
+            .Replace(")", "", StringComparison.Ordinal);
+
+        if (ascii.StartsWith("+98", StringComparison.Ordinal))
+            ascii = "0" + ascii[3..];
+        else if (ascii.StartsWith("0098", StringComparison.Ordinal))
+            ascii = "0" + ascii[4..];
+        else if (ascii.StartsWith("98", StringComparison.Ordinal) && ascii.Length == 12)
+            ascii = "0" + ascii[2..];
+
+        return ascii;
+    }
+
+    private static string ToAsciiDigits(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        var chars = value.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            var c = chars[i];
+            if (c is >= '۰' and <= '۹') chars[i] = (char)('0' + (c - '۰'));
+            else if (c is >= '٠' and <= '٩') chars[i] = (char)('0' + (c - '٠'));
+        }
+        return new string(chars);
     }
 
     /* ------------------------------ پروفایل ------------------------------ */

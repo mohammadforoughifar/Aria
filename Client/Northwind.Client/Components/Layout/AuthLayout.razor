@@ -1,0 +1,95 @@
+@inherits LayoutComponentBase
+@implements IAsyncDisposable
+@implements IDisposable
+@inject Services.IStoreApi Api
+@inject Services.JsInterop Js
+@inject NavigationManager Nav
+
+<div class="auth-layout">
+    @* لایه‌های ظریف پس‌زمینه شبانه (شبکه نقطه‌ای + هاله‌های سرمه‌ای/طلایی + ذرات کم‌جان) *@
+    <div class="auth-layout__bg" aria-hidden="true">
+        <div class="auth-layout__dots"></div>
+        <div class="auth-layout__orb auth-layout__orb--blue"></div>
+        <div class="auth-layout__orb auth-layout__orb--gold"></div>
+        <div class="auth-layout__particles">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <header class="auth-layout__topbar">
+        <a class="auth-brand" href="/" aria-label="@(_siteName + " — صفحه اصلی")">
+            <BrandMark Url="@(_logoUrl ?? "images/logo.svg")" Alt="@_siteName" Class="auth-brand__mark" />
+            <span class="auth-brand__name">@_siteName</span>
+        </a>
+
+        <a class="auth-home-link" href="/">
+            <Icon Name="arrow-right" Size="16" StrokeWidth="1.9" />
+            <span>بازگشت به صفحه اصلی</span>
+        </a>
+    </header>
+
+    <main class="auth-layout__main">
+        <div class="auth-stage" @ref="_stageOuter">
+            <div class="auth-stage__inner" @ref="_stageInner">
+                <div class="auth-stage__view" @key="@RouteKey">
+                    @Body
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<ToastHost />
+
+@code {
+    private ElementReference _stageOuter;
+    private ElementReference _stageInner;
+    private bool _mounted;
+    private string _siteName = "فروغ آریا پارسیان";
+    private string? _logoUrl;
+
+    private string RouteKey => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/').ToLowerInvariant();
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += HandleLocationChanged;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var settings = await Api.GetSettingsAsync();
+            if (!string.IsNullOrWhiteSpace(settings.SiteName))
+                _siteName = settings.SiteName;
+            _logoUrl = string.IsNullOrWhiteSpace(settings.LogoUrl) ? null : settings.LogoUrl;
+        }
+        catch
+        {
+            /* در صورت آفلاین بودن سرور، نام و لوگوی پیش‌فرض نمایش داده می‌شود */
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _mounted = true;
+            await Js.AuthShellMount(_stageOuter, _stageInner);
+        }
+    }
+
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+        => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= HandleLocationChanged;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_mounted)
+            await Js.AuthShellUnmount(_stageOuter);
+    }
+}

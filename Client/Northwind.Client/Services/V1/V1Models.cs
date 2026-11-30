@@ -129,7 +129,13 @@ public sealed record V1Article(
 /// <summary>بدنهٔ خطایِ استانداردِ نسخهٔ ۱: <c>{ code, message, status, traceId }</c>.</summary>
 public sealed record V1Error(
     string? Code, string? Message, int Status, string? TraceId,
-    IDictionary<string, string[]>? Errors = null);
+    IDictionary<string, string[]>? Errors = null,
+    int? RetryAfterSeconds = null);
+
+public sealed record V1ForgotPasswordRequestResult(
+    string Message, int CooldownSeconds, int ExpiresInSeconds, string? DevCode = null);
+
+public sealed record V1ResetPasswordResult(string Message);
 
 /* ------------------------------ حساب کاربری ----------------------------- */
 

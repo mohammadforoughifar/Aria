@@ -87,6 +87,12 @@ public sealed class AuthState
     /// <summary>پیامِ آخرین خطا — همان چیزی که سرور گفته («ایمیل یا رمزِ عبور درست نیست»).</summary>
     public string? LastError { get; private set; }
 
+    /// <summary>کدِ ماشینی آخرین خطا (مثلِ <c>too_many_login_attempts</c>).</summary>
+    public string? LastErrorCode { get; private set; }
+
+    /// <summary>ثانیه‌هایِ انتظار در خطایِ ۴۲۹ (قفلِ موقت).</summary>
+    public int? LastRetryAfterSeconds { get; private set; }
+
     public AuthState(V1.IV1Api api, JsInterop js)
     {
         _api = api;
@@ -102,23 +108,26 @@ public sealed class AuthState
         User = null;
         _api.AccessToken = null;
         LastError = null;
+        LastErrorCode = null;
+        LastRetryAfterSeconds = null;
         _ = ClearTokenAsync();          // حافظهٔ مرورگر هم پاک شود
         OnChange?.Invoke();
     }
 
     public async Task InitializeAsync()
     {
-        // نشستِ پشتهٔ قدیمی و توکن‌هایِ localStorage دیگر معتبر نیستند؛
-        // از این نسخه، نشست فقط در sessionStorage می‌مانَد تا با بستنِ سایت
-        // پاک شود و کاربر دوباره لاگین کند.
+        // نشستِ بسیار قدیمی (nw.user) دیگر معتبر نیست و پاک می‌شود.
         try
         {
             if (!string.IsNullOrWhiteSpace(await _js.Get(LegacyKey))) await _js.Remove(LegacyKey);
-            if (!string.IsNullOrWhiteSpace(await _js.Get(TokenKey))) await _js.Remove(TokenKey);
         }
         catch { /* localStorage در دسترس نیست — بی‌اهمیت */ }
 
+        // بسته به انتخابِ «مرا به خاطر بسپار»، توکن یا در sessionStorage است یا در localStorage.
         var token = await SafeSessionGet(TokenKey);
+        if (string.IsNullOrWhiteSpace(token))
+            token = await SafeLocalGet(TokenKey);
+
         if (!string.IsNullOrWhiteSpace(token))
         {
             _api.AccessToken = token;
@@ -159,17 +168,25 @@ public sealed class AuthState
         catch { /* بی‌اهمیت — آیکونِ پیش‌فرض کافی است */ }
     }
 
-    public async Task<bool> LoginAsync(string email, string password)
+    public async Task<bool> LoginAsync(string email, string password, bool rememberMe = true)
     {
         LastError = null;
+        LastErrorCode = null;
+        LastRetryAfterSeconds = null;
         try
         {
             var result = await _api.SendAsync<V1.V1AuthResult>("POST", "api/v1/auth/login",
                 new { email, password });
-            await ApplyAsync(result);
+            await ApplyAsync(result, rememberMe);
             return true;
         }
-        catch (V1.V1ApiException ex) { LastError = ex.Message; return false; }
+        catch (V1.V1ApiException ex)
+        {
+            LastError = ex.Message;
+            LastErrorCode = ex.Code;
+            LastRetryAfterSeconds = ex.RetryAfterSeconds;
+            return false;
+        }
         catch (Exception ex)
         {
             LastError = "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.";
@@ -179,22 +196,86 @@ public sealed class AuthState
     }
 
     public async Task<bool> RegisterAsync(string fullName, string email, string password,
-        string? company, string? country)
+        string? company, string? country, string? phone = null, bool rememberMe = true)
     {
         LastError = null;
+        LastErrorCode = null;
+        LastRetryAfterSeconds = null;
         try
         {
             var result = await _api.SendAsync<V1.V1AuthResult>("POST", "api/v1/auth/register",
-                new { fullName, email, password, company, country });
-            await ApplyAsync(result);
+                new { fullName, email, password, phone, company, country });
+            await ApplyAsync(result, rememberMe);
             return true;
         }
-        catch (V1.V1ApiException ex) { LastError = ex.Message; return false; }
+        catch (V1.V1ApiException ex)
+        {
+            LastError = ex.Message;
+            LastErrorCode = ex.Code;
+            LastRetryAfterSeconds = ex.RetryAfterSeconds;
+            return false;
+        }
         catch (Exception ex)
         {
             LastError = "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.";
             Console.WriteLine("[auth] " + ex.Message);
             return false;
+        }
+    }
+
+    public async Task<(bool Ok, V1.V1ForgotPasswordRequestResult? Result, string? Error, int? RetryAfterSeconds)>
+        RequestPasswordResetAsync(string identifier)
+    {
+        LastError = null;
+        LastErrorCode = null;
+        LastRetryAfterSeconds = null;
+        try
+        {
+            var result = await _api.SendAsync<V1.V1ForgotPasswordRequestResult>(
+                "POST", "api/v1/auth/forgot-password/request", new { identifier });
+            return (true, result, null, null);
+        }
+        catch (V1.V1ApiException ex)
+        {
+            LastError = ex.Message;
+            LastErrorCode = ex.Code;
+            LastRetryAfterSeconds = ex.RetryAfterSeconds;
+            return (false, null, ex.Message, ex.RetryAfterSeconds);
+        }
+        catch (Exception ex)
+        {
+            const string msg = "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.";
+            LastError = msg;
+            Console.WriteLine("[auth] " + ex.Message);
+            return (false, null, msg, null);
+        }
+    }
+
+    public async Task<(bool Ok, string? Message, string? Error, int? RetryAfterSeconds)>
+        ResetPasswordAsync(string identifier, string code, string newPassword)
+    {
+        LastError = null;
+        LastErrorCode = null;
+        LastRetryAfterSeconds = null;
+        try
+        {
+            var result = await _api.SendAsync<V1.V1ResetPasswordResult>(
+                "POST", "api/v1/auth/forgot-password/reset", new { identifier, code, newPassword });
+            return (true, result.Message, null, null);
+        }
+        catch (V1.V1ApiException ex)
+        {
+            LastError = ex.Message;
+            LastErrorCode = ex.Code;
+            LastRetryAfterSeconds = ex.RetryAfterSeconds;
+            return (false, null, ex.Message, ex.RetryAfterSeconds);
+        }
+        catch (Exception ex)
+        {
+            const string msg = "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.";
+            LastError = msg;
+            Console.WriteLine("[auth] " + ex.Message);
+            return (false, null, msg, null);
         }
     }
 
@@ -210,6 +291,8 @@ public sealed class AuthState
     {
         User = null;
         LastError = null;
+        LastErrorCode = null;
+        LastRetryAfterSeconds = null;
         await ClearTokenAsync();
         OnChange?.Invoke();
     }
@@ -219,11 +302,22 @@ public sealed class AuthState
 
     /* ------------------------------ داخلی ------------------------------ */
 
-    private async Task ApplyAsync(V1.V1AuthResult result)
+    private async Task ApplyAsync(V1.V1AuthResult result, bool rememberMe)
     {
         _api.AccessToken = result.Token;
         User = ToDto(result.User);
-        try { await _js.SessionSet(TokenKey, result.Token); } catch { /* بی‌اهمیت */ }
+
+        if (rememberMe)
+        {
+            try { await _js.Set(TokenKey, result.Token); } catch { /* بی‌اهمیت */ }
+            try { await _js.SessionRemove(TokenKey); } catch { /* بی‌اهمیت */ }
+        }
+        else
+        {
+            try { await _js.SessionSet(TokenKey, result.Token); } catch { /* بی‌اهمیت */ }
+            try { await _js.Remove(TokenKey); } catch { /* بی‌اهمیت */ }
+        }
+
         OnChange?.Invoke();
     }
 
@@ -231,13 +325,17 @@ public sealed class AuthState
     {
         _api.AccessToken = null;
         try { await _js.SessionRemove(TokenKey); } catch { /* بی‌اهمیت */ }
-        // اگر نسخهٔ قدیمی توکن را در localStorage جا گذاشته باشد، آن هم می‌رود.
         try { await _js.Remove(TokenKey); } catch { /* بی‌اهمیت */ }
     }
 
     private async Task<string?> SafeSessionGet(string key)
     {
         try { return await _js.SessionGet(key); } catch { return null; }
+    }
+
+    private async Task<string?> SafeLocalGet(string key)
+    {
+        try { return await _js.Get(key); } catch { return null; }
     }
 
     private static UserDto ToDto(V1.V1User u) => new(

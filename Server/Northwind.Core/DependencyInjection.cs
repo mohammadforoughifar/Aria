@@ -21,6 +21,8 @@ public static class DependencyInjection
         /* ------------------------------ امنیت ------------------------------ */
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
         services.AddSingleton(jwt);
+        services.AddMemoryCache();
+        services.AddSingleton<IAuthSecurityService, AuthSecurityService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddHttpContextAccessor();

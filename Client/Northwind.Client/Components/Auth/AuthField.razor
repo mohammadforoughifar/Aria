@@ -1,0 +1,90 @@
+@* فیلد ورودی شفاف با خط زیرین و انیمیشن پرشدن راست‌به‌چپ برای صفحات احراز هویت *@
+
+<div class="af-field @(HasError ? "has-error" : "") @(HasValue ? "has-value" : "")">
+    <label class="af-label" for="@InputId">
+        <span>@Label</span>
+        @if (Required)
+        {
+            <span class="af-req" aria-hidden="true">*</span>
+        }
+    </label>
+
+    <div class="af-control">
+        <span class="af-icon" aria-hidden="true">
+            <Icon Name="@Icon" Size="18" StrokeWidth="1.85" />
+        </span>
+
+        <input id="@InputId"
+               class="af-input @(IsLtr ? "af-input--ltr" : "af-input--rtl")"
+               type="@Type"
+               value="@Value"
+               placeholder="@Placeholder"
+               autocomplete="@Autocomplete"
+               inputmode="@InputMode"
+               dir="@(IsLtr ? "ltr" : "rtl")"
+               maxlength="@(MaxLength > 0 ? MaxLength : null)"
+               disabled="@Disabled"
+               aria-required="@(Required ? "true" : null)"
+               aria-invalid="@(HasError ? "true" : null)"
+               aria-describedby="@DescribedBy"
+               @oninput="HandleInput"
+               @onchange="HandleChange"
+               @onblur="HandleBlur" />
+
+        <span class="af-line" aria-hidden="true"></span>
+    </div>
+
+    @if (HasError)
+    {
+        <div id="@ErrorId" class="af-error" role="alert" aria-live="polite">
+            <Icon Name="alert" Size="13" StrokeWidth="2" />
+            <span>@ErrorMessage</span>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Hint))
+    {
+        <div id="@HintId" class="af-hint">@Hint</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public required string Label { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "";
+    [Parameter] public string Icon { get; set; } = "user";
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public string Autocomplete { get; set; } = "off";
+    [Parameter] public string InputMode { get; set; } = "text";
+    [Parameter] public string Dir { get; set; } = "rtl";
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public int MaxLength { get; set; } = 128;
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnBlur { get; set; }
+
+    private readonly string _fallbackId = "af-" + Guid.NewGuid().ToString("N")[..8];
+    private string InputId => string.IsNullOrWhiteSpace(Id) ? _fallbackId : Id;
+    private string ErrorId => InputId + "-err";
+    private string HintId => InputId + "-hint";
+
+    private bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+    private bool HasValue => !string.IsNullOrEmpty(Value);
+    private bool IsLtr => string.Equals(Dir, "ltr", StringComparison.OrdinalIgnoreCase);
+
+    private string? DescribedBy => HasError
+        ? ErrorId
+        : (!string.IsNullOrWhiteSpace(Hint) ? HintId : null);
+
+    private Task HandleInput(ChangeEventArgs e)
+        => ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+
+    private Task HandleChange(ChangeEventArgs e)
+        => ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+
+    private Task HandleBlur(FocusEventArgs _)
+        => OnBlur.InvokeAsync();
+}

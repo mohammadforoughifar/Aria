@@ -1,0 +1,72 @@
+@* کارتِ کپسولیِ احراز هویت با حاشیه نئونی چرخان CSS-only، فلاش طلایی موفقیت و لرزش خطا *@
+
+<section class="auth-card @StateClass" aria-labelledby="@HeadingId">
+    @* لایه‌های نوری کاملاً تزئینی و ایزوله در CSS *@
+    <span class="auth-card__glow" aria-hidden="true"></span>
+    <span class="auth-card__ring" aria-hidden="true"></span>
+    <span class="auth-card__boost" aria-hidden="true"></span>
+    <span class="auth-card__success-ring" aria-hidden="true"></span>
+
+    <div class="auth-card__surface">
+        @if (!string.IsNullOrWhiteSpace(Title))
+        {
+            <header class="auth-card__head">
+                @if (!string.IsNullOrWhiteSpace(BadgeText))
+                {
+                    <span class="auth-card__eyebrow">
+                        <span class="auth-card__eyebrow-dot" aria-hidden="true"></span>
+                        @BadgeText
+                    </span>
+                }
+                <h1 id="@HeadingId" class="auth-card__title">@Title</h1>
+                @if (!string.IsNullOrWhiteSpace(Subtitle))
+                {
+                    <p class="auth-card__subtitle">@Subtitle</p>
+                }
+            </header>
+        }
+
+        <div class="auth-card__body">
+            @ChildContent
+        </div>
+
+        @if (FooterStart is not null || FooterEnd is not null)
+        {
+            <footer class="auth-card__foot">
+                <div class="auth-card__foot-start">@FooterStart</div>
+                <div class="auth-card__foot-end">@FooterEnd</div>
+            </footer>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? BadgeText { get; set; }
+
+    /// <summary>تعداد خطا برای اجرای مجدد انیمیشن لرزش بدون از دست رفتن فوکوس.</summary>
+    [Parameter] public int ErrorNonce { get; set; }
+
+    /// <summary>آیا کارت در حالت خطاست (نور هشدار و لرزش ۴۰۰ms).</summary>
+    [Parameter] public bool IsError { get; set; }
+
+    /// <summary>آیا فرم با موفقیت ثبت شد (فلاش طلایی یکدست پیرامون کارت).</summary>
+    [Parameter] public bool IsSuccess { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? FooterStart { get; set; }
+    [Parameter] public RenderFragment? FooterEnd { get; set; }
+
+    private readonly string HeadingId = "auth-h-" + Guid.NewGuid().ToString("N")[..8];
+
+    private string StateClass
+    {
+        get
+        {
+            if (IsSuccess) return "is-success";
+            if (!IsError || ErrorNonce <= 0) return "";
+            return (ErrorNonce % 2 == 1) ? "is-error is-shake-a" : "is-error is-shake-b";
+        }
+    }
+}
