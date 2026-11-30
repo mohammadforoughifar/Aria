@@ -1261,12 +1261,39 @@ async function mountLiteCover(inst) {
    رابط عمومی (C# JS Interop)
    ============================================================================ */
 
+function tryStartFrameVideo(frameEl) {
+  if (!frameEl) return;
+  frameEl.classList.add('is-playing');
+  const video = typeof frameEl.querySelector === 'function'
+    ? frameEl.querySelector('video.pvc-video')
+    : null;
+  if (!video || !video.paused) return;
+
+  try {
+    const p = video.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch((err) => {
+        if (err && err.name === 'NotAllowedError' && !video.muted) {
+          video.muted = true;
+          try {
+            const p2 = video.play();
+            if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
+          } catch { }
+        }
+      });
+    }
+  } catch { }
+}
+
 export function init(el, options = {}) {
   if (!el) return false;
   if (instances.has(el)) dispose(el);
 
   ensureGlobalVisibilityListener();
   const tier = detectTier();
+
+  const stageEl = typeof el.closest === 'function' ? el.closest('.pvc-stage') : null;
+  const frameEl = typeof el.closest === 'function' ? el.closest('.pvc-frame') : null;
 
   const inst = {
     id: nextUid++,
@@ -1285,6 +1312,7 @@ export function init(el, options = {}) {
     resumeRender: null,
     playClickPulse: null,
     cleanupRender: null,
+    detachInstantClick: null,
     setPaused(p) {
       if (this.paused === p) return;
       this.paused = p;
@@ -1316,6 +1344,19 @@ export function init(el, options = {}) {
       }
     }
   };
+
+  if (stageEl && typeof stageEl.addEventListener === 'function') {
+    const onInstantStageClick = () => {
+      if (inst.disposed) return;
+      tryStartFrameVideo(frameEl);
+    };
+    stageEl.addEventListener('click', onInstantStageClick, { capture: true });
+    inst.detachInstantClick = () => {
+      stageEl.removeEventListener('click', onInstantStageClick, { capture: true });
+    };
+  }
+
+  inst.frameEl = frameEl;
 
   instances.set(el, inst);
 
@@ -1352,6 +1393,7 @@ export async function triggerClick(el) {
   const inst = instances.get(el);
   if (!inst || inst.disposed || inst.clicked) return;
   inst.clicked = true;
+  tryStartFrameVideo(inst.frameEl);
   if (inst.playClickPulse) {
     try { await inst.playClickPulse(); } catch { }
   }
@@ -1368,6 +1410,10 @@ export function dispose(el) {
   if (inst.io) {
     inst.io.disconnect();
     inst.io = null;
+  }
+  if (inst.detachInstantClick) {
+    try { inst.detachInstantClick(); } catch { }
+    inst.detachInstantClick = null;
   }
   if (inst.cleanupRender) {
     try { inst.cleanupRender(); } catch { }

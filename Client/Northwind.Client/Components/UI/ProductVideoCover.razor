@@ -1,5 +1,9 @@
+@using System.Net.Http.Json
 @implements IAsyncDisposable
 @inject Services.JsInterop Js
+@inject Services.ApiEndpoint ApiEndpoint
+@inject HttpClient Http
+@inject NavigationManager Nav
 
 @if (!HasValidVideo)
 {
@@ -12,27 +16,26 @@
 }
 else
 {
-    <div class="pvc-frame">
-        @if (_mountPlayer)
+    <div class="pvc-frame @(_isLaunching || _coverRemoved ? "is-playing" : "")">
+        @if (!_fallbackToIframe && ActiveVideoSrc is not null)
         {
-            @if (EmbedSrc is not null)
-            {
-                <iframe class="pvc-iframe"
-                        src="@EmbedSrc"
-                        title="@($"ویدیوی معرفی {DisplayProductTitle}")"
-                        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                        allowfullscreen></iframe>
-            }
-            else if (!string.IsNullOrWhiteSpace(DirectVideoUrl))
-            {
-                <video class="pvc-video"
-                       controls
-                       autoplay
-                       playsinline
-                       preload="auto"
-                       src="@DirectVideoUrl"
-                       title="@($"ویدیوی معرفی {DisplayProductTitle}")"></video>
-            }
+            <video class="pvc-video"
+                   src="@ActiveVideoSrc"
+                   poster="@PosterUrl"
+                   controls
+                   playsinline
+                   preload="none"
+                   tabindex="@(_isLaunching || _coverRemoved ? null : -1)"
+                   title="@($"ویدیوی معرفی {DisplayProductTitle}")"
+                   @onerror="HandleVideoError"></video>
+        }
+        else if (_fallbackToIframe && _mountPlayer && EmbedSrc is not null)
+        {
+            <iframe class="pvc-iframe"
+                    src="@EmbedSrc"
+                    title="@($"ویدیوی معرفی {DisplayProductTitle}")"
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                    allowfullscreen></iframe>
         }
 
         @if (!_coverRemoved)
@@ -81,20 +84,38 @@ else
     [Parameter] public string? DirectVideoUrl { get; set; }
 
     private ElementReference _motionEl;
+    private readonly CancellationTokenSource _cts = new();
     private bool _mounted;
     private bool _disposed;
     private bool _isLaunching;
     private bool _isFading;
     private bool _mountPlayer;
     private bool _coverRemoved;
+    private bool _fallbackToIframe;
+    private string? _streamUrl;
 
     private bool HasAparat => Helpers.Aparat.IsValidHash(AparatHash);
     private bool HasDirect => !HasAparat && Helpers.Aparat.IsDirect(DirectVideoUrl);
     private bool HasValidVideo => HasAparat || HasDirect;
 
-    private string? EmbedSrc => HasAparat ? Helpers.Aparat.EmbedUrlFromHash(AparatHash, autoplay: true) : null;
+    private string? ActiveVideoSrc => HasAparat
+        ? (_streamUrl ?? $"/api/v1/aparat/{AparatHash!.Trim()}/stream")
+        : (HasDirect ? DirectVideoUrl!.Trim() : null);
+
+    private string? EmbedSrc => HasAparat
+        ? Helpers.Aparat.EmbedUrlFromHash(AparatHash, autoplay: true, muted: true)
+        : null;
+
     private string DisplayProductTitle => Helpers.Fa.DigitsOf(string.IsNullOrWhiteSpace(ProductTitle) ? "محصول" : ProductTitle.Trim());
     private string PlayAriaLabel => $"پخش ویدیوی معرفی {DisplayProductTitle}";
+
+    protected override void OnParametersSet()
+    {
+        if (HasAparat && _streamUrl is null)
+        {
+            _streamUrl = $"/api/v1/aparat/{AparatHash!.Trim()}/stream";
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -106,6 +127,69 @@ else
                 productTitle = DisplayProductTitle,
                 hasPoster = !string.IsNullOrWhiteSpace(PosterUrl)
             });
+
+            if (HasAparat)
+            {
+                _ = PrepareAparatStreamAsync();
+            }
+        }
+    }
+
+    private async Task PrepareAparatStreamAsync()
+    {
+        try
+        {
+            var hash = AparatHash?.Trim();
+            if (string.IsNullOrEmpty(hash) || _disposed) return;
+
+            var apiBase = await ApiEndpoint.ResolveAsync(_cts.Token);
+            if (_disposed) return;
+
+            var changedUrl = false;
+            if (Uri.TryCreate(apiBase, UriKind.Absolute, out var apiUri)
+                && Uri.TryCreate(Nav.BaseUri, UriKind.Absolute, out var navUri)
+                && !string.Equals(apiUri.Authority, navUri.Authority, StringComparison.OrdinalIgnoreCase))
+            {
+                var absoluteStream = $"{apiBase.TrimEnd('/')}/api/v1/aparat/{Uri.EscapeDataString(hash)}/stream";
+                if (!string.Equals(_streamUrl, absoluteStream, StringComparison.Ordinal) && !_isLaunching && !_coverRemoved)
+                {
+                    _streamUrl = absoluteStream;
+                    changedUrl = true;
+                }
+            }
+
+            var resolved = await Http.GetFromJsonAsync<AparatResolveDto>(
+                $"/api/v1/aparat/{Uri.EscapeDataString(hash)}/resolve",
+                _cts.Token);
+
+            if (_disposed) return;
+
+            if (resolved is { Ready: false } && !_isLaunching && !_coverRemoved && !_fallbackToIframe)
+            {
+                _fallbackToIframe = true;
+                await InvokeAsync(StateHasChanged);
+                return;
+            }
+
+            if (changedUrl && !_isLaunching && !_coverRemoved)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch
+        {
+            // در صورت خطای شبکه یا کنسل، رفتار پیش‌فرض ادامه می‌یابد و در نیاز به iframe بازمی‌گردد
+        }
+    }
+
+    private void HandleVideoError()
+    {
+        if (_disposed || (!_isLaunching && !_coverRemoved)) return;
+        if (HasAparat && !_fallbackToIframe)
+        {
+            _fallbackToIframe = true;
+            _mountPlayer = true;
+            StateHasChanged();
         }
     }
 
@@ -130,7 +214,9 @@ else
         _isFading = true;
         StateHasChanged();
 
-        await Task.Delay(400);
+        try { await Task.Delay(400, _cts.Token); }
+        catch (OperationCanceledException) { return; }
+
         if (_disposed) return;
 
         await DisposeMotionAsync();
@@ -149,6 +235,13 @@ else
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        _cts.Cancel();
+        _cts.Dispose();
         await DisposeMotionAsync();
+    }
+
+    private sealed class AparatResolveDto
+    {
+        public bool Ready { get; set; }
     }
 }

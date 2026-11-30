@@ -21,10 +21,17 @@ ok('دکمهٔ پخش هست', (await p.locator('button[aria-label*="پخش"]').
 
 await p.locator('button[aria-label*="پخش"]').first().click();
 await p.waitForTimeout(1200);
+const videoSrc = await p.locator('.pvc-frame.is-playing video.pvc-video').first().getAttribute('src').catch(() => null);
 const iframe = await p.locator('iframe[src*="aparat.com"]').first().getAttribute('src').catch(() => null);
-ok('پخش‌کنندهٔ آپارات جای‌گذاری شد', !!iframe && iframe.includes('videohash/nlk1rob') && iframe.includes('autoplay=true'), iframe ?? '—');
+const hasDirectStream = !!videoSrc && videoSrc.includes('/api/v1/aparat/nlk1rob/stream');
+const hasFallbackIframe = !!iframe && iframe.includes('videohash/nlk1rob') && iframe.includes('autoplay=true');
+ok('پخش‌کنندهٔ تک‌کلیک یا فالبک آپارات فعال شد', hasDirectStream || hasFallbackIframe, hasDirectStream ? videoSrc : (iframe ?? '—'));
 ok('کاور موشن پس از کلیک حذف شد', (await p.locator('.pvc-stage').count()) === 0);
-ok('allowfullscreen دارد', (await p.locator('iframe[src*="aparat.com"][allowfullscreen]').count()) > 0);
+if (hasFallbackIframe) {
+  ok('allowfullscreen دارد', (await p.locator('iframe[src*="aparat.com"][allowfullscreen]').count()) > 0);
+} else {
+  ok('تگ ویدیوی فعال controls و playsinline دارد', (await p.locator('.pvc-frame.is-playing video.pvc-video[controls][playsinline]').count()) > 0);
+}
 ok('لینکِ «دیدن در آپارات» هست', (await p.locator('a[href*="aparat.com"]').count()) > 0);
 
 // محصولی که ویدیو ندارد باید فقط حالت خالی فارسی نشان دهد و کاور موشن را نمایش ندهد

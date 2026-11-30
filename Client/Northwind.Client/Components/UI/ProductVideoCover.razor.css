@@ -211,6 +211,17 @@
   border: 0;
   display: block;
   background: #000;
+  object-fit: contain;
+}
+
+.pvc-frame:not(.is-playing) .pvc-video {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pvc-frame.is-playing .pvc-video {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* حالت خالی هنگام نبود یا نامعتبر بودن لینک آپارات */
