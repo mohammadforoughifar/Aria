@@ -69,12 +69,22 @@
                 <NavLink class="side__link" href="/dashboard/admin/tickets">
                     <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
                 </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/installations">
-                    <span class="side__icon"><Icon Name="wrench" Size="17" /></span> درخواست‌هایِ نصب
+            </div>
+
+            @* همهٔ درخواست‌ها زیرِ یک سرفصل: نصب و راه‌اندازی و دمو/مشاوره.
+               هر دو در یک صفحه (‎/dashboard/admin/requests‎) با دو تب. *@
+            <div class="side__group">
+                <div class="side__label">درخواست‌ها</div>
+                <NavLink class="side__link" href="/dashboard/admin/requests/installations">
+                    <span class="side__icon"><Icon Name="wrench" Size="17" /></span> نصب و راه‌اندازی
                 </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/demo-requests">
-                    <span class="side__icon"><Icon Name="monitor" Size="17" /></span> درخواست‌های دمو
+                <NavLink class="side__link" href="/dashboard/admin/requests/demo">
+                    <span class="side__icon"><Icon Name="monitor" Size="17" /></span> دمو و مشاوره
                 </NavLink>
+            </div>
+
+            <div class="side__group">
+                <div class="side__label">محتوا و تنظیمات</div>
                 <NavLink class="side__link" href="/dashboard/admin/blog">
                     <span class="side__icon"><Icon Name="book" Size="17" /></span> وبلاگ و مقالات
                 </NavLink>

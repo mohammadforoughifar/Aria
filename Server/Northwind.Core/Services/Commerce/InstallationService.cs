@@ -311,7 +311,8 @@ public sealed class InstallationService : IInstallationService
             StatusText(r.Status),
             MethodText(r.Method),
             r.Product?.Category?.Icon,
-            r.Product?.Category?.Slug);
+            r.Product?.Category?.Slug,
+            includeSupportFields ? r.User?.AvatarUrl : null);
 
     public static string StatusText(InstallationStatus status) => status switch
     {

@@ -35,7 +35,9 @@ public sealed record InstallationRequestViewModel(
     string StatusText,
     string MethodText,
     string? CategoryIcon = null,
-    string? CategorySlug = null);
+    string? CategorySlug = null,
+    /// <summary>تصویرِ پروفایلِ مشتری — برایِ فهرستِ مدیر؛ تهی ⇒ تصویرِ پیش‌فرض.</summary>
+    string? CustomerAvatarUrl = null);
 
 /// <summary>بدنهٔ ثبتِ درخواستِ نصب — <c>POST /api/v1/installations</c>.</summary>
 public sealed class CreateInstallationInput

@@ -292,7 +292,8 @@ public sealed record V1Installation(
     string? Notes, string? SupportNote, string? TechnicianName, DateTime? CompletedAt,
     DateTime CreatedAt, string? CustomerName, string? CustomerEmail,
     string StatusText, string MethodText,
-    string? CategoryIcon = null, string? CategorySlug = null);
+    string? CategoryIcon = null, string? CategorySlug = null,
+    string? CustomerAvatarUrl = null);
 
 public sealed record V1InstallationSummary(
     int Pending, int Scheduled, int InProgress, int Completed, int Canceled);

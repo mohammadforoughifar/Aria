@@ -1079,6 +1079,42 @@ PUT /api/v1/admin/customers/{id}/avatar
 
 ---
 
+## ۶٫۱۷. «درخواست‌ها» یک بخش شد: نصب و راه‌اندازی + دمو در یک صفحه (دورِ ۳۶)
+
+پیش از این، سایدبارِ مدیر دو آیتمِ جدا داشت (**درخواست‌هایِ نصب** و
+**درخواست‌های دمو**) و هر کدام صفحهٔ خودش را داشت. حالا:
+
+- سایدبار یک سرفصلِ تازه به نامِ **«درخواست‌ها»** دارد و هر دو درخواست
+  **زیرِ همان سرفصل** هستند؛ سرفصل‌هایِ مدیر: «مدیریت»، «درخواست‌ها»،
+  «محتوا و تنظیمات».
+- هر دو در **یک صفحه** به نشانیِ `/dashboard/admin/requests` با **دو تب**
+  باز می‌شوند؛ تب‌ها را هم می‌شود از سایدبار مستقیم باز کرد:
+
+| تب | نشانی | محتوا |
+|---|---|---|
+| نصب و راه‌اندازی | `/dashboard/admin/requests/installations` | فهرستِ درخواست‌هایِ نصب با صافیِ وضعیت و روش + پنجرهٔ زمان‌بندی/کارشناس/یادداشت/لغو |
+| دمو و مشاوره | `/dashboard/admin/requests/demo` | سرنخ‌هایِ سازمانی با صافیِ وضعیت و تغییرِ وضعیت در همان ردیف |
+
+- عددِ کنارِ عنوانِ هر تب یعنی «کاری که منتظرِ ماست»: نصبِ **در انتظار** و
+  دمویِ **جدید**. این عدد از کلِ درخواست‌ها می‌آید، نه از فهرستِ صافی‌شده.
+- نشانی‌هایِ قدیمی زنده می‌مانند و با `replace: true` هدایت می‌شوند:
+  `/dashboard/admin/installations` ← تبِ نصب، `/dashboard/admin/demo-requests` ← تبِ دمو.
+- ردیف‌هایِ درخواستِ نصب اکنون **تصویرِ پروفایلِ مشتری** را نشان می‌دهند
+  (همان قاعدهٔ دورِ ۳۵: نبودِ تصویر ⇒ تصویرِ پیش‌فرض). برایِ همین،
+  `InstallationRequestViewModel` و پاسخِ `GET /api/v1/admin/installations`
+  فیلدِ `customerAvatarUrl` گرفتند (فقط در پاسخِ مدیر پر می‌شود).
+
+فایل‌هایِ دست‌خورده: `Pages/Admin/AdminRequests.razor` (صفحهٔ تازه) ·
+`Pages/Admin/AdminInstallations.razor` و `Pages/Admin/AdminDemoRequests.razor`
+(هر دو اکنون فقط هدایت‌کننده) · `Components/Layout/DashboardSidebar.razor` ·
+`Contracts/Contracts.cs` · `Services/V1/V1Models.cs` · `Services/StoreApiRouter.cs` ·
+`Services/MockStoreApi.cs`؛ سمتِ سرور: `InstallationViewModels`، `InstallationService`.
+
+پیش‌نمایشِ ثابت: `admin-requests-preview.html` (تصویر:
+`shots/admin-requests.png`).
+
+---
+
 ## ۷. کارهای باقی‌مانده (در صورت نیازِ شما)
 
 1. **احرازِ هویتِ واقعی**: سرور اکنون از هدرِ سادهٔ `X-User-Id` استفاده می‌کند.

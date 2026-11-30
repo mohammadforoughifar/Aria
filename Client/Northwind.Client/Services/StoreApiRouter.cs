@@ -652,7 +652,7 @@ public sealed class StoreApiRouter : IStoreApi
         i.OrderNumber, i.Method, i.Status, i.PreferredAt, i.ScheduledAt,
         i.Address, i.City, i.Phone, i.Notes, i.SupportNote, i.TechnicianName, i.CompletedAt,
         i.CreatedAt, i.CustomerName, i.CustomerEmail, i.StatusText, i.MethodText,
-        i.CategoryIcon, i.CategorySlug);
+        i.CategoryIcon, i.CategorySlug, i.CustomerAvatarUrl);
 
     /* =============================== نظرات ============================== */
 

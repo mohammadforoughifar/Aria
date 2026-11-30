@@ -369,7 +369,9 @@ public sealed record InstallationDto(
     string? Notes, string? SupportNote, string? TechnicianName, DateTime? CompletedAt,
     DateTime CreatedAt, string? CustomerName, string? CustomerEmail,
     string StatusText, string MethodText,
-    string? CategoryIcon = null, string? CategorySlug = null);
+    string? CategoryIcon = null, string? CategorySlug = null,
+    /// <summary>تصویرِ پروفایلِ مشتری (فهرستِ مدیر)؛ تهی ⇒ تصویرِ پیش‌فرض.</summary>
+    string? CustomerAvatarUrl = null);
 
 public sealed record InstallationSummaryDto(
     int Pending, int Scheduled, int InProgress, int Completed, int Canceled)

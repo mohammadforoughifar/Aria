@@ -535,7 +535,8 @@ public sealed class MockStoreApi : IStoreApi
             input.Address, input.City, input.Phone, input.Notes, null, null, null,
             DateTime.UtcNow, Me.FullName, Me.Email,
             "در انتظارِ هماهنگی", input.Method == InstallationMethod.InPerson ? "حضوری" : "آنلاین (راه‌دوری)",
-            cat?.Icon ?? product.CategoryIcon, cat?.Slug ?? product.CategorySlug);
+            cat?.Icon ?? product.CategoryIcon, cat?.Slug ?? product.CategorySlug,
+            Me.AvatarUrl);
 
         _installations.Insert(0, row);
         return Task.FromResult(row);
@@ -557,7 +558,15 @@ public sealed class MockStoreApi : IStoreApi
         IEnumerable<InstallationDto> items = _installations;
         if (status is not null) items = items.Where(i => i.Status == status);
         if (method is not null) items = items.Where(i => i.Method == method);
-        return Task.FromResult(Page(items.OrderByDescending(i => i.CreatedAt).ToList(), page, pageSize));
+
+        // تصویرِ مشتری از رویِ ایمیل؛ ردیف‌هایِ بدونِ کاربر تصویرِ پیش‌فرض می‌گیرند.
+        var rows = items.OrderByDescending(i => i.CreatedAt)
+            .Select(i => i.CustomerAvatarUrl is null && i.CustomerEmail is not null
+                ? i with { CustomerAvatarUrl = _s.Users.FirstOrDefault(u => u.Email == i.CustomerEmail)?.AvatarUrl }
+                : i)
+            .ToList();
+
+        return Task.FromResult(Page(rows, page, pageSize));
     }
 
     public Task<InstallationDto> UpdateInstallationAsync(string id, UpdateInstallationDto input)

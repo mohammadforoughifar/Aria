@@ -1,0 +1,382 @@
+@page "/dashboard/admin/requests"
+@page "/dashboard/admin/requests/installations"
+@page "/dashboard/admin/requests/demo"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+@inject NavigationManager Nav
+@using Northwind.Client.Services.V1
+
+<PageTitle>درخواست‌ها — مدیریت</PageTitle>
+
+@* =========================================================================
+   یک بخش، همهٔ درخواست‌ها: «نصب و راه‌اندازی» و «دمو و مشاوره».
+   سایدبار یک گروه به نامِ «درخواست‌ها» دارد و زیرِ آن همین دو مورد؛ هر دو
+   این‌جا در یک صفحه با دو تب باز می‌شوند تا کارِ پشتیبانی یک‌جا انجام شود.
+   ========================================================================= *)
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">درخواست‌ها</h1>
+        <p class="page-sub">
+            همهٔ درخواست‌هایِ مشتریان در یک صفحه: نصب و راه‌اندازی (حضوری/آنلاین) و
+            دمو و مشاوره. زمان‌بندی، کارشناس، یادداشت و وضعیت از همین‌جا.
+        </p>
+    </div>
+</div>
+
+<div class="toolbar" style="margin-bottom:var(--sp-4)">
+    <Segmented TValue="string" Items="@tabs" Value="@tab" ValueChanged="OnTabChanged" />
+</div>
+
+@* ======================= تبِ نصب و راه‌اندازی ======================= *@
+@if (tab == "installations")
+{
+    <div class="toolbar">
+        <div class="seg seg--sm">
+            <button class="seg__btn @(status is null ? "is-active" : "")" @onclick="() => Pick(null)">همه</button>
+            <button class="seg__btn @(status == InstallationStatus.Pending ? "is-active" : "")" @onclick="() => Pick(InstallationStatus.Pending)">در انتظار</button>
+            <button class="seg__btn @(status == InstallationStatus.Scheduled ? "is-active" : "")" @onclick="() => Pick(InstallationStatus.Scheduled)">زمان‌بندی‌شده</button>
+            <button class="seg__btn @(status == InstallationStatus.InProgress ? "is-active" : "")" @onclick="() => Pick(InstallationStatus.InProgress)">در حالِ نصب</button>
+            <button class="seg__btn @(status == InstallationStatus.Completed ? "is-active" : "")" @onclick="() => Pick(InstallationStatus.Completed)">نصب‌شده</button>
+            <button class="seg__btn @(status == InstallationStatus.Canceled ? "is-active" : "")" @onclick="() => Pick(InstallationStatus.Canceled)">لغوشده</button>
+        </div>
+
+        <div class="seg seg--sm">
+            <button class="seg__btn @(method is null ? "is-active" : "")" @onclick="() => PickMethod(null)">هر روشی</button>
+            <button class="seg__btn @(method == InstallationMethod.InPerson ? "is-active" : "")" @onclick="() => PickMethod(InstallationMethod.InPerson)">حضوری</button>
+            <button class="seg__btn @(method == InstallationMethod.Online ? "is-active" : "")" @onclick="() => PickMethod(InstallationMethod.Online)">آنلاین</button>
+        </div>
+    </div>
+
+    <div class="card table-wrap">
+        @if (items is null)
+        {
+            <div style="padding:var(--sp-4)">@for (var i = 0; i < 5; i++) { <Skeleton Kind="row" /> }</div>
+        }
+        else if (items.Count == 0)
+        {
+            <EmptyState Icon="wrench" Title="درخواستی نیست"
+                        Text="هر درخواستِ نصبی که مشتری از پورتال ثبت کند، همین‌جا می‌آید." />
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>مشتری</th><th>ماژول</th><th>روش</th><th>زمانِ دلخواه</th>
+                            <th>زمانِ قطعی</th><th>کارشناس</th><th>وضعیت</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="cell-user">
+                                        <UserAvatar Url="@r.CustomerAvatarUrl" Name="@r.CustomerName" Size="34" />
+                                        <span class="cell-user__meta">
+                                            <span class="cell-user__name">@(r.CustomerName ?? "—")</span>
+                                            <span class="tiny muted num--lat">@r.CustomerEmail</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="small">
+                                    <b>@r.ProductName</b>
+                                    @if (!string.IsNullOrWhiteSpace(r.OrderNumber))
+                                    {
+                                        <div class="tiny muted num--lat">@r.OrderNumber</div>
+                                    }
+                                </td>
+                                <td><StatusBadge Status="@r.Method.ToString()" Kind="install-method" Small="true" /></td>
+                                <td class="small muted num">@(r.PreferredAt is null ? "—" : Helpers.Fa.DateTime(r.PreferredAt))</td>
+                                <td class="small num">@(r.ScheduledAt is null ? "—" : Helpers.Fa.DateTime(r.ScheduledAt))</td>
+                                <td class="small">@(string.IsNullOrWhiteSpace(r.TechnicianName) ? "—" : r.TechnicianName)</td>
+                                <td><StatusBadge Status="@r.Status.ToString()" Kind="install" Small="true" /></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--secondary btn--sm" @onclick="() => Edit(r)">
+                                            <Icon Name="edit" Size="13" /> مدیریت
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+else
+{
+    @* =========================== تبِ دمو =========================== *@
+    <div class="toolbar">
+        <div class="seg seg--sm">
+            <button class="seg__btn @(demoStatus is null ? "is-active" : "")" @onclick="() => PickDemo(null)">همه</button>
+            <button class="seg__btn @(demoStatus == DemoRequestStatus.New ? "is-active" : "")" @onclick="() => PickDemo(DemoRequestStatus.New)">جدید</button>
+            <button class="seg__btn @(demoStatus == DemoRequestStatus.Contacted ? "is-active" : "")" @onclick="() => PickDemo(DemoRequestStatus.Contacted)">تماس گرفته‌شده</button>
+            <button class="seg__btn @(demoStatus == DemoRequestStatus.Qualified ? "is-active" : "")" @onclick="() => PickDemo(DemoRequestStatus.Qualified)">واجدِ شرایط</button>
+            <button class="seg__btn @(demoStatus == DemoRequestStatus.Closed ? "is-active" : "")" @onclick="() => PickDemo(DemoRequestStatus.Closed)">بسته‌شده</button>
+        </div>
+    </div>
+
+    <div class="card table-wrap">
+        @if (demoItems is null)
+        {
+            <div style="padding:var(--sp-4)">@for (var i = 0; i < 5; i++) { <Skeleton Kind="row" /> }</div>
+        }
+        else if (demoItems.Count == 0)
+        {
+            <EmptyState Icon="monitor" Title="درخواستی ثبت نشده است"
+                        Text="فرمِ «درخواست دمو» در سایت اینجا نمایش داده می‌شود." />
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr><th>متقاضی</th><th>سازمان</th><th>اندازه</th><th>موضوع</th><th>محصول</th><th>تاریخ</th><th>وضعیت</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in demoItems)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="cell-user">
+                                        <UserAvatar Name="@d.Name" Size="34" />
+                                        <span class="cell-user__meta">
+                                            <span class="cell-user__name">@d.Name</span>
+                                            <span class="tiny muted num--lat">@d.Email</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="small">@(d.Company ?? "—")</td>
+                                <td class="small muted">@(d.CompanySize ?? "—")</td>
+                                <td class="small">@(d.Topic ?? "عمومی")</td>
+                                <td class="small muted">@(d.ProductName ?? "—")</td>
+                                <td class="small muted num">@Helpers.Fa.Date(d.CreatedAt)</td>
+                                <td><StatusBadge Status="@d.Status.ToString()" Kind="demo" Small="true" /></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <select class="select select--sm"
+                                                @onchange="e => ChangeDemo(d, (DemoRequestStatus)Convert.ToInt32(e.Value!))"
+                                                aria-label="تغییرِ وضعیتِ درخواست">
+                                            <option value="0" selected="@(d.Status == DemoRequestStatus.New)">جدید</option>
+                                            <option value="1" selected="@(d.Status == DemoRequestStatus.Contacted)">تماس گرفته‌شده</option>
+                                            <option value="2" selected="@(d.Status == DemoRequestStatus.Qualified)">واجدِ شرایط</option>
+                                            <option value="3" selected="@(d.Status == DemoRequestStatus.Closed)">بسته‌شده</option>
+                                        </select>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+<!-- ══════════════════ پنجرهٔ مدیریتِ درخواستِ نصب ══════════════════ -->
+<Modal IsOpen="current is not null" Title="مدیریتِ درخواستِ نصب"
+       Subtitle="@(current is null ? "" : $"{current.ProductName} — {current.CustomerName}")"
+       Wide="true" OnClose="Close">
+    <ChildContent>
+        @if (current is not null)
+        {
+            <div class="stack-3">
+                <div class="card card--pad" style="background:var(--surface-sunk)">
+                    <div class="grid-2" style="gap:var(--sp-3)">
+                        <div class="kv tiny">
+                            <span class="muted">روش</span><b>@current.MethodText</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">تماس</span><b class="num--lat">@(current.Phone ?? "—")</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">زمانِ دلخواهِ مشتری</span>
+                            <b class="num">@(current.PreferredAt is null ? "—" : Helpers.Fa.DateTime(current.PreferredAt))</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">نشانی</span>
+                            <b>@(string.IsNullOrWhiteSpace(current.Address) ? "—" : $"{current.City} — {current.Address}")</b>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(current.Notes))
+                    {
+                        <p class="small muted" style="margin-top:var(--sp-3)"><b>توضیحِ مشتری:</b> @current.Notes</p>
+                    }
+                </div>
+
+                <div class="grid-2" style="gap:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">وضعیت</span>
+                        <select class="select" @bind="formStatus">
+                            <option value="@InstallationStatus.Pending">در انتظارِ هماهنگی</option>
+                            <option value="@InstallationStatus.Scheduled">زمان‌بندی‌شده</option>
+                            <option value="@InstallationStatus.InProgress">در حالِ نصب</option>
+                            <option value="@InstallationStatus.Completed">نصب شد</option>
+                            <option value="@InstallationStatus.Canceled">لغو شده</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">کارشناسِ مسئول</span>
+                        <input class="input" @bind="formTechnician" placeholder="نامِ کارشناس" />
+                    </label>
+                </div>
+
+                <label class="field">
+                    <span class="field__label">زمانِ قطعیِ نصب</span>
+                    <input class="input input--ltr" type="datetime-local" @bind="formScheduledAt" @bind:format="yyyy-MM-ddTHH:mm" />
+                </label>
+
+                <label class="field">
+                    <span class="field__label">یادداشتِ پشتیبانی (مشتری نمی‌بیند)</span>
+                    <textarea class="input" rows="3" @bind="formNote"
+                              placeholder="مثلاً: با شمارهٔ … هماهنگ شد؛ نسخهٔ ۱۴۰۴/۱ نصب شود"></textarea>
+                </label>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--secondary" @onclick="Close">انصراف</button>
+        <button class="btn btn--ghost" @onclick="() => Save(true)" disabled="@busy">
+            <Icon Name="x" Size="14" /> لغوِ درخواست
+        </button>
+        <button class="btn btn--primary" @onclick="() => Save(false)" disabled="@busy">
+            @if (busy) { <span class="btn--spinner"></span> } else { <Icon Name="check" Size="14" /> <text>ذخیره</text> }
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    /* ------------------------------ تب‌ها ------------------------------ */
+
+    private string tab = "installations";
+
+    /// <summary>عددِ کنارِ عنوانِ تب = «کاری که منتظرِ ماست» (نصبِ در انتظار، دمویِ جدید).</summary>
+    private string Suffix(int n) => n > 0 ? $" ({Helpers.Fa.Num(n)})" : "";
+
+    private IReadOnlyList<SegItem<string>> tabs => new[]
+    {
+        new SegItem<string>("نصب و راه‌اندازی" + Suffix(installPending), "installations"),
+        new SegItem<string>("دمو و مشاوره" + Suffix(demoNew), "demo"),
+    };
+
+    /// <summary>درخواست‌هایِ نصبِ «در انتظار» — از کلِ درخواست‌ها، نه فهرستِ صافی‌شده.</summary>
+    private int installPending;
+
+    /// <summary>درخواست‌هایِ دمویِ «جدید».</summary>
+    private int demoNew;
+
+    /* --------------------------- نصب و راه‌اندازی --------------------------- */
+
+    private IReadOnlyList<InstallationDto>? items;
+    private InstallationStatus? status;
+    private InstallationMethod? method;
+
+    private InstallationDto? current;
+    private InstallationStatus formStatus;
+    private string? formTechnician;
+    private string? formNote;
+    private DateTime? formScheduledAt;
+    private bool busy;
+
+    /* -------------------------------- دمو -------------------------------- */
+
+    private IReadOnlyList<DemoRequestDto>? demoItems;
+    private DemoRequestStatus? demoStatus;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // مسیر تعیین می‌کند کدام تب باز شود: …/requests/demo یا …/requests/installations
+        var path = new Uri(Nav.Uri).AbsolutePath.TrimEnd('/');
+        tab = path.EndsWith("/demo", StringComparison.OrdinalIgnoreCase) ? "demo" : "installations";
+
+        await Task.WhenAll(Reload(), ReloadDemo());
+    }
+
+    private async Task Reload()
+    {
+        var page = await Api.GetInstallationsAsync(1, 100, status, method);
+        items = page.Items;
+
+        // شمارشِ «در انتظار» مستقل از صافیِ فعلی تا عددِ تب همیشه معنادار بماند.
+        var pending = await Api.GetInstallationsAsync(1, 1, InstallationStatus.Pending, null);
+        installPending = pending.Meta.TotalCount;
+    }
+
+    private async Task ReloadDemo()
+    {
+        var all = await Api.GetDemoRequestsAsync(null);
+        demoNew = all.Count(d => d.Status == DemoRequestStatus.New);
+        demoItems = demoStatus is null ? all : all.Where(d => d.Status == demoStatus).ToList();
+    }
+
+    /// <summary>تغییرِ تب = رفتن به مسیرِ همان تب (نشانیِ هر تب مستقل و قابلِ نشانه‌گذاری است).</summary>
+    private void OnTabChanged(string? v)
+    {
+        var next = v == "demo" ? "demo" : "installations";
+        if (next == tab) return;
+
+        tab = next;
+        Nav.NavigateTo($"/dashboard/admin/requests/{next}");
+    }
+
+    /* ------------------------- کارهایِ درخواستِ نصب ------------------------- */
+
+    private async Task Pick(InstallationStatus? s) { status = s; await Reload(); }
+
+    private async Task PickMethod(InstallationMethod? m) { method = m; await Reload(); }
+
+    private void Edit(InstallationDto r)
+    {
+        current = r;
+        formStatus = r.Status;
+        formTechnician = r.TechnicianName;
+        formNote = r.SupportNote;
+        formScheduledAt = r.ScheduledAt?.ToLocalTime();
+    }
+
+    private void Close() => current = null;
+
+    private async Task Save(bool cancel)
+    {
+        if (current is null) return;
+
+        busy = true;
+        try
+        {
+            await Api.UpdateInstallationAsync(current.Id, new UpdateInstallationDto
+            {
+                Status = formStatus,
+                ScheduledAt = formScheduledAt?.ToUniversalTime(),
+                TechnicianName = formTechnician,
+                SupportNote = formNote,
+                Cancel = cancel
+            });
+
+            Toast.Push(cancel ? "درخواست لغو شد" : "ذخیره شد", current.ProductName, ToastTone.Ok);
+            current = null;
+            await Reload();
+        }
+        catch (V1ApiException ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Bad);
+        }
+        finally { busy = false; }
+    }
+
+    /* ----------------------------- کارهایِ دمو ----------------------------- */
+
+    private async Task PickDemo(DemoRequestStatus? s) { demoStatus = s; await ReloadDemo(); }
+
+    private async Task ChangeDemo(DemoRequestDto d, DemoRequestStatus next)
+    {
+        await Api.UpdateDemoRequestStatusAsync(d.Id, next);
+        Toast.Push("وضعیت به‌روزرسانی شد", d.Name, ToastTone.Ok);
+        await ReloadDemo();
+    }
+}
