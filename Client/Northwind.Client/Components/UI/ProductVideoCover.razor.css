@@ -4,9 +4,9 @@
   aspect-ratio: 16 / 9;
   border-radius: var(--r-lg, 16px);
   overflow: hidden;
-  background: radial-gradient(75% 70% at 50% 48%, #0E234D 0%, #091532 52%, #050B1A 100%);
-  border: 1px solid rgba(96, 165, 250, 0.22);
-  box-shadow: 0 18px 44px -18px rgba(6, 13, 30, 0.55);
+  background: radial-gradient(75% 70% at 50% 48%, #141720 0%, #0B0D12 58%, #07080B 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.65);
   isolation: isolate;
 }
 
@@ -16,7 +16,7 @@
   z-index: 3;
   width: 100%;
   height: 100%;
-  background: radial-gradient(75% 70% at 50% 48%, #0E234D 0%, #091532 52%, #050B1A 100%);
+  background: radial-gradient(75% 70% at 50% 48%, #141720 0%, #0B0D12 58%, #07080B 100%);
   cursor: pointer;
   user-select: none;
   opacity: 1;
@@ -71,8 +71,8 @@
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(62% 58% at 50% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 66%),
-    radial-gradient(100% 95% at 50% 50%, transparent 56%, rgba(4, 9, 22, 0.65) 100%);
+    radial-gradient(62% 58% at 50% 50%, rgba(255, 255, 255, 0.025) 0%, transparent 66%),
+    radial-gradient(100% 95% at 50% 50%, transparent 58%, rgba(5, 6, 9, 0.58) 100%);
 }
 
 .pvc-center {
@@ -125,22 +125,22 @@
 
 .pvc-play {
   position: relative;
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  border: 1.5px solid rgba(191, 219, 254, 0.45);
-  background: rgba(15, 34, 74, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(155, 162, 175, 0.36);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #E2E8F0;
+  color: #13161E;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
   box-shadow:
-    0 0 0 5px rgba(96, 165, 250, 0.08),
-    0 10px 28px rgba(4, 10, 26, 0.55);
+    0 0 0 5px rgba(255, 255, 255, 0.04),
+    0 10px 26px rgba(0, 0, 0, 0.55);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
               border-color 0.28s ease,
               box-shadow 0.28s ease,
@@ -158,13 +158,13 @@
 .pvc-stage:hover .pvc-play,
 .pvc-play:hover {
   transform: scale(1.09);
-  border-color: rgba(253, 230, 138, 0.9);
+  border-color: rgba(253, 230, 138, 0.85);
   color: #FFFFFF;
-  background: linear-gradient(155deg, rgba(37, 99, 235, 0.9), rgba(30, 58, 138, 0.94));
+  background: rgba(245, 158, 11, 0.28);
   box-shadow:
-    0 0 0 8px rgba(245, 158, 11, 0.2),
-    0 14px 34px rgba(4, 10, 26, 0.7),
-    0 0 30px rgba(251, 191, 36, 0.45);
+    0 0 0 8px rgba(245, 158, 11, 0.16),
+    0 14px 34px rgba(0, 0, 0, 0.68),
+    0 0 28px rgba(251, 191, 36, 0.35);
 }
 
 .pvc-play:focus-visible {

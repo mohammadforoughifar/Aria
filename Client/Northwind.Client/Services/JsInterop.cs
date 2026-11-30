@@ -253,7 +253,7 @@ public sealed class JsInterop
     {
         try
         {
-            _videoCoverModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/product-video-cover.js?v=20261130-9");
+            _videoCoverModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/product-video-cover.js?v=20261130-10");
             return _videoCoverModule;
         }
         catch { return null; }
