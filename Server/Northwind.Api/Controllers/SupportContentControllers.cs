@@ -194,6 +194,19 @@ public sealed class ContentController : ControllerBase
         Guid id, [FromBody] TestimonialInput input, CancellationToken ct)
         => _content.UpdateTestimonialAsync(id, input, ct);
 
+    /// <summary>تأیید یا ردِ تجربه‌ای که مشتری فرستاده است.</summary>
+    [HttpPatch("admin/testimonials/{id:guid}/status")]
+    [Authorize(Roles = "Admin")]
+    public Task<TestimonialViewModel> SetTestimonialStatus(
+        Guid id, [FromBody] TestimonialStatusInput input, CancellationToken ct)
+        => _content.SetTestimonialStatusAsync(id, input.Status, ct);
+
+    /// <summary>تجربه‌هایِ یک مشتری — در بخشِ «مشتریان» پنلِ مدیر.</summary>
+    [HttpGet("admin/customers/{id:guid}/testimonials")]
+    [Authorize(Roles = "Admin")]
+    public Task<IReadOnlyList<TestimonialViewModel>> CustomerTestimonials(Guid id, CancellationToken ct)
+        => _content.TestimonialsOfUserAsync(id, ct);
+
     [HttpDelete("admin/testimonials/{id:guid}")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

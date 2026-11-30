@@ -27,6 +27,10 @@ public interface IAccountService
     Task<CustomerOverviewViewModel> OverviewAsync(Guid userId, CancellationToken ct = default);
 
     Task<PagedViewModel<CustomerViewModel>> ListCustomersAsync(ListQuery query, CancellationToken ct = default);
+
+    /// <summary>ساختِ حسابِ مشتری از پنلِ مدیر (همراه با تجربه‌اش).</summary>
+    Task<CustomerViewModel> CreateCustomerAsync(CreateCustomerInput input, CancellationToken ct = default);
+
     Task<CustomerViewModel> UpdateCustomerAsync(Guid id, UpdateCustomerInput input, CancellationToken ct = default);
 }
 
@@ -280,6 +284,29 @@ public sealed class AccountService : IAccountService
         var pages = (int)Math.Ceiling(total / (double)query.PageSize);
         return new PagedViewModel<CustomerViewModel>(items,
             new PagedMetaViewModel(query.Page, query.PageSize, total, pages == 0 ? 1 : pages));
+    }
+
+    public async Task<CustomerViewModel> CreateCustomerAsync(CreateCustomerInput input, CancellationToken ct = default)
+    {
+        var email = input.Email.Trim().ToLowerInvariant();
+
+        if (await _db.Users.AnyAsync(u => u.Email == email, ct))
+            throw new ConflictException("کاربری با این ایمیل از قبل هست.", "email_taken");
+
+        var user = new User
+        {
+            Email = email,
+            FullName = input.FullName.Trim(),
+            PasswordHash = _hasher.Hash(input.Password),
+            Phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim(),
+            Company = string.IsNullOrWhiteSpace(input.Company) ? null : input.Company.Trim(),
+            Role = Role.Customer
+        };
+
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync(ct);
+
+        return user.ToCustomer(0, 0, 0);
     }
 
     public async Task<CustomerViewModel> UpdateCustomerAsync(Guid id, UpdateCustomerInput input, CancellationToken ct = default)

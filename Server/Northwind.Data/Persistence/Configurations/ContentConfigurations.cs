@@ -44,7 +44,15 @@ public class TestimonialConfiguration : IEntityTypeConfiguration<Testimonial>
         b.Property(x => x.MediaUrl).HasMaxLength(400);
         b.Property(x => x.PosterUrl).HasMaxLength(400);
 
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
+
+        b.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         b.HasIndex(x => new { x.IsPublished, x.SortOrder }).HasDatabaseName("IX_Testimonials_Published_Order");
+        b.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("IX_Testimonials_Status_Date");
     }
 }
 

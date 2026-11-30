@@ -939,6 +939,87 @@ POST /api/v1/admin/files    (multipart) → { "url": "/files/9c1e….png", … }
 پیش‌نمایشِ ثابت: `customer-stories-preview.html` (تصویر:
 `shots/customer-stories.png`، موبایل: `shots/customer-stories-mobile.png`).
 
+## ۶٫۱۵. «مشتریان و تجربه‌ها» یک بخش شد + ارسالِ تجربه توسطِ خودِ مشتری (دورِ ۳۱)
+
+پنلِ مدیر دو آیتمِ سایدبارِ جدا داشت («مشتریان» و «تجربهٔ مشتریان»). حالا **یک
+آیتم** است و دو تب دارد؛ سایدبارِ مدیر جزیره‌ای نمی‌شود. مشتری هم از پنلِ
+خودش تجربه می‌فرستد و مدیر تصمیم می‌گیرد منتشر شود یا نه.
+
+### یک بخش، دو تب — `/dashboard/admin/customers`
+
+| تب | چه چیزی |
+| --- | --- |
+| **مشتریان** | همان جدولِ قبلی + ستونِ «تجربه‌ها» (تعداد و «n در انتظار»)؛ هر ردیف: ویرایش، **تجربه‌ها**، ارتقا/تنزلِ نقش |
+| **تجربه‌ها** | همهٔ تجربه‌ها با صافیِ وضعیت (همه / در انتظار / منتشرشده / ردشده) و دکمه‌هایِ **تأیید**، **رد**، ویرایش و حذف |
+
+- دکمهٔ «تجربه‌های هر مشتری» در هر ردیف، مودالی باز می‌کند با فهرستِ تجربه‌هایِ
+  همان مشتری و دکمهٔ «تجربهٔ تازه برای این مشتری» (نام/شرکت/اتصال از پیش پر
+  می‌شوند).
+- «مشتریِ تازه» یک حسابِ کامل می‌سازد (نام، ایمیل، رمزِ اولیه، شرکت، تلفن) و
+  بلافاصله فرمِ تجربه برایِ همان مشتری باز می‌شود — یعنی «اگر مشتری از قبل هست
+  ویرایشش کن، اگر نیست بسازش، و در هر دو حالت تجربه‌اش را اضافه کن».
+- فرمِ تجربه (که از صفحهٔ قدیمی منتقل شده) حالا یک فیلدِ «اتصال به مشتری» هم
+  دارد؛ تجربهٔ متصل در پنلِ خودِ مشتری هم دیده می‌شود.
+- نشانیِ قدیمی `/dashboard/admin/testimonials` حذف نشد: به
+  `/dashboard/admin/customers?tab=stories` هدایت می‌کند (بوکمارک‌ها نمی‌شکنند).
+
+### مشتری تجربه می‌فرستد — `/dashboard/my-testimonials` («تجربهٔ من»)
+
+- مشتری متن، فایلِ صوتی یا ویدیویِ خودش را می‌فرستد؛ رکورد با وضعیتِ
+  **`Pending`** ذخیره می‌شود و `IsPublished = false` است.
+- تا تأیید نشده می‌تواند ویرایش یا حذف کند؛ با هر ویرایش دوباره به صف می‌رود.
+  پس از تأیید، ویرایش/حذف توسطِ خودش بسته است (پیامِ راهنما نشان داده می‌شود).
+- نام/شرکت از پروفایلِ خودش برداشته می‌شود (`UserId` رویِ رکورد ثبت می‌شود).
+- بارگذاریِ فایلِ مشتری از مسیرِ جداگانه و محدود انجام می‌شود:
+  `POST /api/v1/account/testimonials/media?kind=audio|video` (فقط صدا و ویدیو،
+  با همان سقف‌هایِ ۱۶ و ۶۴ مگابایت).
+
+### چرخهٔ وضعیت
+
+| وضعیت | معنا | رویِ صفحهٔ اصلی؟ |
+| --- | --- | --- |
+| `Pending` | مشتری فرستاده، منتظرِ بازبینی | نه |
+| `Approved` | مدیر تأیید کرده | بله (اگر `IsPublished` هم روشن باشد) |
+| `Rejected` | مدیر رد کرده | نه |
+
+تجربه‌ای که خودِ مدیر ثبت/ویرایش می‌کند همیشه `Approved` است. سکشنِ عمومی فقط
+`Approved && IsPublished` را می‌خواند.
+
+### API
+
+| متد | مسیر | دسترسی |
+| --- | --- | --- |
+| GET | `/api/v1/account/testimonials` | کاربر — تجربه‌هایِ خودم |
+| POST | `/api/v1/account/testimonials` | کاربر — ارسالِ تجربه (→ در انتظار) |
+| PUT | `/api/v1/account/testimonials/{id}` | کاربر — ویرایش تا تأیید نشده |
+| DELETE | `/api/v1/account/testimonials/{id}` | کاربر — حذف تا تأیید نشده |
+| POST | `/api/v1/account/testimonials/media?kind=` | کاربر — بارگذاریِ صدا/ویدیو |
+| PATCH | `/api/v1/admin/testimonials/{id}/status` | مدیر — تأیید/رد |
+| GET | `/api/v1/admin/customers/{id}/testimonials` | مدیر — تجربه‌هایِ یک مشتری |
+| POST | `/api/v1/admin/customers` | مدیر — ساختِ مشتری (نام، ایمیل، رمز، شرکت، تلفن) |
+
+### مهاجرت
+
+`*_TestimonialReview`: دو ستونِ تازه رویِ `Testimonials` —
+`Status nvarchar(16) NOT NULL DEFAULT 'Approved'` (ردیف‌هایِ موجود همان‌طور که
+منتشر بودند می‌مانند) و `UserId uniqueidentifier NULL` (کلیدِ خارجی به `Users`،
+`ON DELETE SET NULL`) + نمایهٔ `IX_Testimonials_Status_Date`.
+
+### فایل‌هایِ دست‌خورده
+
+`Pages/Admin/AdminCustomers.razor` (بازنویسی: دو تب + سه مودال) ·
+`Pages/Admin/AdminTestimonials.razor` (حالا فقط ریدایرکت) ·
+`Pages/Dashboard/MyTestimonials.razor` (تازه) ·
+`Components/Layout/DashboardSidebar.razor` · `Components/UI/FileUploadField.razor`
+(پارامترِ `UploadUrl`) · `Contracts/Contracts.cs` · `Services/IStoreApi.cs` ·
+`Services/StoreApiRouter.cs` · `Services/V1/V1Models.cs` · `Services/MockStoreApi.cs` ·
+سمتِ سرور: `Testimonial`، `Enums`، `ContentConfigurations`، `ContentViewModels`،
+`Mappers`، `ContentServices`، `AccountViewModels`، `AccountService`،
+`AccountControllers`، `SupportContentControllers`.
+
+پیش‌نمایشِ ثابت: `customers-experiences-preview.html` (تصویر:
+`shots/customers-experiences.png`).
+
 ---
 
 ## ۷. کارهای باقی‌مانده (در صورت نیازِ شما)

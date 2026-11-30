@@ -111,7 +111,11 @@ public sealed record V1Testimonial(
     string? PosterUrl = null,
     int? DurationSeconds = null,
     int SortOrder = 0,
-    bool IsPublished = true);
+    bool IsPublished = true,
+    TestimonialStatus Status = TestimonialStatus.Approved,
+    Guid? UserId = null,
+    string? AuthorEmail = null,
+    DateTime? CreatedAt = null);
 
 public sealed record V1Faq(Guid Id, string Question, string Answer);
 

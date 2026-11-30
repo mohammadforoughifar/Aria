@@ -56,6 +56,18 @@ public interface IStoreApi
     Task<IReadOnlyList<TestimonialDto>> GetAdminTestimonialsAsync();
     Task<TestimonialDto> UpsertTestimonialAsync(TestimonialInput input);
     Task DeleteTestimonialAsync(string id);
+
+    /// <summary>تأیید یا ردِ تجربهٔ ارسالیِ مشتری.</summary>
+    Task<TestimonialDto> SetTestimonialStatusAsync(string id, TestimonialStatus status);
+
+    /// <summary>تجربه‌هایِ یک مشتری — در بخشِ «مشتریان و تجربه‌ها».</summary>
+    Task<IReadOnlyList<TestimonialDto>> GetCustomerTestimonialsAsync(string customerId);
+
+    /* تجربهٔ خودِ مشتری (پنلِ کاربر) */
+    Task<IReadOnlyList<TestimonialDto>> GetMyTestimonialsAsync();
+    Task<TestimonialDto> SubmitMyTestimonialAsync(CustomerTestimonialInput input);
+    Task<TestimonialDto> UpdateMyTestimonialAsync(string id, CustomerTestimonialInput input);
+    Task DeleteMyTestimonialAsync(string id);
     Task<IReadOnlyList<FaqDto>> GetFaqsAsync();
 
     /* ------------------------------- Cart -------------------------------- */
@@ -148,6 +160,7 @@ public interface IStoreApi
     /* -------------------------- Admin: customers ------------------------- */
     Task<Paged<CustomerDto>> GetCustomersAsync(int page = 1, int pageSize = 10, string? search = null);
     Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked);
+    Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input);
 
     /* ------------------------ Admin: discounts --------------------------- */
     Task<IReadOnlyList<DiscountCodeDto>> GetDiscountCodesAsync();

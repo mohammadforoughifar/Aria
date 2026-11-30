@@ -32,6 +32,9 @@
                 <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
                 @if (ticketCount > 0) { <span class="side__count">@Helpers.Fa.Num(ticketCount)</span> }
             </NavLink>
+            <NavLink class="side__link" href="/dashboard/my-testimonials">
+                <span class="side__icon"><Icon Name="message" Size="17" /></span> تجربهٔ من
+            </NavLink>
             <NavLink class="side__link" href="/dashboard/profile">
                 <span class="side__icon"><Icon Name="user" Size="17" /></span> پروفایل
             </NavLink>
@@ -51,7 +54,7 @@
                     <span class="side__icon"><Icon Name="layers" Size="17" /></span> دسته‌بندی‌ها
                 </NavLink>
                 <NavLink class="side__link" href="/dashboard/admin/customers">
-                    <span class="side__icon"><Icon Name="users" Size="17" /></span> مشتریان
+                    <span class="side__icon"><Icon Name="users" Size="17" /></span> مشتریان و تجربه‌ها
                 </NavLink>
                 <NavLink class="side__link" href="/dashboard/admin/orders">
                     <span class="side__icon"><Icon Name="truck" Size="17" /></span> سفارش‌ها
@@ -74,9 +77,6 @@
                 </NavLink>
                 <NavLink class="side__link" href="/dashboard/admin/blog">
                     <span class="side__icon"><Icon Name="book" Size="17" /></span> وبلاگ و مقالات
-                </NavLink>
-                <NavLink class="side__link" href="/dashboard/admin/testimonials">
-                    <span class="side__icon"><Icon Name="message" Size="17" /></span> تجربهٔ مشتریان
                 </NavLink>
                 <NavLink class="side__link" href="/dashboard/admin/settings">
                     <span class="side__icon"><Icon Name="settings" Size="17" /></span> تنظیمات سایت

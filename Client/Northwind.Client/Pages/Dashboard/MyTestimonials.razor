@@ -1,0 +1,347 @@
+@page "/dashboard/my-testimonials"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+
+<PageTitle>تجربهٔ من — فروغ آریا پارسیان</PageTitle>
+
+@* مشتری تجربهٔ خودش را (متن، صدا یا ویدیو) می‌فرستد. رکورد با وضعیتِ
+   «در انتظارِ تأیید» ذخیره می‌شود؛ مدیر آن را در بخشِ «مشتریان و تجربه‌ها»
+   تأیید یا رد می‌کند. تا تأیید نشده، مشتری می‌تواند ویرایش یا حذفش کند. *@
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">تجربهٔ من</h1>
+        <p class="page-sub">
+            تجربه‌ات با فروغ آریا پارسیان را بنویس، بگو یا ضبط کن. تیمِ ما آن را
+            بازبینی می‌کند و در صورتِ تأیید، در صفحهٔ اصلی سایت منتشر می‌شود.
+        </p>
+    </div>
+    <button class="btn btn--primary btn--sm" @onclick="New"><Icon Name="plus" Size="15" /> تجربهٔ تازه</button>
+</div>
+
+@* ------------------------------ فرم ------------------------------ *@
+@if (editorOpen)
+{
+    <div class="card card--pad-lg" style="margin-bottom:var(--sp-5)">
+        <div class="between" style="margin-bottom:var(--sp-4)">
+            <b>@(editingId is null ? "ثبتِ تجربهٔ تازه" : "ویرایشِ تجربه")</b>
+            <button class="icon-btn" style="width:30px;height:30px" @onclick="Close" title="بستن">
+                <Icon Name="x" Size="15" />
+            </button>
+        </div>
+
+        <div class="field">
+            <span class="field__label">شکلِ تجربه <span class="field__req">*</span></span>
+            <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+                @foreach (var k in kinds)
+                {
+                    <button type="button" class="chip @(form.Kind == k.Kind ? "chip--active" : "")"
+                            @onclick="() => SetKind(k.Kind)">
+                        <Icon Name="@k.Icon" Size="14" /> @k.Label
+                    </button>
+                }
+            </div>
+            <span class="field__hint">
+                @(form.Kind switch
+                {
+                    TestimonialKind.Audio => "یک فایلِ صوتیِ کوتاه (تا ۱۶ مگابایت) — همان‌طور که خودت می‌گویی.",
+                    TestimonialKind.Video => "یک ویدیویِ کوتاه (تا ۶۴ مگابایت)؛ می‌توانی تصویرِ پوستر هم بگذاری.",
+                    _ => "کوتاه و صادقانه بنویس؛ همین متن رویِ کارتِ سایت دیده می‌شود."
+                })
+            </span>
+        </div>
+
+        <label class="field" style="margin-top:var(--sp-4)">
+            <span class="field__label">
+                @(form.Kind == TestimonialKind.Text ? "متنِ تجربه" : "عنوان / توضیحِ کوتاه")
+                @if (form.Kind == TestimonialKind.Text)
+                {
+                    <span class="field__req">*</span>
+                }
+            </span>
+            <textarea class="textarea" rows="4" @bind="form.Quote" @bind:event="oninput"
+                      placeholder="@(form.Kind == TestimonialKind.Text
+                          ? "مثلاً: بستنِ حسابِ پایانِ ماه از یک هفته به دو روز رسید."
+                          : "یک جمله که بالایِ پخش‌کننده دیده شود (اختیاری).")"></textarea>
+            @if (form.Kind == TestimonialKind.Text)
+            {
+                <span class="field__hint">
+                    @(form.Quote.Trim().Length < 10
+                        ? $"{Helpers.Fa.Num(form.Quote.Trim().Length)} از {Helpers.Fa.Num(10)} نویسه"
+                        : "به اندازهٔ کافی نوشته‌ای.")
+                </span>
+            }
+        </label>
+
+        @if (form.Kind != TestimonialKind.Text)
+        {
+            <div class="field" style="margin-top:var(--sp-4)">
+                <span class="field__label">
+                    فایلِ @(form.Kind == TestimonialKind.Audio ? "صوتی" : "ویدیویی")
+                    <span class="field__req">*</span>
+                </span>
+
+                <FileUploadField @bind-Value="form.MediaUrl"
+                                 Kind="@(form.Kind == TestimonialKind.Audio ? "audio" : "video")"
+                                 MaxFileBytes="@(form.Kind == TestimonialKind.Audio ? 16L * 1024 * 1024 : 64L * 1024 * 1024)"
+                                 ShowImagePreview="false"
+                                 AllowManual="false"
+                                 UploadUrl="/api/v1/account/testimonials/media"
+                                 PickTitle="@(form.Kind == TestimonialKind.Audio ? "انتخاب فایلِ صوتی" : "انتخاب فایلِ ویدیویی")"
+                                 ChangeTitle="تغییرِ فایل"
+                                 Hint="@(form.Kind == TestimonialKind.Audio
+                                     ? "MP3، M4A، OGG یا WAV — حداکثر ۱۶ مگابایت"
+                                     : "MP4 یا WEBM — حداکثر ۶۴ مگابایت")"
+                                 Accept="@(form.Kind == TestimonialKind.Audio
+                                     ? "audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/*"
+                                     : "video/mp4,video/webm,video/ogg,video/quicktime,video/*")" />
+            </div>
+
+            @if (form.Kind == TestimonialKind.Video)
+            {
+                <div class="field" style="margin-top:var(--sp-4)">
+                    <span class="field__label">تصویرِ پوستر <span class="tiny muted">(اختیاری)</span></span>
+                    <FileUploadField @bind-Value="form.PosterUrl" Compact="true"
+                                     UploadUrl="/api/v1/admin/files"
+                                     PickTitle="انتخاب تصویرِ پوستر" ChangeTitle="تغییرِ پوستر"
+                                     Hint="JPG یا PNG — حداکثر ۴ مگابایت" Alt="پوسترِ ویدیو" />
+                </div>
+            }
+        }
+
+        <div class="alert alert--ok" style="margin-top:var(--sp-4)">
+            <Icon Name="info" Size="15" />
+            <span>تجربه‌ات پس از ارسال «در انتظارِ تأیید» می‌مانَد؛ تا آن زمان فقط خودت آن را می‌بینی.</span>
+        </div>
+
+        <div class="row-2" style="margin-top:var(--sp-4)">
+            <button class="btn btn--primary" style="flex:1" @onclick="Save" disabled="@busy">
+                @(busy ? "در حالِ ارسال…" : editingId is null ? "ارسال برایِ بازبینی" : "ذخیرهٔ تغییرات")
+            </button>
+            <button class="btn btn--secondary" @onclick="Close" disabled="@busy">انصراف</button>
+        </div>
+    </div>
+}
+
+@* ------------------------------ فهرست ------------------------------ *@
+<div class="card table-wrap">
+    @if (items is null)
+    {
+        <div style="padding:var(--sp-4)">@for (var i = 0; i < 3; i++) { <Skeleton Kind="row" /> }</div>
+    }
+    else if (items.Count == 0)
+    {
+        <EmptyState Icon="message" Title="هنوز تجربه‌ای نفرستاده‌اید"
+                    Text="با دکمهٔ «تجربهٔ تازه» متن، صدا یا ویدیویِ خودتان را برایِ ما بفرستید." />
+    }
+    else
+    {
+        <div class="stack-3" style="padding:var(--sp-4)">
+            @foreach (var t in items)
+            {
+                var editable = t.Status != TestimonialStatus.Approved;
+
+                <div class="card card--pad" style="display:flex;gap:var(--sp-3);align-items:flex-start;flex-wrap:wrap">
+                    <span class="badge badge--sm @KindClass(t.Kind)">
+                        <Icon Name="@KindIcon(t.Kind)" Size="12" /> @KindLabel(t.Kind)
+                    </span>
+                    <span class="badge badge--sm @StatusClass(t.Status)">@StatusLabel(t.Status)</span>
+
+                    <div style="flex:1;min-width:200px">
+                        <div class="small">@(string.IsNullOrWhiteSpace(t.Quote) ? "—" : t.Quote)</div>
+
+                        @if (!string.IsNullOrWhiteSpace(t.MediaUrl))
+                        {
+                            @if (t.Kind == TestimonialKind.Audio)
+                            {
+                                <audio class="story-audio" controls preload="none" src="@t.MediaUrl" style="margin-top:8px"></audio>
+                            }
+                            else if (t.Kind == TestimonialKind.Video)
+                            {
+                                <video controls preload="metadata" src="@t.MediaUrl" poster="@t.PosterUrl"
+                                       style="width:100%;max-width:260px;border-radius:10px;margin-top:8px;display:block"></video>
+                            }
+                        }
+
+                        <div class="tiny muted num" style="margin-top:6px">@Helpers.Fa.Date(t.CreatedAt)</div>
+                    </div>
+
+                    <div class="row-2" style="gap:4px;flex-wrap:wrap">
+                        @if (editable)
+                        {
+                            <button class="btn btn--ghost btn--xs" @onclick="() => Edit(t)">ویرایش</button>
+                            <button class="btn btn--ghost btn--xs" style="color:var(--bad-600)"
+                                    @onclick="() => Remove(t)">حذف</button>
+                        }
+                        else
+                        {
+                            <span class="tiny muted" style="max-width:180px;line-height:var(--lh-relax)">
+                                منتشر شده است؛ برایِ تغییر، تجربهٔ تازه‌ای ثبت کنید.
+                            </span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<TestimonialDto>? items;
+    private bool editorOpen, busy;
+    private string? editingId;
+    private Form form = new();
+
+    private sealed class Form
+    {
+        public TestimonialKind Kind { get; set; } = TestimonialKind.Text;
+        public string Quote { get; set; } = "";
+        public string? MediaUrl { get; set; }
+        public string? PosterUrl { get; set; }
+    }
+
+    private static readonly (TestimonialKind Kind, string Label, string Icon)[] kinds =
+    {
+        (TestimonialKind.Text, "متن", "message"),
+        (TestimonialKind.Audio, "صدا", "headphones"),
+        (TestimonialKind.Video, "ویدیو", "play")
+    };
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload() => items = await Api.GetMyTestimonialsAsync();
+
+    private void New()
+    {
+        editingId = null;
+        form = new Form();
+        editorOpen = true;
+    }
+
+    private void Edit(TestimonialDto t)
+    {
+        editingId = t.Id;
+        form = new Form
+        {
+            Kind = t.Kind,
+            Quote = t.Quote,
+            MediaUrl = t.MediaUrl,
+            PosterUrl = t.PosterUrl
+        };
+        editorOpen = true;
+    }
+
+    private void SetKind(TestimonialKind kind)
+    {
+        if (form.Kind == kind) return;
+
+        form.Kind = kind;
+        form.MediaUrl = null;
+        if (kind != TestimonialKind.Video) form.PosterUrl = null;
+    }
+
+    private void Close() => editorOpen = false;
+
+    private async Task Save()
+    {
+        if (form.Kind == TestimonialKind.Text && form.Quote.Trim().Length < 10)
+        {
+            Toast.Push("متنِ تجربه لازم است", "حداقل یک جمله (۱۰ نویسه) بنویسید.", ToastTone.Warn);
+            return;
+        }
+
+        if (form.Kind != TestimonialKind.Text && string.IsNullOrWhiteSpace(form.MediaUrl))
+        {
+            Toast.Push("فایل انتخاب نشده",
+                form.Kind == TestimonialKind.Audio
+                    ? "یک فایلِ صوتی انتخاب کنید."
+                    : "یک فایلِ ویدیویی انتخاب کنید.",
+                ToastTone.Warn);
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var input = new CustomerTestimonialInput(
+                form.Kind,
+                form.Quote.Trim(),
+                string.IsNullOrWhiteSpace(form.MediaUrl) ? null : form.MediaUrl,
+                string.IsNullOrWhiteSpace(form.PosterUrl) ? null : form.PosterUrl,
+                null);
+
+            if (editingId is null)
+            {
+                await Api.SubmitMyTestimonialAsync(input);
+                Toast.Push("ارسال شد", "تجربه‌ات برایِ بازبینی به تیم رسید.", ToastTone.Ok);
+            }
+            else
+            {
+                await Api.UpdateMyTestimonialAsync(editingId, input);
+                Toast.Push("ذخیره شد", "تغییرات دوباره برایِ بازبینی می‌رود.", ToastTone.Ok);
+            }
+
+            editorOpen = false;
+            editingId = null;
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("ارسال نشد", ex.Message, ToastTone.Bad);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task Remove(TestimonialDto t)
+    {
+        try
+        {
+            await Api.DeleteMyTestimonialAsync(t.Id);
+            Toast.Push("حذف شد", "تجربهٔ ارسانی‌ات پاک شد.", ToastTone.Info);
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("حذف نشد", ex.Message, ToastTone.Bad);
+        }
+    }
+
+    private static string KindLabel(TestimonialKind k) => k switch
+    {
+        TestimonialKind.Audio => "صدا",
+        TestimonialKind.Video => "ویدیو",
+        _ => "متن"
+    };
+
+    private static string KindIcon(TestimonialKind k) => k switch
+    {
+        TestimonialKind.Audio => "headphones",
+        TestimonialKind.Video => "play",
+        _ => "message"
+    };
+
+    private static string KindClass(TestimonialKind k) => k switch
+    {
+        TestimonialKind.Audio => "badge--ok",
+        TestimonialKind.Video => "badge--brand",
+        _ => "badge--info"
+    };
+
+    private static string StatusLabel(TestimonialStatus s) => s switch
+    {
+        TestimonialStatus.Pending => "در انتظارِ تأیید",
+        TestimonialStatus.Rejected => "رد‌شده",
+        _ => "منتشرشده"
+    };
+
+    private static string StatusClass(TestimonialStatus s) => s switch
+    {
+        TestimonialStatus.Pending => "badge--bad",
+        TestimonialStatus.Rejected => "badge--neutral",
+        _ => "badge--ok"
+    };
+}

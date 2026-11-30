@@ -41,6 +41,13 @@ public enum InstallationMethod { InPerson, Online }
 /// <summary>نوعِ محتوایِ «تجربهٔ مشتری»؛ مدیر در پنل انتخاب می‌کند.</summary>
 public enum TestimonialKind { Text, Audio, Video }
 
+/// <summary>
+/// وضعیتِ بازبینیِ تجربه: مشتری که از پنلِ خودش می‌فرستد «در انتظار» است،
+/// مدیر آن را تأیید یا رد می‌کند. تجربه‌ای که مدیر خودش ثبت کند از ابتدا
+/// تأییدشده است.
+/// </summary>
+public enum TestimonialStatus { Pending, Approved, Rejected }
+
 /// <summary>چرخهٔ کارِ یک درخواستِ نصب.</summary>
 public enum InstallationStatus
 {

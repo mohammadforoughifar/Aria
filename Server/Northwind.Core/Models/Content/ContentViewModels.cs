@@ -40,7 +40,41 @@ public sealed record TestimonialViewModel(
     string? PosterUrl = null,
     int? DurationSeconds = null,
     int SortOrder = 0,
-    bool IsPublished = true);
+    bool IsPublished = true,
+    /// <summary>وضعیتِ بازبینی؛ برایِ نمایشِ «در انتظار» در پنل.</summary>
+    TestimonialStatus Status = TestimonialStatus.Approved,
+    /// <summary>صاحبِ تجربه، اگر مشتری خودش فرستاده باشد.</summary>
+    Guid? UserId = null,
+    /// <summary>ایمیلِ صاحبِ تجربه (برایِ پنلِ مدیر)؛ تهی برایِ تجربه‌هایِ دستی.</summary>
+    string? AuthorEmail = null,
+    /// <summary>تاریخِ ثبت — برایِ نمایش در پنل‌ها.</summary>
+    DateTime? CreatedAt = null);
+
+/// <summary>
+/// تجربه‌ای که خودِ مشتری از پنلِ خودش می‌فرستد. نام/شرکت از پروفایلِ خودش
+/// برداشته می‌شود؛ وضعیت همیشه «در انتظارِ تأیید» است.
+/// </summary>
+public sealed class CustomerTestimonialInput
+{
+    public TestimonialKind Kind { get; set; } = TestimonialKind.Text;
+
+    [MaxLength(1000)]
+    public string Quote { get; set; } = "";
+
+    [MaxLength(400)]
+    public string? MediaUrl { get; set; }
+
+    [MaxLength(400)]
+    public string? PosterUrl { get; set; }
+
+    public int? DurationSeconds { get; set; }
+}
+
+/// <summary>تأیید/ردِ تجربه توسطِ مدیر.</summary>
+public sealed class TestimonialStatusInput
+{
+    public TestimonialStatus Status { get; set; } = TestimonialStatus.Approved;
+}
 
 /// <summary>ورودیِ مدیر برایِ ساخت/ویرایشِ تجربهٔ مشتری (متن، صدا یا ویدیو).</summary>
 public sealed class TestimonialInput
@@ -76,6 +110,12 @@ public sealed class TestimonialInput
 
     [Range(1, 5, ErrorMessage = "امتیاز بینِ ۱ تا ۵ است.")]
     public int Rating { get; set; } = 5;
+
+    /// <summary>
+    /// اگر تجربه به یک مشتریِ ثبت‌شده تعلق دارد، شناسه‌اش این‌جاست؛ در آن
+    /// صورت در پنلِ خودِ مشتری هم دیده می‌شود. تهی = تجربهٔ دستیِ مدیر.
+    /// </summary>
+    public Guid? UserId { get; set; }
 }
 
 /* ============================ پرسش‌هایِ پرتکرار ============================ */

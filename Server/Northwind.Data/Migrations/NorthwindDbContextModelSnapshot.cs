@@ -1312,13 +1312,26 @@ namespace Northwind.Data.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("IsPublished", "SortOrder")
                         .HasDatabaseName("IX_Testimonials_Published_Order");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_Testimonials_Status_Date");
 
                     b.ToTable("Testimonials", "dbo");
                 });
@@ -1727,6 +1740,16 @@ namespace Northwind.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Content.Testimonial", b =>
+                {
+                    b.HasOne("Northwind.Data.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Northwind.Data.Entities.Support.Notification", b =>

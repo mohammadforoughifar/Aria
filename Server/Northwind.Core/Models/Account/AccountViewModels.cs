@@ -92,6 +92,30 @@ public sealed class ChangePasswordInput
 
 /* ============================ مدیریتِ کاربران ============================ */
 
+/// <summary>
+/// ساختِ مشتری از پنلِ مدیر — برایِ وقتی تجربه‌ای هست که باید به یک حسابِ
+/// تازه وصل شود (مثلاً مشتریِ تلفنی که هنوز ثبت‌نام نکرده است).
+/// </summary>
+public sealed class CreateCustomerInput
+{
+    [Required(ErrorMessage = "نام و نامِ خانوادگی لازم است.")]
+    [MaxLength(120)]
+    public string FullName { get; set; } = "";
+
+    [Required(ErrorMessage = "ایمیل لازم است.")]
+    [EmailAddress(ErrorMessage = "ایمیل معتبر نیست.")]
+    [MaxLength(256)]
+    public string Email { get; set; } = "";
+
+    [Required(ErrorMessage = "رمزِ عبورِ اولیه لازم است.")]
+    [MinLength(8, ErrorMessage = "رمز دست‌کم ۸ نویسه باشد.")]
+    [MaxLength(128)]
+    public string Password { get; set; } = "";
+
+    [MaxLength(160)] public string? Company { get; set; }
+    [MaxLength(32)] public string? Phone { get; set; }
+}
+
 public sealed class UpdateCustomerInput
 {
     public Role Role { get; set; } = Role.Customer;

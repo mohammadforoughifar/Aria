@@ -181,6 +181,9 @@ public sealed record SiteSettingsDto(
 /// <summary>نوعِ تجربهٔ مشتری — همان مقادیرِ سمتِ سرور (رشته‌ای سریال می‌شود).</summary>
 public enum TestimonialKind { Text, Audio, Video }
 
+/// <summary>وضعیتِ بازبینی: تجربهٔ ارسالیِ مشتری تا تأییدِ مدیر «در انتظار» است.</summary>
+public enum TestimonialStatus { Pending, Approved, Rejected }
+
 /// <summary>
 /// یک تجربهٔ مشتری: متن، فایلِ صوتی یا فایلِ ویدیویی. همه‌چیز از پنلِ مدیر
 /// می‌آید؛ صفحهٔ اصلی هیچ محتوایِ سخت‌نویسی‌شده ندارد.
@@ -192,13 +195,29 @@ public sealed record TestimonialDto(
     string? PosterUrl = null,
     int? DurationSeconds = null,
     int SortOrder = 0,
-    bool IsPublished = true)
+    bool IsPublished = true,
+    TestimonialStatus Status = TestimonialStatus.Approved,
+    string? UserId = null,
+    string? AuthorEmail = null,
+    DateTime? CreatedAt = null)
 {
     /// <summary>مدت به شکلِ «۲:۰۵» برایِ نمایش رویِ کارت.</summary>
     public string DurationLabel => DurationSeconds is > 0
         ? $"{DurationSeconds / 60}:{DurationSeconds % 60:00}"
         : "";
 }
+
+/// <summary>تجربه‌ای که مشتری از پنلِ خودش می‌فرستد (نام/شرکت از پروفایل).</summary>
+public sealed record CustomerTestimonialInput(
+    TestimonialKind Kind,
+    string Quote,
+    string? MediaUrl,
+    string? PosterUrl,
+    int? DurationSeconds);
+
+/// <summary>ساختِ مشتری از پنلِ مدیر.</summary>
+public sealed record NewCustomerInput(
+    string FullName, string Email, string Password, string? Company, string? Phone);
 
 /// <summary>ورودیِ فرمِ مدیر برایِ ساخت/ویرایشِ تجربهٔ مشتری.</summary>
 public sealed record TestimonialInput(
@@ -213,7 +232,8 @@ public sealed record TestimonialInput(
     string? PosterUrl,
     int? DurationSeconds,
     int SortOrder,
-    bool IsPublished);
+    bool IsPublished,
+    string? UserId = null);
 public sealed record FaqDto(string Id, string Question, string Answer);
 
 public sealed record RevenuePointDto(string Label, decimal TotalToman);

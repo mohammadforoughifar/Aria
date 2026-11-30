@@ -3,84 +3,262 @@
 @inject Services.IStoreApi Api
 @inject Services.ToastService Toast
 @inject Services.AuthState Auth
+@inject NavigationManager Nav
 
-<PageTitle>مشتریان — فروغ آریا پارسیان</PageTitle>
+<PageTitle>مشتریان و تجربه‌ها — فروغ آریا پارسیان</PageTitle>
+
+@* =========================================================================
+   یک بخش، دو کار: «مشتریان» و «تجربه‌هایشان».
+   تجربهٔ ارسالیِ خودِ مشتری با وضعیتِ «در انتظار» این‌جا می‌آید و مدیر
+   تأیید/رد می‌کند؛ تأیید یعنی رفتن رویِ سکشنِ صفحهٔ اصلی.
+   ========================================================================= *)
 
 <div class="page-head">
     <div>
-        <h1 class="page-title">مشتریان</h1>
-        <p class="page-sub">@(paged is null ? "…" : Helpers.Fa.Num(paged.Meta.TotalCount) + " حساب کاربری")</p>
+        <h1 class="page-title">مشتریان و تجربه‌ها</h1>
+        <p class="page-sub">
+            یک‌جا: حسابِ مشتری‌ها، ویرایششان، تجربه‌هایی که خودشان فرستاده‌اند و
+            تصمیمِ انتشار رویِ صفحهٔ اصلی.
+        </p>
+    </div>
+
+    <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+        <button class="btn btn--secondary btn--sm" @onclick="OpenNewCustomer">
+            <Icon Name="user" Size="15" /> مشتریِ تازه
+        </button>
+        <button class="btn btn--primary btn--sm" @onclick="() => NewStory(TestimonialKind.Text, null)">
+            <Icon Name="plus" Size="15" /> تجربهٔ تازه
+        </button>
     </div>
 </div>
 
-<div class="toolbar">
-    <div class="search" style="flex:1;max-width:340px">
-        <span class="search__icon"><Icon Name="search" Size="16" /></span>
-        <input class="input" placeholder="نام، ایمیل یا شرکت…" @bind="search" @bind:event="oninput" @onkeyup="OnSearch" />
-    </div>
-    <Segmented TValue="string" Size="sm" Items="@roleTabs" Value="@role" ValueChanged="OnRoleChanged" />
-</div>
+<div class="toolbar" style="margin-bottom:var(--sp-4)">
+    <Segmented TValue="string" Items="@tabs" Value="@tab" ValueChanged="OnTabChanged" />
 
-<div class="card table-wrap" style="margin-top:var(--sp-4)">
-    @if (paged is null)
+    @if (tab == "stories")
     {
-        <div style="padding:var(--sp-4)">
-            @for (var i = 0; i < 6; i++) { <Skeleton Kind="row" /> }
-        </div>
-    }
-    else if (paged.Items.Count == 0)
-    {
-        <EmptyState Icon="users" Title="مشتری یافت نشد" Text="عبارتِ جست‌وجو را تغییر دهید." />
-    }
-    else
-    {
-        <div class="table-scroll">
-            <table class="table">
-                <thead>
-                    <tr><th>مشتری</th><th>شرکت</th><th>کشور</th><th>سفارش‌ها</th><th>مبلغ کل</th><th>آخرین ورود</th><th></th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var c in paged.Items)
+        <div class="row-2" style="gap:6px;flex-wrap:wrap;margin-inline-start:auto">
+            @foreach (var f in statusFilters)
+            {
+                <button class="chip @(statusFilter == f.Value ? "chip--active" : "")"
+                        @onclick="() => SetStatusFilter(f.Value)">
+                    @f.Label
+                    @if (f.Count > 0)
                     {
-                        <tr>
-                            <td>
-                                <div class="cell-user">
-                                    <span class="avatar avatar--sm cell-user__avatar">@Helpers.Fa.Initials(c.FullName)</span>
-                                    <div>
-                                        <div class="cell-user__name">@c.FullName</div>
-                                        <div class="cell-user__meta">@c.Email</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="small muted">@(c.Company ?? "—")</td>
-                            <td class="small muted">@(c.Country ?? "—")</td>
-                            <td class="num small">@Helpers.Fa.Num(c.OrderCount)</td>
-                            <td class="num strong">@Helpers.Fa.Money(c.TotalSpentToman)</td>
-                            <td class="num small muted">@(c.LastLoginAt is null ? "—" : Helpers.Fa.Date(c.LastLoginAt))</td>
-                            <td>
-                                <div class="table__actions">
-                                    <button class="btn btn--ghost btn--xs" @onclick="() => Open(c)">ویرایش</button>
-                                    <button class="btn btn--ghost btn--xs" disabled="@(c.Email == Auth.User?.Email)"
-                                            style="color:@(c.Role == Role.Admin ? "var(--warn-600)" : "var(--brand-600)")"
-                                            @onclick="() => ToggleRole(c)">
-                                        @(c.Role == Role.Admin ? "تنزل به مشتری" : "ارتقا به مدیر")
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
+                        <span class="tiny num">(@Helpers.Fa.Num(f.Count))</span>
                     }
-                </tbody>
-            </table>
+                </button>
+            }
         </div>
     }
 </div>
 
-@if (paged is { Meta.TotalPages: > 1 })
+@* ============================== تبِ مشتریان ============================== *@
+@if (tab == "customers")
 {
-    <Pager Meta="@paged.Meta" OnPage="Go" />
+    <div class="toolbar">
+        <div class="search" style="flex:1;max-width:340px">
+            <span class="search__icon"><Icon Name="search" Size="16" /></span>
+            <input class="input" placeholder="نام، ایمیل یا شرکت…" @bind="search" @bind:event="oninput" @onkeyup="OnSearch" />
+        </div>
+        <Segmented TValue="string" Size="sm" Items="@roleTabs" Value="@role" ValueChanged="OnRoleChanged" />
+    </div>
+
+    <div class="card table-wrap" style="margin-top:var(--sp-4)">
+        @if (paged is null)
+        {
+            <div style="padding:var(--sp-4)">
+                @for (var i = 0; i < 6; i++) { <Skeleton Kind="row" /> }
+            </div>
+        }
+        else if (paged.Items.Count == 0)
+        {
+            <EmptyState Icon="users" Title="مشتری یافت نشد" Text="عبارتِ جست‌وجو را تغییر دهید یا مشتریِ تازه بسازید." />
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>مشتری</th><th>شرکت</th><th>سفارش‌ها</th><th>مبلغ کل</th>
+                            <th>تجربه‌ها</th><th>آخرین ورود</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in paged.Items)
+                        {
+                            var mine = StoriesOf(c);
+                            var pending = mine.Count(t => t.Status == TestimonialStatus.Pending);
+
+                            <tr>
+                                <td>
+                                    <div class="cell-user">
+                                        <span class="avatar avatar--sm cell-user__avatar">@Helpers.Fa.Initials(c.FullName)</span>
+                                        <div>
+                                            <div class="cell-user__name">
+                                                @c.FullName
+                                                @if (c.Role == Role.Admin)
+                                                {
+                                                    <span class="badge badge--violet badge--sm">مدیر</span>
+                                                }
+                                            </div>
+                                            <div class="cell-user__meta">@c.Email</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small muted">@(c.Company ?? "—")</td>
+                                <td class="num small">@Helpers.Fa.Num(c.OrderCount)</td>
+                                <td class="num strong">@Helpers.Fa.Money(c.TotalSpentToman)</td>
+                                <td>
+                                    @if (mine.Count == 0)
+                                    {
+                                        <span class="tiny muted">—</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--info badge--sm num">@Helpers.Fa.Num(mine.Count)</span>
+                                    }
+                                    @if (pending > 0)
+                                    {
+                                        <span class="badge badge--bad badge--sm" style="margin-inline-start:4px">
+                                            @Helpers.Fa.Num(pending) در انتظار
+                                        </span>
+                                    }
+                                </td>
+                                <td class="num small muted">@(c.LastLoginAt is null ? "—" : Helpers.Fa.Date(c.LastLoginAt))</td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--ghost btn--xs" @onclick="() => OpenCustomer(c)">ویرایش</button>
+                                        <button class="btn btn--ghost btn--xs" style="color:var(--brand-600)"
+                                                @onclick="() => OpenCustomerStories(c)">
+                                            تجربه‌ها
+                                        </button>
+                                        <button class="btn btn--ghost btn--xs" disabled="@(c.Email == Auth.User?.Email)"
+                                                style="color:@(c.Role == Role.Admin ? "var(--warn-600)" : "var(--brand-600)")"
+                                                @onclick="() => ToggleRole(c)">
+                                            @(c.Role == Role.Admin ? "تنزل به مشتری" : "ارتقا به مدیر")
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @if (paged is { Meta.TotalPages: > 1 })
+    {
+        <Pager Meta="@paged.Meta" OnPage="Go" />
+    }
 }
 
-<Modal IsOpen="@open" Title="ویرایش مشتری" Subtitle="@editing?.Email" OnClose="@(() => open = false)">
+@* ============================== تبِ تجربه‌ها ============================== *@
+else
+{
+    <div class="card table-wrap">
+        @if (stories is null)
+        {
+            <div style="padding:var(--sp-4)">@for (var i = 0; i < 5; i++) { <Skeleton Kind="row" /> }</div>
+        }
+        else if (filteredStories.Count == 0)
+        {
+            <EmptyState Icon="message" Title="تجربه‌ای در این وضعیت نیست"
+                        Text="تجربه از پنلِ خودِ مشتری می‌آید یا مدیر از «تجربهٔ تازه» ثبتش می‌کند." />
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>نوع</th><th>فرستنده</th><th>متن / عنوان</th><th>رسانه</th>
+                            <th>وضعیت</th><th>تاریخ</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in filteredStories)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="badge badge--sm @KindClass(t.Kind)">
+                                        <Icon Name="@KindIcon(t.Kind)" Size="12" /> @KindLabel(t.Kind)
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="cell-user">
+                                        <span class="avatar avatar--sm">@Helpers.Fa.Initials(t.AuthorName)</span>
+                                        <span class="cell-user__meta">
+                                            <span class="cell-user__name">@t.AuthorName</span>
+                                            <span class="tiny muted">
+                                                @(string.IsNullOrWhiteSpace(t.AuthorRole) ? "مشتری" : t.AuthorRole)
+                                                @(string.IsNullOrWhiteSpace(t.Company) ? "" : $" · {t.Company}")
+                                            </span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="small muted" style="max-width:320px">
+                                    <span class="clamp-2">@(string.IsNullOrWhiteSpace(t.Quote) ? "—" : t.Quote)</span>
+                                </td>
+                                <td class="small">
+                                    @if (t.Kind == TestimonialKind.Text)
+                                    {
+                                        <span class="muted">—</span>
+                                    }
+                                    else if (string.IsNullOrWhiteSpace(t.MediaUrl))
+                                    {
+                                        <span class="tiny" style="color:var(--bad-600)">فایل ندارد</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="num tiny" dir="ltr" title="@t.MediaUrl">
+                                            @System.IO.Path.GetFileName(t.MediaUrl)
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge badge--sm @StatusClass(t.Status)">
+                                        @StatusLabel(t.Status)
+                                    </span>
+                                </td>
+                                <td class="small muted num">@Helpers.Fa.Date(t.CreatedAt)</td>
+                                <td>
+                                    <div class="table__actions">
+                                        @if (t.Status != TestimonialStatus.Approved)
+                                        {
+                                            <button class="btn btn--ghost btn--xs" style="color:var(--ok-600)"
+                                                    @onclick="() => SetStatus(t, TestimonialStatus.Approved)">تأیید</button>
+                                        }
+                                        @if (t.Status != TestimonialStatus.Rejected)
+                                        {
+                                            <button class="btn btn--ghost btn--xs" style="color:var(--warn-600)"
+                                                    @onclick="() => SetStatus(t, TestimonialStatus.Rejected)">رد</button>
+                                        }
+                                        <button class="icon-btn" style="width:30px;height:30px" title="ویرایش"
+                                                @onclick="() => EditStory(t)">
+                                            <Icon Name="edit" Size="14" />
+                                        </button>
+                                        <button class="icon-btn" style="width:30px;height:30px;color:var(--bad-600)"
+                                                title="حذف" @onclick="() => RemoveStory(t)">
+                                            <Icon Name="trash" Size="14" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@* =============================== مودال‌ها =============================== *@
+
+@* ویرایشِ حسابِ مشتری *@
+<Modal IsOpen="@customerOpen" Title="ویرایش مشتری" Subtitle="@editing?.Email" OnClose="@(() => customerOpen = false)">
     <ChildContent>
         <div class="stack-4">
             <label class="field">
@@ -119,18 +297,272 @@
         </div>
     </ChildContent>
     <Footer>
-        <button class="btn btn--secondary" @onclick="() => open = false">انصراف</button>
-        <button class="btn btn--primary" @onclick="Save">ذخیره</button>
+        <button class="btn btn--secondary" @onclick="() => customerOpen = false">انصراف</button>
+        <button class="btn btn--primary" @onclick="SaveCustomer">ذخیره</button>
     </Footer>
 </Modal>
 
+@* ساختِ مشتریِ تازه *@
+<Modal IsOpen="@newCustomerOpen" Title="مشتریِ تازه" Subtitle="حساب ساخته می‌شود تا تجربه‌اش به آن وصل شود." OnClose="@(() => newCustomerOpen = false)">
+    <ChildContent>
+        <div class="stack-4">
+            <div class="grid-2" style="gap:var(--sp-4)">
+                <label class="field">
+                    <span class="field__label">نام و نام خانوادگی <span class="field__req">*</span></span>
+                    <input class="input" @bind="newCustomer.FullName" placeholder="مثلاً مریم رضایی" />
+                </label>
+                <label class="field">
+                    <span class="field__label">ایمیل <span class="field__req">*</span></span>
+                    <input class="input input--ltr" style="text-align:left" type="email" @bind="newCustomer.Email" placeholder="name@company.com" />
+                </label>
+                <label class="field">
+                    <span class="field__label">شرکت</span>
+                    <input class="input" @bind="newCustomer.Company" />
+                </label>
+                <label class="field">
+                    <span class="field__label">تلفن</span>
+                    <input class="input input--ltr" style="text-align:left" @bind="newCustomer.Phone" />
+                </label>
+            </div>
+            <label class="field">
+                <span class="field__label">رمزِ عبورِ اولیه <span class="field__req">*</span></span>
+                <input class="input input--ltr" style="text-align:left" @bind="newCustomer.Password" placeholder="حداقل ۸ نویسه" />
+                <span class="field__hint">مشتری با همین ایمیل و رمز وارد پنلِ خودش می‌شود.</span>
+            </label>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--secondary" @onclick="() => newCustomerOpen = false">انصراف</button>
+        <button class="btn btn--primary" @onclick="CreateCustomer" disabled="@busy">ساختنِ حساب</button>
+    </Footer>
+</Modal>
+
+@* تجربه‌هایِ یک مشتری *@
+<Modal IsOpen="@customerStoriesOpen" Wide="true"
+       Title="@($"تجربه‌های {customerForStories?.FullName}")"
+       Subtitle="@customerForStories?.Email" OnClose="@(() => customerStoriesOpen = false)">
+    <ChildContent>
+        <div class="between" style="margin-bottom:var(--sp-4);flex-wrap:wrap;gap:var(--sp-2)">
+            <span class="small muted">
+                @(customerStories is null ? "…" : $"{Helpers.Fa.Num(customerStories.Count)} تجربه")
+            </span>
+            <button class="btn btn--primary btn--sm" @onclick="() => NewStory(TestimonialKind.Text, customerForStories)">
+                <Icon Name="plus" Size="14" /> تجربهٔ تازه برای این مشتری
+            </button>
+        </div>
+
+        @if (customerStories is null)
+        {
+            <Skeleton Kind="row" />
+        }
+        else if (customerStories.Count == 0)
+        {
+            <EmptyState Icon="message" Title="تجربه‌ای ندارد"
+                        Text="با دکمهٔ بالا می‌توانید تجربه‌اش را همین‌جا ثبت کنید." />
+        }
+        else
+        {
+            <div class="stack-3">
+                @foreach (var t in customerStories)
+                {
+                    <div class="card card--pad" style="display:flex;gap:var(--sp-3);align-items:flex-start;flex-wrap:wrap">
+                        <span class="badge badge--sm @KindClass(t.Kind)">
+                            <Icon Name="@KindIcon(t.Kind)" Size="12" /> @KindLabel(t.Kind)
+                        </span>
+                        <span class="badge badge--sm @StatusClass(t.Status)">@StatusLabel(t.Status)</span>
+
+                        <div style="flex:1;min-width:180px">
+                            <div class="small">@(string.IsNullOrWhiteSpace(t.Quote) ? "—" : t.Quote)</div>
+                            @if (!string.IsNullOrWhiteSpace(t.MediaUrl))
+                            {
+                                <div class="tiny muted num" dir="ltr">@System.IO.Path.GetFileName(t.MediaUrl)</div>
+                            }
+                        </div>
+
+                        <div class="row-2" style="gap:4px;flex-wrap:wrap">
+                            @if (t.Status != TestimonialStatus.Approved)
+                            {
+                                <button class="btn btn--ghost btn--xs" style="color:var(--ok-600)"
+                                        @onclick="() => SetStatus(t, TestimonialStatus.Approved)">تأیید</button>
+                            }
+                            @if (t.Status != TestimonialStatus.Rejected)
+                            {
+                                <button class="btn btn--ghost btn--xs" style="color:var(--warn-600)"
+                                        @onclick="() => SetStatus(t, TestimonialStatus.Rejected)">رد</button>
+                            }
+                            <button class="btn btn--ghost btn--xs" @onclick="() => EditStory(t)">ویرایش</button>
+                            <button class="btn btn--ghost btn--xs" style="color:var(--bad-600)"
+                                    @onclick="() => RemoveStory(t)">حذف</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--secondary" @onclick="() => customerStoriesOpen = false">بستن</button>
+    </Footer>
+</Modal>
+
+@* فرمِ تجربه (ساخت/ویرایش) *@
+<Modal IsOpen="editorOpen" Wide="true"
+       Title="@(editingStoryId is null ? "تجربهٔ تازه" : "ویرایشِ تجربه")"
+       Subtitle="@(storyForCustomer is null ? "می‌شود از این‌جا منتشر یا به یک مشتری وصل کرد" : storyForCustomer.Email)"
+       OnClose="CloseEditor">
+    <div class="stack-4">
+
+        <div class="field">
+            <span class="field__label">نوعِ تجربه <span class="field__req">*</span></span>
+            <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+                @foreach (var k in kinds)
+                {
+                    <button type="button"
+                            class="chip @(storyForm.Kind == k.Kind ? "chip--active" : "")"
+                            @onclick="() => SetKind(k.Kind)">
+                        <Icon Name="@k.Icon" Size="14" /> @k.Label
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="grid-2" style="gap:var(--sp-4)">
+            <label class="field">
+                <span class="field__label">نامِ مشتری <span class="field__req">*</span></span>
+                <input class="input" @bind="storyForm.AuthorName" placeholder="مثلاً سعید مرادی" />
+            </label>
+            <label class="field">
+                <span class="field__label">سمت</span>
+                <input class="input" @bind="storyForm.AuthorRole" placeholder="مدیر مالی" />
+            </label>
+            <label class="field">
+                <span class="field__label">شرکت</span>
+                <input class="input" @bind="storyForm.Company" placeholder="زعفرانِ خراسان" />
+            </label>
+            <label class="field">
+                <span class="field__label">امتیاز</span>
+                <select class="select" @bind="storyForm.Rating">
+                    @for (var r = 5; r >= 1; r--)
+                    {
+                        <option value="@r">@Helpers.Fa.Num(r) از ۵</option>
+                    }
+                </select>
+            </label>
+        </div>
+
+        <label class="field">
+            <span class="field__label">
+                @(storyForm.Kind == TestimonialKind.Text ? "متنِ تجربه" : "عنوان / توضیحِ کوتاه")
+                @if (storyForm.Kind == TestimonialKind.Text)
+                {
+                    <span class="field__req">*</span>
+                }
+            </span>
+            <textarea class="textarea" rows="4" @bind="storyForm.Quote"
+                      placeholder="@(storyForm.Kind == TestimonialKind.Text
+                          ? "مثلاً: بستنِ حسابِ پایانِ ماه از یک هفته به دو روز رسید."
+                          : "یک یا دو جمله که بالایِ پخش‌کننده دیده می‌شود (اختیاری).")"></textarea>
+        </label>
+
+        @if (storyForm.Kind != TestimonialKind.Text)
+        {
+            <div class="field">
+                <span class="field__label">
+                    فایلِ @(storyForm.Kind == TestimonialKind.Audio ? "صوتی" : "ویدیویی")
+                    <span class="field__req">*</span>
+                </span>
+
+                <FileUploadField @bind-Value="storyForm.MediaUrl"
+                                 Kind="@(storyForm.Kind == TestimonialKind.Audio ? "audio" : "video")"
+                                 MaxFileBytes="@(storyForm.Kind == TestimonialKind.Audio ? 16L * 1024 * 1024 : 64L * 1024 * 1024)"
+                                 ShowImagePreview="false"
+                                 AllowManual="false"
+                                 PickTitle="@(storyForm.Kind == TestimonialKind.Audio ? "انتخاب فایلِ صوتی" : "انتخاب فایلِ ویدیویی")"
+                                 ChangeTitle="تغییرِ فایل"
+                                 Hint="@(storyForm.Kind == TestimonialKind.Audio
+                                     ? "MP3، M4A، OGG یا WAV — حداکثر ۱۶ مگابایت"
+                                     : "MP4 یا WEBM — حداکثر ۶۴ مگابایت")"
+                                 Accept="@(storyForm.Kind == TestimonialKind.Audio
+                                     ? "audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/*"
+                                     : "video/mp4,video/webm,video/ogg,video/quicktime,video/*")" />
+            </div>
+
+            @if (storyForm.Kind == TestimonialKind.Video)
+            {
+                <div class="field">
+                    <span class="field__label">تصویرِ پوستر <span class="tiny muted">(اختیاری)</span></span>
+                    <FileUploadField @bind-Value="storyForm.PosterUrl" Compact="true"
+                                     PickTitle="انتخاب تصویرِ پوستر" ChangeTitle="تغییرِ پوستر"
+                                     Hint="JPG یا PNG — حداکثر ۴ مگابایت" Alt="پوسترِ ویدیو" />
+                </div>
+            }
+
+            <div class="grid-2" style="gap:var(--sp-4)">
+                <label class="field">
+                    <span class="field__label">مدت (ثانیه) <span class="tiny muted">(اختیاری)</span></span>
+                    <input class="input input--ltr" style="text-align:left" type="number" min="1" max="3600"
+                           @bind="storyForm.DurationSeconds" placeholder="مثلاً ۴۵" />
+                </label>
+                <div class="field" style="align-self:end">
+                    <Switch @bind-Value="storyForm.IsPublished" Text="در صفحهٔ اصلی منتشر شود" />
+                </div>
+            </div>
+        }
+        else
+        {
+            <Switch @bind-Value="storyForm.IsPublished" Text="در صفحهٔ اصلی منتشر شود" />
+        }
+
+        <div class="grid-2" style="gap:var(--sp-4);align-items:end">
+            <label class="field">
+                <span class="field__label">ترتیبِ نمایش</span>
+                <input class="input input--ltr" style="text-align:left" type="number" min="0" max="999"
+                       @bind="storyForm.SortOrder" />
+                <span class="field__hint">عددِ کوچک‌تر جلوتر می‌آید.</span>
+            </label>
+            <div class="field">
+                <span class="field__label">اتصال به مشتری</span>
+                <select class="select" @bind="storyForm.UserId">
+                    <option value="">بدونِ مشتری (تجربهٔ دستی)</option>
+                    @foreach (var c in customerOptions)
+                    {
+                        <option value="@c.Id">@c.FullName — @c.Email</option>
+                    }
+                </select>
+                <span class="field__hint">با اتصال، تجربه در پنلِ خودِ مشتری هم دیده می‌شود.</span>
+            </div>
+        </div>
+
+        <div class="row-2">
+            <button class="btn btn--primary" style="flex:1" @onclick="SaveStory" disabled="@busy">
+                @(busy ? "در حالِ ذخیره…" : "ذخیره")
+            </button>
+            <button class="btn btn--secondary" @onclick="CloseEditor" disabled="@busy">انصراف</button>
+        </div>
+    </div>
+</Modal>
+
 @code {
+    /* ------------------------------ وضعیت ------------------------------ */
+    private string tab = "customers";
+
     private Paged<CustomerDto>? paged;
     private string search = "", role = "all";
     private int current = 1;
-    private bool open;
-    private CustomerDto? editing;
+
+    private bool customerOpen, newCustomerOpen, customerStoriesOpen, editorOpen, busy;
+    private CustomerDto? editing, customerForStories;
+
     private CustomerForm form = new();
+    private NewCustomerForm newCustomer = new();
+
+    private IReadOnlyList<TestimonialDto>? stories;
+    private IReadOnlyList<TestimonialDto>? customerStories;
+    private IReadOnlyList<CustomerDto> customerOptions = Array.Empty<CustomerDto>();
+
+    private string statusFilter = "all";
+    private string? editingStoryId;
+    private CustomerDto? storyForCustomer;
+    private TestimonialForm storyForm = new();
 
     private sealed class CustomerForm
     {
@@ -142,6 +574,44 @@
         public bool Locked { get; set; }
     }
 
+    private sealed class NewCustomerForm
+    {
+        public string FullName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Password { get; set; } = "";
+        public string? Company { get; set; }
+        public string? Phone { get; set; }
+    }
+
+    private sealed class TestimonialForm
+    {
+        public TestimonialKind Kind { get; set; } = TestimonialKind.Text;
+        public string AuthorName { get; set; } = "";
+        public string AuthorRole { get; set; } = "";
+        public string Company { get; set; } = "";
+        public string Quote { get; set; } = "";
+        public int Rating { get; set; } = 5;
+        public string? MediaUrl { get; set; }
+        public string? PosterUrl { get; set; }
+        public int? DurationSeconds { get; set; }
+        public int SortOrder { get; set; }
+        public bool IsPublished { get; set; } = true;
+        public string? UserId { get; set; }
+    }
+
+    private static readonly (TestimonialKind Kind, string Label, string Icon)[] kinds =
+    {
+        (TestimonialKind.Text, "متن", "message"),
+        (TestimonialKind.Audio, "صدا", "headphones"),
+        (TestimonialKind.Video, "ویدیو", "play")
+    };
+
+    private IReadOnlyList<SegItem<string>> tabs => new[]
+    {
+        new SegItem<string>("مشتریان", "customers"),
+        new SegItem<string>("تجربه‌ها", "stories"),
+    };
+
     private IReadOnlyList<SegItem<string>> roleTabs => new[]
     {
         new SegItem<string>("همه", "all"),
@@ -149,30 +619,151 @@
         new SegItem<string>("مدیر", "Admin"),
     };
 
-    protected override async Task OnInitializedAsync() => await Load();
-
-    private async Task Load()
+    protected override async Task OnInitializedAsync()
     {
-        paged = await Api.GetCustomersAsync(current, 12,
-            string.IsNullOrWhiteSpace(search) ? null : search.Trim());
+        var q = Helpers.QueryString.Get(Nav.Uri, "tab");
+        if (q == "stories") tab = "stories";
+
+        await Task.WhenAll(LoadCustomers(), LoadStories());
     }
 
-    private Task Go(int p) { current = p; return Load(); }
-    private Task OnRoleChanged(string? v) { role = v ?? "all"; current = 1; return Load(); }
+    /* ----------------------------- بارگذاری ----------------------------- */
+
+    private async Task LoadCustomers()
+    {
+        paged = await Api.GetCustomersAsync(current, 12, string.IsNullOrWhiteSpace(search) ? null : search.Trim());
+
+        // فهرستِ کامل برایِ کمبویِ «اتصال به مشتری» (فقط وقتی لازم است).
+        var all = await Api.GetCustomersAsync(1, 100, null);
+        customerOptions = all.Items;
+    }
+
+    private async Task LoadStories() => stories = await Api.GetAdminTestimonialsAsync();
+
+    private Task Go(int p) { current = p; return LoadCustomers(); }
+
+    private Task OnRoleChanged(string? v) { role = v ?? "all"; current = 1; return LoadCustomers(); }
+
     private Task OnSearch(KeyboardEventArgs e) => e.Key == "Enter" ? Go(1) : Task.CompletedTask;
 
-    private void Open(CustomerDto c)
+    private async Task OnTabChanged(string? v)
+    {
+        tab = v ?? "customers";
+        if (tab == "stories" && stories is null) await LoadStories();
+    }
+
+    /* ------------------------------ تجربه‌ها ------------------------------ */
+
+    private IReadOnlyList<TestimonialDto> allStories => stories ?? Array.Empty<TestimonialDto>();
+
+    private IReadOnlyList<TestimonialDto> filteredStories => allStories
+        .Where(t => statusFilter == "all" || t.Status.ToString() == statusFilter)
+        .ToList();
+
+    private IReadOnlyList<(string Value, string Label, int Count)> statusFilters => new[]
+    {
+        ("all", "همه", 0),
+        (nameof(TestimonialStatus.Pending), "در انتظار", allStories.Count(t => t.Status == TestimonialStatus.Pending)),
+        (nameof(TestimonialStatus.Approved), "منتشرشده", allStories.Count(t => t.Status == TestimonialStatus.Approved)),
+        (nameof(TestimonialStatus.Rejected), "ردشده", allStories.Count(t => t.Status == TestimonialStatus.Rejected)),
+    };
+
+    private void SetStatusFilter(string value) => statusFilter = value;
+
+    private IReadOnlyList<TestimonialDto> StoriesOf(CustomerDto c)
+        => allStories.Where(t => t.UserId == c.Id).ToList();
+
+    private static string KindLabel(TestimonialKind k) => k switch
+    {
+        TestimonialKind.Audio => "صدا",
+        TestimonialKind.Video => "ویدیو",
+        _ => "متن"
+    };
+
+    private static string KindIcon(TestimonialKind k) => k switch
+    {
+        TestimonialKind.Audio => "headphones",
+        TestimonialKind.Video => "play",
+        _ => "message"
+    };
+
+    private static string KindClass(TestimonialKind k) => k switch
+    {
+        TestimonialKind.Audio => "badge--ok",
+        TestimonialKind.Video => "badge--brand",
+        _ => "badge--info"
+    };
+
+    private static string StatusLabel(TestimonialStatus s) => s switch
+    {
+        TestimonialStatus.Pending => "در انتظار",
+        TestimonialStatus.Rejected => "ردشده",
+        _ => "منتشرشده"
+    };
+
+    private static string StatusClass(TestimonialStatus s) => s switch
+    {
+        TestimonialStatus.Pending => "badge--bad",
+        TestimonialStatus.Rejected => "badge--neutral",
+        _ => "badge--ok"
+    };
+
+    private async Task SetStatus(TestimonialDto t, TestimonialStatus status)
+    {
+        try
+        {
+            await Api.SetTestimonialStatusAsync(t.Id, status);
+
+            Toast.Push(
+                status == TestimonialStatus.Approved ? "تأیید شد" : "رد شد",
+                status == TestimonialStatus.Approved
+                    ? $"{t.AuthorName} — رویِ صفحهٔ اصلی منتشر شد."
+                    : $"{t.AuthorName} — از صفحهٔ اصلی برداشته شد.",
+                status == TestimonialStatus.Approved ? ToastTone.Ok : ToastTone.Info);
+
+            await LoadStories();
+            if (customerStoriesOpen && customerForStories is not null)
+                customerStories = await Api.GetCustomerTestimonialsAsync(customerForStories.Id);
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("انجام نشد", ex.Message, ToastTone.Bad);
+        }
+    }
+
+    private Task RemoveStory(TestimonialDto t) => DeleteStory(t);
+
+    private async Task DeleteStory(TestimonialDto t)
+    {
+        try
+        {
+            await Api.DeleteTestimonialAsync(t.Id);
+            Toast.Push("حذف شد", t.AuthorName, ToastTone.Info);
+
+            await LoadStories();
+            if (customerStoriesOpen && customerForStories is not null)
+                customerStories = await Api.GetCustomerTestimonialsAsync(customerForStories.Id);
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("حذف نشد", ex.Message, ToastTone.Bad);
+        }
+    }
+
+    /* ------------------------------ فرم‌ها ------------------------------ */
+
+    private void OpenCustomer(CustomerDto c)
     {
         editing = c;
         form = new CustomerForm
         {
             FullName = c.FullName, Company = c.Company, Country = c.Country,
-            Phone = c.Phone, Role = c.Role,
+            Phone = c.Phone, Role = c.Role
         };
-        open = true;
+        customerOpen = true;
     }
 
-    private async Task Save()
+    private async Task SaveCustomer()
     {
         if (editing is null || form.FullName.Trim().Length < 2)
         {
@@ -181,10 +772,10 @@
         }
 
         await Api.UpdateCustomerAsync(editing.Id, form.FullName.Trim(), form.Company, form.Role, form.Locked);
-        open = false;
+        customerOpen = false;
         editing = null;
         Toast.Push("ذخیره شد", form.FullName, ToastTone.Ok);
-        await Load();
+        await LoadCustomers();
     }
 
     private async Task ToggleRole(CustomerDto c)
@@ -198,6 +789,169 @@
         var next = c.Role == Role.Admin ? Role.Customer : Role.Admin;
         await Api.UpdateCustomerAsync(c.Id, c.FullName, c.Company, next, false);
         Toast.Push("نقش بروزرسانی شد", $"{c.FullName} → {(next == Role.Admin ? "مدیر" : "مشتری")}", ToastTone.Ok);
-        await Load();
+        await LoadCustomers();
     }
+
+    private void OpenNewCustomer()
+    {
+        newCustomer = new NewCustomerForm();
+        newCustomerOpen = true;
+    }
+
+    private async Task CreateCustomer()
+    {
+        if (newCustomer.FullName.Trim().Length < 3
+            || !newCustomer.Email.Contains('@')
+            || newCustomer.Password.Length < 8)
+        {
+            Toast.Push("اطلاعات ناقص است", "نام، ایمیلِ معتبر و رمزِ حداقل ۸ نویسه لازم است.", ToastTone.Warn);
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var created = await Api.CreateCustomerAsync(new NewCustomerInput(
+                newCustomer.FullName.Trim(), newCustomer.Email.Trim(), newCustomer.Password,
+                Blank(newCustomer.Company), Blank(newCustomer.Phone)));
+
+            newCustomerOpen = false;
+            Toast.Push("حساب ساخته شد", created.FullName, ToastTone.Ok);
+
+            await LoadCustomers();
+
+            // بلافاصله فرمِ تجربه برایِ همین مشتری باز می‌شود.
+            NewStory(TestimonialKind.Text, created);
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("ساخته نشد", ex.Message, ToastTone.Bad);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task OpenCustomerStories(CustomerDto c)
+    {
+        customerForStories = c;
+        customerStories = null;
+        customerStoriesOpen = true;
+        customerStories = await Api.GetCustomerTestimonialsAsync(c.Id);
+    }
+
+    private void NewStory(TestimonialKind kind, CustomerDto? customer)
+    {
+        editingStoryId = null;
+        storyForCustomer = customer;
+
+        storyForm = new TestimonialForm
+        {
+            Kind = kind,
+            AuthorName = customer?.FullName ?? "",
+            Company = customer?.Company ?? "",
+            UserId = customer?.Id,
+            SortOrder = allStories.Count + 1
+        };
+
+        editorOpen = true;
+    }
+
+    private void EditStory(TestimonialDto t)
+    {
+        editingStoryId = t.Id;
+        storyForCustomer = null;
+
+        storyForm = new TestimonialForm
+        {
+            Kind = t.Kind,
+            AuthorName = t.AuthorName,
+            AuthorRole = t.AuthorRole,
+            Company = t.Company,
+            Quote = t.Quote,
+            Rating = t.Rating <= 0 ? 5 : t.Rating,
+            MediaUrl = t.MediaUrl,
+            PosterUrl = t.PosterUrl,
+            DurationSeconds = t.DurationSeconds,
+            SortOrder = t.SortOrder,
+            IsPublished = t.IsPublished,
+            UserId = t.UserId
+        };
+
+        editorOpen = true;
+    }
+
+    private void SetKind(TestimonialKind kind)
+    {
+        if (storyForm.Kind == kind) return;
+
+        storyForm.Kind = kind;
+        storyForm.MediaUrl = null;
+        if (kind != TestimonialKind.Video) storyForm.PosterUrl = null;
+    }
+
+    private void CloseEditor() => editorOpen = false;
+
+    private async Task SaveStory()
+    {
+        if (storyForm.AuthorName.Trim().Length < 2)
+        {
+            Toast.Push("نامِ مشتری لازم است", "نامِ کسی که تجربه را گفته بنویسید.", ToastTone.Warn);
+            return;
+        }
+
+        if (storyForm.Kind == TestimonialKind.Text && storyForm.Quote.Trim().Length < 10)
+        {
+            Toast.Push("متنِ تجربه لازم است", "حداقل یک جمله (۱۰ نویسه) بنویسید.", ToastTone.Warn);
+            return;
+        }
+
+        if (storyForm.Kind != TestimonialKind.Text && string.IsNullOrWhiteSpace(storyForm.MediaUrl))
+        {
+            Toast.Push("فایل بارگذاری نشده",
+                storyForm.Kind == TestimonialKind.Audio
+                    ? "برایِ تجربهٔ صوتی، فایلِ صدا را انتخاب کنید."
+                    : "برایِ تجربهٔ ویدیویی، فایلِ ویدیو را انتخاب کنید.",
+                ToastTone.Warn);
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Api.UpsertTestimonialAsync(new TestimonialInput(
+                editingStoryId,
+                storyForm.Kind,
+                storyForm.AuthorName.Trim(),
+                storyForm.AuthorRole.Trim(),
+                storyForm.Company.Trim(),
+                storyForm.Quote.Trim(),
+                storyForm.Rating <= 0 ? 5 : storyForm.Rating,
+                Blank(storyForm.MediaUrl),
+                Blank(storyForm.PosterUrl),
+                storyForm.DurationSeconds is > 0 ? storyForm.DurationSeconds : null,
+                storyForm.SortOrder,
+                storyForm.IsPublished,
+                Blank(storyForm.UserId)));
+
+            Toast.Push(editingStoryId is null ? "اضافه شد" : "ویرایش شد", storyForm.AuthorName, ToastTone.Ok);
+            editorOpen = false;
+
+            await LoadStories();
+
+            if (customerStoriesOpen && customerForStories is not null)
+                customerStories = await Api.GetCustomerTestimonialsAsync(customerForStories.Id);
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Bad);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

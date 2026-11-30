@@ -104,6 +104,12 @@
     /// <summary>آیا پیش‌نمایشِ تصویری نشان داده شود؟ برایِ صدا/ویدیو خاموش است.</summary>
     [Parameter] public bool ShowImagePreview { get; set; } = true;
 
+    /// <summary>
+    /// مسیرِ بارگذاری. پیش‌فرض مسیرِ مدیر است؛ پنلِ مشتری مسیرِ حسابِ خودش
+    /// را می‌دهد (<c>/api/v1/account/testimonials/media?kind=audio</c>).
+    /// </summary>
+    [Parameter] public string UploadUrl { get; set; } = "/api/v1/admin/files";
+
     /// <summary>چینشِ جمع‌وجورِ افقی برای فرم‌های فشرده و مودال‌ها.</summary>
     [Parameter] public bool Compact { get; set; }
 
@@ -140,8 +146,12 @@
             // نشناسد؛ پسوند از contentType حدس زده و اضافه می‌شود.
             var safeName = Helpers.Files.WithExtension(file.Name, file.ContentType);
 
+            // اگر مسیرِ دلخواه آمده باشد همان استفاده می‌شود؛ وگرنه مسیرِ مدیر
+            // با پارامترِ گونهٔ فایل.
+            var url = UploadUrl.Contains('?') ? $"{UploadUrl}&kind={Kind}" : $"{UploadUrl}?kind={Kind}";
+
             var result = await Api.UploadAsync<UploadResult>(
-                $"/api/v1/admin/files?kind={Kind}", stream, safeName, file.ContentType);
+                url, stream, safeName, file.ContentType);
 
             if (!string.IsNullOrWhiteSpace(result?.Url))
             {

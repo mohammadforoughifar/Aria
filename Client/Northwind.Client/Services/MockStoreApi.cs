@@ -131,7 +131,7 @@ public sealed class MockStoreApi : IStoreApi
             existing?.Id ?? Guid.NewGuid().ToString("n"),
             input.AuthorName, input.AuthorRole, input.Company, input.Quote, input.Rating,
             input.Kind, input.MediaUrl, input.PosterUrl, input.DurationSeconds,
-            input.SortOrder, input.IsPublished);
+            input.SortOrder, input.IsPublished, TestimonialStatus.Approved);
 
         if (existing is not null) _s.Testimonials.Remove(existing);
         _s.Testimonials.Add(saved);
@@ -140,6 +140,52 @@ public sealed class MockStoreApi : IStoreApi
     }
 
     public Task DeleteTestimonialAsync(string id)
+    {
+        var existing = _s.Testimonials.FirstOrDefault(t => t.Id == id);
+        if (existing is not null) _s.Testimonials.Remove(existing);
+        return Task.CompletedTask;
+    }
+
+    public Task<TestimonialDto> SetTestimonialStatusAsync(string id, TestimonialStatus status)
+    {
+        var existing = _s.Testimonials.First(t => t.Id == id);
+        var updated = existing with { Status = status, IsPublished = status == TestimonialStatus.Approved };
+        _s.Testimonials[_s.Testimonials.IndexOf(existing)] = updated;
+        return Task.FromResult(updated);
+    }
+
+    public Task<IReadOnlyList<TestimonialDto>> GetCustomerTestimonialsAsync(string customerId)
+        => Task.FromResult<IReadOnlyList<TestimonialDto>>(
+            _s.Testimonials.Where(t => t.UserId == customerId).ToList());
+
+    public Task<IReadOnlyList<TestimonialDto>> GetMyTestimonialsAsync()
+        => Task.FromResult<IReadOnlyList<TestimonialDto>>(_s.Testimonials.ToList());
+
+    public Task<TestimonialDto> SubmitMyTestimonialAsync(CustomerTestimonialInput input)
+    {
+        var saved = new TestimonialDto(
+            Guid.NewGuid().ToString("n"), "من", "", "", input.Quote, 5,
+            input.Kind, input.MediaUrl, input.PosterUrl, input.DurationSeconds,
+            100, false, TestimonialStatus.Pending);
+
+        _s.Testimonials.Add(saved);
+        return Task.FromResult(saved);
+    }
+
+    public Task<TestimonialDto> UpdateMyTestimonialAsync(string id, CustomerTestimonialInput input)
+    {
+        var existing = _s.Testimonials.First(t => t.Id == id);
+        var updated = existing with
+        {
+            Kind = input.Kind, Quote = input.Quote, MediaUrl = input.MediaUrl,
+            PosterUrl = input.PosterUrl, DurationSeconds = input.DurationSeconds,
+            Status = TestimonialStatus.Pending, IsPublished = false
+        };
+        _s.Testimonials[_s.Testimonials.IndexOf(existing)] = updated;
+        return Task.FromResult(updated);
+    }
+
+    public Task DeleteMyTestimonialAsync(string id)
     {
         var existing = _s.Testimonials.FirstOrDefault(t => t.Id == id);
         if (existing is not null) _s.Testimonials.Remove(existing);
@@ -792,6 +838,15 @@ public sealed class MockStoreApi : IStoreApi
         }).OrderByDescending(c => c.TotalSpentToman).ToList();
 
         return Task.FromResult(Page(list, page, pageSize));
+    }
+
+    public Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input)
+    {
+        var created = new CustomerDto(
+            Guid.NewGuid().ToString("n"), input.Email, input.FullName, Role.Customer,
+            input.Company, input.Phone, null, DateTime.UtcNow, null, 0, 0, 0);
+
+        return Task.FromResult(created);
     }
 
     public Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked)

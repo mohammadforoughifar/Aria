@@ -185,7 +185,8 @@ public sealed class StoreApiRouter : IStoreApi
             posterUrl = input.PosterUrl,
             durationSeconds = input.DurationSeconds,
             sortOrder = input.SortOrder,
-            isPublished = input.IsPublished
+            isPublished = input.IsPublished,
+            userId = Guid.TryParse(input.UserId, out var uid) ? uid : (Guid?)null
         };
 
         var saved = Guid.TryParse(input.Id, out var gid) && gid != Guid.Empty
@@ -198,9 +199,67 @@ public sealed class StoreApiRouter : IStoreApi
     public Task DeleteTestimonialAsync(string id)
         => _v1.SendAsync("DELETE", $"api/v1/admin/testimonials/{RequireGuid(id, "تجربهٔ مشتری")}");
 
+    public async Task<TestimonialDto> SetTestimonialStatusAsync(string id, TestimonialStatus status)
+    {
+        var saved = await _v1.SendAsync<V1Testimonial>("PATCH",
+            $"api/v1/admin/testimonials/{RequireGuid(id, "تجربهٔ مشتری")}/status",
+            new { status = status.ToString() });
+
+        return ToTestimonial(saved);
+    }
+
+    public async Task<IReadOnlyList<TestimonialDto>> GetCustomerTestimonialsAsync(string customerId)
+    {
+        var list = await _v1.GetAsync<List<V1Testimonial>>(
+            $"api/v1/admin/customers/{RequireGuid(customerId, "مشتری")}/testimonials");
+
+        return list is null ? Array.Empty<TestimonialDto>() : list.Select(ToTestimonial).ToList();
+    }
+
+    /* --------------------- تجربهٔ خودِ مشتری --------------------- */
+
+    public async Task<IReadOnlyList<TestimonialDto>> GetMyTestimonialsAsync()
+    {
+        var list = await _v1.GetAsync<List<V1Testimonial>>("api/v1/account/testimonials");
+        return list is null ? Array.Empty<TestimonialDto>() : list.Select(ToTestimonial).ToList();
+    }
+
+    public async Task<TestimonialDto> SubmitMyTestimonialAsync(CustomerTestimonialInput input)
+    {
+        var saved = await _v1.SendAsync<V1Testimonial>("POST", "api/v1/account/testimonials", new
+        {
+            kind = input.Kind.ToString(),
+            quote = input.Quote,
+            mediaUrl = input.MediaUrl,
+            posterUrl = input.PosterUrl,
+            durationSeconds = input.DurationSeconds
+        });
+
+        return ToTestimonial(saved);
+    }
+
+    public async Task<TestimonialDto> UpdateMyTestimonialAsync(string id, CustomerTestimonialInput input)
+    {
+        var saved = await _v1.SendAsync<V1Testimonial>("PUT",
+            $"api/v1/account/testimonials/{RequireGuid(id, "تجربه")}", new
+            {
+                kind = input.Kind.ToString(),
+                quote = input.Quote,
+                mediaUrl = input.MediaUrl,
+                posterUrl = input.PosterUrl,
+                durationSeconds = input.DurationSeconds
+            });
+
+        return ToTestimonial(saved);
+    }
+
+    public Task DeleteMyTestimonialAsync(string id)
+        => _v1.SendAsync("DELETE", $"api/v1/account/testimonials/{RequireGuid(id, "تجربه")}");
+
     private static TestimonialDto ToTestimonial(V1Testimonial t)
         => new(t.Id.ToString(), t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating,
-            t.Kind, t.MediaUrl, t.PosterUrl, t.DurationSeconds, t.SortOrder, t.IsPublished);
+            t.Kind, t.MediaUrl, t.PosterUrl, t.DurationSeconds, t.SortOrder, t.IsPublished,
+            t.Status, t.UserId?.ToString(), t.AuthorEmail, t.CreatedAt);
 
     public async Task<IReadOnlyList<FaqDto>> GetFaqsAsync()
     {
@@ -919,6 +978,20 @@ public sealed class StoreApiRouter : IStoreApi
         var user = await _v1.SendAsync<V1Customer>("PUT",
             $"api/v1/admin/customers/{RequireGuid(id, "کاربر")}",
             new { role = role.ToString(), locked, fullName, company });
+
+        return ToCustomer(user);
+    }
+
+    public async Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input)
+    {
+        var user = await _v1.SendAsync<V1Customer>("POST", "api/v1/admin/customers", new
+        {
+            fullName = input.FullName,
+            email = input.Email,
+            password = input.Password,
+            company = input.Company,
+            phone = input.Phone
+        });
 
         return ToCustomer(user);
     }

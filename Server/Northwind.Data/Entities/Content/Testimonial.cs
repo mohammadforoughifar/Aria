@@ -1,5 +1,6 @@
 using Northwind.Data.Common;
 using Northwind.Data.Enums;
+using Northwind.Data.Entities.Identity;
 
 namespace Northwind.Data.Entities.Content;
 
@@ -39,4 +40,18 @@ public class Testimonial : EntityBase
 
     /// <summary>نشر در صفحهٔ اصلی؛ ناشر می‌تواند موردی را بی‌نمایش کند.</summary>
     public bool IsPublished { get; set; } = true;
+
+    /// <summary>
+    /// صاحبِ تجربه، اگر مشتری خودش آن را از پنل فرستاده باشد. تجربه‌هایی که
+    /// مدیر ثبت می‌کند کاربر ندارند (تهی).
+    /// </summary>
+    public Guid? UserId { get; set; }
+
+    public User? User { get; set; }
+
+    /// <summary>
+    /// وضعیتِ بازبینی. تجربهٔ مشتری با «در انتظار» ثبت می‌شود و تا مدیر
+    /// تأییدش نکند در صفحهٔ اصلی دیده نمی‌شود.
+    /// </summary>
+    public TestimonialStatus Status { get; set; } = TestimonialStatus.Approved;
 }

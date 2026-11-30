@@ -32,6 +32,25 @@ public interface IContentService
     Task<TestimonialViewModel> UpdateTestimonialAsync(Guid id, TestimonialInput input, CancellationToken ct = default);
     Task DeleteTestimonialAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>تأیید یا ردِ تجربه‌ای که مشتری فرستاده است.</summary>
+    Task<TestimonialViewModel> SetTestimonialStatusAsync(Guid id, TestimonialStatus status, CancellationToken ct = default);
+
+    /// <summary>تجربه‌هایِ یک مشتریِ مشخص — برایِ بخشِ «مشتریان» در پنلِ مدیر.</summary>
+    Task<IReadOnlyList<TestimonialViewModel>> TestimonialsOfUserAsync(Guid userId, CancellationToken ct = default);
+
+    /* ---------------------- تجربهٔ خودِ مشتری ---------------------- */
+
+    /// <summary>تجربه‌هایِ خودم (هر وضعیتی) برایِ پنلِ کاربر.</summary>
+    Task<IReadOnlyList<TestimonialViewModel>> MyTestimonialsAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>ثبتِ تجربهٔ تازه توسطِ مشتری؛ همیشه «در انتظارِ تأیید» می‌مانَد.</summary>
+    Task<TestimonialViewModel> SubmitMyTestimonialAsync(Guid userId, CustomerTestimonialInput input, CancellationToken ct = default);
+
+    /// <summary>ویرایشِ تجربهٔ خودم؛ فقط تا وقتی تأیید نشده است.</summary>
+    Task<TestimonialViewModel> UpdateMyTestimonialAsync(Guid userId, Guid id, CustomerTestimonialInput input, CancellationToken ct = default);
+
+    Task DeleteMyTestimonialAsync(Guid userId, Guid id, CancellationToken ct = default);
+
     Task<IReadOnlyList<FaqViewModel>> FaqsAsync(CancellationToken ct = default);
 
     Task<SiteSettingsViewModel> SettingsAsync(CancellationToken ct = default);
@@ -133,16 +152,148 @@ public sealed class ContentService : IContentService
 
     public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAsync(CancellationToken ct = default)
         => (await _db.Testimonials.AsNoTracking()
-                .Where(t => t.IsPublished)
+                .Where(t => t.IsPublished && t.Status == TestimonialStatus.Approved)
                 .OrderBy(t => t.SortOrder).ThenByDescending(t => t.CreatedAt)
                 .ToListAsync(ct))
             .Select(t => t.ToViewModel()).ToList();
 
     public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAdminAsync(CancellationToken ct = default)
         => (await _db.Testimonials.AsNoTracking()
+                .Include(t => t.User)
                 .OrderBy(t => t.SortOrder).ThenByDescending(t => t.CreatedAt)
                 .ToListAsync(ct))
             .Select(t => t.ToViewModel()).ToList();
+
+    public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsOfUserAsync(Guid userId, CancellationToken ct = default)
+        => (await _db.Testimonials.AsNoTracking()
+                .Include(t => t.User)
+                .Where(t => t.UserId == userId)
+                .OrderBy(t => t.SortOrder).ThenByDescending(t => t.CreatedAt)
+                .ToListAsync(ct))
+            .Select(t => t.ToViewModel()).ToList();
+
+    public async Task<TestimonialViewModel> SetTestimonialStatusAsync(Guid id, TestimonialStatus status, CancellationToken ct = default)
+    {
+        var item = await _db.Testimonials.Include(t => t.User).FirstOrDefaultAsync(t => t.Id == id, ct)
+                   ?? throw new NotFoundException("تجربهٔ مشتری", id);
+
+        item.Status = status;
+
+        // تأیید یعنی «برو رویِ سایت»؛ رد یعنی «فعلاً نرو».
+        item.IsPublished = status == TestimonialStatus.Approved;
+
+        await _db.SaveChangesAsync(ct);
+        return item.ToViewModel();
+    }
+
+    /* ------------------------- تجربهٔ خودِ مشتری ------------------------- */
+
+    public async Task<IReadOnlyList<TestimonialViewModel>> MyTestimonialsAsync(Guid userId, CancellationToken ct = default)
+        => (await _db.Testimonials.AsNoTracking()
+                .Include(t => t.User)
+                .Where(t => t.UserId == userId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync(ct))
+            .Select(t => t.ToViewModel()).ToList();
+
+    public async Task<TestimonialViewModel> SubmitMyTestimonialAsync(Guid userId, CustomerTestimonialInput input, CancellationToken ct = default)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
+                   ?? throw new NotFoundException("کاربر", userId);
+
+        var item = new Testimonial
+        {
+            UserId = user.Id,
+            AuthorName = string.IsNullOrWhiteSpace(user.FullName) ? user.Email : user.FullName,
+            AuthorRole = "",
+            Company = user.Company ?? "",
+            Rating = 5,
+            Status = TestimonialStatus.Pending,
+            IsPublished = false,
+
+            // ته ِ صف می‌رود تا تجربه‌هایِ تأییدشدهٔ تازه بالا بمانند.
+            SortOrder = 100
+        };
+
+        ApplyCustomer(item, input);
+
+        _db.Testimonials.Add(item);
+        await _db.SaveChangesAsync(ct);
+
+        item.User = user;
+        return item.ToViewModel();
+    }
+
+    public async Task<TestimonialViewModel> UpdateMyTestimonialAsync(Guid userId, Guid id, CustomerTestimonialInput input, CancellationToken ct = default)
+    {
+        var item = await _db.Testimonials.Include(t => t.User)
+                       .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId, ct)
+                   ?? throw new NotFoundException("تجربهٔ شما", id);
+
+        if (item.Status == TestimonialStatus.Approved)
+            throw new BadRequestException(
+                "این تجربه تأیید و منتشر شده است؛ برایِ تغییرِ متن یا فایل، یک تجربهٔ تازه ثبت کنید.",
+                "testimonial_locked");
+
+        ApplyCustomer(item, input);
+
+        // با هر ویرایش دوباره به صفِ بازبینی برمی‌گردد.
+        item.Status = TestimonialStatus.Pending;
+        item.IsPublished = false;
+
+        await _db.SaveChangesAsync(ct);
+        return item.ToViewModel();
+    }
+
+    public async Task DeleteMyTestimonialAsync(Guid userId, Guid id, CancellationToken ct = default)
+    {
+        var item = await _db.Testimonials.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId, ct)
+                   ?? throw new NotFoundException("تجربهٔ شما", id);
+
+        if (item.Status == TestimonialStatus.Approved)
+            throw new BadRequestException(
+                "این تجربه منتشر شده است و خودتان نمی‌توانید حذفش کنید؛ با پشتیبانی تماس بگیرید.",
+                "testimonial_locked");
+
+        _db.Testimonials.Remove(item);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>قاعده‌هایِ مشترکِ ثبت/ویرایشِ تجربهٔ مشتری.</summary>
+    private static void ApplyCustomer(Testimonial item, CustomerTestimonialInput input)
+    {
+        var quote = (input.Quote ?? "").Trim();
+        var media = string.IsNullOrWhiteSpace(input.MediaUrl) ? null : input.MediaUrl.Trim();
+
+        switch (input.Kind)
+        {
+            case TestimonialKind.Text when quote.Length < 10:
+                throw new BadRequestException(
+                    "متنِ تجربه را بنویسید (حداقل ۱۰ نویسه).", "testimonial_quote_required");
+
+            case TestimonialKind.Audio or TestimonialKind.Video when media is null:
+                throw new BadRequestException(
+                    input.Kind == TestimonialKind.Audio
+                        ? "فایلِ صوتی بارگذاری نشده است؛ یک فایلِ mp3 یا m4a انتخاب کنید."
+                        : "فایلِ ویدیویی بارگذاری نشده است؛ یک فایلِ mp4 یا webm انتخاب کنید.",
+                    "testimonial_media_required");
+        }
+
+        if (media is not null && !IsSafeMediaUrl(media))
+            throw new BadRequestException(
+                "نشانیِ رسانه معتبر نیست.", "testimonial_media_url_invalid");
+
+        var poster = string.IsNullOrWhiteSpace(input.PosterUrl) ? null : input.PosterUrl.Trim();
+        if (poster is not null && !IsSafeMediaUrl(poster))
+            throw new BadRequestException(
+                "نشانیِ تصویرِ پوستر معتبر نیست.", "testimonial_poster_url_invalid");
+
+        item.Kind = input.Kind;
+        item.Quote = quote;
+        item.MediaUrl = media;
+        item.PosterUrl = poster;
+        item.DurationSeconds = input.DurationSeconds is > 0 and <= 3600 ? input.DurationSeconds : null;
+    }
 
     public async Task<TestimonialViewModel> CreateTestimonialAsync(TestimonialInput input, CancellationToken ct = default)
     {
@@ -224,6 +375,12 @@ public sealed class ContentService : IContentService
         item.DurationSeconds = input.DurationSeconds is > 0 and <= 3600 ? input.DurationSeconds : null;
         item.SortOrder = input.SortOrder;
         item.IsPublished = input.IsPublished;
+
+        // تجربه‌ای که خودِ مدیر ثبت می‌کند نیازی به بازبینی ندارد.
+        item.Status = TestimonialStatus.Approved;
+
+        // اتصال به مشتری (اختیاری) — برایِ نمایش در پنلِ خودش.
+        item.UserId = input.UserId;
     }
 
     private static bool IsSafeMediaUrl(string url)
