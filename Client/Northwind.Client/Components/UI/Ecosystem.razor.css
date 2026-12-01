@@ -1,0 +1,607 @@
+/* ============================================================================
+   بخش «تمام فرایندهای سازمان شما، در یک سیستم یکپارچه»
+   (RTL + Vazirmatn + انیمیشن ورود و چرخ‌دنده بیضوی بدون وابستگی CDN)
+   ============================================================================ */
+
+.us-sec {
+  --us-bg: #f4f7fd;
+  --us-fg: #0b1b3a;
+  --us-muted: #55658c;
+  --us-card: #ffffff;
+  --us-line: rgba(11, 27, 58, 0.13);
+  --us-blue: #2a6fdb;
+  --us-blue2: #4aa3ff;
+  --us-gold: #f5b82e;
+  --us-glow: rgba(74, 163, 255, 0.35);
+
+  position: relative;
+  direction: rtl;
+  overflow-x: clip;
+  scroll-margin-top: 96px;
+  background: var(--us-bg);
+  color: var(--us-fg);
+  font-family: var(--font-fa, "Vazirmatn", Tahoma, "Segoe UI", sans-serif);
+  font-feature-settings: "ss01" 1;
+}
+
+:root[data-theme="dark"] .us-sec {
+  --us-bg: #060d20;
+  --us-fg: #eaf1ff;
+  --us-muted: #93a6d1;
+  --us-card: #0d1a3a;
+  --us-line: rgba(160, 190, 255, 0.22);
+  --us-glow: rgba(74, 163, 255, 0.45);
+}
+
+.us-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 72px 24px;
+}
+
+.us-top {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.us-eyebrow {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--us-gold);
+}
+
+.us-top h2 {
+  margin: 10px auto 0;
+  font-size: clamp(26px, 4.2vw, 42px);
+  font-weight: 800;
+  line-height: 1.5;
+  max-width: 820px;
+  color: var(--us-fg);
+  font-family: inherit;
+}
+
+.us-bar {
+  width: 84px;
+  height: 4px;
+  border-radius: 4px;
+  margin: 18px auto 14px;
+  background: linear-gradient(90deg, var(--us-blue), var(--us-gold));
+}
+
+.us-top p {
+  margin: 0;
+  color: var(--us-muted);
+  font-weight: 300;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* ---------- صحنه سه‌ستونه (direction: ltr برای تقارن هندسی قبل / سازمان / بعد) ---------- */
+
+.us-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 260px 1.4fr;
+  gap: 40px;
+  align-items: center;
+  direction: ltr;
+  min-height: 620px;
+}
+
+.us-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.9s 0.6s;
+}
+
+.us-stage.is-in .us-lines,
+.us-stage:not(.has-anim) .us-lines {
+  opacity: 1;
+}
+
+.us-col {
+  position: relative;
+  z-index: 1;
+}
+
+.us-lab {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--us-muted);
+  margin-bottom: 14px;
+}
+
+.us-lab b {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--us-fg);
+  margin-top: 2px;
+}
+
+.us-lab.us-lab-g {
+  color: var(--us-gold);
+}
+
+/* ---------- قبل: ابزارهای پراکنده ---------- */
+
+.us-bcircle {
+  position: relative;
+  direction: rtl;
+  margin: 0 auto;
+  max-width: 340px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px dashed var(--us-line);
+  background: var(--us-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 22px;
+  text-align: center;
+}
+
+.us-il {
+  width: 100%;
+  max-width: 290px;
+  height: auto;
+  overflow: visible;
+}
+
+.us-il .us-cd {
+  fill: var(--us-card);
+  stroke: var(--us-line);
+  stroke-width: 1.5;
+}
+
+.us-il .us-ln {
+  stroke: var(--us-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.us-il .us-ds {
+  fill: var(--us-line);
+}
+
+.us-sc {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.us-sc-0 { animation: us-float-a 4.4s ease-in-out infinite; }
+.us-sc-1 { animation: us-float-b 5.4s ease-in-out infinite; }
+.us-sc-2 { animation: us-float-a 6.4s ease-in-out infinite; }
+.us-sc-3 { animation: us-float-b 7.4s ease-in-out infinite; }
+
+@keyframes us-float-a {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-4px, 6px); }
+}
+
+@keyframes us-float-b {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(4px, -6px); }
+}
+
+.us-bcircle p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--us-muted);
+  font-weight: 300;
+}
+
+.us-chips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.us-chip {
+  position: absolute;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--us-card);
+  color: var(--us-fg);
+  border: 1px solid var(--us-line);
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+.us-c1 { top: 7%; left: -3%; animation: us-chip-pos 4.8s ease-in-out infinite; }
+.us-c2 { top: 44%; right: -9%; animation: us-chip-neg 5.6s ease-in-out infinite; }
+.us-c3 { bottom: 5%; left: 0; animation: us-chip-pos 6.4s ease-in-out infinite; }
+
+@keyframes us-chip-pos {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+
+@keyframes us-chip-neg {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* ---------- مرکز: سازمان شما ---------- */
+
+.us-hub {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+.us-r {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--us-blue2);
+  opacity: 0.5;
+  animation: us-ring 3.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.us-r2 {
+  animation-delay: 1.7s;
+}
+
+@keyframes us-ring {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+.us-core {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: var(--us-card);
+  box-shadow: 0 0 0 1px var(--us-line), 0 0 60px 6px var(--us-glow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  direction: rtl;
+  text-align: center;
+  padding: 16px;
+}
+
+.us-core svg {
+  width: 46px;
+  height: 46px;
+  fill: none;
+  stroke: var(--us-blue);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.us-core b {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--us-fg);
+}
+
+.us-core small {
+  font-size: 12.5px;
+  color: var(--us-muted);
+  font-weight: 300;
+}
+
+/* ---------- بعد: چرخ‌دنده ماژول‌های یکپارچه ---------- */
+
+.us-wheel {
+  position: relative;
+  height: 580px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.us-m {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  direction: rtl;
+  text-align: right;
+  padding: 6px 10px 6px 4px;
+  border-radius: 16px;
+  transform-origin: left center;
+  will-change: transform, opacity;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.3s, box-shadow 0.3s;
+}
+
+.us-m:focus-visible {
+  box-shadow: 0 0 0 2px var(--us-gold);
+}
+
+.us-m .us-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--us-blue2);
+  box-shadow: 0 0 0 4px var(--us-glow);
+  flex: none;
+  transition: background-color 0.3s;
+}
+
+.us-m .us-ic {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--us-card);
+  border: 1px solid var(--us-line);
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.us-m .us-ic svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--us-blue);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.us-m b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--us-fg);
+}
+
+.us-m .us-d {
+  display: block;
+  font-size: 12.5px;
+  color: var(--us-muted);
+  font-weight: 300;
+  max-width: 240px;
+  line-height: 1.55;
+}
+
+.us-m.is-on {
+  background: var(--us-card);
+  box-shadow: 0 12px 30px -14px rgba(20, 60, 170, 0.6);
+}
+
+.us-m.is-on .us-dot {
+  background: var(--us-gold);
+}
+
+.us-m.is-on .us-ic {
+  border-color: var(--us-gold);
+  box-shadow: 0 0 18px -2px rgba(245, 184, 46, 0.7);
+}
+
+/* ---------- انیمیشن ورود (بدون وابستگی CDN؛ ایمن در نبود JS) ---------- */
+
+.us-stage.has-anim .us-bcircle {
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s ease-out;
+}
+
+.us-stage.has-anim .us-core {
+  transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.85s ease-out;
+}
+
+.us-stage.has-anim .us-wheel {
+  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1), opacity 1s ease-out;
+}
+
+.us-stage.has-anim:not(.is-in) .us-bcircle {
+  opacity: 0;
+  transform: translateX(-50px);
+}
+
+.us-stage.has-anim:not(.is-in) .us-core {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.us-stage.has-anim:not(.is-in) .us-wheel {
+  opacity: 0;
+  transform: translateX(70px);
+}
+
+/* ---------- خطوط اتصالِ SVG ساخته‌شده توسط JS ---------- */
+
+.us-lines ::deep .us-dl {
+  stroke: var(--us-blue2);
+  stroke-width: 1.4;
+  fill: none;
+  stroke-dasharray: 3 7;
+  opacity: 0.55;
+  animation: us-flow 1.8s linear infinite;
+}
+
+.us-lines ::deep .us-cn {
+  stroke: var(--us-blue2);
+  stroke-width: 1.4;
+  fill: none;
+  stroke-dasharray: 4 7;
+  animation: us-flow 2.2s linear infinite;
+}
+
+.us-lines ::deep .us-cn.is-on {
+  stroke: var(--us-gold);
+  stroke-width: 2;
+}
+
+.us-lines ::deep .us-arc {
+  stroke: var(--us-line);
+  stroke-width: 1.5;
+  fill: none;
+}
+
+.us-lines ::deep .us-pulse {
+  fill: var(--us-gold);
+  opacity: 0;
+}
+
+@keyframes us-flow {
+  to { stroke-dashoffset: -20; }
+}
+
+/* ---------- باکس خلاصه پایین ---------- */
+
+.us-foot {
+  margin: 36px auto 0;
+  max-width: 720px;
+  background: var(--us-card);
+  border: 1px solid var(--us-line);
+  border-radius: 18px;
+  padding: 18px 22px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.us-foot svg {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  fill: none;
+  stroke: var(--us-blue);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.us-foot b {
+  font-weight: 800;
+  color: var(--us-fg);
+}
+
+.us-foot b i {
+  font-style: normal;
+  color: var(--us-gold);
+}
+
+.us-foot p {
+  margin: 4px 0 0;
+  color: var(--us-muted);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* ---------- واکنش‌گرا: تبلت و موبایل ---------- */
+
+@media (max-width: 899px) {
+  .us-inner {
+    padding: 56px 18px;
+  }
+
+  .us-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-height: 0;
+  }
+
+  .us-lines {
+    display: none;
+  }
+
+  .us-bcircle {
+    aspect-ratio: auto;
+    border-radius: 26px;
+    padding: 20px;
+    max-width: 380px;
+  }
+
+  .us-chips {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .us-chip {
+    position: static;
+    animation: none;
+  }
+
+  .us-hub {
+    width: 200px;
+    height: 200px;
+  }
+
+  .us-core {
+    width: 170px;
+    height: 170px;
+  }
+
+  .us-core b {
+    font-size: 18px;
+  }
+
+  .us-mods {
+    width: 100%;
+  }
+
+  .us-wheel {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .us-m {
+    position: static;
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    background: var(--us-card);
+    border: 1px solid var(--us-line);
+    padding: 10px 12px;
+  }
+
+  .us-m .us-d {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .us-r,
+  .us-sc,
+  .us-chip,
+  .us-lines ::deep .us-dl,
+  .us-lines ::deep .us-cn {
+    animation: none;
+  }
+
+  .us-stage.has-anim .us-bcircle,
+  .us-stage.has-anim .us-core,
+  .us-stage.has-anim .us-wheel,
+  .us-lines {
+    transition: none;
+  }
+}

@@ -129,15 +129,6 @@ public sealed class JsInterop
         catch { /* نادیده گرفتن */ }
     }
 
-    /* ------------------- دیاگرامِ اکوسیستم ------------------- */
-
-    /// <summary>آیا کاربر ترجیحِ «کاهشِ حرکت» را فعال کرده است؟</summary>
-    public async Task<bool> EcoPrefersReducedMotion()
-    {
-        try { return await _js.InvokeAsync<bool>("nw.reduceMotion"); }
-        catch { return false; }
-    }
-
     /* ------------------- گرافیکِ سرصفحهٔ نرم‌افزارها ------------------- */
 
     private IJSObjectReference? _heroModule;
@@ -184,29 +175,28 @@ public sealed class JsInterop
         catch { /* نادیده گرفتن */ }
     }
 
-    /// <summary>ماژولِ ESِ اکوسیستم (یک‌بار بارگیری و نگه‌داری می‌شود).</summary>
+    /// <summary>ماژولِ ESِ بخش یکپارچهٔ سازمان (یک‌بار بارگیری و نگه‌داری می‌شود).</summary>
     private IJSObjectReference? _ecoModule;
-    // (ماژولِ سرصفحه در بالا تعریف شده)
-    private IJSObjectReference? _ecoHandle;   // نمونهٔ زندهٔ دیاگرام
+    private IJSObjectReference? _ecoHandle;
 
     private async Task<IJSObjectReference?> EcoModule()
     {
         try
         {
-            _ecoModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/ecosystem.js?v=20261130-5");
+            _ecoModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/ecosystem.js?v=20261201-21");
             return _ecoModule;
         }
         catch { return null; }
     }
 
-    /// <summary>راه‌اندازیِ دیده‌بان‌ها، هم‌ترازی و هندسهٔ اتصال‌ها.</summary>
+    /// <summary>راه‌اندازیِ چرخ‌دنده و خطوط اتصالِ بخش سیستم یکپارچه.</summary>
     public async Task EcoMount(ElementReference el)
     {
         var mod = await EcoModule();
         if (mod is null) return;
         try
         {
-            _ecoHandle?.DisposeAsync();
+            await EcoUnmount();
             _ecoHandle = await mod.InvokeAsync<IJSObjectReference>("create", el);
         }
         catch { /* نادیده گرفتن */ }

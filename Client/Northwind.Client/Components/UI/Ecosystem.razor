@@ -1,275 +1,258 @@
 @* =====================================================================
-   دیاگرامِ تعاملیِ «اکوسیستمِ نرم‌افزار»
-   - صحنهٔ سه‌بعدیِ کم‌عمق با CSS 3D (بدون وابستگیِ خارجی)
-   - کاربران در ستونِ راست، سیستم‌های متصل در ستونِ چپ (RTL)
-   - هندسهٔ اتصال‌ها در ماژولِ js/ecosystem.js و با offsetLeft/Top سنجیده
-     می‌شود؛ گره‌هایِ SVG در مالکیتِ جاوااسکریپت‌اند تا بلِیزر آن‌ها را
-     بازسازی نکند و انیمیشن از نو شروع نشود.
+   بخش «تمام فرایندهای سازمان شما، در یک سیستم یکپارچه»
+   - مقایسهٔ «قبل: ابزارهای پراکنده» و «بعد: یک سیستم یکپارچه» حول هستهٔ سازمان شما
+   - چرخ‌دندهٔ بیضوی تعاملی ماژول‌ها + خطوط SVG پویا و پالسِ مسیر فعال
    ===================================================================== *@
 
-@using Northwind.Client.Models
-@using System.Text.Json
 @implements IAsyncDisposable
-@inject HttpClient Http
 @inject Services.JsInterop Js
-@inject Services.EcosystemData Data
 
-<section class="section eco" @ref="RootEl" id="ecosystem"
-         @onmouseenter="OnEnter" @onmouseleave="OnLeave">
+<section class="us-sec" id="ecosystem" @ref="_rootEl" aria-labelledby="us-title">
+    <div class="us-inner">
+        <div class="us-top">
+            <span class="us-eyebrow">یکپارچگی کامل</span>
+            <h2 id="us-title">تمام فرایندهای سازمان شما، در یک سیستم یکپارچه</h2>
+            <div class="us-bar" aria-hidden="true"></div>
+            <p>از مکاتبات و دستور کار تا فروش و مودیان؛ همه در یک بستر، بدون جابه‌جایی بین ابزارهای جدا</p>
+        </div>
 
-    <div class="eco__floor" aria-hidden="true"></div>
+        <div class="us-stage" data-us-stage>
+            <svg class="us-lines" data-us-lines aria-hidden="true" focusable="false"></svg>
 
-    <div class="wrap">
-        <h2 class="eco__title">
-            <span class="eco__spark" aria-hidden="true">
-                <Icon Name="sparkles" Size="22" />
-            </span>
-            @cfg.Title
-        </h2>
-        <p class="eco__sub">@cfg.Subtitle</p>
-
-        <!-- توضیحِ سناریو برای خوانندهٔ صفحه‌خوان -->
-        <p class="sr-only" aria-live="polite" aria-atomic="true">@ActiveDesc</p>
-
-        @if (cfg.Scenarios.Count > 0)
-        {
-            <!-- ----------------------------- تب‌ها ----------------------------- -->
-            <div class="eco__tabs" role="tablist" aria-label="سناریوهایِ کاری" @onkeydown="OnKey">
-                @for (var i = 0; i < cfg.Scenarios.Count; i++)
-                {
-                    var idx = i;
-                    var sc = cfg.Scenarios[i];
-                    <button class="eco-tab" role="tab" type="button"
-                            id="ecotab-@sc.Id"
-                            aria-selected="@(idx == active ? "true" : "false")"
-                            aria-controls="ecopanel"
-                            tabindex="@(idx == active ? 0 : -1)"
-                            @onclick="() => Select(idx, true)">
-                        @sc.Title
-                        @* نوارِ پیشرفت با انیمیشنِ خالصِ CSS پر می‌شود.
-                           پیش از این مقدارش را هر ۱۰۰ میلی‌ثانیه از سی‌شارپ می‌نوشتیم؛
-                           یعنی کلِ بخش ده بار در ثانیه بازرندر می‌شد و حرکت‌ها می‌لرزیدند.
-                           حالا هیچ رندری برایِ پیشرفت لازم نیست. *@
-                        <span class="eco-tab__bar @(idx == active ? "is-running" : "") @(idx == active && paused ? "is-paused" : "")"
-                              style="--dur:@(CycleMs)ms"></span>
-                    </button>
-                }
-            </div>
-
-            @* ظرفِ توضیح ارتفاعی ثابت دارد تا با تعویضِ سناریو صفحه نپرد *@
-            <div class="eco__descwrap">
-                <p class="eco__desc @(fading ? "is-fading" : "")" id="ecopanel" role="tabpanel"
-                   aria-labelledby="ecotab-@cfg.Scenarios[active].Id">
-                    @ActiveDesc
-                </p>
-            </div>
-        }
-
-        <!-- ----------------------------- صحنه ----------------------------- -->
-        @* stage فقط چشم‌انداز می‌دهد؛ scene همان چیزی است که کج می‌شود و
-           نگه‌دارندهٔ SVG و کارت‌هاست تا خط و کارت با هم کج شوند. *@
-        <div class="eco__stage">
-            <div class="eco__scene" data-eco-scene>
-
-                <!-- اتصال‌ها و ذرات — محتوا را جاوااسکریپت می‌سازد -->
-                <svg class="eco__wires" data-eco-wires aria-hidden="true" focusable="false"></svg>
-
-                <div class="eco__grid">
-
-                    <!-- ستونِ راست: کاربران (داده به هاب می‌رود) -->
-                    <div class="eco__col eco__col--people">
-                        <div class="eco__colhead">
-                            <Icon Name="users" Size="14" /> کاربران (افرادی که از داده استفاده می‌کنند)
-                        </div>
-                        @foreach (var p in cfg.People)
-                        {
-                            <EcoCard Card="p" Active="IsActive(p.Id)"
-                                     Badge="@BadgeOf(p.Id)" Index="@Index(p.Id)" From="28px" />
-                        }
+            <div class="us-col">
+                <span class="us-lab">قبل<b>ابزارهای پراکنده</b></span>
+                <div class="us-bcircle" data-us-bc>
+                    <svg class="us-il" viewBox="0 0 300 224" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="us-hg" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#4a8cf2" />
+                                <stop offset="1" stop-color="#1d4fb8" />
+                            </linearGradient>
+                            <linearGradient id="us-sg" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#14274f" />
+                                <stop offset="1" stop-color="#0b1b3a" />
+                            </linearGradient>
+                        </defs>
+                        <ellipse cx="150" cy="219" rx="124" ry="5" fill="#7f93bd" opacity=".28" />
+                        <g class="us-sc us-sc-0">
+                            <g transform="rotate(-9 32 34)">
+                                <rect x="12" y="14" width="40" height="40" rx="4" fill="#f5b82e" />
+                                <path d="M19 26h26M19 34h19M19 42h23" stroke="#9a6b00" stroke-width="2" stroke-linecap="round" />
+                            </g>
+                        </g>
+                        <g class="us-sc us-sc-1">
+                            <g transform="rotate(7 250 38)">
+                                <rect class="us-cd" x="230" y="12" width="42" height="54" rx="5" />
+                                <path class="us-ln" d="M238 26h26M238 35h26M238 44h16" />
+                                <circle cx="258" cy="56" r="5" fill="none" stroke="#f5b82e" stroke-width="2" />
+                            </g>
+                        </g>
+                        <g class="us-sc us-sc-2">
+                            <path class="us-cd" d="M8 70h34a6 6 0 016 6v14a6 6 0 01-6 6H22l-9 7v-7H8a6 6 0 01-6-6V76a6 6 0 016-6z" />
+                            <circle class="us-ds" cx="17" cy="83" r="2.4" />
+                            <circle class="us-ds" cx="25" cy="83" r="2.4" />
+                            <circle class="us-ds" cx="33" cy="83" r="2.4" />
+                        </g>
+                        <g class="us-sc us-sc-3">
+                            <rect class="us-cd" x="164" y="8" width="50" height="36" rx="5" />
+                            <path class="us-ln" d="M164 19h50M180 19v25M197 19v25M164 31h50" />
+                            <rect x="181" y="32" width="15" height="9" fill="#f5b82e" />
+                        </g>
+                        <path d="M46 100a8 8 0 018-8h6v66h-6a8 8 0 01-8-8z" fill="#5f739f" />
+                        <rect x="46" y="156" width="62" height="9" rx="4.5" fill="#5f739f" />
+                        <rect x="74" y="165" width="6" height="38" fill="#4b5d85" />
+                        <path d="M50 206h54" stroke="#4b5d85" stroke-width="5" stroke-linecap="round" />
+                        <circle cx="52" cy="213" r="4" fill="#3d4d73" />
+                        <circle cx="102" cy="213" r="4" fill="#3d4d73" />
+                        <path d="M80 152H126" stroke="#1b2a4a" stroke-width="15" stroke-linecap="round" />
+                        <path d="M128 156L131 203" stroke="#1b2a4a" stroke-width="13" stroke-linecap="round" />
+                        <path d="M124 211h22a4 4 0 004-4 4 4 0 00-4-4h-18z" fill="#e8edf7" />
+                        <path d="M60 156c-4-26 0-48 20-58 20-2 30 14 28 38l-2 22z" fill="url(#us-hg)" />
+                        <path d="M74 100c5-7 20-8 28 1-3 7-24 8-28-1z" fill="#1d4fb8" />
+                        <rect x="86" y="86" width="10" height="12" rx="4" fill="#e5b890" />
+                        <circle cx="92" cy="76" r="15" fill="#f1c7a1" />
+                        <path d="M77 78a15 15 0 0130-7c-3-9-13-13-22-9-7 3-9 10-8 16z" fill="#2b1d16" />
+                        <circle cx="85" cy="80" r="3.4" fill="#e5b890" />
+                        <rect x="97" y="73" width="10" height="8" rx="3" fill="none" stroke="#0b1b3a" stroke-width="1.5" />
+                        <circle cx="102" cy="77" r="1.5" fill="#0b1b3a" />
+                        <path d="M96 108L108 134L144 130" stroke="#2a6fdb" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                        <circle cx="147" cy="129" r="5.5" fill="#f1c7a1" />
+                        <rect x="112" y="140" width="178" height="8" rx="4" fill="#8fa3cc" />
+                        <rect x="224" y="148" width="42" height="70" rx="3" fill="#7287b5" />
+                        <path d="M232 166h26M232 190h26" stroke="#5f739f" stroke-width="3" stroke-linecap="round" />
+                        <rect x="270" y="148" width="6" height="70" fill="#6a7fae" />
+                        <rect x="150" y="134" width="72" height="6" rx="3" fill="#cfd8ea" />
+                        <rect x="158" y="90" width="60" height="44" rx="5" fill="url(#us-sg)" />
+                        <path d="M164 102h48M164 112h48M164 122h48M180 96v32M196 96v32" stroke="#4aa3ff" stroke-width="1" opacity=".5" />
+                        <rect x="181" y="113" width="14" height="9" fill="#f5b82e" />
+                        <circle cx="167" cy="94" r="1.6" fill="#ff6b6b" />
+                        <circle cx="173" cy="94" r="1.6" fill="#f5b82e" />
+                        <circle cx="179" cy="94" r="1.6" fill="#4ade80" />
+                        <rect x="232" y="82" width="52" height="40" rx="4" fill="url(#us-sg)" />
+                        <rect x="254" y="122" width="6" height="18" fill="#7f93bd" />
+                        <rect x="238" y="90" width="24" height="9" rx="4.5" fill="#4aa3ff" />
+                        <rect x="254" y="104" width="24" height="9" rx="4.5" fill="#f5b82e" />
+                    </svg>
+                    <p>هر بخش با ابزار و داده‌ی خودش</p>
+                    <div class="us-chips">
+                        <span class="us-chip us-c1">جدول‌های جدا</span>
+                        <span class="us-chip us-c2">نامه‌های کاغذی</span>
+                        <span class="us-chip us-c3">پیام‌رسان‌های متفرقه</span>
                     </div>
-
-                    <!-- هابِ مرکزی -->
-                    <div class="eco__hub-wrap">
-                        <div class="eco-hub" data-eco-hub>
-                            <div>
-                                <div class="eco-hub__name">@cfg.Hub.Name</div>
-                                <div class="eco-hub__tag">@cfg.Hub.Tagline</div>
-                            </div>
-                            <span class="eco-hub__ring" aria-hidden="true"></span>
-                            <span class="eco-hub__light" aria-hidden="true"></span>
-                        </div>
-                    </div>
-
-                    <!-- ستونِ چپ: سیستم‌های متصل (داده از هاب می‌رود) -->
-                    <div class="eco__col eco__col--systems">
-                        <div class="eco__colhead">
-                            <Icon Name="server" Size="14" /> سیستم‌های متصل (داده‌ها به آن‌ها می‌رسد)
-                        </div>
-                        @foreach (var s in cfg.Systems)
-                        {
-                            <EcoCard Card="s" Active="IsActive(s.Id)"
-                                     Badge="@BadgeOf(s.Id)" Index="@Index(s.Id)" From="-28px" />
-                        }
-                    </div>
-
                 </div>
+            </div>
+
+            <div class="us-col">
+                <div class="us-hub" data-us-hub>
+                    <i class="us-r" aria-hidden="true"></i>
+                    <i class="us-r us-r2" aria-hidden="true"></i>
+                    <div class="us-core" data-us-core>
+                        <svg viewBox="0 0 48 48" aria-hidden="true">
+                            <rect x="9" y="8" width="30" height="34" rx="3" />
+                            <path d="M16 16h4M28 16h4M16 24h4M28 24h4M20 42v-8h8v8" />
+                        </svg>
+                        <b>سازمان شما</b>
+                        <small>یک بستر. همه‌ی فرایندها.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="us-col us-mods">
+                <span class="us-lab us-lab-g">بعد<b>یک سیستم یکپارچه</b></span>
+                <ul class="us-wheel" data-us-wheel aria-label="ماژول‌ها؛ برای آوردن هر ماژول به مرکز روی آن کلیک کنید">
+                    <li class="us-m is-on" data-us-idx="0" tabindex="0" role="button">
+                        <div>
+                            <b>اتوماسیون اداری</b>
+                            <span class="us-d">مکاتبات، ارجاع و پیگیری نامه‌ها در یک جریان</span>
+                        </div>
+                        <span class="us-ic">
+                            <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <rect x="6" y="12" width="36" height="25" rx="5" />
+                                <path d="M8 16l16 12 16-12" />
+                            </svg>
+                        </span>
+                        <span class="us-dot" aria-hidden="true"></span>
+                    </li>
+
+                    <li class="us-m" data-us-idx="1" tabindex="0" role="button">
+                        <div>
+                            <b>دستور کار</b>
+                            <span class="us-d">تعریف، ارجاع و پیگیری وظایف تیم</span>
+                        </div>
+                        <span class="us-ic">
+                            <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <rect x="9" y="7" width="30" height="34" rx="5" />
+                                <path d="M15 18l3 3 5-6M15 31l3 3 5-6M28 19h6M28 32h6" />
+                            </svg>
+                        </span>
+                        <span class="us-dot" aria-hidden="true"></span>
+                    </li>
+
+                    <li class="us-m" data-us-idx="2" tabindex="0" role="button">
+                        <div>
+                            <b>سامانه فروشگاهی</b>
+                            <span class="us-d">مدیریت فروش و محصولات در یک بستر</span>
+                        </div>
+                        <span class="us-ic">
+                            <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <path d="M5 9h6l4 20h20l4-14H13" />
+                                <circle cx="19" cy="37" r="3" />
+                                <circle cx="33" cy="37" r="3" />
+                            </svg>
+                        </span>
+                        <span class="us-dot" aria-hidden="true"></span>
+                    </li>
+
+                    <li class="us-m" data-us-idx="3" tabindex="0" role="button">
+                        <div>
+                            <b>برنامه‌ریزی منابع سازمان</b>
+                            <span class="us-d">مدیریت یکپارچه منابع و منابع انسانی</span>
+                        </div>
+                        <span class="us-ic">
+                            <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <rect x="18" y="6" width="12" height="9" rx="3" />
+                                <rect x="5" y="32" width="12" height="9" rx="3" />
+                                <rect x="18" y="32" width="12" height="9" rx="3" />
+                                <rect x="31" y="32" width="12" height="9" rx="3" />
+                                <path d="M24 15v17M11 32v-9h26v9" />
+                            </svg>
+                        </span>
+                        <span class="us-dot" aria-hidden="true"></span>
+                    </li>
+
+                    <li class="us-m" data-us-idx="4" tabindex="0" role="button">
+                        <div>
+                            <b>سامانه مودیان</b>
+                            <span class="us-d">ارتباط با سامانه مودیان و مدیریت صورتحساب‌ها</span>
+                        </div>
+                        <span class="us-ic">
+                            <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <path d="M12 6h24v36l-5-3-4 3-3-3-4 3-3-3-5 3z" />
+                                <path d="M18 16h12M18 23h12M18 30h6" />
+                            </svg>
+                        </span>
+                        <span class="us-dot" aria-hidden="true"></span>
+                    </li>
+
+                    <li class="us-m" data-us-idx="5" tabindex="0" role="button">
+                        <div>
+                            <b>آرشیو اسناد و مدارک</b>
+                            <span class="us-d">نگهداری، جست‌وجو و بازیابی اسناد</span>
+                        </div>
+                        <span class="us-ic">
+                            <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <rect x="6" y="9" width="36" height="9" rx="3" />
+                                <path d="M9 18v20a3 3 0 003 3h24a3 3 0 003-3V18M19 27h10" />
+                            </svg>
+                        </span>
+                        <span class="us-dot" aria-hidden="true"></span>
+                    </li>
+
+                    <li class="us-m" data-us-idx="6" tabindex="0" role="button">
+                        <div>
+                            <b>پیام‌رسان</b>
+                            <span class="us-d">ارتباط سریع و سازمانی میان همکاران</span>
+                        </div>
+                        <span class="us-ic">
+                            <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <path d="M7 10h24a3 3 0 013 3v13a3 3 0 01-3 3H19l-7 6v-6H7a3 3 0 01-3-3V13a3 3 0 013-3z" />
+                                <path d="M38 20h2a3 3 0 013 3v10a3 3 0 01-3 3h-2v5l-6-5h-8" />
+                            </svg>
+                        </span>
+                        <span class="us-dot" aria-hidden="true"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="us-foot">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M6 38l12-12 8 8 16-18" />
+                <path d="M32 16h10v10" stroke="#f5b82e" />
+            </svg>
+            <div>
+                <b>پراکندگی کمتر. <i>هماهنگی بیشتر.</i> سازمانی قدرتمندتر.</b>
+                <p>به‌جای جابه‌جایی بین ابزارهای جدا، تیم شما همه‌ی فرایندها را در یک بستر می‌بیند و روی کار اصلی تمرکز می‌کند.</p>
             </div>
         </div>
     </div>
 </section>
 
 @code {
-    private ElementReference RootEl;
-
-    private EcosystemConfig cfg = new();
-    private int active;
-    private int elapsed;                  // میلی‌ثانیه از آغازِ سناریویِ جاری
-    private bool ticking;                 // جلوگیری از روی‌هم افتادنِ ضربان‌ها
-    private bool fading;                  // برای محو/ظاهر شدنِ توضیح
-    private bool paused;                  // توقف به‌دلیلِ قرار گرفتنِ اشاره‌گر روی بخش
-    private bool reduceMotion;
-    private bool dataLoaded;              // دادهٔ پیکربندی رسیده؟
-    private bool mounted;                 // ماژولِ جاوااسکریپت بالا آمده؟
-    private System.Threading.Timer? timer;
-    private DateTime lastInteraction = DateTime.MinValue;
-
-    private const int CycleMs = 5000;     // هر سناریو ۵ ثانیه
-    private const int TickMs = 250;       // ضربانِ زمان‌سنج (بدونِ بازرندر)
-    private const int ResumeAfterMs = 8000; // پس از ۸ ثانیه بی‌کاری دوباره شروع شود
-
-    private IEnumerable<EcosystemCard> AllCards
-        => cfg.People.Concat(cfg.Systems);
-
-    private string ActiveDesc
-        => cfg.Scenarios.Count > 0 ? cfg.Scenarios[active].Description : "";
-
-    private bool IsActive(string id)
-        => cfg.Scenarios.Count > 0 && cfg.Scenarios[active].Cards.Contains(id);
-
-    private int Index(string id)
-    {
-        var i = cfg.People.FindIndex(x => x.Id == id);
-        if (i >= 0) return i;
-        i = cfg.Systems.FindIndex(x => x.Id == id);
-        return i < 0 ? 0 : i + cfg.People.Count;
-    }
-
-    private string BadgeOf(string id)
-        => cfg.Scenarios.Count > 0 && cfg.Scenarios[active].Badges.TryGetValue(id, out var b) ? b : "";
-
-    /* ----------------------------- چرخهٔ حیات ----------------------------- */
-
-    protected override async Task OnInitializedAsync()
-    {
-        // پیکربندی در آغازِ برنامه پیش‌بارگیری شده؛ اینجا به‌صورتِ همزمان
-        // برداشته می‌شود تا نخستین رندر همان کامل باشد (بدون جابه‌جایی).
-        cfg = Data.Config;
-
-        // اگر به هر دلیلی پیش‌بارگیری ناموفق بود، همین‌جا یک‌بار دیگر تلاش کن
-        if (cfg.Scenarios.Count == 0)
-        {
-            try
-            {
-                var json = await Http.GetStringAsync("data/ecosystem.json");
-                cfg = JsonSerializer.Deserialize<EcosystemConfig>(json, EcosystemData.Options)
-                      ?? new EcosystemConfig();
-                foreach (var p in cfg.People) p.IsPerson = true;
-            }
-            catch
-            {
-                cfg = new EcosystemConfig();
-            }
-        }
-        dataLoaded = true;
-    }
+    private ElementReference _rootEl;
+    private bool _mounted;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // ماژول باید پس از آمدنِ داده بالا بیاید — وگرنه کارتی برای اندازه‌گیری نیست
-        if (!dataLoaded || mounted) return;
-        mounted = true;
-
-        reduceMotion = await Js.EcoPrefersReducedMotion();
-        await Js.EcoMount(RootEl);
-
-        if (reduceMotion) return;      // بدون پخشِ خودکار
-        timer = new System.Threading.Timer(_ => _ = Tick(), null, TickMs, TickMs);
+        if (!firstRender || _mounted) return;
+        _mounted = true;
+        await Js.EcoMount(_rootEl);
     }
 
     public async ValueTask DisposeAsync()
     {
-        timer?.Dispose();
-        timer = null;
+        if (!_mounted) return;
+        _mounted = false;
         try { await Js.EcoUnmount(); } catch { }
-    }
-
-    /* ----------------------------- تعامل ----------------------------- */
-
-    private void OnEnter() { paused = true; lastInteraction = DateTime.UtcNow; }
-
-    private void OnLeave()
-    {
-        paused = false;
-        lastInteraction = DateTime.UtcNow;
-        elapsed = 0;
-    }
-
-    private async Task Select(int index, bool userAction)
-    {
-        if (index == active) return;
-
-        fading = true;
-        StateHasChanged();
-        await Task.Delay(180);            // محو شدنِ توضیح
-        active = index;
-        elapsed = 0;
-        fading = false;
-        StateHasChanged();
-
-        // مسیرها دوباره اندازه‌گیری شوند (ارتفاعِ کارت‌ها ممکن است عوض شده باشد)
-        await Js.EcoUpdate();
-
-        if (userAction) lastInteraction = DateTime.UtcNow;
-    }
-
-    private async Task OnKey(KeyboardEventArgs e)
-    {
-        if (cfg.Scenarios.Count == 0) return;
-        var n = cfg.Scenarios.Count;
-        if (e.Key == "ArrowRight") { await Select((active + 1) % n, true); await FocusActive(); }
-        else if (e.Key == "ArrowLeft") { await Select((active - 1 + n) % n, true); await FocusActive(); }
-        else if (e.Key == "Home") { await Select(0, true); await FocusActive(); }
-        else if (e.Key == "End") { await Select(n - 1, true); await FocusActive(); }
-    }
-
-    private async Task FocusActive()
-        => await Js.FocusElementById("ecotab-" + cfg.Scenarios[active].Id);
-
-    /* ------------------------ پخشِ خودکار ------------------------ */
-
-    private async Task Tick()
-    {
-        if (ticking || reduceMotion || cfg.Scenarios.Count == 0) return;
-        ticking = true;
-        try
-        {
-            if (paused)
-            {
-                if ((DateTime.UtcNow - lastInteraction).TotalMilliseconds < ResumeAfterMs) return;
-                paused = false;
-                await InvokeAsync(StateHasChanged);
-                return;
-            }
-
-            elapsed += TickMs;
-            if (elapsed < CycleMs) return;
-
-            elapsed = 0;
-            await InvokeAsync(() => Select((active + 1) % cfg.Scenarios.Count, false));
-        }
-        finally
-        {
-            ticking = false;
-        }
     }
 }

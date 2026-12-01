@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Northwind.Client;
 using Northwind.Client.Services;
 using Northwind.Client.Services.V1;
-using Northwind.Client.Models;
-using System.Text.Json;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -52,7 +50,6 @@ builder.Services.AddScoped<AuthState>();
 builder.Services.AddScoped<CartState>();
 builder.Services.AddScoped<CompareState>();
 builder.Services.AddSingleton<ToastService>();
-builder.Services.AddSingleton<EcosystemData>();
 builder.Services.AddSingleton<IntroPlaybackState>();
 /* ---------- بی‌درنگ (SignalR) ----------
    در WASM یک «دامنهٔ سرویس» بیشتر وجود ندارد، پس این ثبت در عمل همان
@@ -60,24 +57,5 @@ builder.Services.AddSingleton<IntroPlaybackState>();
 builder.Services.AddScoped<RealtimeService>();
 
 var host = builder.Build();
-
-/* ---------- پیش‌بارگیریِ پیکربندیِ اکوسیستم ----------
-   فایلِ JSON پیش از نخستین رندر خوانده می‌شود تا بخشِ اکوسیستم همان بارِ
-   اول کامل رسم شود و با رسیدنِ داده زیرِ پایش جابه‌جا نشود.            */
-try
-{
-    var eco = host.Services.GetRequiredService<EcosystemData>();
-    using var http = new HttpClient
-    {
-        BaseAddress = new Uri(builder.HostEnvironment.BaseAddress)
-    };
-    var json = await http.GetStringAsync("data/ecosystem.json");
-    var cfg = JsonSerializer.Deserialize<EcosystemConfig>(json, EcosystemData.Options);
-    if (cfg is not null) eco.Set(cfg);
-}
-catch
-{
-    /* اگر فایل در دسترس نبود، مؤلفه با دادهٔ تهی کار می‌کند و چیزی نمی‌شکند */
-}
 
 await host.RunAsync();
