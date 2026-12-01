@@ -77,8 +77,8 @@
             else if (modules.Count == 0)
             {
                 <div class="card">
-                    <EmptyState Icon="package" Title="برایِ این دسته ماژولی ثبت نشده"
-                                Text="از پنلِ مدیر، محصولی در این دسته بسازید تا همین‌جا نمایش داده شود." />
+                    <EmptyState Icon="package" Title="ماژولی در این دسته نیست"
+                                Text="به‌زودی ماژول‌هایِ این دسته این‌جا نمایش داده می‌شوند." />
                 </div>
             }
             else
@@ -284,12 +284,11 @@
                     <div class="stack-3">
                         <p class="small muted" style="margin:0">
                             مبلغِ بالا پیش از مالیات است؛ مالیات و کدِ تخفیف در صفحهٔ تسویه اعمال می‌شود.
-                            همهٔ مبلغ‌ها را سرور بر اساسِ قیمت‌هایِ تنظیم‌شده در پنلِ مدیر حساب می‌کند.
                         </p>
                         @if (quote is not null)
                         {
                             <p class="tiny muted" style="margin:0">
-                                <Icon Name="check" Size="12" /> قیمت با سرور تطبیق داده شد
+                                <Icon Name="check" Size="12" /> قیمت تأیید شد
                                 (@Helpers.Fa.Num(quote.ModuleCount) ماژول).
                             </p>
                         }
