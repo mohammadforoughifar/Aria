@@ -389,6 +389,12 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/api/v1/_diag/boom", () => { throw new InvalidOperationException("خطایِ عمدیِ تشخیصی"); });
 }
 
+/* ------------------- آزمونِ خودکارِ مرورگر (/_selftest) -------------------
+   وقتی صفحه رویِ «در حال آماده‌سازی…» می‌مانَد، باید بدانیم کدام حلقه شکسته است:
+   فایل‌ها ۴۰۴ می‌شوند، کشِ کهنه است، یا موتورِ WASM اجرا نمی‌شود. این صفحه
+   همان سنجش را داخلِ خودِ مرورگرِ کاربر انجام می‌دهد و گزارشِ قابلِ کپی می‌دهد. */
+app.MapGet("/_selftest", () => Results.Content(SelfTestPage(), "text/html; charset=utf-8"));
+
 /* نشانیِ ناشناخته زیرِ /api باید ۴۰۴ با بدنهٔ JSON بدهد، نه صفحهٔ HTMLِ سایت.
    پیش‌تر «/api/v1/nope» صفحهٔ اصلی را با کدِ ۲۰۰ برمی‌گرداند و کلاینت فکر
    می‌کرد پاسخِ درستی گرفته است. */
@@ -423,6 +429,200 @@ else
 }
 
 app.Run();
+
+static string SelfTestPage() => """
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>آزمونِ خودکارِ مرورگر — فروغ آریا پارسیان</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; padding: 24px 16px 48px; background: #F4F6FB; color: #0A1128;
+         font-family: Vazirmatn, Tahoma, system-ui, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.2rem; margin: 0 0 6px; }
+  .sub { color: #5B6B87; font-size: .9rem; margin: 0 0 18px; line-height: 1.9; }
+  .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 18px;
+          box-shadow: 0 10px 30px rgba(10,17,40,.07); margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  td { padding: 7px 6px; border-bottom: 1px solid #EEF1F6; vertical-align: top; }
+  td:first-child { white-space: nowrap; width: 1%; }
+  .ok { color: #047857; font-weight: 700; }
+  .bad { color: #B91C1C; font-weight: 700; }
+  .warn { color: #B45309; font-weight: 700; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; direction: ltr;
+              unicode-bidi: embed; font-size: .82rem; }
+  pre { background: #0B1F3A; color: #E2E8F0; padding: 14px; border-radius: 12px;
+        overflow: auto; max-height: 320px; white-space: pre-wrap; }
+  button { appearance: none; cursor: pointer; font: inherit; font-weight: 600;
+           padding: 9px 18px; border-radius: 999px; border: 1px solid transparent;
+           background: #2563EB; color: #fff; margin-inline-end: 8px; }
+  button.ghost { background: #fff; color: #0A1128; border-color: #D7DEEA; }
+  .verdict { font-size: .95rem; line-height: 2; padding: 12px 14px; border-radius: 12px; }
+  .verdict.ok { background: #ECFDF5; color: #065F46; font-weight: 500; }
+  .verdict.bad { background: #FEF2F2; color: #991B1B; font-weight: 500; }
+  .verdict.warn { background: #FFFBEB; color: #92400E; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>آزمونِ خودکارِ مرورگر</h1>
+  <p class="sub">
+    این صفحه همان کاری را می‌کند که مرورگر برایِ بالا آوردنِ برنامه می‌کند: خواندنِ
+    <code>blazor.boot.json</code> و گرفتنِ فایل‌هایِ <code>_framework</code>. اگر همه‌چیز
+    ✔ بود، سرور سالم است و تنها مشکل، کشِ کهنهٔ مرورگر است.
+  </p>
+
+  <div class="card"><div id="verdict" class="verdict warn">در حال سنجش…</div></div>
+
+  <div class="card">
+    <table id="rows"><tbody></tbody></table>
+  </div>
+
+  <div class="card">
+    <pre id="report">در حال آماده‌سازیِ گزارش…</pre>
+    <button id="copy">کپیِ گزارش</button>
+    <button id="clear" class="ghost">پاک‌کردنِ کش و تلاشِ دوباره</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var rows = document.querySelector('#rows tbody');
+  var report = [];
+  var failed = 0, warned = 0;
+
+  function add(mark, label, detail) {
+    var tr = document.createElement('tr');
+    var m = mark === 'ok' ? '<span class="ok">✔</span>'
+          : mark === 'bad' ? '<span class="bad">✖</span>'
+          : '<span class="warn">•</span>';
+    tr.innerHTML = '<td>' + m + '</td><td><b></b></td><td></td>';
+    tr.children[1].querySelector('b').textContent = label;
+    tr.children[2].textContent = detail || '';
+    rows.appendChild(tr);
+    report.push((mark === 'ok' ? 'OK   ' : mark === 'bad' ? 'FAIL ' : 'WARN ') + label + (detail ? ' — ' + detail : ''));
+    if (mark === 'bad') failed++;
+    if (mark === 'warn') warned++;
+  }
+
+  function head(url) {
+    return fetch(url, { cache: 'no-store' });
+  }
+
+  async function run() {
+    // ۱) توانِ مرورگر
+    var wasm = typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function';
+    add(wasm ? 'ok' : 'bad', 'پشتیبانیِ WebAssembly', wasm ? 'هست' : 'نیست — مرورگر قدیمی است یا WASM خاموش شده');
+    add(typeof fetch === 'function' ? 'ok' : 'bad', 'fetch', typeof fetch === 'function' ? 'هست' : 'نیست');
+
+    // ۲) خودِ فایلِ راه‌انداز
+    var jsStatus = 0;
+    try {
+      var js = await head('_framework/blazor.webassembly.js');
+      jsStatus = js.status;
+      var jsType = (js.headers.get('content-type') || '').toLowerCase();
+      var jsHtml = jsType.indexOf('text/html') === 0;
+      add(js.ok && !jsHtml ? 'ok' : 'bad', 'blazor.webassembly.js',
+          jsHtml ? 'به‌جایِ اسکریپت، HTML برگشت — کلاینت بیلد نشده است'
+                 : 'کدِ ' + js.status + ' — نوعِ محتوا: ' + (jsType || '—'));
+    } catch (e) { add('bad', 'blazor.webassembly.js', 'خطایِ شبکه: ' + e.message); }
+
+    // ۳) فهرستِ منابع
+    var boot = null, total = 0, resources = [];
+    try {
+      var r = await head('_framework/blazor.boot.json');
+      add(r.ok ? 'ok' : 'bad', 'blazor.boot.json', 'کدِ ' + r.status +
+          ' — Cache-Control: ' + (r.headers.get('cache-control') || '—'));
+      if (r.ok) {
+        boot = await r.json();
+        var res = boot.resources || {};
+        for (var group in res) {
+          if (!res[group] || typeof res[group] !== 'object') continue;
+          /* ساختارِ boot.json: resources.assembly = { "نامِ فایل": "sha256-..." } —
+             کلید، نامِ فایل است و مقدار، هشِ یکپارچگی (نه نشانی). */
+          for (var name in res[group]) resources.push({ group: group, file: name, hash: res[group][name] });
+        }
+        total = resources.length;
+        add(total > 0 ? 'ok' : 'bad', 'منابعِ داخلِ boot.json', total + ' فایل');
+      }
+    } catch (e) { add('bad', 'blazor.boot.json', 'خطایِ شبکه/JSON: ' + e.message); }
+
+    // ۴) نمونه‌گیری از اسمبلی‌ها و فایل‌هایِ زمانِ اجرا
+    if (resources.length > 0) {
+      var sample = resources.filter(function (x) { return x.group === 'assembly'; }).slice(0, 4)
+        .concat(resources.filter(function (x) { return x.group === 'runtime' || x.group === 'js'; }).slice(0, 2));
+      for (var i = 0; i < sample.length; i++) {
+        var f = sample[i];
+        try {
+          var res2 = await head('_framework/' + f.file);
+          var ctype = (res2.headers.get('content-type') || '').toLowerCase();
+          /* نکتهٔ مهم: اگر فایل نباشد، MapFallback صفحهٔ index.html را با کدِ ۲۰۰
+             برمی‌گرداند. پس «۲۰۰» به‌تنهایی ملاک نیست — نوعِ محتوا هم باید بخوانَد. */
+          var htmlInstead = ctype.indexOf('text/html') === 0;
+          add(res2.ok && !htmlInstead ? 'ok' : 'bad', f.file,
+              htmlInstead ? 'به‌جایِ فایل، HTML برگشت (فایل نیست — کشِ کهنه یا بیلدِ ناقص)'
+                          : 'کدِ ' + res2.status + ' — ' + ctype + ' — ' +
+                            (res2.headers.get('content-length')
+                              ? res2.headers.get('content-length') + ' بایت'
+                              : 'فشرده (حجم در پاسخ نیست)'));
+        } catch (e) { add('bad', f.file, 'خطا: ' + e.message); }
+      }
+    }
+
+    // ۵) نتیجه
+    var verdict = document.getElementById('verdict');
+    if (failed === 0) {
+      verdict.className = 'verdict ok';
+      verdict.textContent = 'همه‌چیزِ سرور سالم است. اگر صفحه بالا نمی‌آید، کشِ مرورگر کهنه است: ' +
+        'F12 → Application → Storage → Clear site data؛ یا همین سایت را با http://127.0.0.1:5182 باز کنید.';
+    } else {
+      verdict.className = 'verdict bad';
+      verdict.textContent = 'سرور یا فایل‌هایِ بیلدِ کلاینت مشکل دارند — خطوطِ ✖ را ببینید. ' +
+        'اگر بلافاصله پس از بیلدِ تازه این را می‌بینید، کشِ مرورگر را پاک کنید؛ ' +
+        'اگر همچنان ۴۰۴ است، یک بار «dotnet build Client/Northwind.Client» را اجرا کنید.';
+    }
+
+    report.push('', 'URL: ' + location.href,
+      'UA: ' + navigator.userAgent,
+      'زمان: ' + new Date().toISOString());
+    document.getElementById('report').textContent = report.join('\n');
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = document.getElementById('report').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        document.getElementById('copy').textContent = 'کپی شد ✔';
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      document.getElementById('copy').textContent = 'کپی شد ✔';
+    }
+  });
+
+  document.getElementById('clear').addEventListener('click', function () {
+    try {
+      if (window.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+        navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    } catch (e) { }
+    setTimeout(function () { location.reload(); }, 300);
+  });
+
+  run().catch(function (e) {
+    add('bad', 'اجرایِ آزمون', e.message);
+    document.getElementById('report').textContent = report.join('\n');
+  });
+})();
+</script>
+</body>
+</html>
+""";
 
 /* صفحهٔ «کلاینت بیلد نشده» — بدونِ وابستگی به هیچ فایلی، تا حتی وقتی
    wwwroot هم ناقص است خوانا باشد. */
