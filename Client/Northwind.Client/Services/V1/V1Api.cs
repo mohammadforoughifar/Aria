@@ -92,7 +92,8 @@ public sealed class V1Api : IV1Api
         _errors = errors;
     }
 
-    public string SessionKey { get; set; } = "demo";
+    /// <summary>کلیدِ سبدِ مهمان — از <c>CartState</c> ست می‌شود؛ خالی یعنی فرستاده نشود.</summary>
+    public string SessionKey { get; set; } = "";
     public string? AccessToken { get; set; }
 
     public event Action? SessionExpired;
@@ -322,7 +323,8 @@ public sealed class V1Api : IV1Api
         if (!string.IsNullOrWhiteSpace(AccessToken))
             req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + AccessToken);
 
-        req.Headers.TryAddWithoutValidation("X-Session-Key", SessionKey);
+        if (!string.IsNullOrWhiteSpace(SessionKey))
+            req.Headers.TryAddWithoutValidation("X-Session-Key", SessionKey);
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(Timeout);

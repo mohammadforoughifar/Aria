@@ -350,25 +350,75 @@ public sealed class CartState
     public event Action? OnChange;
     private readonly IStoreApi _api;
     private readonly JsInterop _js;
+    private readonly AuthState _auth;
 
-    public string SessionKey { get; private set; } = "demo";
+    /// <summary>آخرین کاربرِ واردشده‌ای که سبد دیده — برایِ تشخیصِ «عوض شدنِ حساب».</summary>
+    private string? _lastUserId;
+
+    /// <summary>
+    /// کلیدِ سبدِ همین مرورگر. برایِ مهمان، شناسهٔ تصادفیِ خودِ همین دستگاه است
+    /// (ذخیره‌شده در <c>localStorage</c>)؛ یعنی سبدِ هر بازدیدکننده از دیگری جدا
+    /// است. برایِ کاربرِ واردشده، سرور خودش کلید را از رویِ توکن می‌سازد و این
+    /// کلید فقط سبدِ مهمانِ *همین* دستگاه را به حساب اضافه می‌کند.
+    /// </summary>
+    public string SessionKey { get; private set; } = "guest-" + Guid.NewGuid().ToString("N");
     public CartDto? Cart { get; private set; }
     public int Count => Cart?.ItemCount ?? 0;
     public bool IsBusy { get; private set; }
 
-    public CartState(IStoreApi api, JsInterop js)
+    public CartState(IStoreApi api, JsInterop js, AuthState auth)
     {
         _api = api;
         _js = js;
+        _auth = auth;
+
+        // حساب که عوض شود (خروج یا ورودِ کاربرِ دیگر در همین مرورگر) سبدِ قبلی
+        // نباید به نفرِ بعدی برسد — از جمله به مدیر. کلیدِ مهمانِ تازه ساخته
+        // می‌شود و سبد از نو خوانده می‌شود؛ سبدِ حساب‌ها رویِ سرور می‌ماند و
+        // با ورودِ دوبارهٔ همان کاربر برمی‌گردد.
+        _auth.OnChange += OnAuthChanged;
+    }
+
+    private void OnAuthChanged()
+    {
+        var current = _auth.User?.Id;
+
+        // «مهمان ← اولین ورود» عمداً دست‌نخورده می‌ماند تا سبدِ پیش از ثبت‌نام از
+        // دست نرود؛ فقط عوض شدنِ حساب (یا خروج) کلید را تازه می‌کند.
+        var switched = _lastUserId is not null && _lastUserId != current;
+        _lastUserId = current;
+
+        if (!switched) return;
+
+        _ = ResetAsync();
+    }
+
+    /// <summary>کلیدِ سبدِ تازه برایِ این مرورگر و خواندنِ دوبارهٔ سبد.</summary>
+    private async Task ResetAsync()
+    {
+        try
+        {
+            SessionKey = "guest-" + Guid.NewGuid().ToString("N");
+            await _js.Set("nw.cart", SessionKey);
+            await RefreshAsync();
+        }
+        catch (Exception ex) { Console.WriteLine("[cart] " + ex.Message); }
     }
 
     public async Task InitializeAsync()
     {
         try
         {
-            var key = await _js.Get("nw.cart");
-            SessionKey = string.IsNullOrWhiteSpace(key) ? "demo" : key;
-            if (key is null) await _js.Set("nw.cart", SessionKey);
+            var key = (await _js.Get("nw.cart"))?.Trim();
+
+            // «demo» مقدارِ نسخه‌هایِ قدیمی بود و میانِ همه مشترک می‌شد؛ دور ریخته می‌شود.
+            var usable = !string.IsNullOrWhiteSpace(key) && key!.Length >= 8 && key != "demo";
+
+            SessionKey = usable ? key! : "guest-" + Guid.NewGuid().ToString("N");
+
+            if (!usable) await _js.Set("nw.cart", SessionKey);
+
+            _lastUserId = _auth.User?.Id;
             await RefreshAsync();
         }
         catch (Exception ex) { Console.WriteLine("[cart] " + ex.Message); }

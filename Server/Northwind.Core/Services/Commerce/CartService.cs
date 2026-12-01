@@ -14,14 +14,19 @@ namespace Northwind.Core.Services.Commerce;
 
 public interface ICartService
 {
-    Task<CartViewModel> GetAsync(string sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default);
+    /// <summary>
+    /// سبدِ همین خریدار. <paramref name="sessionKey"/> همان کلیدی است که کلاینت
+    /// فرستاده و **قابلِ اعتماد نیست**؛ تنها برایِ پیداکردنِ سبدِ مهمانِ همان
+    /// مرورگر به کار می‌رود و <see cref="CartSession"/> آن را می‌سنجد.
+    /// </summary>
+    Task<CartViewModel> GetAsync(string? sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default);
     Task<CartViewModel> AddAsync(AddToCartInput input, Guid? userId, CancellationToken ct = default);
-    Task<CartViewModel> UpdateQuantityAsync(string sessionKey, Guid? userId, Guid itemId, int quantity, string? discountCode = null, CancellationToken ct = default);
-    Task<CartViewModel> RemoveAsync(string sessionKey, Guid? userId, Guid itemId, CancellationToken ct = default);
-    Task ClearAsync(string sessionKey, Guid? userId, CancellationToken ct = default);
+    Task<CartViewModel> UpdateQuantityAsync(string? sessionKey, Guid? userId, Guid itemId, int quantity, string? discountCode = null, CancellationToken ct = default);
+    Task<CartViewModel> RemoveAsync(string? sessionKey, Guid? userId, Guid itemId, CancellationToken ct = default);
+    Task ClearAsync(string? sessionKey, Guid? userId, CancellationToken ct = default);
 
     /// <summary>کدِ تخفیف را بررسی و مبالغِ سبد را با آن محاسبه می‌کند (بدونِ ذخیره).</summary>
-    Task<CartViewModel> PreviewDiscountAsync(string sessionKey, Guid? userId, string code, CancellationToken ct = default);
+    Task<CartViewModel> PreviewDiscountAsync(string? sessionKey, Guid? userId, string code, CancellationToken ct = default);
 }
 
 public sealed class CartService : ICartService
@@ -35,7 +40,7 @@ public sealed class CartService : ICartService
         _pricing = pricing;
     }
 
-    public async Task<CartViewModel> GetAsync(string sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default)
+    public async Task<CartViewModel> GetAsync(string? sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default)
     {
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         return await BuildAsync(sessionKey, userId, items, discountCode, ct);
@@ -43,7 +48,8 @@ public sealed class CartService : ICartService
 
     public async Task<CartViewModel> AddAsync(AddToCartInput input, Guid? userId, CancellationToken ct = default)
     {
-        var sessionKey = ResolveSession(input.SessionKey, userId);
+        // کلیدِ نوشتن همیشه از سمتِ سرور تعیین می‌شود (کاربر ← توکن، مهمان ← کلیدِ خودش).
+        var sessionKey = CartSession.RequireWriteKey(input.SessionKey, userId);
 
         // مسیرِ پیکربندی: ماژول + تعدادِ کاربر + شرکتِ اضافه + اندروید/iOS
         if (input.ProductId is { } productId)
@@ -175,7 +181,7 @@ public sealed class CartService : ICartService
         return plan;
     }
 
-    public async Task<CartViewModel> UpdateQuantityAsync(string sessionKey, Guid? userId, Guid itemId, int quantity, string? discountCode = null, CancellationToken ct = default)
+    public async Task<CartViewModel> UpdateQuantityAsync(string? sessionKey, Guid? userId, Guid itemId, int quantity, string? discountCode = null, CancellationToken ct = default)
     {
         var item = await _db.CartItems.FirstOrDefaultAsync(c => c.Id == itemId, ct)
             ?? throw new NotFoundException("ردیفِ سبد", itemId);
@@ -190,7 +196,7 @@ public sealed class CartService : ICartService
         return await BuildAsync(sessionKey, userId, items, discountCode, ct);
     }
 
-    public async Task<CartViewModel> RemoveAsync(string sessionKey, Guid? userId, Guid itemId, CancellationToken ct = default)
+    public async Task<CartViewModel> RemoveAsync(string? sessionKey, Guid? userId, Guid itemId, CancellationToken ct = default)
     {
         var item = await _db.CartItems.FirstOrDefaultAsync(c => c.Id == itemId, ct)
             ?? throw new NotFoundException("ردیفِ سبد", itemId);
@@ -203,7 +209,7 @@ public sealed class CartService : ICartService
         return await BuildAsync(sessionKey, userId, items, null, ct);
     }
 
-    public async Task ClearAsync(string sessionKey, Guid? userId, CancellationToken ct = default)
+    public async Task ClearAsync(string? sessionKey, Guid? userId, CancellationToken ct = default)
     {
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         if (items.Count == 0) return;
@@ -212,7 +218,7 @@ public sealed class CartService : ICartService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<CartViewModel> PreviewDiscountAsync(string sessionKey, Guid? userId, string code, CancellationToken ct = default)
+    public async Task<CartViewModel> PreviewDiscountAsync(string? sessionKey, Guid? userId, string code, CancellationToken ct = default)
     {
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         var cart = await BuildAsync(sessionKey, userId, items, null, ct);
@@ -233,25 +239,45 @@ public sealed class CartService : ICartService
 
     /* ------------------------------ درونی ------------------------------ */
 
-    private static string ResolveSession(string? sessionKey, Guid? userId)
-        => userId is not null ? $"user:{userId}" : (string.IsNullOrWhiteSpace(sessionKey) ? "guest" : sessionKey.Trim());
-
-    private static void EnsureOwner(CartItem item, string sessionKey, Guid? userId)
+    /// <summary>
+    /// آیا این ردیف مالِ همین درخواست است؟ ردیفِ کاربرِ واردشده فقط با شناسهٔ خودش،
+    /// ردیفِ مهمان فقط با کلیدِ مهمانِ خودِ همین کلاینت.
+    /// </summary>
+    private static void EnsureOwner(CartItem item, string? sessionKey, Guid? userId)
     {
-        var matches = item.UserId == userId && (item.SessionKey == sessionKey || item.UserId is not null);
-        if (!matches) throw new ForbiddenException("این ردیف به سبدِ شما تعلق ندارد.");
+        if (userId is { } id && id != Guid.Empty && item.UserId == id) return;
+
+        var guestKey = CartSession.GuestReadKey(sessionKey);
+        if (item.UserId is null && guestKey is not null && item.SessionKey == guestKey) return;
+
+        throw new ForbiddenException("این ردیف به سبدِ شما تعلق ندارد.");
     }
 
-    private async Task<List<CartItem>> LoadItemsAsync(string sessionKey, Guid? userId, CancellationToken ct)
-        => await _db.CartItems
-            .Include(c => c.Plan).ThenInclude(p => p!.Product).ThenInclude(pr => pr!.Category)
-            .Where(c => userId != null
-                ? c.UserId == userId || c.SessionKey == sessionKey
-                : c.UserId == null && c.SessionKey == sessionKey)
-            .OrderBy(c => c.CreatedAt)
-            .ToListAsync(ct);
+    /// <summary>
+    /// ردیف‌هایِ همین سبد — و بس.
+    /// · کاربرِ واردشده: ردیف‌هایِ خودش + ردیف‌هایِ بی‌صاحبِ کلیدِ مهمانِ خودش (ادغامِ سبدِ پیش از ورود).
+    /// · مهمان: فقط ردیف‌هایِ بی‌صاحبِ کلیدِ خودش؛ بی‌کلید = سبدِ خالی.
+    /// هیچ‌گاه ردیف‌هایِ کاربرِ دیگر — حتی برایِ مدیر — خوانده نمی‌شوند.
+    /// </summary>
+    private async Task<List<CartItem>> LoadItemsAsync(string? sessionKey, Guid? userId, CancellationToken ct)
+    {
+        var guestKey = CartSession.GuestReadKey(sessionKey);
 
-    private async Task<CartViewModel> BuildAsync(string sessionKey, Guid? userId, List<CartItem> items, string? discountCode, CancellationToken ct)
+        IQueryable<CartItem> query = _db.CartItems
+            .Include(c => c.Plan).ThenInclude(p => p!.Product).ThenInclude(pr => pr!.Category);
+
+        if (userId is { } id && id != Guid.Empty)
+            query = query.Where(c => c.UserId == id
+                || (c.UserId == null && guestKey != null && c.SessionKey == guestKey));
+        else if (guestKey is not null)
+            query = query.Where(c => c.UserId == null && c.SessionKey == guestKey);
+        else
+            return new List<CartItem>();
+
+        return await query.OrderBy(c => c.CreatedAt).ToListAsync(ct);
+    }
+
+    private async Task<CartViewModel> BuildAsync(string? sessionKey, Guid? userId, List<CartItem> items, string? discountCode, CancellationToken ct)
     {
         var rows = items
             .Where(i => i.Plan?.Product is not null)
@@ -334,9 +360,10 @@ public sealed class CartService : ICartService
     }
 
     /// <summary>شناسهٔ نمایشیِ سبد — سبد موجودیتِ پایدار نیست، پس شناسه از کلیدِ نشست ساخته می‌شود.</summary>
-    internal static Guid CartIdFor(string sessionKey, Guid? userId)
+    internal static Guid CartIdFor(string? sessionKey, Guid? userId)
     {
-        var seed = $"{sessionKey}|{userId}";
+        // شناسهٔ نمایشی هم بر پایهٔ کلیدِ سرورساخته است، نه آنچه کلاینت فرستاده.
+        var seed = $"{CartSession.WriteKey(sessionKey, userId) ?? "anon"}|{userId}";
         var bytes = System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(seed));
         return new Guid(bytes);
     }

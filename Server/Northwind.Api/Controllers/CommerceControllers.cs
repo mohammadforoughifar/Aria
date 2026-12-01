@@ -25,11 +25,14 @@ public sealed class CartController : ControllerBase
         _current = current;
     }
 
-    /// <summary>سبدِ کاربرِ واردشده یا سبدِ مهمان با <c>sessionKey</c>.</summary>
+    /// <summary>
+    /// سبدِ خودِ خریدار. کاربرِ واردشده ← از توکن؛ مهمان ← کلیدِ نشستِ خودش.
+    /// نقش هیچ امتیازی نمی‌دهد: مدیر هم فقط سبدِ خودش را می‌بیند.
+    /// </summary>
     [HttpGet]
     [AllowAnonymous]
     public Task<CartViewModel> Get([FromQuery] string? sessionKey, [FromQuery] string? discountCode, CancellationToken ct)
-        => _cart.GetAsync(sessionKey ?? "guest", _current.Id, discountCode, ct);
+        => _cart.GetAsync(sessionKey, _current.Id, discountCode, ct);
 
     [HttpPost("items")]
     [AllowAnonymous]
@@ -42,13 +45,13 @@ public sealed class CartController : ControllerBase
     [AllowAnonymous]
     public Task<CartViewModel> UpdateQuantity(Guid itemId, [FromBody] UpdateCartItemInput input,
         [FromQuery] string? sessionKey, [FromQuery] string? discountCode, CancellationToken ct)
-        => _cart.UpdateQuantityAsync(sessionKey ?? "guest", _current.Id, itemId, input.Quantity, discountCode, ct);
+        => _cart.UpdateQuantityAsync(sessionKey, _current.Id, itemId, input.Quantity, discountCode, ct);
 
     [HttpDelete("items/{itemId:guid}")]
     [AllowAnonymous]
     public async Task<CartViewModel> Remove(Guid itemId, [FromQuery] string? sessionKey, CancellationToken ct)
     {
-        var cart = await _cart.RemoveAsync(sessionKey ?? "guest", _current.Id, itemId, ct);
+        var cart = await _cart.RemoveAsync(sessionKey, _current.Id, itemId, ct);
         return cart;
     }
 
@@ -57,7 +60,7 @@ public sealed class CartController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Clear([FromQuery] string? sessionKey, CancellationToken ct)
     {
-        await _cart.ClearAsync(sessionKey ?? "guest", _current.Id, ct);
+        await _cart.ClearAsync(sessionKey, _current.Id, ct);
         return NoContent();
     }
 
@@ -67,7 +70,7 @@ public sealed class CartController : ControllerBase
     [ProducesResponseType<CartViewModel>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status422UnprocessableEntity)]
     public Task<CartViewModel> ApplyDiscount([FromBody] ApplyDiscountInput input, CancellationToken ct)
-        => _cart.PreviewDiscountAsync(input.SessionKey ?? "guest", _current.Id, input.Code, ct);
+        => _cart.PreviewDiscountAsync(input.SessionKey, _current.Id, input.Code, ct);
 }
 
 /* ============================== سفارش‌ها ============================== */

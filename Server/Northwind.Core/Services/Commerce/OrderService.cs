@@ -102,9 +102,19 @@ public sealed class OrderService : IOrderService
 
         var buyerId = user.Id;
 
+        /* ردیف‌هایِ همین خریدار و بس.
+           · خریدارِ واردشده: ردیف‌هایِ خودش + ردیف‌هایِ بی‌صاحبِ کلیدِ مهمانِ خودش.
+           · مهمان: فقط ردیف‌هایِ بی‌صاحبِ کلیدِ خودش. حتی اگر ایمیلِ صورتحساب با
+             حسابِ موجودی بخوانَد، سبدِ آن حساب دست‌نخورده می‌ماند و سفارش از آن
+             ساخته نمی‌شود.                                                     */
+        var guestKey = CartSession.GuestReadKey(input.SessionKey);
+        var signedIn = userId is { } caller && caller != Guid.Empty;
+
         var cartItems = await _db.CartItems
             .Include(c => c.Plan).ThenInclude(p => p!.Product)
-            .Where(c => c.UserId == buyerId || c.SessionKey == input.SessionKey)
+            .Where(c => signedIn
+                ? c.UserId == buyerId || (c.UserId == null && guestKey != null && c.SessionKey == guestKey)
+                : c.UserId == null && guestKey != null && c.SessionKey == guestKey)
             .ToListAsync(ct);
 
         if (cartItems.Count == 0)
