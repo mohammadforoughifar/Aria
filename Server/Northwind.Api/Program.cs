@@ -249,6 +249,41 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+/* ------------------- قاعدهٔ کشِ فایل‌هایِ _framework -------------------
+   فقط فایل‌هایِ «اثرانگشت‌دار» را می‌توان برایِ همیشه کش کرد: نامشان با هر بیلد
+   عوض می‌شود (مثلِ Northwind.Client.f6608lwfbc.wasm). فایل‌هایِ بی‌اثرانگشت —
+   به‌ویژه blazor.boot.json و blazor.webassembly.js — اگر immutable کش شوند،
+   پس از نخستین بیلدِ تازه مرورگر همان نسخهٔ کهنه را نگه می‌دارد، نامِ فایل‌هایِ
+   حذف‌شده را می‌خواهد، ۴۰۴ می‌گیرد و صفحه تا ابد رویِ «در حال آماده‌سازی…»
+   می‌مانَد — حتی با Ctrl+Shift+R. پس آن‌ها no-cache می‌شوند (فقط اعتبارسنجی). */
+static bool IsFingerprintedAsset(string path)
+{
+    var name = Path.GetFileName(path);
+    var parts = name.Split('.');
+    if (parts.Length < 3) return false;               // dotnet.js و مانندِ آن
+    var candidate = parts[^2];
+    return candidate.Length == 10
+        && candidate.All(char.IsAsciiLetterOrDigit)
+        && candidate.Any(char.IsAsciiDigit);
+}
+
+static string CacheControlFor(string path)
+{
+    if (path.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase))
+        return IsFingerprintedAsset(path)
+            ? "public, max-age=31536000, immutable"
+            : "no-cache";
+
+    if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+        || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+        || (!path.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase)
+            && (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith(".js", StringComparison.OrdinalIgnoreCase))))
+        return "no-cache";
+
+    return "";
+}
+
 app.UseSwagger();
 app.UseSwaggerUI(o => { o.SwaggerEndpoint("/swagger/v1/swagger.json", "فروغ آریا پارسیان API"); o.RoutePrefix = "swagger"; });
 
@@ -272,7 +307,11 @@ if (clientFrameworkRoot is not null)
         ServeUnknownFileTypes = true,
         DefaultContentType = "application/octet-stream",
         OnPrepareResponse = ctx =>
-            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable"
+        {
+            var path = ctx.Context.Request.Path.Value ?? "";
+            var cc = CacheControlFor(path);
+            if (cc.Length > 0) ctx.Context.Response.Headers.CacheControl = cc;
+        }
     });
 }
 
@@ -319,15 +358,8 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = ctx =>
     {
         var path = ctx.Context.Request.Path.Value ?? "";
-        var h = ctx.Context.Response.Headers;
-        if (path.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase))
-            h.CacheControl = "public, max-age=31536000, immutable";
-        else if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
-              || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-              || (!path.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase)
-                  && (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
-                   || path.EndsWith(".js", StringComparison.OrdinalIgnoreCase))))
-            h.CacheControl = "no-cache";
+        var cc = CacheControlFor(path);
+        if (cc.Length > 0) ctx.Context.Response.Headers.CacheControl = cc;
     }
 });
 app.UseAuthentication();
