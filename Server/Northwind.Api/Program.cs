@@ -115,6 +115,11 @@ using Northwind.Data.Persistence;
     return (Directory.Exists(web) ? web : null, framework, scopedCss);
 }
 
+/* کنسولِ ویندوز (به‌ویژه پنجرهٔ Outputِ ویژوال استودیو) با کدپیجِ پیش‌فرض، متنِ
+   فارسیِ لاگ‌ها را «?????» نشان می‌دهد. خروجی را UTF-8 می‌کنیم تا پیام‌هایِ راهنما
+   خوانا بمانند؛ اگر کنسول پشتیبانی نکند بی‌صدا رد می‌شویم. */
+try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { /* بی‌اهمیت */ }
+
 var (clientWebRoot, clientFrameworkRoot, clientScopedCssRoot) = ClientStaticRoots();
 var builder = clientWebRoot is null
     ? WebApplication.CreateBuilder(args)

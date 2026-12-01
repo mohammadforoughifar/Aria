@@ -85,7 +85,11 @@ public class NorthwindDbContext : DbContext
         {
             foreach (var prop in entityType.GetProperties())
             {
-                if (prop.ClrType != typeof(decimal)) continue;
+                /* هم decimal و هم decimal? — پیش‌تر فقط decimal پوشش داده می‌شد و
+                   ستون‌هایِ نال‌پذیر مثلِ CartItem.ConfiguredUnitPriceToman بی‌دقت
+                   می‌ماندند؛ EF هشدارِ «No store type was specified for the decimal
+                   property» می‌داد و امکانِ بریده‌شدنِ مبلغ در پارامترها بود. */
+                if (prop.ClrType != typeof(decimal) && prop.ClrType != typeof(decimal?)) continue;
                 prop.SetPrecision(18);
                 prop.SetScale(2);
             }
