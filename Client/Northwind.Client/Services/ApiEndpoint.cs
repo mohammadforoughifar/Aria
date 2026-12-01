@@ -35,11 +35,65 @@ public sealed class ApiEndpoint
     {
         var list = new List<string>();
         Add(list, sameOrigin);   // نخست هم‌ریشه — در اجرایِ تک‌مبدأ همان درست است
-        Add(list, configured);   // سپس نشانیِ تنظیم‌شده — برای اجرایِ کلاینتِ جدا
+
+        /* اگر سایت از ماشینِ دیگری (یا موبایل رویِ شبکهٔ محلی) باز شود،
+           «localhost:5182» یعنی خودِ همان دستگاه و درست نیست. پس دو نامزدِ
+           هم‌میزبان با پورت‌هایِ استانداردِ همین پروژه هم آزموده می‌شوند:
+           http روی ۵۱۸۲ (API) و https روی ۷۲۷۲.
+
+           ترتیب مهم است: اگر نشانیِ تنظیم‌شده خودش «localhost» باشد و صفحه از
+           میزبانی جز localhost باز شده باشد، همان میزبانِ صفحه زودتر آزموده
+           می‌شود؛ ولی اگر کاربر عمداً یک نشانیِ دور (https://api.example.com)
+           تنظیم کرده باشد، همان اولویتِ اول را نگه می‌دارد.               */
+        var pageIsLoopback = IsLoopback(sameOrigin);
+        var configuredIsLoopback = IsLoopback(configured);
+
+        if (configuredIsLoopback && !pageIsLoopback)
+        {
+            foreach (var candidate in SameHostCandidates(sameOrigin))
+                Add(list, candidate);
+            Add(list, configured);
+        }
+        else
+        {
+            Add(list, configured);   // نشانیِ تنظیم‌شده — برای اجرایِ کلاینتِ جدا
+            foreach (var candidate in SameHostCandidates(sameOrigin))
+                Add(list, candidate);
+        }
+
         if (list.Count == 0) list.Add(sameOrigin);
         _candidates = list.ToArray();
 
         _probe = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+    }
+
+    /// <summary>
+    /// نامزدهایِ API رویِ همان میزبانی که صفحه از آن باز شده است — با پورت‌هایِ
+    /// قراردادیِ پروژه. برایِ وقتی که سایت را از دستگاهِ دیگری در شبکه باز می‌کنید.
+    /// </summary>
+    private static IEnumerable<string> SameHostCandidates(string sameOrigin)
+    {
+        if (!Uri.TryCreate(sameOrigin, UriKind.Absolute, out var origin)) yield break;
+
+        var host = origin.Host;
+        if (string.IsNullOrWhiteSpace(host)) yield break;
+
+        // IPv6 نیاز به کروشه دارد
+        var hostPart = host.Contains(':') ? $"[{host}]" : host;
+
+        yield return $"http://{hostPart}:5182/";
+        yield return $"https://{hostPart}:7272/";
+    }
+
+    /// <summary>آیا این نشانی به همین دستگاه اشاره می‌کند؟</summary>
+    private static bool IsLoopback(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return false;
+
+        var host = uri.Host;
+        return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || host == "127.0.0.1" || host == "::1" || host == "[::1]" || host == "0.0.0.0";
     }
 
     private static void Add(List<string> list, string? value)

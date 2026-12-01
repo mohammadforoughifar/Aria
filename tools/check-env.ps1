@@ -40,7 +40,7 @@ if (-not $dotnet) {
     else { Fail 'SDK 9 نصب نیست' 'بدونِ SDK 9 بیلد با NETSDK1045 شکست می‌خورد؛ نسخهٔ 9 را نصب کنید.' }
 }
 
-Line '2) پایگاه‌دادهٔ SQL Server — شایع‌ترین دلیلِ بالا نیامدن'
+Line '2) پایگاه‌داده (SQL Server اختیاری است — بدونِ آن هم برنامه اجرا می‌شود)'
 $cfgs = @(
     'Server\Northwind.Api\appsettings.json',
     'Server\Northwind.Api\appsettings.Development.json'
@@ -53,7 +53,7 @@ foreach ($c in $cfgs) {
 }
 
 if (-not $cs) {
-    Fail 'رشتهٔ اتصالِ SQL Server در appsettings.json نیست' 'بخشِ «Database:ConnectionString» را پر کنید؛ نمونه: Server\Northwind.Api\appsettings.SqlServer.Example.json'
+    Note 'رشتهٔ اتصالِ SQL Server در appsettings.json نیست — برنامه رویِ پایگاه‌دادهٔ نمایشیِ درون‌حافظه اجرا می‌شود (داده ماندگار نیست). برایِ دادهٔ ماندگار بخشِ «Database:ConnectionString» را پر کنید.'
 } else {
     $server = ($cs -split ';' | Where-Object { $_ -match '^\s*Server\s*=' }) -replace '^\s*Server\s*=\s*', ''
     $hostPart = ($server -split ',')[0]; $port = 1433
@@ -65,7 +65,7 @@ if (-not $cs) {
     if (Test-Port $hostPart $port) {
         Pass "SQL Server روی ${hostPart}:$port جواب می‌دهد — اگر باز هم خطا بود، پیامِ کاملِ کنسولِ API دلیل (کاربری/رمز/مجوز) را می‌گوید."
     } else {
-        Fail "هیچ چیز روی ${hostPart}:$port گوش نمی‌دهد" 'یا سرویسِ SQL Server خاموش است، یا TCP/IP بسته، یا تنظیمات با نمونهٔ نصب‌شده نمی‌خوانَد.'
+        Note "هیچ چیز روی ${hostPart}:$port گوش نمی‌دهد — بدونِ SQL Server هم برنامه اجرا می‌شود، اما رویِ پایگاه‌دادهٔ نمایشیِ درون‌حافظه (داده ماندگار نیست)." 
         $docker = Get-Command docker -ErrorAction SilentlyContinue
         if ($docker) {
             & docker info *> $null

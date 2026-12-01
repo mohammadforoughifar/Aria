@@ -121,40 +121,41 @@ var builder = clientWebRoot is null
     : WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = clientWebRoot });
 
 /* ------------------------------- پایگاه‌داده -------------------------------
-   فقط SQL Server. رشتهٔ اتصال از بخشِ «Database» (یا ConnectionStrings) خوانده
-   می‌شود و اگر نباشد یا سرور جواب ندهد، برنامه **بالا نمی‌آید**؛ چون جانشینی
-   ندارد و دادهٔ فروشگاه باید یک‌جا باشد.                                     */
+   قاعده: پایگاه‌دادهٔ اصلی SQL Server است. اما اگر سورس را رویِ ماشینی اجرا
+   کنید که SQL Server ندارد (یا سرور خاموش است)، برنامه دیگر با «بالا نیامدن»
+   جریمه نمی‌شود: رویِ پایگاه‌دادهٔ نمایشیِ درون‌حافظه بالا می‌آید و صریح می‌گوید
+   که داده موقتی است. با Database:Provider = sqlserver همان رفتارِ سختِ پیشین
+   برمی‌گردد (برایِ تولید).                                                    */
 var dbOptions = builder.Configuration.ReadDatabaseOptions();
 
-if (!dbOptions.HasSqlServer)
+var dbFailure = await Northwind.Data.DataRegistration.ResolveProviderAsync(
+    dbOptions, builder.Environment.IsDevelopment());
+
+if (dbFailure is not null)
 {
-    Console.Error.WriteLine("""
-        ✖ رشتهٔ اتصالِ SQL Server تنظیم نشده است.
-          بخشِ «Database:ConnectionString» را در Server/Northwind.Api/appsettings.json
-          (یا appsettings.Development.json) بگذارید؛ نمونه در appsettings.SqlServer.Example.json است.
-        """);
+    Console.Error.WriteLine(dbFailure);
     Environment.Exit(1);
 }
 
-var dbProbe = await Northwind.Data.DataRegistration.ProbeSqlServerAsync(
-    dbOptions.ConnectionString!, TimeSpan.FromSeconds(Math.Max(5, dbOptions.ConnectRetrySeconds + 2)));
-
-if (!dbProbe.Ok)
+if (dbOptions.UseSqlServer)
 {
-    Console.Error.WriteLine($"""
-        ✖ اتصال به SQL Server برقرار نشد — برنامه بدونِ پایگاه‌داده بالا نمی‌آید.
-          هدف: {dbProbe.Server}/{dbProbe.Database}
-          مبدأ تنظیم: {dbOptions.ConnectionSource}
-          دلیل: {dbProbe.Message}
-          راه‌حل: {dbProbe.Hint}
-        """);
-    Environment.Exit(1);
+    if (dbOptions.Probe is { DatabaseCreated: true })
+        Console.WriteLine($"▸ پایگاه‌دادهٔ «{dbOptions.Probe.Database}» وجود نداشت و رویِ {dbOptions.Probe.Server} ساخته شد.");
+
+    Console.WriteLine($"▸ پایگاه‌داده: SQL Server — {dbOptions.Reason}");
 }
-
-if (dbProbe.DatabaseCreated)
-    Console.WriteLine($"▸ پایگاه‌دادهٔ «{dbProbe.Database}» وجود نداشت و رویِ {dbProbe.Server} ساخته شد.");
-
-Console.WriteLine($"▸ پایگاه‌داده: SQL Server ({dbProbe.Server}/{dbProbe.Database}) — خوانده‌شده از {dbOptions.ConnectionSource}");
+else
+{
+    Console.ForegroundColor = ConsoleColor.Yellow;
+    Console.WriteLine($"""
+        ▸ پایگاه‌داده: حالتِ نمایشیِ درون‌حافظه — {dbOptions.Reason}
+          چرا؟ SQL Server در دسترس نبود یا Provider=memory تنظیم شده است.
+          یعنی: سایت کامل بالا می‌آید و با دادهٔ نمایشی پر می‌شود، ولی تغییرات با
+          بستنِ برنامه پاک می‌شوند. برایِ دادهٔ ماندگار، SQL Server را روشن کنید
+          (docker compose up -d) یا Database:Provider را روی sqlserver بگذارید.
+        """);
+    Console.ResetColor();
+}
 
 builder.Services.AddNorthwindData(builder.Configuration, dbOptions);
 builder.Services.AddNorthwindApi(builder.Configuration);
@@ -231,8 +232,16 @@ using (var scope = app.Services.CreateScope())
     /* الگوهایِ پیامک (دورِ ۴۱) — برایِ پایگاه‌دادهٔ موجود هم ساخته می‌شوند. */
     await Northwind.Core.Services.Messaging.SmsTemplatesSeeder.EnsureAsync(apiDb);
 
-    app.Logger.LogInformation("API روی SQL Server آماده است — پایگاه‌دادهٔ {Database}",
-        apiDb.Database.GetDbConnection().Database);
+    if (dbOptions.UseSqlServer)
+    {
+        app.Logger.LogInformation("API روی SQL Server آماده است — پایگاه‌دادهٔ {Database}",
+            apiDb.Database.GetDbConnection().Database);
+    }
+    else
+    {
+        app.Logger.LogInformation("API در حالتِ نمایشی بالا آمد — پایگاه‌دادهٔ درون‌حافظه، {Count} محصولِ نمایشی",
+            await apiDb.Products.CountAsync());
+    }
 }
 
 app.UseSwagger();

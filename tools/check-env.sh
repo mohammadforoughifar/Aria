@@ -38,15 +38,14 @@ else
        "SDK 9 را نصب کنید و ترمینال را ببندید/باز کنید تا PATH تازه شود."
 fi
 
-line "۲) پایگاه‌دادهٔ SQL Server — شایع‌ترین دلیلِ بالا نیامدن"
+line "۲) پایگاه‌داده (SQL Server اختیاری است — بدونِ آن هم برنامه اجرا می‌شود)"
 cs=$(grep -ho '"ConnectionString"[[:space:]]*:[[:space:]]*"[^"]*"' \
        Server/Northwind.Api/appsettings.json \
        Server/Northwind.Api/appsettings.Development.json 2>/dev/null | tail -1 \
      | sed 's/.*"\(Server=[^"]*\)"/\1/')
 
 if [ -z "${cs:-}" ]; then
-  fail "رشتهٔ اتصال در appsettings.json نیست" \
-       "بخشِ «Database:ConnectionString» را پر کنید؛ نمونه: Server/Northwind.Api/appsettings.SqlServer.Example.json"
+  note "رشتهٔ اتصال در appsettings.json نیست — برنامه رویِ پایگاه‌دادهٔ نمایشیِ درون‌حافظه اجرا می‌شود (داده ماندگار نیست)."
 else
   target=$(printf '%s' "$cs" | sed 's/^Server=//; s/;.*//')
   host=${target%%,*}; port=1433
@@ -59,8 +58,7 @@ else
     pass "SQL Server روی $host:$port جواب می‌دهد"
     note "اگر باز هم خطا داد، یعنی نامِ کاربری/رمز یا مجوزِ ساختِ پایگاه‌داده مشکل دارد؛ پیامِ کاملِ کنسولِ API دلیلِ دقیق را می‌گوید."
   else
-    fail "هیچ چیز روی $host:$port گوش نمی‌دهد" \
-         "یا سرویسِ SQL Server خاموش است، یا پورت/فایروال بسته، یا تنظیمات با نمونهٔ نصب‌شده نمی‌خوانَد. سریع‌ترین راه: docker compose up -d"
+    note "هیچ چیز روی $host:$port گوش نمی‌دهد — بدونِ SQL Server هم برنامه اجرا می‌شود، اما رویِ پایگاه‌دادهٔ نمایشیِ درون‌حافظه (داده ماندگار نیست). برایِ دادهٔ ماندگار: docker compose up -d"
     if command -v docker >/dev/null 2>&1; then
       if docker info >/dev/null 2>&1; then
         note "داکر نصب و روشن است — می‌توانید docker compose up -d بزنید و ۳۰ ثانیه صبر کنید."

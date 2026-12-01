@@ -88,11 +88,82 @@ public static class DataRegistration
         => await SqlServerProbe.TryConnectAsync(connectionString, timeout);
 
     /// <summary>
-    /// ثبتِ زمینهٔ داده — **فقط SQL Server**.
+    /// انتخابِ موتورِ داده پیش از ساختِ برنامه.
     ///
-    /// این پروژه عمداً هیچ پایگاه‌دادهٔ دیگری به‌عنوانِ جانشین ندارد: دادهٔ فروشگاه باید یک‌جا و در SQL Server باشد. اگر رشتهٔ
-    /// اتصال تنظیم نشده باشد، برنامه با پیامِ روشن بالا نمی‌آید تا کسی فکر
-    /// نکند «ثبت شد» ولی در واقع جایی دیگر ذخیره شده است.
+    /// <list type="bullet">
+    ///   <item><c>Database:Provider = memory</c> → همیشه درون‌حافظه.</item>
+    ///   <item><c>Database:Provider = sqlserver</c> → فقط SQL Server؛ اگر در دسترس
+    ///         نباشد <paramref name="failure"/> پر می‌شود و برنامه بالا نمی‌آید
+    ///         (رفتارِ خواسته‌شده برایِ تولید).</item>
+    ///   <item><c>auto</c> (پیش‌فرض) → اگر SQL Server جواب داد همان، وگرنه
+    ///         درون‌حافظه — تا سورس رویِ هر ماشینی، حتی بدونِ SQL Server، اجرا شود.</item>
+    /// </list>
+    /// </summary>
+    public static async Task<string?> ResolveProviderAsync(
+        DatabaseOptions options, bool isDevelopment, CancellationToken ct = default)
+    {
+        var provider = (options.Provider ?? "auto").Trim().ToLowerInvariant();
+        var allowMemory = options.AllowMemoryFallback ?? isDevelopment;
+
+        if (provider == "memory")
+        {
+            options.UseSqlServer = false;
+            options.Reason = "درخواستِ صریحِ Database:Provider=memory";
+            return null;
+        }
+
+        if (!options.HasSqlServer)
+        {
+            if (provider == "sqlserver")
+                return """
+                    ✖ رشتهٔ اتصالِ SQL Server تنظیم نشده است و Database:Provider = sqlserver است.
+                      بخشِ «Database:ConnectionString» را در Server/Northwind.Api/appsettings.json بگذارید
+                      (نمونه در appsettings.SqlServer.Example.json) یا Provider را به auto بگذارید.
+                    """;
+
+            if (!allowMemory)
+                return """
+                    ✖ رشتهٔ اتصالِ SQL Server تنظیم نشده است.
+                      بخشِ «Database:ConnectionString» را در Server/Northwind.Api/appsettings.json بگذارید
+                      (نمونه در appsettings.SqlServer.Example.json)،
+                      یا برایِ اجرایِ نمایشی Database:Provider را روی memory بگذارید.
+                    """;
+
+            options.UseSqlServer = false;
+            options.Reason = "رشتهٔ اتصالِ SQL Server تنظیم نشده است";
+            return null;
+        }
+
+        var probe = await ProbeSqlServerAsync(options.ConnectionString!, TimeSpan.FromSeconds(4));
+
+        if (probe.Ok)
+        {
+            options.UseSqlServer = true;
+            options.Reason = $"{probe.Server}/{probe.Database} (از {options.ConnectionSource})";
+            options.Probe = probe;
+            return null;
+        }
+
+        if (provider == "sqlserver" || !allowMemory)
+        {
+            return $"""
+                ✖ اتصال به SQL Server برقرار نشد — برنامه بدونِ پایگاه‌داده بالا نمی‌آید.
+                  هدف: {probe.Server}/{probe.Database}
+                  مبدأ تنظیم: {options.ConnectionSource}
+                  دلیل: {probe.Message}
+                  راه‌حل: {probe.Hint}
+                """;
+        }
+
+        options.UseSqlServer = false;
+        options.Reason = $"SQL Server در دسترس نبود ({probe.Message})";
+        options.Probe = probe;
+        return null;
+    }
+
+    /// <summary>
+    /// ثبتِ زمینهٔ داده. موتور بر پایهٔ <see cref="DatabaseOptions.UseSqlServer"/> انتخاب
+    /// می‌شود که پیش‌تر با <see cref="ResolveProviderAsync"/> تعیین شده است.
     /// </summary>
     public static IServiceCollection AddNorthwindData(
         this IServiceCollection services,
@@ -103,24 +174,37 @@ public static class DataRegistration
         options ??= configuration.ReadDatabaseOptions();
         configure?.Invoke(options);
 
-        if (!options.HasSqlServer)
+        if (options.UseSqlServer && !options.HasSqlServer)
             throw new InvalidOperationException(
                 "رشتهٔ اتصالِ SQL Server تنظیم نشده است. بخشِ «Database:ConnectionString» را در " +
                 "Server/Northwind.Api/appsettings.json (یا appsettings.Development.json) بگذارید.");
 
         services.AddSingleton(options);
 
-        services.AddDbContext<NorthwindDbContext>(db =>
-            db.UseSqlServer(options.ConnectionString, sql =>
-            {
-                sql.MigrationsAssembly(typeof(NorthwindDbContext).Assembly.FullName);
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", "dbo");
-                sql.EnableRetryOnFailure(
-                    maxRetryCount: 3,
-                    maxRetryDelay: TimeSpan.FromSeconds(options.ConnectRetrySeconds),
-                    errorNumbersToAdd: null);
-                sql.CommandTimeout(30);
-            }));
+        if (options.UseSqlServer)
+        {
+            services.AddDbContext<NorthwindDbContext>(db =>
+                db.UseSqlServer(options.ConnectionString!, sql =>
+                {
+                    sql.MigrationsAssembly(typeof(NorthwindDbContext).Assembly.FullName);
+                    sql.MigrationsHistoryTable("__EFMigrationsHistory", "dbo");
+                    sql.EnableRetryOnFailure(
+                        maxRetryCount: 3,
+                        maxRetryDelay: TimeSpan.FromSeconds(options.ConnectRetrySeconds),
+                        errorNumbersToAdd: null);
+                    sql.CommandTimeout(30);
+                }));
+        }
+        else
+        {
+            /* پایگاه‌دادهٔ نمایشیِ درون‌حافظه: هیچ فایلی، هیچ سروری. با هر بار اجرا
+               از نو ساخته و با دادهٔ نمایشی پر می‌شود. تراکنش پشتیبانی نمی‌شود،
+               پس هشدارِ مربوطه خاموش می‌شود تا مسیرِ سفارش هم کار کند. */
+            services.AddDbContext<NorthwindDbContext>(db =>
+                db.UseInMemoryDatabase("northwind-demo")
+                  .ConfigureWarnings(w => w.Ignore(
+                      Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning)));
+        }
 
         return services;
     }
@@ -140,6 +224,16 @@ public static class DataRegistration
 
         try
         {
+            if (!options.UseSqlServer)
+            {
+                await db.Database.EnsureCreatedAsync(cancellationToken);
+                logger.LogInformation(
+                    "پایگاه‌دادهٔ نمایشیِ درون‌حافظه آماده است — داده‌ها با بستنِ برنامه پاک می‌شوند " +
+                    "(دلیل: {Reason}).", options.Reason ?? "بدونِ SQL Server");
+
+                return true;
+            }
+
             if (options.ApplyMigrationsOnStartup)
             {
                 logger.LogInformation("اعمالِ مهاجرت‌هایِ SQL Server…");

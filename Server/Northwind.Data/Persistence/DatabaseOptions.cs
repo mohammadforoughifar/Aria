@@ -1,6 +1,15 @@
 namespace Northwind.Data.Persistence;
 
-/// <summary>تنظیماتِ اتصال به SQL Server که از <c>appsettings</c> خوانده می‌شود.</summary>
+/// <summary>
+/// تنظیماتِ پایگاه‌داده که از <c>appsettings</c> خوانده می‌شود.
+///
+/// <para>
+/// قاعدهٔ پروژه: پایگاه‌دادهٔ اصلی <b>SQL Server</b> است. اما اگر کسی سورس را رویِ
+/// ماشینی اجرا کند که SQL Server ندارد (یا سرور خاموش است)، برنامه نباید با
+/// «بالا نیامدن» جریمه شود؛ در آن حالت رویِ پایگاه‌دادهٔ <b>درون‌حافظه</b> بالا
+/// می‌آید و صریح در لاگ می‌گوید که داده‌ها نمایشی و موقتی‌اند.
+/// </para>
+/// </summary>
 public sealed class DatabaseOptions
 {
     public const string SectionName = "Database";
@@ -9,8 +18,20 @@ public sealed class DatabaseOptions
     public const string DefaultDatabaseName = "NorthwindStorefront";
 
     /// <summary>
-    /// رشتهٔ اتصالِ SQL Server. خالی گذاشتنش مجاز نیست: برنامه به‌جایِ
-    /// افتادن رویِ پایگاه‌دادهٔ دیگری، با پیامِ روشن بالا نمی‌آید.
+    /// <c>auto</c> (پیش‌فرض): اگر SQL Server در دسترس باشد همان، وگرنه درون‌حافظه.
+    /// <c>sqlserver</c>: فقط SQL Server — اگر نباشد برنامه بالا نمی‌آید (حالتِ تولید).
+    /// <c>memory</c>: همیشه درون‌حافظه (برایِ دمو و آموزش، بدونِ هیچ سروری).
+    /// </summary>
+    public string Provider { get; set; } = "auto";
+
+    /// <summary>
+    /// اجازهٔ افتادن رویِ پایگاه‌دادهٔ درون‌حافظه وقتی SQL Server در دسترس نیست.
+    /// خالی (پیش‌فرض) یعنی «در محیطِ Development بله، در بقیه خیر».
+    /// </summary>
+    public bool? AllowMemoryFallback { get; set; }
+
+    /// <summary>
+    /// رشتهٔ اتصالِ SQL Server. با <see cref="Provider"/> = auto می‌تواند خالی هم باشد.
     /// </summary>
     public string? ConnectionString { get; set; }
 
@@ -27,4 +48,18 @@ public sealed class DatabaseOptions
     public string? ConnectionSource { get; set; }
 
     public bool HasSqlServer => !string.IsNullOrWhiteSpace(ConnectionString);
+
+    /// <summary>
+    /// انتخابِ نهاییِ موتور — پس از <c>ResolveProviderAsync</c> پر می‌شود.
+    /// </summary>
+    public bool UseSqlServer { get; set; }
+
+    /// <summary>دلیلِ انتخاب، برایِ لاگ و برایِ نشان دادن در رابط.</summary>
+    public string? Reason { get; set; }
+
+    /// <summary>آیا در حالِ اجرا رویِ پایگاه‌دادهٔ نمایشیِ درون‌حافظه هستیم؟</summary>
+    public bool IsDemoStore => !UseSqlServer;
+
+    /// <summary>نتیجهٔ کاوشِ SQL Server (برایِ پیامِ عیب‌یابی؛ می‌تواند تهی باشد).</summary>
+    public SqlServerProbeResult? Probe { get; set; }
 }
