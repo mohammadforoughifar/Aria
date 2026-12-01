@@ -234,93 +234,28 @@
     "mobileBreakpoint": 768
   },
   "authBackground": {
-    "mode": "webgl",
-    "landMaskPath": "media/earth-land-mask.png",
+    "mode": "video",
     "posterPath": "media/auth-bg-poster.jpg",
     "videoWebmPath": "media/auth-bg.webm",
     "videoMp4Path": "media/auth-bg.mp4",
-    "rotationPeriodSec": 105,
-    "typingSlowFactor": 0.45,
-    "initialCenterLat": 22,
-    "initialCenterLon": 40,
-    "axialTiltDeg": 22,
-    "composition": {
-      "desktop": {
-        "offsetX": -0.44,
-        "offsetY": 0.08,
-        "globeScale": 1.28
-      },
-      "mobile": {
-        "offsetX": -0.28,
-        "offsetY": 0.24,
-        "globeScale": 1.52
-      }
+    "videoMobileMp4Path": "media/auth-bg-mobile.mp4",
+    "mobileBreakpoint": 768,
+    "fallbackToDesktopOnMobile": true,
+    "overlay": {
+      "intensity": 1.0,
+      "centerDarkness": 0.78,
+      "midDarkness": 0.44,
+      "edgeVignette": 0.54,
+      "topBottomScrim": 0.34
     },
-    "parallax": {
+    "colorGrade": {
       "enabled": true,
-      "maxPx": 5
-    },
-    "colors": {
-      "bgTop": "#040B1A",
-      "bgMid": "#061024",
-      "bgBottom": "#091735",
-      "globeCore": "#050E22",
-      "landDot": "#1E40AF",
-      "landCoastDot": "#38BDF8",
-      "cityDot": "#7DD3FC",
-      "gridLine": "#1E3A8A",
-      "atmosphere": "#38BDF8",
-      "arcTail": "#2563EB",
-      "arcHead": "#BAE6FD",
-      "goldAccent": "#F59E0B",
-      "goldGlow": "#FDE68A"
-    },
-    "dots": {
-      "desktopCount": 12000,
-      "mobileCount": 6000,
-      "cityCountDesktop": 380,
-      "cityCountMobile": 180,
-      "dotSizeDesktop": 3.0,
-      "dotSizeMobile": 2.6
-    },
-    "arcs": {
-      "desktopMaxActive": 8,
-      "mobileMaxActive": 4,
-      "goldRatio": 0.14,
-      "minDurationSec": 2.8,
-      "maxDurationSec": 4.6,
-      "trailLength": 0.44,
-      "widthPxDesktop": 2.4,
-      "widthPxMobile": 2.0,
-      "hubBias": 0.72
-    },
-    "performance": {
-      "maxDprDesktop": 1.5,
-      "maxDprMobile": 1.0,
-      "mobileMaxFps": 30,
-      "mobileBreakpoint": 768,
-      "minAvgFpsThreshold": 24,
-      "downgradeSampleWindowMs": 3200
-    },
-    "hubNodes": [
-      { "id": "tehran",    "lat": 35.6892, "lon": 51.3890,  "primary": true,  "weight": 1.00 },
-      { "id": "isfahan",   "lat": 32.6546, "lon": 51.6680,  "primary": true,  "weight": 0.85 },
-      { "id": "mashhad",   "lat": 36.2605, "lon": 59.6168,  "primary": true,  "weight": 0.85 },
-      { "id": "shiraz",    "lat": 29.5918, "lon": 52.5837,  "primary": true,  "weight": 0.80 },
-      { "id": "tabriz",    "lat": 38.0962, "lon": 46.2738,  "primary": true,  "weight": 0.80 },
-      { "id": "istanbul",  "lat": 41.0082, "lon": 28.9784,  "primary": false, "weight": 0.55 },
-      { "id": "dubai",     "lat": 25.2631, "lon": 55.2972,  "primary": false, "weight": 0.55 },
-      { "id": "cairo",     "lat": 30.0444, "lon": 31.2357,  "primary": false, "weight": 0.45 },
-      { "id": "london",    "lat": 51.5074, "lon": -0.1278,  "primary": false, "weight": 0.50 },
-      { "id": "frankfurt", "lat": 50.1109, "lon": 8.6821,   "primary": false, "weight": 0.50 },
-      { "id": "moscow",    "lat": 55.7558, "lon": 37.6173,  "primary": false, "weight": 0.45 },
-      { "id": "delhi",     "lat": 28.6139, "lon": 77.2090,  "primary": false, "weight": 0.50 },
-      { "id": "singapore", "lat": 1.3521,  "lon": 103.8198, "primary": false, "weight": 0.50 },
-      { "id": "tokyo",     "lat": 35.6762, "lon": 139.6503, "primary": false, "weight": 0.45 },
-      { "id": "beijing",   "lat": 39.9042, "lon": 116.4074, "primary": false, "weight": 0.45 },
-      { "id": "newyork",   "lat": 40.7128, "lon": -74.0060, "primary": false, "weight": 0.45 },
-      { "id": "saopaulo",  "lat": -23.5505,"lon": -46.6333, "primary": false, "weight": 0.35 },
-      { "id": "sydney",    "lat": -33.8688,"lon": 151.2093, "primary": false, "weight": 0.35 }
-    ]
+      "blendMode": "color",
+      "opacity": 0.42,
+      "primaryColor": "#1E3A8A",
+      "secondaryColor": "#0284C7",
+      "accentGoldColor": "#F59E0B",
+      "goldOpacity": 0.16
+    }
   }
 }

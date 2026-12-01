@@ -1,7 +1,7 @@
 /* ==========================================================================
    AuthLayout — پوسته تمام‌صفحه شبانه اختصاصی صفحات احراز هویت
    کاملاً مستقل از تم روشن/تاریک سایت تا ظاهر ثابت و حرفه‌ای بماند.
-   پس‌زمینه‌ی کره هولوگرامی در کامپوننت مستقل AuthBackground قرار دارد.
+   پس‌زمینه‌ی ویدیویی یک‌بار در همین پوسته برای هر سه صفحه سوار می‌شود.
    ========================================================================== */
 
 .auth-layout {
@@ -11,12 +11,149 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   overflow-x: hidden;
-  background-color: #040B1A;
+  background-color: #030816;
   color: #F8FAFC;
   font-family: "Vazirmatn", system-ui, sans-serif;
   letter-spacing: 0;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* --------------------- لایه‌های پس‌زمینه ویدیویی --------------------- */
+.auth-bg {
+  --auth-overlay-center: 0.78;
+  --auth-overlay-mid: 0.44;
+  --auth-overlay-edge: 0.54;
+  --auth-overlay-scrim: 0.34;
+  --auth-grade-opacity: 0.42;
+  --auth-grade-primary: #1E3A8A;
+  --auth-grade-secondary: #0284C7;
+  --auth-grade-gold: #F59E0B;
+  --auth-grade-gold-opacity: 0.16;
+
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  isolation: isolate;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  background-color: #030816;
+}
+
+/* گرادیان آبی بسیار تیره (نیمه‌شب) — پیش‌فرض هنگام نبود فایل ویدیو یا خطا */
+.auth-bg__base {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(162deg, #030816 0%, #050F24 52%, #091735 100%);
+}
+
+/* نور ملایم پیرامونی با طیف آبی برند و لمس بسیار ظریف طلایی */
+.auth-bg__glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(64% 58% at 86% 12%, rgba(30, 64, 175, 0.30) 0%, rgba(56, 189, 248, 0.08) 44%, transparent 72%),
+    radial-gradient(58% 52% at 14% 88%, rgba(37, 99, 235, 0.22) 0%, rgba(245, 158, 11, 0.05) 48%, transparent 74%);
+}
+
+.auth-bg__poster {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.94;
+  pointer-events: none;
+  transition: opacity 380ms ease;
+}
+
+.auth-bg.is-video-ready .auth-bg__poster {
+  opacity: 0;
+}
+
+.auth-bg.is-static .auth-bg__poster {
+  opacity: 0.96;
+}
+
+.auth-bg__video {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.auth-bg.is-video-ready .auth-bg__video {
+  opacity: 1;
+}
+
+.auth-bg.is-static .auth-bg__video {
+  display: none;
+}
+
+/* لایه رنگ‌بندی هماهنگ با پالت آبی + زرد ملایم سایت (قابل خاموش‌کردن از کانفیگ) */
+.auth-bg__grade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: var(--auth-grade-opacity);
+  mix-blend-mode: color;
+  background:
+    radial-gradient(58% 54% at 80% 18%, color-mix(in srgb, var(--auth-grade-gold) calc(var(--auth-grade-gold-opacity) * 100%), transparent) 0%, transparent 66%),
+    radial-gradient(70% 66% at 18% 82%, color-mix(in srgb, var(--auth-grade-secondary) 46%, transparent) 0%, transparent 72%),
+    linear-gradient(155deg, var(--auth-grade-primary) 0%, var(--auth-grade-secondary) 54%, #0C4A6E 100%);
+}
+
+.auth-bg__grade[hidden] {
+  display: none;
+}
+
+/* لایه تیره‌ساز + vignette — پشت کارت فرم تیره‌تر برای کنتراست مطمئن */
+.auth-bg__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background:
+    radial-gradient(ellipse 460px 580px at 50% 52%,
+      rgba(4, 11, 26, var(--auth-overlay-center)) 0%,
+      rgba(4, 11, 26, var(--auth-overlay-mid)) 52%,
+      rgba(4, 11, 26, 0.08) 80%,
+      transparent 100%),
+    linear-gradient(180deg,
+      rgba(3, 8, 20, var(--auth-overlay-scrim)) 0%,
+      rgba(4, 11, 26, 0.12) 46%,
+      rgba(3, 8, 20, var(--auth-overlay-scrim)) 100%),
+    radial-gradient(circle at 50% 50%,
+      transparent 52%,
+      rgba(2, 6, 18, var(--auth-overlay-edge)) 100%);
+}
+
+@media (max-width: 768px) {
+  .auth-bg__vignette {
+    background:
+      radial-gradient(ellipse 350px 520px at 50% 52%,
+        rgba(4, 11, 26, var(--auth-overlay-center)) 0%,
+        rgba(4, 11, 26, var(--auth-overlay-mid)) 56%,
+        rgba(4, 11, 26, 0.10) 84%,
+        transparent 100%),
+      linear-gradient(180deg,
+        rgba(3, 8, 20, var(--auth-overlay-scrim)) 0%,
+        rgba(4, 11, 26, 0.14) 48%,
+        rgba(3, 8, 20, var(--auth-overlay-scrim)) 100%),
+      radial-gradient(circle at 50% 50%,
+        transparent 48%,
+        rgba(2, 6, 18, var(--auth-overlay-edge)) 100%);
+  }
 }
 
 /* --------------------- نوار بالای مینیمال --------------------- */
@@ -149,7 +286,9 @@
     animation: none !important;
   }
 
-  .auth-home-link {
+  .auth-home-link,
+  .auth-bg__poster,
+  .auth-bg__video {
     transition: none !important;
   }
 }

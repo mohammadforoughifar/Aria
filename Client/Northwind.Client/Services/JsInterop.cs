@@ -303,67 +303,31 @@ public sealed class JsInterop
     {
         try
         {
-            _authShellModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/auth-shell.js?v=20261130-14");
+            _authShellModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/auth-shell.js?v=20261130-16");
             return _authShellModule;
         }
         catch { return null; }
     }
 
-    public async Task AuthShellMount(ElementReference outerEl, ElementReference innerEl)
+    public async Task AuthShellMount(
+        ElementReference outerEl,
+        ElementReference innerEl,
+        ElementReference bgRootEl,
+        ElementReference videoEl,
+        ElementReference posterEl,
+        ElementReference gradeEl,
+        string configPath = "intro.config.json")
     {
         var mod = await AuthShellModule();
         if (mod is null) return;
-        try { await mod.InvokeVoidAsync("mount", outerEl, innerEl); }
+        try { await mod.InvokeVoidAsync("mount", outerEl, innerEl, bgRootEl, videoEl, posterEl, gradeEl, configPath); }
         catch { /* نادیده گرفتن */ }
     }
 
-    public async Task AuthShellUnmount(ElementReference outerEl)
+    public async Task AuthShellUnmount(ElementReference outerEl, ElementReference bgRootEl)
     {
         if (_authShellModule is null) return;
-        try { await _authShellModule.InvokeVoidAsync("unmount", outerEl); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    /* ---------------- پس‌زمینه موشن کره هولوگرامی احراز هویت ---------------- */
-
-    private IJSObjectReference? _authBgModule;
-
-    private async Task<IJSObjectReference?> AuthBackgroundModule()
-    {
-        try
-        {
-            _authBgModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/auth-background.js?v=20261130-15");
-            return _authBgModule;
-        }
-        catch { return null; }
-    }
-
-    public async Task AuthBackgroundInit(ElementReference el, object? options = null)
-    {
-        var mod = await AuthBackgroundModule();
-        if (mod is null) return;
-        try { await mod.InvokeVoidAsync("init", el, options ?? new { configPath = "intro.config.json" }); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    public async Task AuthBackgroundPause(ElementReference el)
-    {
-        if (_authBgModule is null) return;
-        try { await _authBgModule.InvokeVoidAsync("pause", el); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    public async Task AuthBackgroundResume(ElementReference el)
-    {
-        if (_authBgModule is null) return;
-        try { await _authBgModule.InvokeVoidAsync("resume", el); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    public async Task AuthBackgroundDispose(ElementReference el)
-    {
-        if (_authBgModule is null) return;
-        try { await _authBgModule.InvokeVoidAsync("dispose", el); }
+        try { await _authShellModule.InvokeVoidAsync("unmount", outerEl, bgRootEl); }
         catch { /* نادیده گرفتن */ }
     }
 }

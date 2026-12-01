@@ -22,16 +22,11 @@
 
 ---
 
-# Auth Background Assets, Map Data & Libraries
+# Auth Background Assets
 
-- **Earth Land Mask (`Client/Northwind.Client/wwwroot/media/earth-land-mask.png`)**
-  - اندازه: `2048×1024` (تصویر باینری equirectangular با حجم حدود `20.8 KB`).
-  - منبع داده: داده‌های برداری **Natural Earth** (`ne_50m_land.geojson`, نسخهٔ ۱:۵۰ میلیون — `https://www.naturalearthdata.com/`).
-  - مجوز: **Public Domain (CC0 / بدون محدودیت استفاده و انتشار)** — *"Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com."*
-- **Auth Background Static Poster (`Client/Northwind.Client/wwwroot/media/auth-bg-poster.jpg`)**
-  - تولیدشده به‌صورت رویه‌ای (Original Procedural Render — **CC0 1.0**) با پایتون (`numpy` / `opencv` / `Pillow`) از روی ماسک دامنه‌ی عمومی Natural Earth برای مسیر پشتیبان ایستا و پیش‌بارگذاری صفحه‌های احراز هویت.
-- **Three.js (`Client/Northwind.Client/wwwroot/lib/three/three.auth.min.js`)**
-  - نسخه: `three@0.174.0` (باندل اختصاصی و درخت‌تکان‌خورده فقط برای پس‌زمینهٔ صفحات احراز هویت).
-  - مجوز: **MIT License** — متن کامل در `Client/Northwind.Client/wwwroot/lib/three/LICENSE.txt`.
+- **Auth Background Static Fallback Poster (`Client/Northwind.Client/wwwroot/media/auth-bg-poster.jpg`)**
+  - تولیدشده به‌صورت رویه‌ای (Original Procedural Gradient — **CC0 1.0 / بدون حق‌کپی**) با پایتون (`numpy` و `Pillow`) شامل گرادیان آبی نیمه‌شب و نور ملایم پیرامونی، به‌عنوان پوستر ایستا و پیش‌بارگذاری پس‌زمینهٔ صفحه‌های احراز هویت تا زمان جایگزینی با فایل‌های ویدیویی و پوستر اختصاصی پروژه.
+- **Auth Background Videos (`Client/Northwind.Client/wwwroot/media/auth-bg.webm`, `auth-bg.mp4`, `auth-bg-mobile.mp4`)**
+  - توسط مالک پروژه در پوشهٔ `Client/Northwind.Client/wwwroot/media/` قرار داده می‌شوند و مسیرهای آن‌ها از بخش `authBackground` در `Client/Northwind.Client/wwwroot/intro.config.json` خوانده می‌شود.
 
 

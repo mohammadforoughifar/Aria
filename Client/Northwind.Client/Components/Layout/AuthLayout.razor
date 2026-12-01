@@ -6,8 +6,32 @@
 @inject NavigationManager Nav
 
 <div class="auth-layout">
-    @* پس‌زمینه موشن کره هولوگرامی — فقط یک‌بار برای کل صفحه‌های ورود، ثبت‌نام و بازیابی رمز *@
-    <AuthBackground @ref="_authBg" ConfigPath="intro.config.json" AutoInit="false" />
+    @* پس‌زمینهٔ ویدیویی صفحه‌های ورود، ثبت‌نام و بازیابی رمز — فقط یک‌بار برای هر سه صفحه سوار می‌شود *@
+    <div @ref="_bgRoot" class="auth-bg" aria-hidden="true">
+        <div class="auth-bg__base"></div>
+        <div class="auth-bg__glow"></div>
+        <img @ref="_bgPoster"
+             class="auth-bg__poster"
+             src="media/auth-bg-poster.jpg"
+             alt=""
+             aria-hidden="true"
+             decoding="async"
+             onerror="this.style.display='none'" />
+        <video @ref="_bgVideo"
+               class="auth-bg__video"
+               muted
+               loop
+               playsinline
+               autoplay
+               preload="metadata"
+               poster="media/auth-bg-poster.jpg"
+               tabindex="-1"
+               disablepictureinpicture
+               controlslist="nodownload nofullscreen noremoteplayback"
+               aria-hidden="true"></video>
+        <div @ref="_bgGrade" class="auth-bg__grade"></div>
+        <div class="auth-bg__vignette"></div>
+    </div>
 
     <header class="auth-layout__topbar">
         <a class="auth-brand" href="/" aria-label="@(_siteName + " — صفحه اصلی")">
@@ -35,7 +59,10 @@
 <ToastHost />
 
 @code {
-    private AuthBackground _authBg = default!;
+    private ElementReference _bgRoot;
+    private ElementReference _bgPoster;
+    private ElementReference _bgVideo;
+    private ElementReference _bgGrade;
     private ElementReference _stageOuter;
     private ElementReference _stageInner;
     private bool _mounted;
@@ -69,8 +96,7 @@
         if (firstRender)
         {
             _mounted = true;
-            await Js.AuthShellMount(_stageOuter, _stageInner);
-            await Js.AuthBackgroundInit(_authBg.HostElement, _authBg.BuildOptions());
+            await Js.AuthShellMount(_stageOuter, _stageInner, _bgRoot, _bgVideo, _bgPoster, _bgGrade, "intro.config.json");
         }
     }
 
@@ -87,8 +113,7 @@
         if (_mounted)
         {
             _mounted = false;
-            await Js.AuthBackgroundDispose(_authBg.HostElement);
-            await Js.AuthShellUnmount(_stageOuter);
+            await Js.AuthShellUnmount(_stageOuter, _bgRoot);
         }
     }
 }
