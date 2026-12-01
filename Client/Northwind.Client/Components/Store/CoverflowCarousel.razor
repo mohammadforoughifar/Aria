@@ -22,19 +22,6 @@
             <div class="cf-toolbar">
                 @if (Items is { Count: > 1 })
                 {
-                    @if (Autoplay && ShowPauseButton)
-                    {
-                        <button type="button"
-                                class="cf-ctrl-btn @(isPaused ? "is-paused" : "is-playing")"
-                                @onclick="TogglePauseAsync"
-                                aria-pressed="@(isPaused ? "true" : "false")"
-                                aria-label="@(isPaused ? PauseAriaOff : PauseAriaOn)">
-                            <span class="cf-ctrl-dot" aria-hidden="true"></span>
-                            <Icon Name="@(isPaused ? "play" : "pause")" Size="14" />
-                            <span>@(isPaused ? "ادامه" : "توقف")</span>
-                        </button>
-                    }
-
                     <div class="cf-inline-nav" role="group" aria-label="@NavGroupLabel">
                         <button type="button"
                                 class="cf-icon-btn"
@@ -145,15 +132,12 @@
     [Parameter] public bool Autoplay { get; set; }
     [Parameter] public int AutoplayDelayMs { get; set; } = 3400;
     [Parameter] public bool PauseOnHover { get; set; } = true;
-    [Parameter] public bool ShowPauseButton { get; set; }
     [Parameter] public bool PauseMediaOnSlideChange { get; set; } = true;
 
     [Parameter] public string AriaLabel { get; set; } = "کاروسل سه‌بعدی";
     [Parameter] public string NavGroupLabel { get; set; } = "ناوبری کاروسل";
     [Parameter] public string PrevLabel { get; set; } = "مورد قبلی";
     [Parameter] public string NextLabel { get; set; } = "مورد بعدی";
-    [Parameter] public string PauseAriaOn { get; set; } = "توقف حرکت خودکار کاروسل";
-    [Parameter] public string PauseAriaOff { get; set; } = "ادامه حرکت خودکار کاروسل";
 
     [Parameter] public EventCallback<(string Action, string ItemId)> OnItemAction { get; set; }
     [Parameter] public EventCallback OnMounted { get; set; }
@@ -168,7 +152,6 @@
     private IJSObjectReference? _carouselHandle;
     private IReadOnlyList<TItem>? _mountedItems;
     private bool _mountedAutoplay;
-    private bool isPaused;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -201,31 +184,15 @@
             _mountedItems = Items.ToArray();
             _mountedAutoplay = Autoplay;
 
-            if (_carouselHandle is not null)
+            if (_carouselHandle is not null && OnMounted.HasDelegate)
             {
-                var initialPaused = await Js.CoverflowCarouselGetPaused(_carouselHandle);
-                if (initialPaused != isPaused)
-                {
-                    isPaused = initialPaused;
-                    StateHasChanged();
-                }
-
-                if (OnMounted.HasDelegate)
-                {
-                    await OnMounted.InvokeAsync();
-                }
+                await OnMounted.InvokeAsync();
             }
         }
     }
 
     public Task SyncCompareAsync(IEnumerable<string> ids, bool isFull)
         => Js.CoverflowCarouselSyncCompare(_carouselHandle, ids, isFull);
-
-    private async Task TogglePauseAsync()
-    {
-        var next = !isPaused;
-        isPaused = await Js.CoverflowCarouselSetPaused(_carouselHandle, next);
-    }
 
     private Task NextAsync() => Js.CoverflowCarouselNext(_carouselHandle);
 

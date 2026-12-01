@@ -329,7 +329,7 @@ public sealed class JsInterop
     {
         try
         {
-            _coverflowModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/coverflow-carousel.js?v=20261201-22");
+            _coverflowModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/coverflow-carousel.js?v=20261201-23");
             return _coverflowModule;
         }
         catch { return null; }
@@ -366,20 +366,6 @@ public sealed class JsInterop
                 });
         }
         catch { return null; }
-    }
-
-    public async Task<bool> CoverflowCarouselGetPaused(IJSObjectReference? handle)
-    {
-        if (handle is null) return false;
-        try { return await handle.InvokeAsync<bool>("getInitialPaused"); }
-        catch { return false; }
-    }
-
-    public async Task<bool> CoverflowCarouselSetPaused(IJSObjectReference? handle, bool paused)
-    {
-        if (handle is null) return paused;
-        try { return await handle.InvokeAsync<bool>("setPaused", paused); }
-        catch { return paused; }
     }
 
     public async Task CoverflowCarouselNext(IJSObjectReference? handle)

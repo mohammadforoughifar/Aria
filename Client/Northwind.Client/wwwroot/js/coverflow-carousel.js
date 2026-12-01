@@ -73,7 +73,6 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
   const reduceQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = !!(reduceQuery && reduceQuery.matches);
 
-  let manualPaused = reducedMotion;
   let hoverPaused = false;
   let focusPaused = false;
   let mediaPlaying = 0;
@@ -131,7 +130,7 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
   }
 
   function shouldAutoplayRun() {
-    return wantsAutoplay && !reducedMotion && !manualPaused && !hoverPaused && !focusPaused && mediaPlaying <= 0 && !docHidden && !destroyed;
+    return wantsAutoplay && !reducedMotion && !hoverPaused && !focusPaused && mediaPlaying <= 0 && !docHidden && !destroyed;
   }
 
   function syncAutoplayState() {
@@ -157,9 +156,9 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
       return;
     }
 
-    shellEl.dataset.cfState = manualPaused
-      ? 'paused'
-      : (mediaPlaying > 0 ? 'media' : (hoverPaused || focusPaused ? 'hover' : 'playing'));
+    shellEl.dataset.cfState = mediaPlaying > 0
+      ? 'media'
+      : (hoverPaused || focusPaused ? 'hover' : 'playing');
   }
 
   function pauseInactiveMedia(activeSlide) {
@@ -368,7 +367,6 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
 
   const onReduceChange = (ev) => {
     reducedMotion = !!ev.matches;
-    if (reducedMotion) manualPaused = true;
     mountSwiper();
   };
 
@@ -390,14 +388,6 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
   mountSwiper();
 
   return {
-    getInitialPaused() {
-      return manualPaused || reducedMotion;
-    },
-    setPaused(paused) {
-      manualPaused = !!paused;
-      syncAutoplayState();
-      return manualPaused;
-    },
     next() {
       if (swiper && !destroyed) swiper.slideNext(reducedMotion ? 0 : 620);
     },

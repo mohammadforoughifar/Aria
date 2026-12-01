@@ -21,45 +21,6 @@
   gap: 8px;
 }
 
-.cf-ctrl-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: var(--r-full);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-700);
-  font-family: inherit;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semi);
-  cursor: pointer;
-  box-shadow: var(--sh-xs);
-  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
-}
-
-.cf-ctrl-btn:hover {
-  border-color: var(--brand-300);
-  color: var(--brand-700);
-  transform: translateY(-1px);
-}
-
-.cf-ctrl-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ok-500, #16A34A);
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
-  flex: none;
-  transition: background-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
-}
-
-.cf-ctrl-btn.is-paused .cf-ctrl-dot {
-  background: var(--warn-500, #F59E0B);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
-}
-
 .cf-inline-nav {
   display: none;
   align-items: center;
@@ -929,7 +890,7 @@
   }
 
   .cf-edge-arrow,
-  .cf-ctrl-btn {
+  .cf-icon-btn {
     transition: none !important;
   }
 }
