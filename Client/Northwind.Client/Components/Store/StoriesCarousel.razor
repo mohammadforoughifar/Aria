@@ -1,0 +1,280 @@
+@* کاروسل بی‌نهایت تجربهٔ مشتریان در صفحهٔ اصلی (RTL + clone/recycle + requestAnimationFrame) *@
+@using Microsoft.JSInterop
+@inject Services.JsInterop Js
+@implements IAsyncDisposable
+
+<div class="sc-section" dir="rtl">
+    <div class="wrap">
+        <div class="section__head section__head--split sc-head">
+            <div>
+                <div class="section__eyebrow">تجربهٔ مشتریان</div>
+                <h2 class="section__title">از زبانِ تیم‌هایی که هر روز با آن کار می‌کنند</h2>
+                <p class="section__sub">دیدگاه‌های واقعی، پیام‌های صوتی و گزارش‌های میدانی سازمان‌های همکار.</p>
+            </div>
+
+            @if (Stories is { Count: > 0 })
+            {
+                <div class="sc-toolbar">
+                    <button type="button"
+                            class="sc-ctrl-btn @(isPaused ? "is-paused" : "is-playing")"
+                            @onclick="TogglePauseAsync"
+                            aria-pressed="@(isPaused ? "true" : "false")"
+                            aria-label="@(isPaused ? "ادامه حرکت خودکار کاروسل تجربه مشتریان" : "توقف حرکت خودکار کاروسل تجربه مشتریان")">
+                        <span class="sc-ctrl-dot" aria-hidden="true"></span>
+                        <Icon Name="@(isPaused ? "play" : "pause")" Size="14" />
+                        <span>@(isPaused ? "پخش" : "مکث")</span>
+                    </button>
+
+                    <div class="sc-inline-nav" role="group" aria-label="ناوبری کاروسل تجربه مشتریان">
+                        <button type="button"
+                                class="sc-icon-btn"
+                                @onclick="PrevAsync"
+                                aria-label="تجربه قبلی"
+                                title="تجربه قبلی">
+                            <Icon Name="chevron-right" Size="16" />
+                        </button>
+                        <button type="button"
+                                class="sc-icon-btn"
+                                @onclick="NextAsync"
+                                aria-label="تجربه بعدی"
+                                title="تجربه بعدی">
+                            <Icon Name="chevron-left" Size="16" />
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (Stories is { Count: > 0 })
+    {
+        <div class="sc-shell" @ref="_shellEl" dir="rtl" tabindex="0" aria-roledescription="کاروسل" aria-label="کاروسل تجربه مشتریان">
+            <button type="button"
+                    class="sc-edge-arrow sc-edge-arrow--prev"
+                    @onclick="PrevAsync"
+                    aria-label="تجربه قبلی"
+                    title="تجربه قبلی">
+                <Icon Name="chevron-right" Size="20" />
+            </button>
+
+            <div class="sc-viewport" @ref="_viewportEl" dir="rtl">
+                @* ریل توسط stories-carousel.js با clone + recycle و requestAnimationFrame مدیریت می‌شود *@
+                <div class="sc-track" @ref="_trackEl" dir="rtl"></div>
+            </div>
+
+            <button type="button"
+                    class="sc-edge-arrow sc-edge-arrow--next"
+                    @onclick="NextAsync"
+                    aria-label="تجربه بعدی"
+                    title="تجربه بعدی">
+                <Icon Name="chevron-left" Size="20" />
+            </button>
+
+            <div class="sc-seed" @ref="_seedEl" aria-hidden="true">
+                @for (var i = 0; i < Stories.Count; i++)
+                {
+                    var t = Stories[i];
+                    var hasVideo = t.Kind == TestimonialKind.Video && !string.IsNullOrWhiteSpace(t.MediaUrl);
+                    var hasAudio = t.Kind == TestimonialKind.Audio && !string.IsNullOrWhiteSpace(t.MediaUrl);
+                    var hasPoster = !string.IsNullOrWhiteSpace(t.PosterUrl);
+                    var duration = Helpers.Fa.DigitsOf(t.DurationLabel);
+                    var toneIdx = i % 4;
+
+                    <figure class="sc-card sc-card--tone-@toneIdx @(hasVideo ? "sc-card--video" : hasAudio ? "sc-card--audio" : "sc-card--text")"
+                            data-sc-seed="1">
+                        <div class="sc-card__media">
+                            @if (hasVideo)
+                            {
+                                <video class="sc-card__video"
+                                       controls
+                                       preload="metadata"
+                                       playsinline
+                                       poster="@(hasPoster ? t.PosterUrl : null)"
+                                       src="@t.MediaUrl">
+                                    مرورگرِ شما پخشِ ویدیو را پشتیبانی نمی‌کند.
+                                </video>
+                                <div class="sc-card__media-overlay" aria-hidden="true"></div>
+                            }
+                            else if (hasPoster)
+                            {
+                                <img class="sc-card__img" src="@t.PosterUrl" alt="@t.AuthorName" loading="lazy" />
+                                <div class="sc-card__scrim" aria-hidden="true"></div>
+                            }
+                            else
+                            {
+                                <div class="sc-card__grad" aria-hidden="true">
+                                    <div class="sc-card__mesh"></div>
+                                    <div class="sc-card__orb"></div>
+                                    @if (hasAudio)
+                                    {
+                                        <div class="sc-card__audio-vis">
+                                            <span class="sc-card__glyph sc-card__glyph--audio">
+                                                <Icon Name="headphones" Size="24" />
+                                            </span>
+                                            <div class="sc-wave" aria-hidden="true">
+                                                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="sc-card__quote-mark" aria-hidden="true">«</span>
+                                        <div class="sc-card__quote-pill">
+                                            <Icon Name="message" Size="16" />
+                                            <span>تجربهٔ واقعی مشتری</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            <div class="sc-card__media-top">
+                                <span class="sc-badge sc-badge--kind">
+                                    <Icon Name="@(hasVideo ? "play" : hasAudio ? "headphones" : "sparkles")" Size="11" />
+                                    <span>@(hasVideo ? "گزارش ویدیویی" : hasAudio ? "پیام صوتی" : "تجربهٔ مشتریان")</span>
+                                </span>
+
+                                @if (duration.Length > 0)
+                                {
+                                    <span class="sc-badge sc-badge--time num">@duration</span>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(t.ProductName))
+                                {
+                                    <span class="sc-badge sc-badge--prod">@t.ProductName</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="sc-card__body">
+                            <div class="sc-card__meta-row">
+                                <Stars Value="@t.Rating" ShowValue="true" Size="13" />
+                                @if (!string.IsNullOrWhiteSpace(t.ProductName) && duration.Length > 0)
+                                {
+                                    <span class="sc-card__product-tag">@t.ProductName</span>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(t.Company))
+                                {
+                                    <span class="sc-card__verified">
+                                        <Icon Name="check" Size="11" /> تأییدشده
+                                    </span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(t.Quote))
+                            {
+                                <blockquote class="sc-card__quote">@t.Quote</blockquote>
+                            }
+
+                            @if (hasAudio)
+                            {
+                                <audio class="sc-card__audio" controls preload="none" src="@t.MediaUrl">
+                                    مرورگرِ شما پخشِ صدا را پشتیبانی نمی‌کند.
+                                </audio>
+                            }
+                        </div>
+
+                        <figcaption class="sc-card__foot">
+                            <UserAvatar Url="@t.AuthorAvatarUrl" Name="@t.AuthorName" Size="40" />
+                            <div class="sc-card__who">
+                                <b class="sc-card__name">@t.AuthorName</b>
+                                <span class="sc-card__role">
+                                    @t.AuthorRole@(!string.IsNullOrWhiteSpace(t.Company) ? $" · {t.Company}" : "")
+                                </span>
+                            </div>
+                            @if (t.CreatedAt is not null)
+                            {
+                                <span class="sc-card__date num">@Helpers.Fa.Date(t.CreatedAt)</span>
+                            }
+                        </figcaption>
+                    </figure>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<TestimonialDto>? Stories { get; set; }
+    [Parameter] public double Speed { get; set; } = 0.05;
+
+    private ElementReference _shellEl;
+    private ElementReference _viewportEl;
+    private ElementReference _trackEl;
+    private ElementReference _seedEl;
+
+    private IJSObjectReference? _carouselHandle;
+    private IReadOnlyList<TestimonialDto>? _mountedStories;
+    private double _mountedSpeed = double.NaN;
+    private bool isPaused;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Stories is null || Stories.Count == 0)
+        {
+            if (_carouselHandle is not null)
+            {
+                await DisposeCarouselAsync();
+            }
+            return;
+        }
+
+        if (!StoriesEqual(Stories, _mountedStories))
+        {
+            await DisposeCarouselAsync();
+            _carouselHandle = await Js.StoriesCarouselMount(
+                _shellEl, _viewportEl, _trackEl, _seedEl, Speed);
+            _mountedStories = Stories.ToArray();
+            _mountedSpeed = Speed;
+
+            if (_carouselHandle is not null)
+            {
+                var initialPaused = await Js.StoriesCarouselGetPaused(_carouselHandle);
+                if (initialPaused != isPaused)
+                {
+                    isPaused = initialPaused;
+                    StateHasChanged();
+                }
+            }
+        }
+        else if (Math.Abs(Speed - _mountedSpeed) > 0.0001 && _carouselHandle is not null)
+        {
+            _mountedSpeed = Speed;
+            await Js.StoriesCarouselSetSpeed(_carouselHandle, Speed);
+        }
+    }
+
+    private async Task TogglePauseAsync()
+    {
+        var next = !isPaused;
+        isPaused = await Js.StoriesCarouselSetPaused(_carouselHandle, next);
+    }
+
+    private Task NextAsync() => Js.StoriesCarouselNext(_carouselHandle);
+
+    private Task PrevAsync() => Js.StoriesCarouselPrev(_carouselHandle);
+
+    private static bool StoriesEqual(IReadOnlyList<TestimonialDto>? a, IReadOnlyList<TestimonialDto>? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null || a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+        {
+            if (a[i] != b[i]) return false;
+        }
+        return true;
+    }
+
+    private async Task DisposeCarouselAsync()
+    {
+        if (_carouselHandle is not null)
+        {
+            await Js.StoriesCarouselDispose(_carouselHandle);
+            _carouselHandle = null;
+        }
+        _mountedStories = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeCarouselAsync();
+    }
+}

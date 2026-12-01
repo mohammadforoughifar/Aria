@@ -415,4 +415,81 @@ public sealed class JsInterop
         }
         catch { /* نادیده گرفتن */ }
     }
+
+    /* ---------------- کاروسل بی‌نهایت تجربهٔ مشتریان ---------------- */
+
+    private IJSObjectReference? _storiesCarouselModule;
+
+    private async Task<IJSObjectReference?> StoriesCarouselModule()
+    {
+        try
+        {
+            _storiesCarouselModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/stories-carousel.js?v=20261201-20");
+            return _storiesCarouselModule;
+        }
+        catch { return null; }
+    }
+
+    public async Task<IJSObjectReference?> StoriesCarouselMount(
+        ElementReference shellEl,
+        ElementReference viewportEl,
+        ElementReference trackEl,
+        ElementReference seedEl,
+        double speed = 0.05)
+    {
+        var mod = await StoriesCarouselModule();
+        if (mod is null) return null;
+        try
+        {
+            return await mod.InvokeAsync<IJSObjectReference?>(
+                "create", shellEl, viewportEl, trackEl, seedEl, new { speed });
+        }
+        catch { return null; }
+    }
+
+    public async Task<bool> StoriesCarouselGetPaused(IJSObjectReference? handle)
+    {
+        if (handle is null) return false;
+        try { return await handle.InvokeAsync<bool>("getInitialPaused"); }
+        catch { return false; }
+    }
+
+    public async Task<bool> StoriesCarouselSetPaused(IJSObjectReference? handle, bool paused)
+    {
+        if (handle is null) return paused;
+        try { return await handle.InvokeAsync<bool>("setPaused", paused); }
+        catch { return paused; }
+    }
+
+    public async Task StoriesCarouselSetSpeed(IJSObjectReference? handle, double speed)
+    {
+        if (handle is null) return;
+        try { await handle.InvokeVoidAsync("setSpeed", speed); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task StoriesCarouselNext(IJSObjectReference? handle)
+    {
+        if (handle is null) return;
+        try { await handle.InvokeVoidAsync("next"); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task StoriesCarouselPrev(IJSObjectReference? handle)
+    {
+        if (handle is null) return;
+        try { await handle.InvokeVoidAsync("prev"); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task StoriesCarouselDispose(IJSObjectReference? handle)
+    {
+        if (handle is null) return;
+        try
+        {
+            await handle.InvokeVoidAsync("destroy");
+            await handle.DisposeAsync();
+        }
+        catch { /* نادیده گرفتن */ }
+    }
 }

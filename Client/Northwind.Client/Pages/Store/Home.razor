@@ -507,87 +507,11 @@ else
         </div>
     </section>
 
-    <!-- ============ تجربهٔ مشتریان: ویدیو، متن، صدا ============
-         یک شبکهٔ یکدست (بدونِ زبانه): در هر کارت، ویدیو بالای همه است،
-         متن زیرِ آن می‌آید و پخش‌کنندهٔ صدا پایینِ متن می‌نشیند. محتوا
-         کاملاً از پنلِ مدیر خوانده می‌شود.                          -->
+    <!-- ============ تجربهٔ مشتریان: کاروسل بی‌نهایت RTL ============ -->
     @if (stories.Count > 0)
     {
         <section class="section" id="stories">
-            <div class="wrap">
-                <div class="section__head">
-                    <div class="section__eyebrow">تجربهٔ مشتریان</div>
-                    <h2 class="section__title">از زبانِ تیم‌هایی که هر روز با آن کار می‌کنند</h2>
-                </div>
-
-                <div class="story-grid">
-                    @foreach (var t in stories)
-                    {
-                        var hasVideo = t.Kind == TestimonialKind.Video && !string.IsNullOrWhiteSpace(t.MediaUrl);
-                        var hasAudio = t.Kind == TestimonialKind.Audio && !string.IsNullOrWhiteSpace(t.MediaUrl);
-                        var duration = Helpers.Fa.DigitsOf(t.DurationLabel);
-
-                        <figure class="story-card @(hasVideo ? "story-card--video" : "")">
-
-                            @* ۱) ویدیو — بالایِ کارت، تمام‌عرض *@
-                            @if (hasVideo)
-                            {
-                                <div class="story-video">
-                                    <video controls preload="metadata"
-                                           poster="@(string.IsNullOrWhiteSpace(t.PosterUrl) ? null : t.PosterUrl)"
-                                           src="@t.MediaUrl">
-                                        مرورگرِ شما پخشِ ویدیو را پشتیبانی نمی‌کند.
-                                    </video>
-
-                                    @if (duration.Length > 0)
-                                    {
-                                        <span class="story-video__time num">@duration</span>
-                                    }
-                                </div>
-                            }
-
-                            <div class="story-card__body">
-
-                                @* ۲) متن — زیرِ ویدیو (یا بالایِ صدا وقتی ویدیو نیست) *@
-                                @if (hasAudio)
-                                {
-                                    <div class="story-card__head">
-                                        <span class="story-card__ico story-card__ico--audio">
-                                            <Icon Name="headphones" Size="16" />
-                                        </span>
-                                        <span class="story-card__kind">پیامِ صوتی</span>
-                                        @if (duration.Length > 0)
-                                        {
-                                            <span class="story-card__time num">@duration</span>
-                                        }
-                                    </div>
-                                }
-
-                                @if (!string.IsNullOrWhiteSpace(t.Quote))
-                                {
-                                    <blockquote class="story-card__quote">@t.Quote</blockquote>
-                                }
-
-                                @* ۳) صدا — پایینِ متن *@
-                                @if (hasAudio)
-                                {
-                                    <audio class="story-audio" controls preload="none" src="@t.MediaUrl">
-                                        مرورگرِ شما پخشِ صدا را پشتیبانی نمی‌کند.
-                                    </audio>
-                                }
-
-                                <figcaption class="quote__who">
-                                    <UserAvatar Url="@t.AuthorAvatarUrl" Name="@t.AuthorName" Size="38" />
-                                    <span>
-                                        <span class="quote__name">@t.AuthorName</span>
-                                        <span class="quote__role">@t.AuthorRole · @t.Company</span>
-                                    </span>
-                                </figcaption>
-                            </div>
-                        </figure>
-                    }
-                </div>
-            </div>
+            <StoriesCarousel Stories="@stories" Speed="0.05" />
         </section>
     }
 
@@ -652,10 +576,8 @@ else
        همهٔ گونه‌ها با هم و به ترتیبِ نمایشِ مدیر می‌آیند؛ چیدمانِ داخلِ
        هر کارت در خودِ مارک‌آپ ثابت است: ویدیو، بعد متن، بعد صدا.       */
 
-    /// <summary>همهٔ تجربه‌هایِ منتشرشده، با ترتیبی که مدیر خواسته است.</summary>
-    private IReadOnlyList<TestimonialDto> stories => testimonials
-        .OrderBy(t => t.SortOrder)
-        .ToList();
+    /// <summary>همهٔ تجربه‌هایِ منتشرشده، با ترتیبی که مدیر خواسته است (یک‌بار پس از واکشی فهرست مرتب می‌شود تا کاروسل در رندرهای بعدی ریست نشود).</summary>
+    private IReadOnlyList<TestimonialDto> stories = Array.Empty<TestimonialDto>();
     private IReadOnlyList<FaqDto> faqs = Array.Empty<FaqDto>();
     private string? openFaq;
     private bool _shouldPlayIntro;
@@ -810,6 +732,7 @@ else
             _ = _introRef.SetCategoriesAsync(categories);
         }
         testimonials = await testimonialsTask;
+        stories = testimonials.OrderBy(t => t.SortOrder).ToList();
 
         faqs = await faqsTask;
         openFaq = faqs.FirstOrDefault()?.Id;
