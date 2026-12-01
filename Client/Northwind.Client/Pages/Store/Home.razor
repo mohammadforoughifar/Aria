@@ -1,10 +1,12 @@
 @page "/"
 @inject Services.IStoreApi Api
 @inject Services.CartState Cart
+@inject Services.CompareState Compare
 @inject Services.ToastService Toast
 @inject Services.JsInterop Js
 @inject Services.IntroPlaybackState IntroState
 @inject NavigationManager Nav
+@implements IDisposable
 
 <PageTitle>فروغ آریا پارسیان — مجموعه نرم‌افزار کسب‌وکار</PageTitle>
 
@@ -191,9 +193,157 @@ else
         </div>
     </section>
 
-    <!-- ============ Featured (کاروسل بی‌نهایت محصولات پرطرفدار) ============ -->
+    <!-- ============ Featured (کاروسل Cover Flow پرطرفدارترین محصولات) ============ -->
     <section class="section" id="popularSection">
-        <PopularProductsCarousel Products="@featured" Speed="0.1" />
+        <CoverflowCarousel @ref="_popularCarouselRef"
+                           TItem="ProductListItemDto"
+                           Variant="products"
+                           Eyebrow="منتخب و پرفروش"
+                           Title="پرطرفدارترین ماژول‌ها"
+                           Subtitle="بر اساسِ تعداد نصبِ فعال و امتیازِ مشتریان در سه ماه گذشته."
+                           Items="@featured"
+                           Autoplay="true"
+                           AutoplayDelayMs="3400"
+                           PauseOnHover="true"
+                           ShowPauseButton="true"
+                           AriaLabel="کاروسل محصولات پرطرفدار"
+                           NavGroupLabel="ناوبری کاروسل محصولات"
+                           PrevLabel="محصول قبلی"
+                           NextLabel="محصول بعدی"
+                           PauseAriaOn="توقف حرکت خودکار کاروسل"
+                           PauseAriaOff="ادامه حرکت خودکار کاروسل"
+                           OnItemAction="HandleProductActionAsync"
+                           OnMounted="SyncPopularCompareAsync">
+            <ToolbarActions>
+                <a class="btn btn--outline btn--sm" href="/catalog">
+                    همهٔ محصولات <Icon Name="arrow-left" Size="15" />
+                </a>
+            </ToolbarActions>
+            <LoadingTemplate>
+                <div class="wrap">
+                    <div class="cf-skeleton-row">
+                        @for (var i = 0; i < 4; i++)
+                        {
+                            <Skeleton Kind="card" />
+                        }
+                    </div>
+                </div>
+            </LoadingTemplate>
+            <EmptyTemplate>
+                <div class="wrap">
+                    <EmptyState Icon="package" Title="محصولی برای نمایش وجود ندارد"
+                                Text="در حال حاضر محصول پرطرفداری ثبت نشده است." />
+                </div>
+            </EmptyTemplate>
+            <ItemTemplate Context="p">
+                @{
+                    var isCompared = Compare.Contains(p.Id);
+                    var accent = string.IsNullOrWhiteSpace(p.AccentColor) ? "#2563EB" : p.AccentColor;
+                    var typeLabel = TypeLabelOf(p.Type);
+                }
+                <article class="cf-card cf-pcard" data-cf-seed="1" data-product-id="@p.Id" style="--cf-accent:@accent">
+                    <div class="cf-pcard__media">
+                        @if (!string.IsNullOrWhiteSpace(p.HeroImage))
+                        {
+                            <img class="cf-pcard__img" src="@p.HeroImage" alt="@p.Name" loading="lazy" />
+                            <div class="cf-pcard__scrim" aria-hidden="true"></div>
+                        }
+                        else
+                        {
+                            <div class="cf-pcard__grad" aria-hidden="true">
+                                <div class="cf-pcard__mesh"></div>
+                                <div class="cf-pcard__glyph">
+                                    <CategoryIcon @key="@($"cfp:{p.Id}:{p.CategoryIcon}:{p.CategorySlug}")"
+                                                  Icon="@p.CategoryIcon"
+                                                  FallbackSlug="@p.CategorySlug"
+                                                  Size="48"
+                                                  LinearSize="24"
+                                                  Interactive="false"
+                                                  Alt="@(p.CategoryName ?? p.Name)" />
+                                </div>
+                            </div>
+                        }
+
+                        <div class="cf-pcard__media-top">
+                            <div class="cf-pcard__badges">
+                                @if (p.IsFeatured)
+                                {
+                                    <span class="cf-badge cf-badge--featured">
+                                        <Icon Name="sparkles" Size="11" /> ویژه
+                                    </span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(p.CategoryName))
+                                {
+                                    <span class="cf-badge cf-badge--cat">@p.CategoryName</span>
+                                }
+                            </div>
+
+                            <button type="button"
+                                    class="cf-pcard__compare @(isCompared ? "is-active" : "")"
+                                    data-cf-action="compare"
+                                    data-item-id="@p.Id"
+                                    aria-pressed="@(isCompared ? "true" : "false")"
+                                    title="@(isCompared ? "حذف از مقایسه" : "افزودن به مقایسه")"
+                                    disabled="@(!isCompared && Compare.IsFull)">
+                                <span data-cf-compare-icon>
+                                    <Icon Name="@(isCompared ? "check" : "plus")" Size="15" />
+                                </span>
+                            </button>
+                        </div>
+
+                        <span class="cf-pcard__type">@typeLabel</span>
+                    </div>
+
+                    <div class="cf-pcard__body">
+                        <h3 class="cf-pcard__title">
+                            <a href="/products/@p.Slug">@p.Name</a>
+                        </h3>
+
+                        <p class="cf-pcard__desc clamp-2">@p.Tagline</p>
+
+                        <div class="cf-pcard__chips">
+                            <span class="cf-chip">
+                                <Icon Name="monitor" Size="12" />
+                                <span>@p.Platform</span>
+                            </span>
+                            <span class="cf-chip">
+                                <Icon Name="tag" Size="12" />
+                                <span>نسخهٔ <span class="num--lat">@p.Version</span></span>
+                            </span>
+                        </div>
+
+                        <div class="cf-pcard__stats">
+                            <Stars Value="p.RatingAvg" Count="p.RatingCount" ShowValue="@(p.RatingCount > 0)" Size="13" />
+                            <span class="cf-pcard__installs">
+                                <Icon Name="download" Size="12" />
+                                <span class="num">@Helpers.Fa.Num(p.Popularity)</span> نصب
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="cf-pcard__foot">
+                        <div class="cf-pcard__pricing">
+                            <span class="cf-pcard__from">شروع از · @Helpers.Fa.Num(p.PlanCount) طرح</span>
+                            <strong class="cf-pcard__price">
+                                <DiscountPrice Base="p.BasePriceToman" Final="p.FinalPriceToman"
+                                               Percent="p.DiscountPercent" Title="@p.CampaignTitle" />
+                            </strong>
+                        </div>
+
+                        <div class="cf-pcard__actions">
+                            <a class="btn btn--secondary btn--sm" href="/products/@p.Slug">جزئیات</a>
+                            <button type="button"
+                                    class="btn btn--buy btn--sm cf-pcard__buy"
+                                    data-cf-action="buy"
+                                    data-item-id="@p.Id">
+                                <Icon Name="cart" Size="14" />
+                                <span>خرید</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            </ItemTemplate>
+        </CoverflowCarousel>
     </section>
 
     <!-- ============ مقایسه مدل‌های استقرار (ابری در برابر سرور اختصاصی) ============ -->
@@ -507,11 +657,139 @@ else
         </div>
     </section>
 
-    <!-- ============ تجربهٔ مشتریان: کاروسل بی‌نهایت RTL ============ -->
+    <!-- ============ تجربهٔ مشتریان (کاروسل Cover Flow بدون حرکت خودکار) ============ -->
     @if (stories.Count > 0)
     {
         <section class="section" id="stories">
-            <StoriesCarousel Stories="@stories" Speed="0.05" />
+            <CoverflowCarousel TItem="TestimonialDto"
+                               Variant="stories"
+                               Eyebrow="تجربهٔ مشتریان"
+                               Title="از زبانِ تیم‌هایی که هر روز با آن کار می‌کنند"
+                               Subtitle="دیدگاه‌های واقعی، پیام‌های صوتی و گزارش‌های میدانی سازمان‌های همکار."
+                               Items="@stories"
+                               Autoplay="false"
+                               ShowPauseButton="false"
+                               PauseMediaOnSlideChange="true"
+                               AriaLabel="کاروسل تجربه مشتریان"
+                               NavGroupLabel="ناوبری کاروسل تجربه مشتریان"
+                               PrevLabel="تجربه قبلی"
+                               NextLabel="تجربه بعدی">
+                <ItemTemplate Context="t">
+                    @{
+                        var hasVideo = t.Kind == TestimonialKind.Video && !string.IsNullOrWhiteSpace(t.MediaUrl);
+                        var hasAudio = t.Kind == TestimonialKind.Audio && !string.IsNullOrWhiteSpace(t.MediaUrl);
+                        var hasPoster = !string.IsNullOrWhiteSpace(t.PosterUrl);
+                        var duration = Helpers.Fa.DigitsOf(t.DurationLabel);
+                        var toneIdx = Math.Abs(t.SortOrder > 0 ? t.SortOrder - 1 : (t.AuthorName?.Length ?? 0)) % 4;
+                    }
+                    <figure class="cf-card cf-scard cf-scard--tone-@toneIdx @(hasVideo ? "cf-scard--video" : hasAudio ? "cf-scard--audio" : "cf-scard--text")"
+                            data-cf-seed="1">
+                        <div class="cf-scard__media">
+                            @if (hasVideo)
+                            {
+                                <video class="cf-scard__video"
+                                       controls
+                                       preload="metadata"
+                                       playsinline
+                                       poster="@(hasPoster ? t.PosterUrl : null)"
+                                       src="@t.MediaUrl">
+                                    مرورگرِ شما پخشِ ویدیو را پشتیبانی نمی‌کند.
+                                </video>
+                                <div class="cf-scard__media-overlay" aria-hidden="true"></div>
+                            }
+                            else if (hasPoster)
+                            {
+                                <img class="cf-scard__img" src="@t.PosterUrl" alt="@t.AuthorName" loading="lazy" />
+                                <div class="cf-scard__scrim" aria-hidden="true"></div>
+                            }
+                            else
+                            {
+                                <div class="cf-scard__grad" aria-hidden="true">
+                                    <div class="cf-scard__mesh"></div>
+                                    <div class="cf-scard__orb"></div>
+                                    @if (hasAudio)
+                                    {
+                                        <div class="cf-scard__audio-vis">
+                                            <span class="cf-scard__glyph--audio">
+                                                <Icon Name="headphones" Size="24" />
+                                            </span>
+                                            <div class="cf-wave" aria-hidden="true">
+                                                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="cf-scard__quote-mark" aria-hidden="true">«</span>
+                                        <div class="cf-scard__quote-pill">
+                                            <Icon Name="message" Size="16" />
+                                            <span>تجربهٔ واقعی مشتری</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            <div class="cf-scard__media-top">
+                                <span class="cf-badge cf-badge--kind">
+                                    <Icon Name="@(hasVideo ? "play" : hasAudio ? "headphones" : "sparkles")" Size="11" />
+                                    <span>@(hasVideo ? "گزارش ویدیویی" : hasAudio ? "پیام صوتی" : "تجربهٔ مشتریان")</span>
+                                </span>
+
+                                @if (duration.Length > 0)
+                                {
+                                    <span class="cf-badge cf-badge--time num">@duration</span>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(t.ProductName))
+                                {
+                                    <span class="cf-badge cf-badge--prod">@t.ProductName</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="cf-scard__body">
+                            <div class="cf-scard__meta-row">
+                                <Stars Value="@t.Rating" ShowValue="true" Size="13" />
+                                @if (!string.IsNullOrWhiteSpace(t.ProductName) && duration.Length > 0)
+                                {
+                                    <span class="cf-scard__product-tag">@t.ProductName</span>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(t.Company))
+                                {
+                                    <span class="cf-scard__verified">
+                                        <Icon Name="check" Size="11" /> تأییدشده
+                                    </span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(t.Quote))
+                            {
+                                <blockquote class="cf-scard__quote">@t.Quote</blockquote>
+                            }
+
+                            @if (hasAudio)
+                            {
+                                <audio class="cf-scard__audio" controls preload="none" src="@t.MediaUrl">
+                                    مرورگرِ شما پخشِ صدا را پشتیبانی نمی‌کند.
+                                </audio>
+                            }
+                        </div>
+
+                        <figcaption class="cf-scard__foot">
+                            <UserAvatar Url="@t.AuthorAvatarUrl" Name="@t.AuthorName" Size="40" />
+                            <div class="cf-scard__who">
+                                <b class="cf-scard__name">@t.AuthorName</b>
+                                <span class="cf-scard__role">
+                                    @t.AuthorRole@(!string.IsNullOrWhiteSpace(t.Company) ? $" · {t.Company}" : "")
+                                </span>
+                            </div>
+                            @if (t.CreatedAt is not null)
+                            {
+                                <span class="cf-scard__date num">@Helpers.Fa.Date(t.CreatedAt)</span>
+                            }
+                        </figcaption>
+                    </figure>
+                </ItemTemplate>
+            </CoverflowCarousel>
         </section>
     }
 
@@ -586,6 +864,7 @@ else
     private string? selectedBridgeId;
     private string modulesLayout = "grid";
     private bool relayoutPulse;
+    private CoverflowCarousel<ProductListItemDto>? _popularCarouselRef;
 
     // برآوردگر سریع هزینه در بخش مقایسه و قیمت‌گذاری
     private string estCategorySlug = "finance";
@@ -709,8 +988,76 @@ else
 
     protected override void OnInitialized()
     {
+        Compare.OnChange += HandleCompareChanged;
         _shouldPlayIntro = IntroState.TryConsumeInitialPlay(Nav.Uri);
         introRevealed = !_shouldPlayIntro;
+    }
+
+    private void HandleCompareChanged()
+    {
+        if (_popularCarouselRef is null) return;
+        _ = InvokeAsync(SyncPopularCompareAsync);
+    }
+
+    private Task SyncPopularCompareAsync()
+        => _popularCarouselRef is null
+            ? Task.CompletedTask
+            : _popularCarouselRef.SyncCompareAsync(Compare.Ids, Compare.IsFull);
+
+    private async Task HandleProductActionAsync((string Action, string ItemId) ev)
+    {
+        var item = featured?.FirstOrDefault(p => p.Id == ev.ItemId);
+        if (item is null) return;
+
+        if (ev.Action == "compare")
+        {
+            if (!Compare.Contains(ev.ItemId) && Compare.IsFull)
+            {
+                Toast.Push("سقف مقایسه تکمیل است", "حداکثر ۴ محصول قابل مقایسه هستند.", ToastTone.Warn);
+                return;
+            }
+            var removed = Compare.Toggle(ev.ItemId);
+            Toast.Push(removed ? "از مقایسه حذف شد" : "به مقایسه اضافه شد",
+                item.Name, removed ? ToastTone.Info : ToastTone.Ok);
+            return;
+        }
+
+        if (ev.Action == "buy")
+        {
+            try
+            {
+                var detail = await Api.GetProductBySlugAsync(item.Slug);
+                var plan = detail?.Plans.FirstOrDefault(pl => pl.IsPopular) ?? detail?.Plans.FirstOrDefault();
+                if (plan is not null)
+                {
+                    var ok = await Cart.AddAsync(plan.Id, 1);
+                    if (ok)
+                    {
+                        Toast.Push("به سبد افزوده شد", $"{item.Name} — {plan.Name}", ToastTone.Ok);
+                        Nav.NavigateTo("/cart");
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[coverflow-carousel] خطای خرید سریع: " + ex.Message);
+            }
+
+            Nav.NavigateTo($"/products/{item.Slug}#plans");
+        }
+    }
+
+    private static string TypeLabelOf(ProductType type) => type switch
+    {
+        ProductType.Module => "ماژول",
+        ProductType.DesktopApp => "دسکتاپ",
+        _ => "افزونه",
+    };
+
+    public void Dispose()
+    {
+        Compare.OnChange -= HandleCompareChanged;
     }
 
     protected override async Task OnInitializedAsync()

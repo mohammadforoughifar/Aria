@@ -1,0 +1,272 @@
+@* کاروسل مشترک سه‌بعدی (Swiper EffectCoverflow · RTL · شیشه‌ای) *@
+@typeparam TItem
+@using Microsoft.JSInterop
+@inject Services.JsInterop Js
+@implements IAsyncDisposable
+
+<div class="cf-section cf-section--@Variant" dir="rtl">
+    <div class="wrap">
+        <div class="section__head section__head--split cf-head">
+            <div>
+                @if (!string.IsNullOrWhiteSpace(Eyebrow))
+                {
+                    <div class="section__eyebrow">@Eyebrow</div>
+                }
+                <h2 class="section__title">@Title</h2>
+                @if (!string.IsNullOrWhiteSpace(Subtitle))
+                {
+                    <p class="section__sub">@Subtitle</p>
+                }
+            </div>
+
+            <div class="cf-toolbar">
+                @if (Items is { Count: > 1 })
+                {
+                    @if (Autoplay && ShowPauseButton)
+                    {
+                        <button type="button"
+                                class="cf-ctrl-btn @(isPaused ? "is-paused" : "is-playing")"
+                                @onclick="TogglePauseAsync"
+                                aria-pressed="@(isPaused ? "true" : "false")"
+                                aria-label="@(isPaused ? PauseAriaOff : PauseAriaOn)">
+                            <span class="cf-ctrl-dot" aria-hidden="true"></span>
+                            <Icon Name="@(isPaused ? "play" : "pause")" Size="14" />
+                            <span>@(isPaused ? "ادامه" : "توقف")</span>
+                        </button>
+                    }
+
+                    <div class="cf-inline-nav" role="group" aria-label="@NavGroupLabel">
+                        <button type="button"
+                                class="cf-icon-btn"
+                                @onclick="PrevAsync"
+                                aria-label="@PrevLabel"
+                                title="@PrevLabel">
+                            <Icon Name="chevron-right" Size="16" />
+                        </button>
+                        <button type="button"
+                                class="cf-icon-btn"
+                                @onclick="NextAsync"
+                                aria-label="@NextLabel"
+                                title="@NextLabel">
+                            <Icon Name="chevron-left" Size="16" />
+                        </button>
+                    </div>
+                }
+
+                @if (ToolbarActions is not null)
+                {
+                    @ToolbarActions
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Items is null)
+    {
+        @if (LoadingTemplate is not null)
+        {
+            @LoadingTemplate
+        }
+        else
+        {
+            <div class="wrap">
+                <div class="cf-skeleton-row">
+                    @for (var i = 0; i < 4; i++)
+                    {
+                        <Skeleton Kind="card" />
+                    }
+                </div>
+            </div>
+        }
+    }
+    else if (Items.Count == 0)
+    {
+        @if (EmptyTemplate is not null)
+        {
+            @EmptyTemplate
+        }
+    }
+    else
+    {
+        <div class="cf-shell" @ref="_shellEl" dir="rtl" tabindex="0" aria-roledescription="کاروسل" aria-label="@AriaLabel">
+            <div class="cf-ambient" aria-hidden="true"></div>
+
+            @if (Items.Count > 1)
+            {
+                <button type="button"
+                        class="cf-edge-arrow cf-edge-arrow--prev"
+                        @onclick="PrevAsync"
+                        aria-label="@PrevLabel"
+                        title="@PrevLabel">
+                    <Icon Name="chevron-right" Size="20" />
+                </button>
+            }
+
+            <div class="cf-stage">
+                <div class="swiper cf-swiper" @ref="_swiperEl" dir="rtl">
+                    <div class="swiper-wrapper cf-wrapper" @ref="_wrapperEl"></div>
+                </div>
+            </div>
+
+            @if (Items.Count > 1)
+            {
+                <button type="button"
+                        class="cf-edge-arrow cf-edge-arrow--next"
+                        @onclick="NextAsync"
+                        aria-label="@NextLabel"
+                        title="@NextLabel">
+                    <Icon Name="chevron-left" Size="20" />
+                </button>
+            }
+
+            @* کارت‌های مبنا با کلید ثابت؛ coverflow-carousel.js کارت‌ها را با اسلایدهای Swiper و لوپ تنظیم می‌کند *@
+            <div class="cf-seed" @ref="_seedEl" aria-hidden="true">
+                @for (var i = 0; i < Items.Count; i++)
+                {
+                    @ItemTemplate(Items[i])
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+
+    [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
+    [Parameter, EditorRequired] public RenderFragment<TItem> ItemTemplate { get; set; } = default!;
+    [Parameter] public RenderFragment? ToolbarActions { get; set; }
+    [Parameter] public RenderFragment? LoadingTemplate { get; set; }
+    [Parameter] public RenderFragment? EmptyTemplate { get; set; }
+
+    [Parameter] public bool Autoplay { get; set; }
+    [Parameter] public int AutoplayDelayMs { get; set; } = 3400;
+    [Parameter] public bool PauseOnHover { get; set; } = true;
+    [Parameter] public bool ShowPauseButton { get; set; }
+    [Parameter] public bool PauseMediaOnSlideChange { get; set; } = true;
+
+    [Parameter] public string AriaLabel { get; set; } = "کاروسل سه‌بعدی";
+    [Parameter] public string NavGroupLabel { get; set; } = "ناوبری کاروسل";
+    [Parameter] public string PrevLabel { get; set; } = "مورد قبلی";
+    [Parameter] public string NextLabel { get; set; } = "مورد بعدی";
+    [Parameter] public string PauseAriaOn { get; set; } = "توقف حرکت خودکار کاروسل";
+    [Parameter] public string PauseAriaOff { get; set; } = "ادامه حرکت خودکار کاروسل";
+
+    [Parameter] public EventCallback<(string Action, string ItemId)> OnItemAction { get; set; }
+    [Parameter] public EventCallback OnMounted { get; set; }
+
+    private ElementReference _shellEl;
+    private ElementReference _swiperEl;
+    private ElementReference _wrapperEl;
+    private ElementReference _seedEl;
+
+    private ActionBridge? _bridge;
+    private DotNetObjectReference<ActionBridge>? _bridgeRef;
+    private IJSObjectReference? _carouselHandle;
+    private IReadOnlyList<TItem>? _mountedItems;
+    private bool _mountedAutoplay;
+    private bool isPaused;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Items is null || Items.Count == 0)
+        {
+            if (_carouselHandle is not null)
+            {
+                await DisposeCarouselAsync();
+            }
+            return;
+        }
+
+        if (!ItemsEqual(Items, _mountedItems) || _mountedAutoplay != Autoplay)
+        {
+            await DisposeCarouselAsync();
+            _bridge ??= new ActionBridge((action, id) => OnItemAction.InvokeAsync((action, id)));
+            _bridgeRef ??= DotNetObjectReference.Create(_bridge);
+
+            _carouselHandle = await Js.CoverflowCarouselMount(
+                _shellEl,
+                _swiperEl,
+                _wrapperEl,
+                _seedEl,
+                _bridgeRef,
+                Autoplay,
+                AutoplayDelayMs,
+                PauseOnHover,
+                PauseMediaOnSlideChange);
+
+            _mountedItems = Items.ToArray();
+            _mountedAutoplay = Autoplay;
+
+            if (_carouselHandle is not null)
+            {
+                var initialPaused = await Js.CoverflowCarouselGetPaused(_carouselHandle);
+                if (initialPaused != isPaused)
+                {
+                    isPaused = initialPaused;
+                    StateHasChanged();
+                }
+
+                if (OnMounted.HasDelegate)
+                {
+                    await OnMounted.InvokeAsync();
+                }
+            }
+        }
+    }
+
+    public Task SyncCompareAsync(IEnumerable<string> ids, bool isFull)
+        => Js.CoverflowCarouselSyncCompare(_carouselHandle, ids, isFull);
+
+    private async Task TogglePauseAsync()
+    {
+        var next = !isPaused;
+        isPaused = await Js.CoverflowCarouselSetPaused(_carouselHandle, next);
+    }
+
+    private Task NextAsync() => Js.CoverflowCarouselNext(_carouselHandle);
+
+    private Task PrevAsync() => Js.CoverflowCarouselPrev(_carouselHandle);
+
+    private static bool ItemsEqual(IReadOnlyList<TItem>? a, IReadOnlyList<TItem>? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null || a.Count != b.Count) return false;
+        var cmp = EqualityComparer<TItem>.Default;
+        for (var i = 0; i < a.Count; i++)
+        {
+            if (!cmp.Equals(a[i], b[i])) return false;
+        }
+        return true;
+    }
+
+    private async Task DisposeCarouselAsync()
+    {
+        if (_carouselHandle is not null)
+        {
+            await Js.CoverflowCarouselDispose(_carouselHandle);
+            _carouselHandle = null;
+        }
+        _mountedItems = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeCarouselAsync();
+        _bridgeRef?.Dispose();
+        _bridgeRef = null;
+    }
+
+    private sealed class ActionBridge
+    {
+        private readonly Func<string, string, Task> _handler;
+
+        public ActionBridge(Func<string, string, Task> handler) => _handler = handler;
+
+        [JSInvokable]
+        public Task HandleItemAction(string action, string itemId) => _handler(action, itemId);
+    }
+}

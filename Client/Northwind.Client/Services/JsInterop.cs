@@ -321,158 +321,89 @@ public sealed class JsInterop
         catch { /* نادیده گرفتن */ }
     }
 
-    /* ---------------- کاروسل بی‌نهایت محصولات پرطرفدار ---------------- */
+    /* ---------------- کاروسل مشترک Cover Flow (محصولات و تجربه‌های مشتریان) ---------------- */
 
-    private IJSObjectReference? _popularCarouselModule;
+    private IJSObjectReference? _coverflowModule;
 
-    private async Task<IJSObjectReference?> PopularCarouselModule()
+    private async Task<IJSObjectReference?> CoverflowModule()
     {
         try
         {
-            _popularCarouselModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/popular-carousel.js?v=20261201-19");
-            return _popularCarouselModule;
+            _coverflowModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/coverflow-carousel.js?v=20261201-22");
+            return _coverflowModule;
         }
         catch { return null; }
     }
 
-    public async Task<IJSObjectReference?> PopularCarouselMount(
+    public async Task<IJSObjectReference?> CoverflowCarouselMount(
         ElementReference shellEl,
-        ElementReference viewportEl,
-        ElementReference trackEl,
+        ElementReference swiperEl,
+        ElementReference wrapperEl,
         ElementReference seedEl,
-        object dotNetRef,
-        double speed = 0.1)
+        object? dotNetRef,
+        bool autoplay = false,
+        int autoplayDelayMs = 3400,
+        bool pauseOnHover = true,
+        bool pauseMediaOnSlideChange = true)
     {
-        var mod = await PopularCarouselModule();
+        var mod = await CoverflowModule();
         if (mod is null) return null;
         try
         {
             return await mod.InvokeAsync<IJSObjectReference?>(
-                "create", shellEl, viewportEl, trackEl, seedEl, dotNetRef, new { speed });
+                "create",
+                shellEl,
+                swiperEl,
+                wrapperEl,
+                seedEl,
+                dotNetRef,
+                new
+                {
+                    autoplay,
+                    autoplayDelayMs,
+                    pauseOnHover,
+                    pauseMediaOnSlideChange
+                });
         }
         catch { return null; }
     }
 
-    public async Task<bool> PopularCarouselGetPaused(IJSObjectReference? handle)
+    public async Task<bool> CoverflowCarouselGetPaused(IJSObjectReference? handle)
     {
         if (handle is null) return false;
         try { return await handle.InvokeAsync<bool>("getInitialPaused"); }
         catch { return false; }
     }
 
-    public async Task<bool> PopularCarouselSetPaused(IJSObjectReference? handle, bool paused)
+    public async Task<bool> CoverflowCarouselSetPaused(IJSObjectReference? handle, bool paused)
     {
         if (handle is null) return paused;
         try { return await handle.InvokeAsync<bool>("setPaused", paused); }
         catch { return paused; }
     }
 
-    public async Task PopularCarouselSetSpeed(IJSObjectReference? handle, double speed)
-    {
-        if (handle is null) return;
-        try { await handle.InvokeVoidAsync("setSpeed", speed); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    public async Task PopularCarouselNext(IJSObjectReference? handle)
+    public async Task CoverflowCarouselNext(IJSObjectReference? handle)
     {
         if (handle is null) return;
         try { await handle.InvokeVoidAsync("next"); }
         catch { /* نادیده گرفتن */ }
     }
 
-    public async Task PopularCarouselPrev(IJSObjectReference? handle)
+    public async Task CoverflowCarouselPrev(IJSObjectReference? handle)
     {
         if (handle is null) return;
         try { await handle.InvokeVoidAsync("prev"); }
         catch { /* نادیده گرفتن */ }
     }
 
-    public async Task PopularCarouselSyncCompare(IJSObjectReference? handle, IEnumerable<string> ids, bool isFull)
+    public async Task CoverflowCarouselSyncCompare(IJSObjectReference? handle, IEnumerable<string> ids, bool isFull)
     {
         if (handle is null) return;
         try { await handle.InvokeVoidAsync("syncCompare", ids.ToArray(), isFull); }
         catch { /* نادیده گرفتن */ }
     }
 
-    public async Task PopularCarouselDispose(IJSObjectReference? handle)
-    {
-        if (handle is null) return;
-        try
-        {
-            await handle.InvokeVoidAsync("destroy");
-            await handle.DisposeAsync();
-        }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    /* ---------------- کاروسل بی‌نهایت تجربهٔ مشتریان ---------------- */
-
-    private IJSObjectReference? _storiesCarouselModule;
-
-    private async Task<IJSObjectReference?> StoriesCarouselModule()
-    {
-        try
-        {
-            _storiesCarouselModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/stories-carousel.js?v=20261201-20");
-            return _storiesCarouselModule;
-        }
-        catch { return null; }
-    }
-
-    public async Task<IJSObjectReference?> StoriesCarouselMount(
-        ElementReference shellEl,
-        ElementReference viewportEl,
-        ElementReference trackEl,
-        ElementReference seedEl,
-        double speed = 0.05)
-    {
-        var mod = await StoriesCarouselModule();
-        if (mod is null) return null;
-        try
-        {
-            return await mod.InvokeAsync<IJSObjectReference?>(
-                "create", shellEl, viewportEl, trackEl, seedEl, new { speed });
-        }
-        catch { return null; }
-    }
-
-    public async Task<bool> StoriesCarouselGetPaused(IJSObjectReference? handle)
-    {
-        if (handle is null) return false;
-        try { return await handle.InvokeAsync<bool>("getInitialPaused"); }
-        catch { return false; }
-    }
-
-    public async Task<bool> StoriesCarouselSetPaused(IJSObjectReference? handle, bool paused)
-    {
-        if (handle is null) return paused;
-        try { return await handle.InvokeAsync<bool>("setPaused", paused); }
-        catch { return paused; }
-    }
-
-    public async Task StoriesCarouselSetSpeed(IJSObjectReference? handle, double speed)
-    {
-        if (handle is null) return;
-        try { await handle.InvokeVoidAsync("setSpeed", speed); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    public async Task StoriesCarouselNext(IJSObjectReference? handle)
-    {
-        if (handle is null) return;
-        try { await handle.InvokeVoidAsync("next"); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    public async Task StoriesCarouselPrev(IJSObjectReference? handle)
-    {
-        if (handle is null) return;
-        try { await handle.InvokeVoidAsync("prev"); }
-        catch { /* نادیده گرفتن */ }
-    }
-
-    public async Task StoriesCarouselDispose(IJSObjectReference? handle)
+    public async Task CoverflowCarouselDispose(IJSObjectReference? handle)
     {
         if (handle is null) return;
         try
