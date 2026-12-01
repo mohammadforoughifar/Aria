@@ -191,33 +191,9 @@ else
         </div>
     </section>
 
-    <!-- ============ Featured ============ -->
-    <section class="section">
-        <div class="wrap">
-            <div class="section__head section__head--split">
-                <div>
-                    <div class="section__eyebrow">منتخب</div>
-                    <h2 class="section__title">پرطرفدارترین ماژول‌ها</h2>
-                    <p class="section__sub">بر اساسِ تعداد نصبِ فعال و امتیازِ مشتریان در سه ماه گذشته.</p>
-                </div>
-            </div>
-
-            @if (featured is null)
-            {
-                <div class="prod-grid">
-                    @for (var i = 0; i < 3; i++) { <Skeleton Kind="card" /> }
-                </div>
-            }
-            else
-            {
-                <div class="prod-grid">
-                    @foreach (var p in featured)
-                    {
-                        <ProductCard Product="@p" />
-                    }
-                </div>
-            }
-        </div>
+    <!-- ============ Featured (کاروسل بی‌نهایت محصولات پرطرفدار) ============ -->
+    <section class="section" id="popularSection">
+        <PopularProductsCarousel Products="@featured" Speed="0.1" />
     </section>
 
     <!-- ============ مقایسه مدل‌های استقرار (ابری در برابر سرور اختصاصی) ============ -->
@@ -817,7 +793,12 @@ else
 
         var all = await productsTask;
         allProducts = all.Items;
-        featured = all.Items.Where(p => p.IsFeatured).Take(3).ToList();
+        featured = all.Items
+            .Where(p => p.IsActive && !string.Equals(p.CategorySlug, "bundles", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p => p.IsFeatured)
+            .ThenByDescending(p => p.Popularity)
+            .Take(10)
+            .ToList();
         if (categories.Any() && !categories.Any(c => c.Slug == estCategorySlug))
         {
             estCategorySlug = categories.FirstOrDefault(c => c.ProductCount > 0)?.Slug ?? categories[0].Slug;
