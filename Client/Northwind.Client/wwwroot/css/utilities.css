@@ -569,7 +569,8 @@ button.side__label.is-current { color: #fff; }
 .sms-tpl__code {
   padding: 9px 10px; border-radius: var(--r-sm);
   background: var(--ink-100); color: var(--ink-800);
-  font-family: var(--font-num, ui-monospace, monospace);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-feature-settings: "ss01" 0;
   font-size: var(--fs-sm); letter-spacing: .2px;
 }
 .sms-tpl__text {

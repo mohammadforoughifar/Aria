@@ -30,7 +30,8 @@
   opacity: 1;
   transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   direction: rtl;
-  font-family: var(--font-fa, 'Vazirmatn', system-ui, -apple-system, sans-serif);
+  font-family: var(--font-fa, "Vazirmatn", system-ui, -apple-system, sans-serif);
+  font-feature-settings: "ss01" 1;
 }
 
 .pvc-stage.is-launching {

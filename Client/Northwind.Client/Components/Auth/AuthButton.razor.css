@@ -10,7 +10,7 @@
   border: 1.5px solid rgba(96, 165, 250, 0.62);
   background: rgba(15, 29, 64, 0.36);
   color: #E0F2FE;
-  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   font-size: 0.96rem;
   font-weight: 700;
   line-height: 1;

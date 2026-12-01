@@ -32,7 +32,8 @@
   user-select: none;
   -webkit-user-select: none;
   background-color: var(--im-bg-deep);
-  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
+  font-feature-settings: "ss01" 1;
   contain: layout style size;
   will-change: opacity;
 }
@@ -124,7 +125,7 @@
   max-width: min(16ch, 92vw);
   margin: 0;
   color: var(--im-ink-dark);
-  font-family: "Vazirmatn", sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   font-weight: 900;
   font-size: clamp(2.1rem, 1.35rem + 3.6vw, 4.4rem);
   line-height: 1.24;
@@ -296,7 +297,7 @@
   color: #F8FAFC;
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 10px 26px -8px rgba(6, 16, 36, 0.52);
-  font-family: "Vazirmatn", sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
@@ -681,7 +682,7 @@
 .im-dock-caption__title {
   margin: 0;
   color: #F8FAFC;
-  font-family: "Vazirmatn", sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   font-weight: 800;
   font-size: clamp(1.24rem, 0.96rem + 1.15vw, 1.88rem);
   line-height: 1.32;
@@ -711,7 +712,7 @@
   color: #F8FAFC;
   border: 1px solid rgba(147, 197, 253, 0.34);
   box-shadow: 0 10px 26px -8px rgba(6, 16, 36, 0.55);
-  font-family: "Vazirmatn", sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   font-size: 0.84rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -928,7 +929,7 @@
   border-radius: 13px;
   direction: rtl;
   text-align: right;
-  font-family: "Vazirmatn", sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   letter-spacing: 0;
   background: linear-gradient(108deg, rgba(6, 16, 36, 0.90) 0%, rgba(30, 58, 138, 0.90) 46%, rgba(37, 99, 235, 0.92) 78%, rgba(96, 165, 250, 0.94) 100%);
   border: 1px solid rgba(147, 197, 253, 0.52);
@@ -1015,7 +1016,7 @@
   border: 1px solid rgba(147, 197, 253, 0.45);
   box-shadow: 0 12px 32px -10px rgba(6, 16, 36, 0.85);
   color: #F8FAFC;
-  font-family: "Vazirmatn", sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   font-size: clamp(0.76rem, 0.7rem + 0.22vw, 0.88rem);
   font-weight: 500;
   letter-spacing: 0;

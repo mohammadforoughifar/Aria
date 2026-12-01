@@ -242,7 +242,7 @@
 
 .auth-card__title {
   margin: 0;
-  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
   font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.75rem);
   font-weight: 800;
   line-height: 1.3;

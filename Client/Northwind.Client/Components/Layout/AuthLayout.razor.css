@@ -13,7 +13,8 @@
   overflow-x: hidden;
   background-color: #030816;
   color: #F8FAFC;
-  font-family: "Vazirmatn", system-ui, sans-serif;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, sans-serif);
+  font-feature-settings: "ss01" 1;
   letter-spacing: 0;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);

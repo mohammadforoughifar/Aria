@@ -56,10 +56,13 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
+  font-family: var(--font-fa);
+  font-feature-settings: "ss01" 1;
 }
 
 body {
   font-family: var(--font-fa);
+  font-feature-settings: "ss01" 1;
   font-size: var(--fs-md);
   line-height: var(--lh-body);
   color: var(--text);
@@ -101,14 +104,23 @@ code, kbd, pre, samp, .ltr {
   direction: ltr;
   unicode-bidi: isolate;
   font-family: var(--font-mono);
+  font-feature-settings: "ss01" 0, "tnum" 1;
 }
 .num, .amount, .money {
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
+  font-feature-settings: "ss01" 1, "tnum" 1;
   letter-spacing: 0;
   white-space: nowrap;
 }
-/* اعداد در جریان متن فارسی بهتر است فارسی باشند، ولی ارقامِ جدولیِ مالی یکنواخت */
+/* اعداد در جریان متن فارسی با ss01 فارسی‌اند؛ ورودی‌های LTR و ارقام لاتین با ss01=0 ثابت می‌مانند */
+.num--lat,
+input[type="email"],
+input[type="password"],
+input[type="url"],
+input[dir="ltr"],
+textarea[dir="ltr"] {
+  font-feature-settings: "ss01" 0, "tnum" 1;
+}
 .num--lat { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
 
 /* ------------------------------ Selection & focus ------------------------- */

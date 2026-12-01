@@ -90,7 +90,8 @@
   --sh-accent: 0 10px 26px -8px rgba(245, 158, 11, .42);
 
   /* ---------- تایپوگرافی ---------- */
-  --font-fa: "Vazirmatn", "IRANSansX", "IRANSans", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-fa: "Vazirmatn", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --font-num: var(--font-fa);
   --font-mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 
   --fs-xs:.750rem; --fs-sm:.8125rem; --fs-base:.875rem; --fs-md:.9375rem;
