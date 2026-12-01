@@ -1,0 +1,297 @@
+@*
+    انتخاب‌گرِ تاریخِ شمسی — جایِ <input type="date"> و type="datetime-local" که
+    تقویمِ میلادی و رابطِ انگلیسی نشان می‌دادند.
+
+    · ورودیِ متنی: کاربر می‌تواند «۱۴۰۴/۰۹/۱۰» را تایپ کند (ارقامِ فارسی هم قبول است).
+    · پاپ‌آپ: تقویمِ ماهانه با ارقامِ فارسی، ستون‌ها از شنبه، جمعه‌ها رنگی، «امروز» و
+      روزِ انتخاب‌شده مشخص.
+    · IncludeTime: انتخابِ ساعت و دقیقه (برایِ کمپین‌ها و زمان‌بندیِ نصب).
+    · مقدارها همیشه DateTime محلی‌اند؛ تبدیل به UTC کارِ صفحه‌ای است که ذخیره می‌کند.
+*@
+
+<div class="jdp @(Disabled ? "is-disabled" : "")">
+    <div class="jdp__field @(open ? "is-open" : "")">
+        <button type="button" class="jdp__trigger" @onclick="Toggle" disabled="@Disabled"
+                aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
+                aria-label="باز کردنِ تقویمِ شمسی">
+            <Icon Name="calendar" Size="15" />
+        </button>
+
+        <input class="input jdp__input" value="@text" placeholder="@(Placeholder ?? "۱۴۰۴/۰۹/۱۰")"
+               disabled="@Disabled"
+               @oninput="OnType" @onfocus="OnFocus" @onkeydown="OnKeyDown"
+               aria-label="تاریخِ شمسی" />
+
+        @if (ShowClear && Value is not null && !Disabled)
+        {
+            <button type="button" class="jdp__clear" @onclick="Clear" aria-label="پاک کردنِ تاریخ">
+                <Icon Name="x" Size="13" />
+            </button>
+        }
+    </div>
+
+    @if (open)
+    {
+        <div class="jdp__scrim" @onclick="Close" aria-hidden="true"></div>
+
+        <div class="jdp__pop" role="dialog" aria-label="تقویمِ شمسی" @onkeydown="OnKeyDown" tabindex="-1">
+            <div class="jdp__head">
+                <button type="button" class="jdp__nav" @onclick="() => ShiftMonth(-1)" aria-label="ماهِ قبل">
+                    <Icon Name="chevron-right" Size="15" />
+                </button>
+
+                <div class="jdp__title">
+                    <span class="jdp__month">@Jalali.MonthName(viewMonth)</span>
+                    <span class="jdp__year">@Helpers.Fa.Num(viewYear)</span>
+                </div>
+
+                <button type="button" class="jdp__nav" @onclick="() => ShiftMonth(1)" aria-label="ماهِ بعد">
+                    <Icon Name="chevron-left" Size="15" />
+                </button>
+            </div>
+
+            <div class="jdp__quick">
+                <button type="button" class="jdp__quick-btn" @onclick="GoToday">امروز</button>
+                <select class="jdp__select" value="@viewMonth" @onchange="OnMonthPicked" aria-label="ماه">
+                    @for (var m = 1; m <= 12; m++)
+                    {
+                        <option value="@m">@Jalali.MonthName(m)</option>
+                    }
+                </select>
+                <select class="jdp__select" value="@viewYear" @onchange="OnYearPicked" aria-label="سال">
+                    @for (var y = Jalali.ToJalali(DateTime.Now).Year - 5; y <= Jalali.ToJalali(DateTime.Now).Year + 5; y++)
+                    {
+                        <option value="@y">@Helpers.Fa.Num(y)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="jdp__grid jdp__grid--head">
+                @foreach (var w in Jalali.WeekDays)
+                {
+                    <span class="jdp__weekday">@w</span>
+                }
+            </div>
+
+            <div class="jdp__grid">
+                @for (var i = 0; i < Jalali.FirstWeekdayOffset(viewYear, viewMonth); i++)
+                {
+                    <span class="jdp__cell jdp__cell--empty"></span>
+                }
+
+                @for (var day = 1; day <= Jalali.DaysInMonth(viewYear, viewMonth); day++)
+                {
+                    var d = day;
+                    var date = Jalali.ToGregorian(viewYear, viewMonth, d);
+                    var isSelected = Value is not null && SameDay(Value.Value, date);
+                    var isToday = SameDay(DateTime.Now, date);
+                    var isFriday = Jalali.IsFriday(date);
+
+                    <button type="button"
+                            class="jdp__cell @(isSelected ? "is-selected" : "") @(isToday ? "is-today" : "") @(isFriday ? "is-holiday" : "")"
+                            @onclick="() => PickDay(d)"
+                            aria-label="@Jalali.FormatLong(date)"
+                            aria-pressed="@(isSelected ? "true" : "false")">
+                        @Helpers.Fa.Num(d)
+                    </button>
+                }
+            </div>
+
+            @if (IncludeTime)
+            {
+                <div class="jdp__time">
+                    <span class="jdp__time-label"><Icon Name="clock" Size="13" /> ساعت</span>
+
+                    <select class="jdp__select" value="@hour" @onchange="OnHourPicked" aria-label="ساعت">
+                        @for (var h = 0; h < 24; h++)
+                        {
+                            <option value="@h">@Helpers.Fa.DigitsOf($"{h:00}")</option>
+                        }
+                    </select>
+
+                    <span class="jdp__colon">:</span>
+
+                    <select class="jdp__select" value="@minute" @onchange="OnMinutePicked" aria-label="دقیقه">
+                        @foreach (var m in MinuteSteps())
+                        {
+                            <option value="@m">@Helpers.Fa.DigitsOf($"{m:00}")</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <div class="jdp__foot">
+                <span class="jdp__preview">@Jalali.FormatLongWithTime(Value)</span>
+                <button type="button" class="btn btn--primary btn--sm" @onclick="Close">تأیید</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>مقدارِ انتخاب‌شده (به وقتِ محلی).</summary>
+    [Parameter] public DateTime? Value { get; set; }
+
+    [Parameter] public EventCallback<DateTime?> ValueChanged { get; set; }
+
+    /// <summary>انتخابِ ساعت و دقیقه هم لازم است؟</summary>
+    [Parameter] public bool IncludeTime { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public bool ShowClear { get; set; } = true;
+
+    private bool open;
+    private string text = "";
+    private string? lastFormatted;
+
+    private int viewYear;
+    private int viewMonth;
+    private int hour;
+    private int minute;
+
+    protected override void OnParametersSet()
+    {
+        var formatted = Jalali.Format(Value);
+
+        // اگر مقدار از بیرون عوض شده باشد، متنِ کادر هم هم‌گام می‌شود؛ ولی
+        // وقتی کاربر در حالِ تایپ است، کارِ او را خراب نمی‌کنیم.
+        if (lastFormatted != formatted && !open)
+        {
+            text = formatted;
+            lastFormatted = formatted;
+        }
+
+        var basis = Value ?? DateTime.Now;
+        viewYear = Jalali.ToJalali(basis).Year;
+        viewMonth = Jalali.ToJalali(basis).Month;
+        hour = basis.Hour;
+        minute = basis.Minute;
+    }
+
+    private void Toggle()
+    {
+        if (open) { Close(); return; }
+
+        open = true;
+
+        var basis = Value ?? DateTime.Now;
+        viewYear = Jalali.ToJalali(basis).Year;
+        viewMonth = Jalali.ToJalali(basis).Month;
+        hour = basis.Hour;
+        minute = basis.Minute;
+    }
+
+    private void Close() => open = false;
+
+    private void OnFocus()
+    {
+        // تقویم فقط با دکمه/آیکون باز می‌شود تا هنگامِ تایپ مزاحم نشود.
+    }
+
+    private void ShiftMonth(int delta)
+    {
+        var total = viewYear * 12 + (viewMonth - 1) + delta;
+        viewYear = total / 12;
+        viewMonth = total % 12 + 1;
+    }
+
+    private void OnMonthPicked(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var m) && m is >= 1 and <= 12) viewMonth = m;
+    }
+
+    private void OnYearPicked(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var y) && y is > 1200 and < 1700) viewYear = y;
+    }
+
+    private async Task OnHourPicked(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var h) && h is >= 0 and <= 23)
+        {
+            hour = h;
+            await ApplyTime();
+        }
+    }
+
+    private async Task OnMinutePicked(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var m) && m is >= 0 and <= 59)
+        {
+            minute = m;
+            await ApplyTime();
+        }
+    }
+
+    private static IEnumerable<int> MinuteSteps()
+        => Enumerable.Range(0, 12).Select(i => i * 5);
+
+    private void GoToday()
+    {
+        var today = DateTime.Now;
+        var (y, m, _) = Jalali.ToJalali(today);
+        viewYear = y;
+        viewMonth = m;
+    }
+
+    private async Task PickDay(int day)
+    {
+        var date = Jalali.ToGregorian(viewYear, viewMonth, day, hour, minute);
+        await SetAsync(date);
+
+        if (!IncludeTime) open = false;
+    }
+
+    private async Task ApplyTime()
+    {
+        var basis = Value ?? Jalali.ToGregorian(viewYear, viewMonth, 1);
+        await SetAsync(new DateTime(basis.Year, basis.Month, basis.Day, hour, minute, 0, DateTimeKind.Unspecified));
+    }
+
+    private async Task Clear()
+    {
+        text = "";
+        lastFormatted = null;
+        open = false;
+        await ValueChanged.InvokeAsync(null);
+    }
+
+    private async Task OnType(ChangeEventArgs e)
+    {
+        text = e.Value?.ToString() ?? "";
+
+        if (Jalali.TryParse(text, out var parsed))
+        {
+            if (IncludeTime)
+                parsed = new DateTime(parsed.Year, parsed.Month, parsed.Day, hour, minute, 0, DateTimeKind.Unspecified);
+
+            lastFormatted = Jalali.Format(parsed);
+            await ValueChanged.InvokeAsync(parsed);
+        }
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Escape") Close();
+    }
+
+    private async Task SetAsync(DateTime date)
+    {
+        text = Jalali.Format(date);
+        lastFormatted = text;
+
+        if (IncludeTime)
+        {
+            hour = date.Hour;
+            minute = date.Minute;
+        }
+
+        await ValueChanged.InvokeAsync(date);
+    }
+
+    private static bool SameDay(DateTime a, DateTime b)
+        => a.Date == b.Date;
+}

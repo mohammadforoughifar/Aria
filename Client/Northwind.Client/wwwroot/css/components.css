@@ -1772,3 +1772,114 @@
 }
 /* پس‌زمینهٔ سفیدِ دکمه در تمِ تیره هم باید خوانا بماند */
 :root[data-theme="dark"] .campaign-bar__cta{background:#FDE68A; color:#3B1D04}
+
+/* ==========================================================================
+   انتخاب‌گرِ تاریخِ شمسی (JalaliDatePicker)
+   تقویمِ ماهانه، ستون‌ها از شنبه، ارقامِ فارسی. در RTL با همان نشانه‌هایِ رنگ.
+   ========================================================================== */
+.jdp{position:relative; width:100%}
+.jdp.is-disabled{opacity:.6}
+
+.jdp__field{
+  display:flex; align-items:center; gap:0;
+  border:1px solid var(--line); border-radius:var(--r-2); background:var(--surface);
+  overflow:hidden; transition:border-color .15s ease, box-shadow .15s ease;
+}
+.jdp__field.is-open{border-color:var(--brand-500); box-shadow:0 0 0 2px var(--brand-100)}
+.jdp__field:focus-within{border-color:var(--brand-500); box-shadow:0 0 0 2px var(--brand-100)}
+
+.jdp__trigger{
+  flex:none; display:inline-flex; align-items:center; justify-content:center;
+  width:34px; height:36px; border:0; border-inline-end:1px solid var(--line);
+  background:var(--ink-50); color:var(--text-2); cursor:pointer;
+}
+.jdp__trigger:hover{background:var(--ink-100); color:var(--brand-700)}
+
+.jdp__input{
+  flex:1; min-width:0; border:0 !important; border-radius:0 !important;
+  box-shadow:none !important; background:transparent;
+  direction:ltr; text-align:center; font-variant-numeric:tabular-nums;
+  padding:8px 10px; color:var(--text);
+}
+.jdp__input:focus{outline:none}
+
+.jdp__clear{
+  flex:none; display:inline-flex; align-items:center; justify-content:center;
+  width:28px; height:28px; margin-inline-end:4px; border:0; border-radius:50%;
+  background:transparent; color:var(--text-3); cursor:pointer;
+}
+.jdp__clear:hover{background:var(--bad-50); color:var(--bad-700)}
+
+.jdp__scrim{position:fixed; inset:0; z-index:60}
+
+.jdp__pop{
+  position:absolute; z-index:61; top:calc(100% + 6px); inset-inline-start:0;
+  width:288px; padding:10px;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-lg); box-shadow:var(--sh-lg);
+}
+
+.jdp__head{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px}
+.jdp__nav{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:28px; height:28px; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); color:var(--text-2); cursor:pointer;
+}
+.jdp__nav:hover{background:var(--ink-50); color:var(--brand-700)}
+.jdp__title{display:flex; align-items:baseline; gap:6px; font-weight:800}
+.jdp__month{font-size:var(--fs-sm)}
+.jdp__year{font-size:11px; color:var(--text-3)}
+
+.jdp__quick{display:flex; align-items:center; gap:6px; margin-bottom:8px}
+.jdp__quick-btn{
+  flex:none; padding:4px 9px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--brand-200); background:var(--brand-50); color:var(--brand-700);
+  font-size:11px; font-weight:700;
+}
+.jdp__quick-btn:hover{background:var(--brand-100)}
+
+.jdp__select{
+  flex:1; min-width:0; height:28px; padding:0 6px;
+  border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); color:var(--text); font-size:11px; font-family:inherit;
+}
+
+.jdp__grid{display:grid; grid-template-columns:repeat(7, 1fr); gap:3px}
+.jdp__grid--head{margin-bottom:4px}
+.jdp__weekday{
+  text-align:center; font-size:11px; font-weight:700; color:var(--text-3); padding:2px 0;
+}
+
+.jdp__cell{
+  display:flex; align-items:center; justify-content:center;
+  height:32px; border:0; border-radius:8px; background:transparent;
+  color:var(--text); font-size:12px; font-family:inherit; cursor:pointer;
+  font-variant-numeric:tabular-nums;
+}
+.jdp__cell:hover{background:var(--ink-100)}
+.jdp__cell--empty{cursor:default; background:transparent !important}
+.jdp__cell.is-holiday{color:var(--bad-600)}
+.jdp__cell.is-today{box-shadow:inset 0 0 0 1.5px var(--brand-300); font-weight:800}
+.jdp__cell.is-selected{
+  background:var(--brand-600); color:#fff; font-weight:800;
+  box-shadow:var(--sh-brand);
+}
+.jdp__cell.is-selected.is-holiday{color:#fff}
+
+.jdp__time{
+  display:flex; align-items:center; gap:6px;
+  margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft);
+}
+.jdp__time-label{display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--text-3); flex:none}
+.jdp__time .jdp__select{flex:none; width:66px}
+.jdp__colon{color:var(--text-3); font-weight:800}
+
+.jdp__foot{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft);
+}
+.jdp__preview{font-size:11px; color:var(--text-3)}
+
+@media (max-width:480px){
+  .jdp__pop{width:min(282px, calc(100vw - 32px)); inset-inline-start:0}
+}

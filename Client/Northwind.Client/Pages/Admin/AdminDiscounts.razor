@@ -90,7 +90,7 @@
             </div>
             <label class="field">
                 <span class="field__label">تاریخ انقضا</span>
-                <input class="input input--ltr" style="text-align:left" type="date" @bind="form.ExpiresAt" />
+                <JalaliDatePicker Value="form.ExpiresAt" ValueChanged="v => form.ExpiresAt = v" />
                 <span class="field__hint">خالی = بدون محدودیتِ زمانی</span>
             </label>
             <label class="field">

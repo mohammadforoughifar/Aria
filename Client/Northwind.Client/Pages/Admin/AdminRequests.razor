@@ -231,7 +231,7 @@ else
 
                 <label class="field">
                     <span class="field__label">زمانِ قطعیِ نصب</span>
-                    <input class="input input--ltr" type="datetime-local" @bind="formScheduledAt" @bind:format="yyyy-MM-ddTHH:mm" />
+                    <JalaliDatePicker Value="formScheduledAt" ValueChanged="v => formScheduledAt = v" IncludeTime="true" />
                 </label>
 
                 <label class="field">
