@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Text;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Enums;
 using Northwind.Data.Persistence;
@@ -161,7 +162,10 @@ public sealed class CampaignService : ICampaignService
             var categories = c.Targets.Where(t => t.CategoryId is not null).Select(t => t.CategoryId!.Value).ToList();
 
             return new ActiveCampaignViewModel(
-                c.Id, c.Title, c.Occasion, c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
+                c.Id,
+                PersianTitles.DisplayOr(c.Title, "تخفیفِ مناسبتی"),
+                PersianTitles.Display(c.Occasion),
+                c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
                 products, categories,
                 categories.Where(categorySlugs.ContainsKey).Select(id => categorySlugs[id]).ToList(),
                 products.Count == 1 && categories.Count == 0 && productSlugs.TryGetValue(products[0], out var slug)

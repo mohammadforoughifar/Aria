@@ -671,8 +671,9 @@ else
     {
         try
         {
-            var page = await Api.GetProductsAsync(new ProductQuery { PageSize = 200 });
-            bundleCandidates = page.Items.Where(p => p.Id != productId).ToList();
+            // سقفِ pageSize در سرور ۱۰۰ است؛ ProductPaging صفحه‌ها را جمع می‌کند.
+            var all = await Api.FetchAsync(new ProductQuery { PageSize = 500, SortBy = "name", SortDir = "asc" });
+            bundleCandidates = all.Where(p => p.Id != productId).ToList();
 
             var bundle = await Api.GetBundleAsync(productId);
             if (bundle is null) return;

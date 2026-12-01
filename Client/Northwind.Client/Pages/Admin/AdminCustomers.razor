@@ -850,8 +850,8 @@ else
     {
         try
         {
-            var list = await Api.GetProductsAsync(new ProductQuery { PageSize = 200 });
-            productOptions = list.Items.ToList();
+            var list = await Api.FetchAsync(new ProductQuery { PageSize = 500, SortBy = "name", SortDir = "asc" });
+            productOptions = list.ToList();
         }
         catch (Exception ex) { Console.WriteLine("[stories] " + ex.Message); }
     }

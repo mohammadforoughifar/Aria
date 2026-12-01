@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Text;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Enums;
 using Northwind.Data.Persistence;
@@ -146,8 +147,10 @@ public sealed class CampaignPricingService : ICampaignPricingService
         var discount = p.UnitPriceToman - net;
         if (discount <= 0m) return CampaignQuote.None(p.UnitPriceToman);
 
+        // نام/مناسبت همان‌جا که از دیتابیس خوانده می‌شود فارسی می‌شود تا کارتِ
+        // محصول، سبد و فاکتور یک متنِ واحد و فارسی نشان دهند.
         return new CampaignQuote(
-            winner.Id, winner.Title, winner.Occasion, percentForDisplay,
+            winner.Id, PersianTitles.Display(winner.Title), PersianTitles.Display(winner.Occasion), percentForDisplay,
             p.UnitPriceToman, net, discount, winner.EndsAt,
             percentOfPrice * 100m, winner.MaxDiscountPerUnitToman);
     }

@@ -111,7 +111,16 @@
             <label class="field">
                 <span class="field__label">نامِ کمپین <span class="field__req">*</span></span>
                 <input class="input" @bind="form.Title" placeholder="یلدایِ ۱۴۰۴" />
-                <span class="field__hint">همین نام رویِ کارتِ محصول و در سبد به مشتری نشان داده می‌شود.</span>
+                <span class="field__hint">
+                    همین نام رویِ کارتِ محصول، در سبد و در نوارِ مناسبتی به مشتری نشان داده می‌شود — فارسی بنویسید.
+                </span>
+                @if (form.Title.Length > 0 && !LooksPersian(form.Title))
+                {
+                    <span class="field__hint" style="color:var(--warn-700,#92400E)">
+                        این نام لاتین است؛ ویترین معادلِ فارسیِ مناسبت را نشان می‌دهد («Yalda» ← «یلدا»)
+                        و اگر مناسبت شناخته نشود، «تخفیفِ مناسبتی».
+                    </span>
+                }
             </label>
 
             <div class="grid-2" style="gap:var(--sp-4)">
@@ -179,19 +188,73 @@
 
             <div class="field">
                 <span class="field__label">محصولات</span>
-                <input class="input" placeholder="جست‌وجوی محصول…" @bind="productSearch" @bind:event="oninput" />
-                <div style="max-height:200px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-2);padding:var(--sp-2);margin-top:6px">
-                    @foreach (var p in FilteredProducts())
-                    {
-                        <label class="check" style="padding:3px 0">
-                            <input type="checkbox" checked="@selectedProducts.Contains(p.Id)"
-                                   @onchange="e => ToggleProduct(p.Id, e)" />
-                            <span>@p.Name</span>
-                            <span class="tiny muted">@p.CategoryName</span>
-                        </label>
-                    }
-                </div>
-                <span class="field__hint">@Helpers.Fa.Num(selectedProducts.Count) محصول انتخاب شده.</span>
+
+                @if (productsLoading)
+                {
+                    <div style="border:1px solid var(--border);border-radius:var(--r-2);padding:var(--sp-2)">
+                        @for (var i = 0; i < 4; i++) { <Skeleton Kind="row" /> }
+                    </div>
+                }
+                else if (productsError is not null)
+                {
+                    <div class="alert alert--bad" style="margin-bottom:var(--sp-2)">
+                        <Icon Name="alert" Size="15" /> @productsError
+                    </div>
+                    <button class="btn btn--secondary btn--sm" @onclick="LoadProductsAsync" disabled="@productsLoading">
+                        <Icon Name="refresh" Size="14" /> تلاشِ دوباره
+                    </button>
+                }
+                else if (products.Count == 0)
+                {
+                    <div class="alert alert--warn" style="margin-bottom:0">
+                        <Icon Name="package" Size="15" />
+                        هیچ محصولی در فروشگاه نیست. نخست از بخشِ «محصولات» یکی بسازید، سپس کمپین را ذخیره کنید.
+                    </div>
+                }
+                else
+                {
+                    <input class="input" placeholder="جست‌وجو در نام یا دستهٔ محصول…"
+                           value="@productSearch" @oninput="OnProductSearchChanged" />
+
+                    <div class="row-between tiny muted" style="margin-top:6px;gap:var(--sp-2)">
+                        <span>@Helpers.Fa.Num(visibleProducts.Count) از @Helpers.Fa.Num(products.Count) محصول</span>
+                        <span class="row-2" style="gap:var(--sp-2)">
+                            <button type="button" class="btn btn--ghost btn--sm" @onclick="SelectAllVisible"
+                                    disabled="@(visibleProducts.Count == 0)">
+                                انتخابِ همهٔ نتایج
+                            </button>
+                            @if (selectedProducts.Count > 0)
+                            {
+                                <button type="button" class="btn btn--ghost btn--sm" @onclick="ClearSelectedProducts">
+                                    پاک‌کردن
+                                </button>
+                            }
+                        </span>
+                    </div>
+
+                    <div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-2);padding:var(--sp-2);margin-top:6px">
+                        @if (visibleProducts.Count == 0)
+                        {
+                            <div class="tiny muted" style="padding:var(--sp-2) 0">
+                                محصولی با «@productSearch» پیدا نشد.
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var p in visibleProducts)
+                            {
+                                <label class="check" style="padding:3px 0;align-items:baseline">
+                                    <input type="checkbox" checked="@selectedProducts.Contains(p.Id)"
+                                           @onchange="e => ToggleProduct(p.Id, e)" />
+                                    <span class="clamp-1">@p.Name</span>
+                                    <span class="tiny muted" style="margin-inline-start:auto">@p.CategoryName</span>
+                                </label>
+                            }
+                        }
+                    </div>
+
+                    <span class="field__hint">@Helpers.Fa.Num(selectedProducts.Count) محصول انتخاب شده.</span>
+                }
             </div>
 
             @if (form.PercentOff is > 0 && previews.Count > 0)
@@ -229,6 +292,10 @@
     private IReadOnlyList<CategoryDto> categories = Array.Empty<CategoryDto>();
     private IReadOnlyList<ProductListItemDto> products = Array.Empty<ProductListItemDto>();
 
+    private bool productsLoading = true;
+    private string? productsError;
+    private List<ProductListItemDto> visibleProducts = new();
+
     private string? editingId;
     private string? error;
     private bool saving;
@@ -243,17 +310,94 @@
     protected override async Task OnInitializedAsync()
     {
         await Reload();
+        await LoadLookupsAsync();
+    }
 
+    /// <summary>
+    /// دسته‌ها و محصولاتِ فهرستِ انتخاب. خطا پنهان نمی‌شود: اگر فهرست نیاید،
+    /// همان‌جا در فرم پیامِ فارسی و دکمهٔ «تلاشِ دوباره» نشان داده می‌شود
+    /// (پیش‌تر جعبهٔ محصولات بی‌صدا خالی می‌ماند و مدیر فکر می‌کرد محصولی نیست).
+    /// </summary>
+    private async Task LoadLookupsAsync()
+    {
         try
         {
             categories = await Api.GetCategoriesAsync(true);
-            var page = await Api.GetProductsAsync(new ProductQuery { PageSize = 200 });
-            products = page.Items;
         }
         catch
         {
-            // فهرستِ انتخاب فقط برایِ راحتیِ مدیر است؛ نبودش کمپین را نمی‌شکند.
+            categories = Array.Empty<CategoryDto>();
         }
+
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        productsLoading = true;
+        productsError = null;
+        StateHasChanged();
+
+        try
+        {
+            // سقفِ سرور ۱۰۰ است؛ ProductPaging خودش صفحه‌ها را پشتِ‌سرِهم می‌خواند.
+            products = await Api.FetchAsync(new ProductQuery { PageSize = 500, SortBy = "name", SortDir = "asc" });
+
+            if (products.Count == 0)
+                productsError = "فهرستِ محصولات از سرور نیامد. اتصال به سرور را بررسی کنید و دوباره تلاش کنید.";
+
+            ApplyProductFilter();
+        }
+        catch (Exception ex)
+        {
+            products = Array.Empty<ProductListItemDto>();
+            visibleProducts = new List<ProductListItemDto>();
+            productsError = "فهرستِ محصولات خوانده نشد: " + ex.Message;
+        }
+        finally
+        {
+            productsLoading = false;
+        }
+    }
+
+    private void ApplyProductFilter()
+    {
+        IEnumerable<ProductListItemDto> query = products;
+
+        var term = NormalizePersian(productSearch);
+        if (term.Length > 0)
+        {
+            query = query.Where(p =>
+                NormalizePersian(p.Name).Contains(term, StringComparison.Ordinal) ||
+                NormalizePersian(p.Tagline).Contains(term, StringComparison.Ordinal) ||
+                NormalizePersian(p.CategoryName).Contains(term, StringComparison.Ordinal));
+        }
+
+        visibleProducts = query.Take(200).ToList();
+    }
+
+    /// <summary>«ي/ك» عربی و نیم‌فاصله را یکی می‌کند تا جست‌وجویِ فارسی گم نشود.</summary>
+    private static string NormalizePersian(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+
+        var chars = text.Trim().ToLowerInvariant()
+            .Replace('ي', 'ی').Replace('ك', 'ک').Replace('\u200c', '\u0020')
+            .Replace('\u064b', ' ');
+
+        return string.Join(' ', chars.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private void SelectAllVisible()
+    {
+        foreach (var p in visibleProducts) selectedProducts.Add(p.Id);
+        RebuildPreview();
+    }
+
+    private void ClearSelectedProducts()
+    {
+        selectedProducts.Clear();
+        RebuildPreview();
     }
 
     private async Task Reload()
@@ -338,22 +482,25 @@
         RebuildPreview();
     }
 
-    private IEnumerable<ProductListItemDto> FilteredProducts()
+    private void OnProductSearchChanged(ChangeEventArgs e)
     {
-        var query = products.AsEnumerable();
-        if (!string.IsNullOrWhiteSpace(productSearch))
-            query = query.Where(p => p.Name.Contains(productSearch, StringComparison.OrdinalIgnoreCase));
-
-        return query.Take(120);
+        productSearch = e.Value?.ToString();
+        ApplyProductFilter();
     }
 
     private void RebuildPreview()
     {
         previews = new();
 
+        // تطبیق با اسلاگ (پایدار) نه نامِ دسته.
+        var selectedSlugs = categories
+            .Where(c => selectedCategories.Contains(c.Id))
+            .Select(c => c.Slug)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var picked = products
-            .Where(p => selectedProducts.Contains(p.Id)
-                     || selectedCategories.Any(cid => categories.Any(c => c.Id == cid && c.Name == p.CategoryName)))
+            .Where(p => selectedProducts.Contains(p.Id) ||
+                        (p.CategorySlug is not null && selectedSlugs.Contains(p.CategorySlug)))
             .Take(4)
             .ToList();
 
@@ -440,6 +587,20 @@
         if (editingId == c.Id) New();
         Toast.Push("حذف شد", c.Title, ToastTone.Info);
         await Reload();
+    }
+
+    /// <summary>
+    /// فقط برایِ راهنماییِ همان لحظهٔ تایپ. مرجعِ نهاییِ فارسی‌سازی سرور است
+    /// (<c>Northwind.Core.Text.PersianTitles</c>) — این‌جا هیچ تصمیمی گرفته نمی‌شود.
+    /// </summary>
+    private static bool LooksPersian(string text)
+    {
+        foreach (var ch in text)
+        {
+            if (ch >= '\u0621' && ch <= '\u06FF' && !char.IsDigit(ch)) return true;
+        }
+
+        return false;
     }
 
     private static string? Nullify(string? value)
