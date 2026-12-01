@@ -58,4 +58,35 @@ public sealed class CampaignInput
 public sealed record ActiveCampaignViewModel(
     Guid Id, string Title, string? Occasion, int PercentOff,
     DateTime StartsAt, DateTime EndsAt, bool IncludesBundles,
-    IReadOnlyList<Guid> ProductIds, IReadOnlyList<Guid> CategoryIds);
+    IReadOnlyList<Guid> ProductIds, IReadOnlyList<Guid> CategoryIds,
+    /// <summary>نشانیِ دسته‌ها — برایِ ساختنِ پیوندِ «مشاهدهٔ تخفیف‌ها» در نوارِ مناسبتی.</summary>
+    IReadOnlyList<string> CategorySlugs,
+    /// <summary>نشانیِ محصول — وقتی کمپین فقط یک محصول را هدف گرفته.</summary>
+    string? TopProductSlug);
+
+/* ===================== گزارشِ فروشِ کمپین‌ها (پنل) ===================== */
+
+/// <summary>یک ردیفِ گزارش: یک کمپین در بازهٔ سفارش‌هایِ پرداخت‌شده.</summary>
+public sealed record CampaignReportRowViewModel(
+    Guid CampaignId, string Title, string? Occasion, int PercentOff,
+    bool IsActive, DateTime StartsAt, DateTime EndsAt,
+    /// <summary>نامِ کمپین در لحظهٔ فروش؛ اگر کمپین بعداً حذف شده باشد همین می‌ماند.</summary>
+    string? SnapshotTitle,
+    int OrderCount, int UnitCount,
+    /// <summary>فروشِ پیش از تخفیف (قیمتِ کاتالوگ × تعداد).</summary>
+    decimal GrossToman,
+    /// <summary>تخفیفی که همین کمپین داده است.</summary>
+    decimal DiscountToman,
+    /// <summary>فروشِ خالصِ پس از تخفیفِ کمپین.</summary>
+    decimal NetToman,
+    DateTime? LastSaleAt,
+    /// <summary>کمپین از پایگاه‌داده حذف شده و فقط در تاریخچهٔ سفارش‌ها مانده است.</summary>
+    bool IsDeleted);
+
+public sealed record CampaignReportViewModel(
+    IReadOnlyList<CampaignReportRowViewModel> Rows,
+    int CampaignCount, int OrderCount, int UnitCount,
+    decimal GrossToman, decimal DiscountToman, decimal NetToman,
+    DateTime? FirstSaleAt, DateTime? LastSaleAt,
+    /// <summary>سفارش‌هایی که هیچ کمپینی رویشان نبوده — برایِ مقایسه.</summary>
+    decimal NonCampaignNetToman);

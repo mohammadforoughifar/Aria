@@ -1,0 +1,161 @@
+@page "/dashboard/admin/campaigns/report"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+
+<PageTitle>گزارشِ فروشِ کمپین‌ها — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">گزارشِ فروشِ کمپین‌ها</h1>
+        <p class="page-sub">
+            هر کمپین چقدر فروخت و چقدر تخفیف داد. فقط سفارش‌هایِ <b>پرداخت‌شده</b>
+            (پرداخت‌شده، در حالِ پردازش، تکمیل‌شده) شمرده می‌شوند.
+        </p>
+    </div>
+    <a class="btn btn--secondary btn--sm" href="/dashboard/admin/campaigns">
+        <Icon Name="chevron-right" Size="14" /> بازگشت به کمپین‌ها
+    </a>
+</div>
+
+@if (report is null)
+{
+    <div class="card card--pad">
+        <Skeleton Kind="row" /><Skeleton Kind="row" /><Skeleton Kind="row" />
+    </div>
+}
+else
+{
+    <div class="grid-4" style="gap:var(--sp-4);margin-bottom:var(--sp-5)">
+        <div class="card card--pad">
+            <div class="tiny muted">فروشِ خالصِ کمپین‌ها</div>
+            <div class="num" style="font-size:var(--fs-xl);font-weight:800">@Helpers.Fa.Money(report.NetToman)</div>
+            <div class="tiny muted">تومان</div>
+        </div>
+        <div class="card card--pad">
+            <div class="tiny muted">تخفیفِ داده‌شده</div>
+            <div class="num" style="font-size:var(--fs-xl);font-weight:800;color:var(--bad-700)">@Helpers.Fa.Money(report.DiscountToman)</div>
+            <div class="tiny muted">
+                از @Helpers.Fa.Money(report.GrossToman) تومانِ قیمتِ کاتالوگ
+            </div>
+        </div>
+        <div class="card card--pad">
+            <div class="tiny muted">سفارش‌هایِ دارای تخفیف</div>
+            <div class="num" style="font-size:var(--fs-xl);font-weight:800">@Helpers.Fa.Num(report.OrderCount)</div>
+            <div class="tiny muted">@Helpers.Fa.Num(report.UnitCount) قلم کالا در @Helpers.Fa.Num(report.CampaignCount) کمپین</div>
+        </div>
+        <div class="card card--pad">
+            <div class="tiny muted">فروشِ بدونِ کمپین (مقایسه)</div>
+            <div class="num" style="font-size:var(--fs-xl);font-weight:800">@Helpers.Fa.Money(report.NonCampaignNetToman)</div>
+            <div class="tiny muted">
+                @if (report.LastSaleAt is { } last)
+                {
+                    <span>آخرین فروشِ کمپینی: @Helpers.Fa.Date(last)</span>
+                }
+                else
+                {
+                    <span>هنوز فروشی با کمپین ثبت نشده</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card table-wrap">
+        @if (report.Rows.Count == 0)
+        {
+            <EmptyState Icon="percent" Title="هنوز فروشی با کمپین ثبت نشده"
+                        Text="به‌محضِ نخستین سفارشِ پرداخت‌شده‌ای که کالایش تخفیفِ مناسبتی داشته، این‌جا پُر می‌شود.">
+                <a class="btn btn--primary btn--sm" href="/dashboard/admin/campaigns">ساختِ کمپین</a>
+            </EmptyState>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>کمپین</th>
+                            <th>درصد</th>
+                            <th>سفارش</th>
+                            <th>قلم</th>
+                            <th>فروشِ پایه</th>
+                            <th>تخفیف</th>
+                            <th>فروشِ خالص</th>
+                            <th>سهم از فروش</th>
+                            <th>آخرین فروش</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in report.Rows)
+                        {
+                            var share = report.NetToman <= 0 ? 0 : (double)(r.NetToman / report.NetToman);
+                            <tr>
+                                <td>
+                                    <div class="strong">
+                                        @r.Title
+                                        @if (r.IsDeleted)
+                                        {
+                                            <span class="badge badge--soft tiny" title="کمپین از پنل حذف شده؛ نام از تاریخچهٔ سفارش‌ها خوانده شده">حذف‌شده</span>
+                                        }
+                                    </div>
+                                    <div class="tiny muted">
+                                        @if (r.Occasion is not null) { <span>@r.Occasion</span> }
+                                        @if (r.IsActive)
+                                        {
+                                            <span class="badge badge--soft tiny">در حال اجرا</span>
+                                        }
+                                        else if (!r.IsDeleted)
+                                        {
+                                            <span class="badge badge--soft tiny">غیرفعال</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="num strong">@Helpers.Fa.Percent(r.PercentOff)</td>
+                                <td class="num">@Helpers.Fa.Num(r.OrderCount)</td>
+                                <td class="num">@Helpers.Fa.Num(r.UnitCount)</td>
+                                <td class="num">@Helpers.Fa.Money(r.GrossToman)</td>
+                                <td class="num" style="color:var(--bad-700)">−@Helpers.Fa.Money(r.DiscountToman)</td>
+                                <td class="num strong">@Helpers.Fa.Money(r.NetToman)</td>
+                                <td style="min-width:120px">
+                                    <Meter Value="@((int)Math.Round(share * 100))" Max="100" />
+                                    <div class="tiny muted num">@Helpers.Fa.Percent((int)Math.Round(share * 100))</div>
+                                </td>
+                                <td class="tiny muted num">
+                                    @(r.LastSaleAt is null ? "—" : Helpers.Fa.Date(r.LastSaleAt))
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td class="strong">جمع</td>
+                            <td>—</td>
+                            <td class="num strong">@Helpers.Fa.Num(report.OrderCount)</td>
+                            <td class="num strong">@Helpers.Fa.Num(report.UnitCount)</td>
+                            <td class="num strong">@Helpers.Fa.Money(report.GrossToman)</td>
+                            <td class="num strong" style="color:var(--bad-700)">−@Helpers.Fa.Money(report.DiscountToman)</td>
+                            <td class="num strong">@Helpers.Fa.Money(report.NetToman)</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private CampaignReportDto? report;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            report = await Api.GetCampaignReportAsync()
+                     ?? new CampaignReportDto(Array.Empty<CampaignReportRowDto>(), 0, 0, 0, 0m, 0m, 0m, null, null, 0m);
+        }
+        catch
+        {
+            report = new CampaignReportDto(Array.Empty<CampaignReportRowDto>(), 0, 0, 0, 0m, 0m, 0m, null, null, 0m);
+        }
+    }
+}

@@ -1670,3 +1670,105 @@
   background:var(--bad-50);border:1px solid var(--bad-200);display:flex;flex-direction:column;gap:4px}
 .disc-hero__label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--bad-700)}
 .disc-hero .disc-price__final{font-size:var(--fs-lg)}
+
+/* ==========================================================================
+   نوارِ مناسبتیِ بالایِ سایت (کمپین)
+   رنگ‌بندی: سرمه‌ایِ برند → کهرباییِ خرید، با هایلایتِ گرم؛ در تمِ تیره هم
+   خوانا می‌ماند. نوار در جریانِ صفحه است (sticky نیست) تا محتوا را نپوشاند.
+   ========================================================================== */
+.campaign-bar{
+  position:relative; overflow:hidden; color:#fff;
+  background:
+    radial-gradient(560px 120px at 88% 0%, rgba(245,158,11,.32), transparent 70%),
+    linear-gradient(96deg, var(--navy-900) 0%, #4A1D0E 52%, #7C2D12 82%, #92400E 100%);
+  border-bottom:1px solid rgba(245,158,11,.45);
+  isolation:isolate;
+}
+/* درخششِ نرم و آرام — با احترام به prefers-reduced-motion */
+.campaign-bar__glow{
+  position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:linear-gradient(100deg, transparent 20%, rgba(255,255,255,.10) 45%, transparent 70%);
+  transform:translateX(-30%);
+  animation:campaign-sheen 9s ease-in-out infinite;
+}
+@keyframes campaign-sheen{
+  0%,100%{transform:translateX(-40%)}
+  55%{transform:translateX(40%)}
+}
+@media (prefers-reduced-motion: reduce){
+  .campaign-bar__glow{animation:none;opacity:.5}
+}
+
+.campaign-bar__inner{
+  display:flex; align-items:center; gap:var(--sp-3);
+  padding:8px var(--sp-5);
+  max-width:1280px; margin:0 auto;
+}
+
+.campaign-bar__percent{
+  flex:none; font-weight:800; font-size:var(--fs-sm); line-height:1;
+  padding:6px 10px; border-radius:999px;
+  color:#3B1D04; background:linear-gradient(180deg,#FDE68A,#F59E0B);
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 4px 12px rgba(0,0,0,.22);
+}
+
+.campaign-bar__text{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1}
+.campaign-bar__title{
+  display:flex; align-items:center; gap:6px;
+  font-weight:700; font-size:var(--fs-sm);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.campaign-bar__occasion{
+  font-weight:600; font-size:11px;
+  padding:1px 7px; border-radius:999px;
+  background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.18);
+}
+.campaign-bar__meta{
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  font-size:11px; color:rgba(255,255,255,.80);
+}
+.campaign-bar__dot{opacity:.5}
+.campaign-bar__clock{display:inline-flex; align-items:center; gap:4px; color:#FDE68A; font-weight:600}
+.campaign-bar__more{
+  padding:1px 7px; border-radius:999px;
+  background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.16);
+}
+
+.campaign-bar__cta{
+  flex:none; display:inline-flex; align-items:center; gap:4px;
+  padding:6px 12px; border-radius:999px;
+  font-size:var(--fs-sm); font-weight:700; text-decoration:none;
+  color:#3B1D04; background:#fff;
+  box-shadow:0 4px 14px rgba(0,0,0,.22);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.campaign-bar__cta:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(0,0,0,.28); color:#3B1D04}
+.campaign-bar__cta:focus-visible{outline:2px solid #FDE68A; outline-offset:2px}
+
+.campaign-bar__close{
+  flex:none; display:inline-flex; align-items:center; justify-content:center;
+  width:26px; height:26px; border-radius:50%;
+  border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08);
+  color:#fff; cursor:pointer;
+}
+.campaign-bar__close:hover{background:rgba(255,255,255,.18)}
+
+/* موبایل: متن زیرِ هم، دکمهٔ کوچک‌تر، چیپِ درصد بالا */
+@media (max-width:720px){
+  .campaign-bar__inner{flex-wrap:wrap; gap:6px 8px; padding:8px var(--sp-3)}
+  .campaign-bar__percent{order:1}
+  .campaign-bar__cta{order:2; margin-inline-start:auto; padding:5px 10px; font-size:11px}
+  .campaign-bar__close{order:3}
+  .campaign-bar__text{order:4; flex-basis:100%}
+  .campaign-bar__title{font-size:12px}
+}
+
+/* در تمِ تیره، شروعِ نوار کمی روشن‌تر تا از پس‌زمینهٔ #0A1128 جدا شود */
+:root[data-theme="dark"] .campaign-bar{
+  background:
+    radial-gradient(560px 120px at 88% 0%, rgba(245,158,11,.26), transparent 70%),
+    linear-gradient(96deg, #14213D 0%, #4A1D0E 52%, #7C2D12 82%, #92400E 100%);
+  border-bottom-color:rgba(245,158,11,.55);
+}
+/* پس‌زمینهٔ سفیدِ دکمه در تمِ تیره هم باید خوانا بماند */
+:root[data-theme="dark"] .campaign-bar__cta{background:#FDE68A; color:#3B1D04}

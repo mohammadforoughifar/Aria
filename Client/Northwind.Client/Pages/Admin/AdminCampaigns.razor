@@ -13,9 +13,14 @@
             محصولات/دسته‌هایی که تخفیف می‌گیرند. تخفیف خودکار رویِ سایت، سبد و فاکتور اعمال می‌شود.
         </p>
     </div>
-    <button class="btn btn--primary btn--sm" @onclick="New">
-        <Icon Name="plus" Size="15" /> کمپین جدید
-    </button>
+    <div class="row-2" style="gap:var(--sp-2)">
+        <a class="btn btn--secondary btn--sm" href="/dashboard/admin/campaigns/report">
+            <Icon Name="chart" Size="15" /> گزارشِ فروشِ کمپین‌ها
+        </a>
+        <button class="btn btn--primary btn--sm" @onclick="New">
+            <Icon Name="plus" Size="15" /> کمپین جدید
+        </button>
+    </div>
 </div>
 
 @if (error is not null)

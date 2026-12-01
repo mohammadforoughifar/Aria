@@ -4,9 +4,14 @@
     <ApiStatusBanner />
 <ApiErrorBanner />
 <div class="site">
+    @* نوارِ مناسبتی بالایِ همه‌چیز — فقط وقتی کمپینی در حالِ اجراست دیده می‌شود. *@
+    <CampaignBar />
+
     <SiteHeader SiteName="@(settings?.SiteName ?? "فروغ آریا پارسیان")" LogoUrl="@settings?.LogoUrl" />
 
-    @if (!string.IsNullOrWhiteSpace(announcement))
+    @* اگر نوارِ کمپین بالاست، پیامِ عمومی زیرش تکرارِ بصری می‌شود؛ پس فقط
+       وقتی کمپینی نیست نمایش داده می‌شود. *@
+    @if (!string.IsNullOrWhiteSpace(announcement) && !CampaignBarVisible)
     {
         <div class="announce">
             <Icon Name="sparkles" Size="14" />
@@ -25,9 +30,25 @@
     private SiteSettingsDto? settings;
     private string announcement = "";
 
+    /// <summary>
+    /// آیا کمپینِ فعالی هست؟ برایِ اینکه پیامِ عمومیِ سایت زیرِ نوارِ مناسبتی
+    /// تکرار نشود. خطا ← «نیست» (بدونِ نوار، پیامِ عمومی می‌ماند).
+    /// </summary>
+    private bool CampaignBarVisible { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         settings = await Api.GetSettingsAsync();
         announcement = settings.Announcement;
+
+        try
+        {
+            var active = await Api.GetActiveCampaignsAsync();
+            CampaignBarVisible = active.Count > 0;
+        }
+        catch
+        {
+            CampaignBarVisible = false;
+        }
     }
 }

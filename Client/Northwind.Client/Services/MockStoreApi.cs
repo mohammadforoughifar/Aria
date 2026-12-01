@@ -1060,7 +1060,11 @@ public sealed class MockStoreApi : IStoreApi
                 .Select(c => new ActiveCampaignDto(
                     c.Id, c.Title, c.Occasion, c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
                     c.Targets.Where(t => t.ProductId is not null).Select(t => t.ProductId!).ToList(),
-                    c.Targets.Where(t => t.CategoryId is not null).Select(t => t.CategoryId!).ToList()))
+                    c.Targets.Where(t => t.CategoryId is not null).Select(t => t.CategoryId!).ToList(),
+                    c.Targets.Where(t => t.CategoryId is not null && t.Slug is not null).Select(t => t.Slug!).ToList(),
+                    c.Targets.Count(t => t.ProductId is not null) == 1 && c.Targets.All(t => t.CategoryId is null)
+                        ? c.Targets.First(t => t.ProductId is not null).Slug
+                        : null))
                 .ToList());
 
     private static string MockCampaignStatus(CampaignDto c)
@@ -1071,6 +1075,14 @@ public sealed class MockStoreApi : IStoreApi
         if (c.EndsAt < now) return "expired";
         return "active";
     }
+
+    /// <summary>
+    /// گزارش در حالتِ نمایشی ساخته نمی‌شود (سفارش‌هایِ نمونه تاریخچهٔ تخفیف ندارند)؛
+    /// همان ساختارِ خالی برگردانده می‌شود تا صفحه بدونِ خطا بالا بیاید.
+    /// </summary>
+    public Task<CampaignReportDto?> GetCampaignReportAsync()
+        => Task.FromResult<CampaignReportDto?>(new CampaignReportDto(
+            Array.Empty<CampaignReportRowDto>(), 0, 0, 0, 0m, 0m, 0m, null, null, 0m));
 
     /* ------------------------- پک‌هایِ سازمانی ------------------------- */
 

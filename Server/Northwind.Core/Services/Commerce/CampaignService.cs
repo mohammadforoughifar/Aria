@@ -3,6 +3,7 @@ using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Common;
 using Northwind.Core.Services.Common;
 using Northwind.Data.Entities.Commerce;
+using Northwind.Data.Enums;
 using Northwind.Data.Persistence;
 
 namespace Northwind.Core.Services.Commerce;
@@ -18,6 +19,9 @@ public interface ICampaignService
 
     /// <summary>کمپین‌هایِ همین لحظه فعال — برایِ ویترین.</summary>
     Task<IReadOnlyList<ActiveCampaignViewModel>> ActiveAsync(CancellationToken ct = default);
+
+    /// <summary>گزارشِ «هر کمپین چقدر فروخت» از رویِ ردیف‌هایِ سفارش.</summary>
+    Task<CampaignReportViewModel> ReportAsync(CancellationToken ct = default);
 }
 
 public sealed class CampaignService : ICampaignService
@@ -136,11 +140,101 @@ public sealed class CampaignService : ICampaignService
             .OrderByDescending(c => c.PercentOff)
             .ToListAsync(ct);
 
-        return rows.Select(c => new ActiveCampaignViewModel(
-            c.Id, c.Title, c.Occasion, c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
-            c.Targets.Where(t => t.ProductId is not null).Select(t => t.ProductId!.Value).ToList(),
-            c.Targets.Where(t => t.CategoryId is not null).Select(t => t.CategoryId!.Value).ToList()))
-            .ToList();
+        /* نشانی‌ها برایِ پیوندِ نوارِ مناسبتی لازم است: دسته ← /catalog?cat=slug،
+           و اگر کمپین فقط یک محصول باشد ← /products/slug. یک کوئری برایِ همه. */
+        var productIds = rows.SelectMany(c => c.Targets).Where(t => t.ProductId is not null)
+            .Select(t => t.ProductId!.Value).Distinct().ToList();
+        var categoryIds = rows.SelectMany(c => c.Targets).Where(t => t.CategoryId is not null)
+            .Select(t => t.CategoryId!.Value).Distinct().ToList();
+
+        var productSlugs = await _db.Products.AsNoTracking()
+            .Where(p => productIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.Slug }).ToDictionaryAsync(x => x.Id, x => x.Slug, ct);
+
+        var categorySlugs = await _db.Categories.AsNoTracking()
+            .Where(c => categoryIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Slug }).ToDictionaryAsync(x => x.Id, x => x.Slug, ct);
+
+        return rows.Select(c =>
+        {
+            var products = c.Targets.Where(t => t.ProductId is not null).Select(t => t.ProductId!.Value).ToList();
+            var categories = c.Targets.Where(t => t.CategoryId is not null).Select(t => t.CategoryId!.Value).ToList();
+
+            return new ActiveCampaignViewModel(
+                c.Id, c.Title, c.Occasion, c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
+                products, categories,
+                categories.Where(categorySlugs.ContainsKey).Select(id => categorySlugs[id]).ToList(),
+                products.Count == 1 && categories.Count == 0 && productSlugs.TryGetValue(products[0], out var slug)
+                    ? slug
+                    : null);
+        }).ToList();
+    }
+
+    public async Task<CampaignReportViewModel> ReportAsync(CancellationToken ct = default)
+    {
+        /* فقط سفارش‌هایی که پول گرفته‌اند شمرده می‌شوند؛ سفارشِ در انتظار یا
+           لغوشده نباید «فروشِ کمپین» را بالا ببرد. */
+        var counted = new[] { OrderStatus.Paid, OrderStatus.Processing, OrderStatus.Completed };
+
+        var grouped = await _db.OrderItems.AsNoTracking()
+            .Where(i => i.CampaignId != null && counted.Contains(i.Order!.Status))
+            .GroupBy(i => i.CampaignId!.Value)
+            .Select(g => new
+            {
+                CampaignId = g.Key,
+                OrderCount = g.Select(x => x.OrderId).Distinct().Count(),
+                UnitCount = g.Sum(x => x.Quantity),
+                Gross = g.Sum(x => x.UnitPriceBeforeDiscountToman * x.Quantity),
+                Discount = g.Sum(x => x.DiscountToman),
+                Net = g.Sum(x => x.LineTotalToman),
+                LastSale = g.Max(x => x.CreatedAt),
+                SnapshotTitle = g.Max(x => x.CampaignTitle)
+            })
+            .ToListAsync(ct);
+
+        var campaignIds = grouped.Select(g => g.CampaignId).ToList();
+
+        var campaigns = await _db.DiscountCampaigns.AsNoTracking()
+            .Where(c => campaignIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Title, c.Occasion, c.PercentOff, c.IsActive, c.StartsAt, c.EndsAt })
+            .ToListAsync(ct);
+
+        var rows = new List<CampaignReportRowViewModel>(grouped.Count);
+
+        foreach (var g in grouped.OrderByDescending(x => x.Net))
+        {
+            var c = campaigns.FirstOrDefault(x => x.Id == g.CampaignId);
+
+            rows.Add(new CampaignReportRowViewModel(
+                g.CampaignId,
+                c?.Title ?? g.SnapshotTitle ?? "کمپینِ حذف‌شده",
+                c?.Occasion,
+                c?.PercentOff ?? 0,
+                c?.IsActive ?? false,
+                c?.StartsAt ?? DateTime.MinValue,
+                c?.EndsAt ?? DateTime.MinValue,
+                g.SnapshotTitle,
+                g.OrderCount, g.UnitCount, g.Gross, g.Discount, g.Net,
+                g.LastSale == default ? null : DateTime.SpecifyKind(g.LastSale, DateTimeKind.Utc),
+                c is null));
+        }
+
+        // فروشِ بدونِ کمپین — عددِ مقایسه‌ای برایِ مدیر.
+        var nonCampaignNet = await _db.OrderItems.AsNoTracking()
+            .Where(i => i.CampaignId == null && counted.Contains(i.Order!.Status))
+            .SumAsync(i => (decimal?)i.LineTotalToman, ct) ?? 0m;
+
+        return new CampaignReportViewModel(
+            rows,
+            rows.Count,
+            rows.Sum(r => r.OrderCount),
+            rows.Sum(r => r.UnitCount),
+            rows.Sum(r => r.GrossToman),
+            rows.Sum(r => r.DiscountToman),
+            rows.Sum(r => r.NetToman),
+            rows.Where(r => r.LastSaleAt is not null).Min(r => r.LastSaleAt),
+            rows.Where(r => r.LastSaleAt is not null).Max(r => r.LastSaleAt),
+            nonCampaignNet);
     }
 
     /* ------------------------------ درونی ------------------------------ */

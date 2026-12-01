@@ -33,6 +33,13 @@ public sealed class CampaignsController : ControllerBase
     public Task<PagedViewModel<CampaignViewModel>> List([FromQuery] ListQuery query, CancellationToken ct)
         => _campaigns.ListAsync(query, ct);
 
+    /// <summary>گزارشِ «هر کمپین چقدر فروخت» — فقط سفارش‌هایِ پرداخت‌شده.</summary>
+    [HttpGet("admin/campaigns/report")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<CampaignReportViewModel>(StatusCodes.Status200OK)]
+    public Task<CampaignReportViewModel> Report(CancellationToken ct)
+        => _campaigns.ReportAsync(ct);
+
     [HttpGet("admin/campaigns/{id:guid}")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType<CampaignViewModel>(StatusCodes.Status200OK)]

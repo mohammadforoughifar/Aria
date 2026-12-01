@@ -253,7 +253,21 @@ public sealed record V1Campaign(
 public sealed record V1ActiveCampaign(
     Guid Id, string Title, string? Occasion, int PercentOff,
     DateTime StartsAt, DateTime EndsAt, bool IncludesBundles,
-    IReadOnlyList<Guid> ProductIds, IReadOnlyList<Guid> CategoryIds);
+    IReadOnlyList<Guid> ProductIds, IReadOnlyList<Guid> CategoryIds,
+    IReadOnlyList<string> CategorySlugs, string? TopProductSlug);
+
+/// <summary>ردیفِ گزارشِ فروشِ یک کمپین.</summary>
+public sealed record V1CampaignReportRow(
+    Guid CampaignId, string Title, string? Occasion, int PercentOff,
+    bool IsActive, DateTime StartsAt, DateTime EndsAt, string? SnapshotTitle,
+    int OrderCount, int UnitCount, decimal GrossToman, decimal DiscountToman, decimal NetToman,
+    DateTime? LastSaleAt, bool IsDeleted);
+
+public sealed record V1CampaignReport(
+    IReadOnlyList<V1CampaignReportRow> Rows,
+    int CampaignCount, int OrderCount, int UnitCount,
+    decimal GrossToman, decimal DiscountToman, decimal NetToman,
+    DateTime? FirstSaleAt, DateTime? LastSaleAt, decimal NonCampaignNetToman);
 
 /// <summary>ترکیبِ پکِ سازمانی.</summary>
 public sealed record V1BundleModule(Guid ProductId, string Name, string Slug, decimal PriceToman, int Quantity);

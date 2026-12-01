@@ -192,6 +192,9 @@ public interface IStoreApi
     /// <summary>کمپین‌هایِ فعالِ همین لحظه — برایِ نشان/نوارِ مناسبتی در ویترین.</summary>
     Task<IReadOnlyList<ActiveCampaignDto>> GetActiveCampaignsAsync();
 
+    /// <summary>گزارشِ «هر کمپین چقدر فروخت» (فقط سفارش‌هایِ پرداخت‌شده).</summary>
+    Task<CampaignReportDto?> GetCampaignReportAsync();
+
     /* ----------------------- پک‌هایِ سازمانی (ترکیب) ----------------------- */
     Task<BundleDto?> GetBundleAsync(string productId);
     Task<BundleDto?> SaveBundleAsync(string productId, string mode, IReadOnlyList<BundleModuleDto> items);

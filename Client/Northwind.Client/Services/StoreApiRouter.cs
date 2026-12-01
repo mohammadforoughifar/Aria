@@ -1558,6 +1558,18 @@ public sealed class StoreApiRouter : IStoreApi
         return rows?.Select(ToActiveCampaign).ToList() ?? new List<ActiveCampaignDto>();
     }
 
+    public async Task<CampaignReportDto?> GetCampaignReportAsync()
+    {
+        var report = await _v1.GetAsync<V1CampaignReport>("api/v1/admin/campaigns/report");
+        if (report is null) return null;
+
+        return new CampaignReportDto(
+            report.Rows.Select(ToReportRow).ToList(),
+            report.CampaignCount, report.OrderCount, report.UnitCount,
+            report.GrossToman, report.DiscountToman, report.NetToman,
+            report.FirstSaleAt, report.LastSaleAt, report.NonCampaignNetToman);
+    }
+
     public async Task<BundleDto?> GetBundleAsync(string productId)
     {
         var b = await _v1.GetAsync<V1Bundle>($"api/v1/products/{RequireGuid(productId, "محصول")}/bundle");
@@ -1591,7 +1603,13 @@ public sealed class StoreApiRouter : IStoreApi
     private static ActiveCampaignDto ToActiveCampaign(V1ActiveCampaign c) => new(
         c.Id.ToString(), c.Title, c.Occasion, c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
         c.ProductIds.Select(x => x.ToString()).ToList(),
-        c.CategoryIds.Select(x => x.ToString()).ToList());
+        c.CategoryIds.Select(x => x.ToString()).ToList(),
+        c.CategorySlugs ?? Array.Empty<string>(), c.TopProductSlug);
+
+    private static CampaignReportRowDto ToReportRow(V1CampaignReportRow r) => new(
+        r.CampaignId.ToString(), r.Title, r.Occasion, r.PercentOff, r.IsActive,
+        r.StartsAt, r.EndsAt, r.SnapshotTitle, r.OrderCount, r.UnitCount,
+        r.GrossToman, r.DiscountToman, r.NetToman, r.LastSaleAt, r.IsDeleted);
 
     private static BundleDto ToBundle(V1Bundle b) => new(
         b.ProductId.ToString(), b.Mode,

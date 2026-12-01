@@ -1,0 +1,182 @@
+@*
+    نوارِ مناسبتیِ بالایِ سایت — از GET api/v1/campaigns/active
+
+    · فقط وقتی کمپینی در حالِ اجراست دیده می‌شود؛ در غیرِ این صورت هیچ فضایی نمی‌گیرد.
+    · بالاترین درصد نمایش داده می‌شود (سرور همین‌طور مرتب کرده) و اگر کمپینِ دیگری
+      هم باشد، شمارش با یک چیپِ کوچک می‌آید.
+    · بستنِ نوار برایِ همان کمپین به‌خاطر سپرده می‌شود (localStorage) تا آزاردهنده نشود.
+    · زمانِ باقی‌مانده هر ۳۰ ثانیه به‌روز می‌شود؛ متنِ فارسی و ارقامِ فارسی.
+*@
+@inject Services.IStoreApi Api
+@inject IJSRuntime JS
+@implements IDisposable
+
+@if (current is not null)
+{
+    <div class="campaign-bar" role="region" aria-label="تخفیفِ مناسبتی">
+        <div class="campaign-bar__glow" aria-hidden="true"></div>
+
+        <div class="campaign-bar__inner">
+            <span class="campaign-bar__percent">@Helpers.Fa.Percent(current.PercentOff)</span>
+
+            <div class="campaign-bar__text">
+                <span class="campaign-bar__title">
+                    <Icon Name="sparkles" Size="14" />
+                    @current.Title
+                    @if (!string.IsNullOrWhiteSpace(current.Occasion) &&
+                         !string.Equals(current.Occasion, current.Title, StringComparison.OrdinalIgnoreCase))
+                    {
+                        <span class="campaign-bar__occasion">@current.Occasion</span>
+                    }
+                </span>
+                <span class="campaign-bar__meta">
+                    تخفیف رویِ @TargetsText
+                    @if (RemainingText is { } remaining)
+                    {
+                        <span class="campaign-bar__dot" aria-hidden="true">•</span>
+                        <span class="campaign-bar__clock">
+                            <Icon Name="clock" Size="12" /> @remaining
+                        </span>
+                    }
+                    @if (others > 0)
+                    {
+                        <span class="campaign-bar__more">و @Helpers.Fa.Num(others) کمپینِ دیگر</span>
+                    }
+                </span>
+            </div>
+
+            <a class="campaign-bar__cta" href="@current.LinkUrl">
+                مشاهدهٔ تخفیف‌ها
+                <Icon Name="chevron-left" Size="13" />
+            </a>
+
+            <button type="button" class="campaign-bar__close" @onclick="Dismiss" aria-label="بستنِ نوار">
+                <Icon Name="x" Size="14" />
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private const string DismissKey = "nw.campaignBar.dismissed";
+
+    private IReadOnlyList<ActiveCampaignDto>? active;
+    private ActiveCampaignDto? current;
+    private int others;
+    private string? dismissedId;
+
+    private Timer? timer;
+
+    private string TargetsText => current is null ? ""
+        : current.ProductIds.Count == 1 && current.CategoryIds.Count == 0 ? "این محصول"
+        : current.CategoryIds.Count == 1 && current.ProductIds.Count == 0 ? "همهٔ محصولاتِ یک دسته"
+        : "محصولاتِ انتخاب‌شده";
+
+    private string? RemainingText => current is null ? null : Humanize(current.EndsAt);
+
+    protected override async Task OnInitializedAsync()
+    {
+        dismissedId = await ReadDismissedAsync();
+
+        try
+        {
+            active = await Api.GetActiveCampaignsAsync();
+        }
+        catch
+        {
+            // ویترین نباید به‌خاطرِ نبودِ شبکه خراب شود.
+            active = null;
+        }
+
+        Pick();
+
+        if (current is not null)
+        {
+            // زمانِ باقی‌مانده نباید کهنه بماند — هر ۳۰ ثانیه بازمحاسبه.
+            timer = new Timer(_ => _ = InvokeAsync(() =>
+            {
+                StateHasChanged();
+                return Task.CompletedTask;
+            }), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        }
+    }
+
+    private void Pick()
+    {
+        if (active is null || active.Count == 0)
+        {
+            current = null;
+            others = 0;
+            return;
+        }
+
+        // بالاترین درصد؛ اگر همان کمپین را قبلاً بسته باشد، اصلاً نشان نده.
+        var top = active.OrderByDescending(c => c.PercentOff).First();
+
+        if (top.Id == dismissedId)
+        {
+            current = null;
+            others = 0;
+            return;
+        }
+
+        current = top;
+        others = active.Count - 1;
+    }
+
+    private async Task Dismiss()
+    {
+        if (current is null) return;
+
+        dismissedId = current.Id;
+        current = null;
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", DismissKey, dismissedId);
+        }
+        catch
+        {
+            // مرورگرِ بی‌حافظه — نوار فقط همین‌بار بسته می‌ماند.
+        }
+    }
+
+    private async Task<string?> ReadDismissedAsync()
+    {
+        try
+        {
+            return await JS.InvokeAsync<string?>("localStorage.getItem", DismissKey);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>«۳ روز و ۴ ساعت دیگر» / «۵ ساعت و ۱۲ دقیقه دیگر» / «کمتر از یک دقیقه».</summary>
+    private static string? Humanize(DateTime endsAtUtc)
+    {
+        var remaining = endsAtUtc.ToUniversalTime() - DateTime.UtcNow;
+
+        if (remaining <= TimeSpan.Zero) return null;
+
+        if (remaining.TotalDays >= 1)
+        {
+            var days = (int)remaining.TotalDays;
+            var hours = remaining.Hours;
+            return hours > 0
+                ? $"{Helpers.Fa.Num(days)} روز و {Helpers.Fa.Num(hours)} ساعت دیگر"
+                : $"{Helpers.Fa.Num(days)} روز دیگر";
+        }
+
+        if (remaining.TotalHours >= 1)
+            return $"{Helpers.Fa.Num((int)remaining.TotalHours)} ساعت و {Helpers.Fa.Num(remaining.Minutes)} دقیقه دیگر";
+
+        if (remaining.TotalMinutes >= 1)
+            return $"{Helpers.Fa.Num((int)remaining.TotalMinutes)} دقیقه دیگر";
+
+        return "کمتر از یک دقیقه";
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

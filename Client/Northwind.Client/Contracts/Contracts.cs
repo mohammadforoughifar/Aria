@@ -200,7 +200,28 @@ public sealed record CampaignInputDto(
 public sealed record ActiveCampaignDto(
     string Id, string Title, string? Occasion, int PercentOff,
     DateTime StartsAt, DateTime EndsAt, bool IncludesBundles,
-    IReadOnlyList<string> ProductIds, IReadOnlyList<string> CategoryIds);
+    IReadOnlyList<string> ProductIds, IReadOnlyList<string> CategoryIds,
+    IReadOnlyList<string> CategorySlugs, string? TopProductSlug)
+{
+    /// <summary>پیوندِ «مشاهدهٔ تخفیف‌ها» — تک‌محصول ← صفحهٔ محصول، وگرنه فهرست.</summary>
+    public string LinkUrl => !string.IsNullOrWhiteSpace(TopProductSlug)
+        ? $"/products/{TopProductSlug}"
+        : CategorySlugs.Count == 1 ? $"/catalog?cat={CategorySlugs[0]}" : "/catalog";
+}
+
+/* ----------------------- گزارشِ فروشِ کمپین‌ها ----------------------- */
+
+public sealed record CampaignReportRowDto(
+    string CampaignId, string Title, string? Occasion, int PercentOff,
+    bool IsActive, DateTime StartsAt, DateTime EndsAt, string? SnapshotTitle,
+    int OrderCount, int UnitCount, decimal GrossToman, decimal DiscountToman, decimal NetToman,
+    DateTime? LastSaleAt, bool IsDeleted);
+
+public sealed record CampaignReportDto(
+    IReadOnlyList<CampaignReportRowDto> Rows,
+    int CampaignCount, int OrderCount, int UnitCount,
+    decimal GrossToman, decimal DiscountToman, decimal NetToman,
+    DateTime? FirstSaleAt, DateTime? LastSaleAt, decimal NonCampaignNetToman);
 
 /// <summary>ترکیبِ پکِ سازمانی + حالتِ تخفیفش.</summary>
 public sealed record BundleModuleDto(string ProductId, string Name, string Slug, decimal PriceToman, int Quantity);
