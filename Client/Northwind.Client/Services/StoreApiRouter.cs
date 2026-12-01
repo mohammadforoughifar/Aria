@@ -807,8 +807,18 @@ public sealed class StoreApiRouter : IStoreApi
         if (!Guid.TryParse(id, out var guid))
             throw new V1ApiException("تیکتِ انتخاب‌شده معتبر نیست.", "invalid_ticket", 400);
 
+        // وضعیت هم فرستاده می‌شود؛ پیش‌تر فراموش شده بود و کادرِ «تیکت را ببند»
+        // هیچ اثری نداشت (پاسخ می‌رفت، تیکت باز می‌ماند).
         var detail = await _v1.SendAsync<V1TicketDetail>("POST", $"api/v1/tickets/{guid}/messages",
-            new { body });
+            new { body, status = status?.ToString() });
+        return ToTicketDetail(detail);
+    }
+
+    public async Task<TicketDetailDto> CloseTicketAsync(string id)
+    {
+        var guid = RequireGuid(id, "تیکت");
+
+        var detail = await _v1.SendAsync<V1TicketDetail>("POST", $"api/v1/tickets/{guid}/close", new { });
         return ToTicketDetail(detail);
     }
 

@@ -1254,8 +1254,22 @@ PATCH /api/v1/admin/testimonials/{id}/publish   { "isPublished": true }
 | تغییرِ وضعیتِ سفارش | صاحبِ سفارش | بر پایهٔ وضعیت | `/dashboard/orders` |
 | تیکتِ تازه | همهٔ مدیران | info | `/dashboard/admin/tickets` |
 | پاسخِ پشتیبانی | صاحبِ تیکت | info | `/dashboard/tickets/{id}` |
+| بستنِ تیکت (توسطِ مدیر) | صاحبِ تیکت | info | `/dashboard/tickets/{id}` |
+| بستنِ تیکت (توسطِ مشتری) | همهٔ مدیران | info | `/dashboard/admin/tickets` |
 | پیامِ مشتری در تیکت | همهٔ مدیران | info | `/dashboard/admin/tickets` |
 | تغییرِ وضعیتِ تیکت | صاحبِ تیکت | بر پایهٔ وضعیت | `/dashboard/tickets/{id}` |
+
+**بستنِ تیکت — چه کسی و از کجا؟** هر دو طرف:
+
+| مسیر | چه‌کار می‌کند |
+|---|---|
+| `POST api/v1/tickets/{id}/messages` با `{ "body": "…", "status": "Closed" }` | پاسخ می‌فرستد و همان لحظه تیکت را می‌بندد (کادرِ «اگر مشکل حل شده، تیکت را ببند») |
+| `POST api/v1/tickets/{id}/close` | بستنِ بی‌پاسخ؛ صاحبِ تیکت یا مدیر. یادداشتِ خودکار در رشته می‌نویسد |
+| `PATCH api/v1/admin/tickets/{id}/status` | مدیر: هر وضعیتی، از جمله `Open` برایِ **بازگشایی** |
+
+قاعده‌ها: `Resolved` را فقط پشتیبانی می‌تواند اعلام کند (اگر مشتری بفرستد نادیده گرفته
+می‌شود)؛ بستنِ دوباره خطا نمی‌دهد و یادداشتِ تکراری نمی‌سازد؛ پیام به تیکتِ بسته با
+`409 / ticket_closed` رد می‌شود و پس از بازگشایی دوباره پذیرفته می‌شود.
 | درخواستِ نصبِ تازه | همهٔ مدیران | info | `/dashboard/admin/requests/installations` |
 | تغییر/لغوِ نصب توسطِ مدیر | مشتری | بر پایهٔ وضعیت | `/dashboard/installations` |
 | لغوِ نصب توسطِ مشتری | همهٔ مدیران | warning | `/dashboard/admin/requests/installations` |

@@ -51,6 +51,12 @@ public sealed class TicketsController : ControllerBase
     public Task<TicketDetailViewModel> AddMessage(Guid id, [FromBody] AddTicketMessageInput input, CancellationToken ct)
         => _tickets.AddMessageAsync(id, input, _current.Id ?? Guid.Empty, _current.Email ?? "کاربر", _current.IsAdmin, ct);
 
+    /// <summary>بستنِ تیکت — صاحبِ تیکت یا مدیر؛ بدونِ نیاز به نوشتنِ پاسخ.</summary>
+    [HttpPost("{id:guid}/close")]
+    [ProducesResponseType<TicketDetailViewModel>(StatusCodes.Status200OK)]
+    public Task<TicketDetailViewModel> Close(Guid id, CancellationToken ct)
+        => _tickets.CloseAsync(id, _current.Id ?? Guid.Empty, _current.IsAdmin, _current.Email ?? "کاربر", ct);
+
     /* ------------------------------ مدیریت ------------------------------ */
 
     [HttpGet("/api/v1/admin/tickets")]

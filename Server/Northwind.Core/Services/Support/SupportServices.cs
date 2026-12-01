@@ -16,6 +16,7 @@ public interface ITicketService
     Task<PagedViewModel<TicketViewModel>> ListMineAsync(Guid userId, ListQuery query, TicketStatus? status = null, CancellationToken ct = default);
     Task<TicketDetailViewModel> GetAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct = default);
     Task<TicketDetailViewModel> AddMessageAsync(Guid id, AddTicketMessageInput input, Guid userId, string authorName, bool isAdmin, CancellationToken ct = default);
+    Task<TicketDetailViewModel> CloseAsync(Guid id, Guid userId, bool isAdmin, string authorName, CancellationToken ct = default);
     Task<PagedViewModel<TicketViewModel>> AdminListAsync(ListQuery query, TicketStatus? status, CancellationToken ct = default);
     Task<TicketDetailViewModel> UpdateStatusAsync(Guid id, UpdateTicketStatusInput input, string staffName, CancellationToken ct = default);
 }
@@ -130,8 +131,17 @@ public sealed class TicketService : ITicketService
 
         ticket.LastActivityAt = now;
 
-        // پیامِ پشتیبانی وضعیت را جلو می‌برد؛ پیامِ کاربر آن را به «در انتظارِ پشتیبانی» برمی‌گرداند.
-        ticket.Status = isAdmin ? TicketStatus.WaitingCustomer : TicketStatus.InProgress;
+        /* وضعیتِ پس از پیام:
+             · «بسته» فقط اگر فرستنده خودش خواسته باشد (کادرِ «تیکت را ببند»)؛
+             · «حل‌شده» را فقط پشتیبانی می‌تواند اعلام کند؛
+             · وگرنه قاعدهٔ همیشگی: پیامِ پشتیبانی ← در انتظارِ مشتری،
+               پیامِ مشتری ← در حالِ بررسی.                                      */
+        ticket.Status = input.Status switch
+        {
+            TicketStatus.Closed => TicketStatus.Closed,
+            TicketStatus.Resolved when isAdmin => TicketStatus.Resolved,
+            _ => isAdmin ? TicketStatus.WaitingCustomer : TicketStatus.InProgress
+        };
 
         await _db.SaveChangesAsync(ct);
 
@@ -152,6 +162,66 @@ public sealed class TicketService : ITicketService
             await _notify.SendToRoleAsync(
                 Role.Admin,
                 "پیامِ تازه از مشتری در تیکت",
+                $"{ticket.Reference} — {ticket.Subject}",
+                "info",
+                "/dashboard/admin/tickets",
+                fromName: authorName,
+                ct: ct);
+        }
+
+        return await GetAsync(id, userId, true, ct);
+    }
+
+    /// <summary>
+    /// بستنِ تیکت بدونِ نوشتنِ پاسخ — دکمهٔ «بستن تیکت» در پنلِ مشتری و مدیر.
+    /// صاحبِ تیکت و مدیر هر دو اجازه دارند؛ یک‌بار نوشتنِ یادداشت در رشته هم
+    /// ثبت می‌شود تا معلوم بماند چه‌کسی و کِی بست.
+    /// </summary>
+    public async Task<TicketDetailViewModel> CloseAsync(
+        Guid id, Guid userId, bool isAdmin, string authorName, CancellationToken ct = default)
+    {
+        var ticket = await _db.Tickets.Include(t => t.Messages).FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new NotFoundException("تیکت", id);
+
+        if (!isAdmin && ticket.UserId != userId)
+            throw new ForbiddenException("این تیکت به شما تعلق ندارد.");
+
+        // بسته‌بودن دوباره‌خطا ندارد — دکمه ممکن است دو بار زده شود.
+        if (ticket.Status is TicketStatus.Closed) return await GetAsync(id, userId, true, ct);
+
+        var now = DateTime.UtcNow;
+
+        ticket.Messages.Add(new TicketMessage
+        {
+            AuthorName = isAdmin
+                ? (string.IsNullOrWhiteSpace(authorName) ? "پشتیبانی" : authorName)
+                : authorName,
+            IsStaff = isAdmin,
+            Body = isAdmin ? "تیکت توسطِ پشتیبانی بسته شد." : "تیکت توسطِ مشتری بسته شد.",
+            CreatedAt = now
+        });
+
+        ticket.Status = TicketStatus.Closed;
+        ticket.LastActivityAt = now;
+
+        await _db.SaveChangesAsync(ct);
+
+        if (isAdmin)
+        {
+            await _notify.SendAsync(
+                ticket.UserId,
+                "تیکتِ شما بسته شد",
+                $"{ticket.Reference} — بسته",
+                "info",
+                $"/dashboard/tickets/{ticket.Id}",
+                fromName: authorName,
+                ct: ct);
+        }
+        else
+        {
+            await _notify.SendToRoleAsync(
+                Role.Admin,
+                "مشتری تیکت را بست",
                 $"{ticket.Reference} — {ticket.Subject}",
                 "info",
                 "/dashboard/admin/tickets",

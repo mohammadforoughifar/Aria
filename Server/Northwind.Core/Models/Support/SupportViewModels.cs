@@ -42,6 +42,14 @@ public sealed class AddTicketMessageInput
     [Required(ErrorMessage = "متنِ پیام لازم است.")]
     [MaxLength(8000)]
     public string Body { get; set; } = "";
+
+    /// <summary>
+    /// وضعیتی که فرستنده می‌خواهد پیام در همان حال ثبت شود (کادرِ «تیکت را ببند»).
+    /// مشتری فقط <c>Closed</c> را می‌تواند بخواهد؛ <c>Resolved</c> فقط برایِ پشتیبانی
+    /// است و هر مقدارِ دیگری نادیده گرفته می‌شود و سرور وضعیت را مثلِ گذشته
+    /// جلو می‌برد. پیش‌تر این فیلد اصلاً وجود نداشت و «بستن» بی‌اثر بود.
+    /// </summary>
+    public TicketStatus? Status { get; set; }
 }
 
 public sealed class UpdateTicketStatusInput

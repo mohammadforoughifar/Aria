@@ -699,6 +699,21 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(updated);
     }
 
+    public Task<TicketDetailDto> CloseTicketAsync(string id)
+    {
+        var t = _s.Tickets.First(x => x.Id == id);
+        var messages = t.Messages.Append(new TicketMessageDto(
+            $"m-{Guid.NewGuid().ToString("N")[..8]}", id,
+            IsAdmin ? Me.FullName : Me.FullName,
+            IsAdmin,
+            IsAdmin ? "تیکت توسطِ پشتیبانی بسته شد." : "تیکت توسطِ مشتری بسته شد.",
+            DateTime.UtcNow)).ToList();
+
+        var updated = t with { Messages = messages, UpdatedAt = DateTime.UtcNow, Status = TicketStatus.Closed };
+        _s.Tickets[_s.Tickets.IndexOf(t)] = updated;
+        return Task.FromResult(updated);
+    }
+
     private static TicketDto ToDto(TicketDetailDto t) => new(t.Id, t.Reference, t.UserId, t.UserName, t.ProductName,
         t.Subject, t.Category, t.Priority, t.Status, t.Environment, t.CreatedAt, t.UpdatedAt, t.Messages.Count);
 

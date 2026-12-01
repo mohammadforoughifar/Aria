@@ -95,10 +95,18 @@ else
                             <span class="small">اگر مشکل حل شده، تیکت را ببند</span>
                         </label>
 
-                        <button class="btn btn--primary" @onclick="Send" disabled="@busy">
-                            @if (busy) { <span class="btn__spinner"></span> <span>در حال ارسال…</span> }
-                            else { <span>ارسال پاسخ</span> <Icon Name="arrow-left" Size="15" /> }
-                        </button>
+                        <div class="row-2">
+                            <!-- بستنِ بی‌پاسخ: کادرِ بالا برایِ «پاسخ + بستن» است، این دکمه فقط می‌بندد. -->
+                            <button class="btn btn--secondary" @onclick="Close" disabled="@(busy || closing)">
+                                @if (closing) { <span class="btn__spinner"></span> <span>در حال بستن…</span> }
+                                else { <span>بستن تیکت</span> <Icon Name="check" Size="15" /> }
+                            </button>
+
+                            <button class="btn btn--primary" @onclick="Send" disabled="@(busy || closing)">
+                                @if (busy) { <span class="btn__spinner"></span> <span>در حال ارسال…</span> }
+                                else { <span>ارسال پاسخ</span> <Icon Name="arrow-left" Size="15" /> }
+                            </button>
+                        </div>
                     </div>
                 </div>
             }
@@ -106,7 +114,13 @@ else
             {
                 <div class="card card--pad" style="text-align:center">
                     <p class="small muted">این تیکت بسته شده است. برای ادامه، تیکتِ جدیدی باز کنید.</p>
-                    <a class="btn btn--secondary btn--sm" style="margin-top:var(--sp-3)" href="/dashboard/tickets">تیکت جدید</a>
+                    <div class="row-2" style="justify-content:center;margin-top:var(--sp-3)">
+                        @if (Auth.IsAdmin)
+                        {
+                            <button class="btn btn--secondary btn--sm" @onclick="Reopen" disabled="@closing">بازگشاییِ تیکت</button>
+                        }
+                        <a class="btn btn--secondary btn--sm" href="/dashboard/tickets">تیکت جدید</a>
+                    </div>
                 </div>
             }
         </div>
@@ -165,6 +179,7 @@ else
     private TicketDetailDto? ticket;
     private bool loading = true;
     private bool busy;
+    private bool closing;
     private string reply = "";
     private bool closeAfter;
 
@@ -179,11 +194,83 @@ else
         if (ticket is null || reply.Trim().Length < 2) return;
 
         busy = true;
-        ticket = await Api.AddTicketMessageAsync(ticket.Id, reply.Trim(),
-            closeAfter ? TicketStatus.Closed : null);
-        reply = ""; closeAfter = false; busy = false;
 
-        Toast.Push("پاسخ ارسال شد", null, ToastTone.Ok);
-        StateHasChanged();
+        try
+        {
+            ticket = await Api.AddTicketMessageAsync(ticket.Id, reply.Trim(),
+                closeAfter ? TicketStatus.Closed : null);
+
+            var closed = closeAfter;
+            reply = ""; closeAfter = false;
+
+            Toast.Push(closed ? "پاسخ ارسال و تیکت بسته شد" : "پاسخ ارسال شد", ticket.Reference, ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("پاسخ ارسال نشد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("پاسخ ارسال نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            busy = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>بستنِ تیکت بدونِ پاسخ — هم مشتری و هم مدیر همین دکمه را دارند.</summary>
+    private async Task Close()
+    {
+        if (ticket is null) return;
+
+        closing = true;
+
+        try
+        {
+            ticket = await Api.CloseTicketAsync(ticket.Id);
+            Toast.Push("تیکت بسته شد", ticket.Reference, ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("تیکت بسته نشد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("تیکت بسته نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            closing = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>بازگشاییِ تیکتِ بسته — فقط پشتیبانی.</summary>
+    private async Task Reopen()
+    {
+        if (ticket is null) return;
+
+        closing = true;
+
+        try
+        {
+            ticket = await Api.UpdateAdminTicketStatusAsync(ticket.Id, TicketStatus.Open);
+            Toast.Push("تیکت بازگشایی شد", ticket.Reference, ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("بازگشایی نشد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("بازگشایی نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            closing = false;
+            StateHasChanged();
+        }
     }
 }

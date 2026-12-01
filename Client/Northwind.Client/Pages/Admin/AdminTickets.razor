@@ -67,6 +67,18 @@
                                             <Icon Name="check" Size="14" />
                                         </button>
                                     }
+                                    @if (t.Status != TicketStatus.Closed)
+                                    {
+                                        <button class="icon-btn" style="width:30px;height:30px" title="بستنِ تیکت" @onclick="() => Close(t)" disabled="@busyId.Equals(t.Id)">
+                                            <Icon Name="x" Size="14" />
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button class="icon-btn" style="width:30px;height:30px" title="بازگشاییِ تیکت" @onclick="() => Reopen(t)" disabled="@busyId.Equals(t.Id)">
+                                            <Icon Name="refresh" Size="14" />
+                                        </button>
+                                    }
                                 </div>
                             </td>
                         </tr>
@@ -80,6 +92,7 @@
 
 @code {
     private Paged<TicketDto>? paged;
+    private string busyId = "";
     private string search = "";
     private TicketStatus? status;
     private int page = 1;
@@ -105,10 +118,67 @@
 
     private async Task Resolve(TicketDto t)
     {
-        await Api.UpdateAdminTicketStatusAsync(t.Id, TicketStatus.Resolved,
-            "درخواست شما بررسی و حل‌شده اعلام شد. در صورت نیاز می‌توانید دوباره آن را باز کنید.");
-        Toast.Push("حل‌شده اعلام شد", t.Reference, ToastTone.Ok);
-        await Reload();
+        await UpdateStatus(t, TicketStatus.Resolved,
+            "درخواست شما بررسی و حل‌شده اعلام شد. در صورت نیاز می‌توانید دوباره آن را باز کنید.",
+            "حل‌شده اعلام شد");
+    }
+
+    /// <summary>بستنِ تیکت از فهرست — بدونِ پاسخ، با یادداشتِ خودکار در رشته.</summary>
+    private async Task Close(TicketDto t) => await CloseTicket(t);
+
+    /// <summary>بازگشاییِ تیکتِ حل‌شده/بسته.</summary>
+    private async Task Reopen(TicketDto t) => await UpdateStatus(t, TicketStatus.Open, null, "تیکت بازگشایی شد");
+
+    private async Task CloseTicket(TicketDto t)
+    {
+        if (busyId.Length > 0) return;
+        busyId = t.Id;
+
+        try
+        {
+            await Api.CloseTicketAsync(t.Id);
+            Toast.Push("تیکت بسته شد", t.Reference, ToastTone.Ok);
+            await Reload();
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("تیکت بسته نشد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("تیکت بسته نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            busyId = "";
+            StateHasChanged();
+        }
+    }
+
+    private async Task UpdateStatus(TicketDto t, TicketStatus status, string? reply, string toastTitle)
+    {
+        if (busyId.Length > 0) return;
+        busyId = t.Id;
+
+        try
+        {
+            await Api.UpdateAdminTicketStatusAsync(t.Id, status, reply);
+            Toast.Push(toastTitle, t.Reference, ToastTone.Ok);
+            await Reload();
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("وضعیت تغییر نکرد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("وضعیت تغییر نکرد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            busyId = "";
+            StateHasChanged();
+        }
     }
 
     /* ------------------- تازه‌سازیِ خودکار از کانالِ بی‌درنگ -------------------

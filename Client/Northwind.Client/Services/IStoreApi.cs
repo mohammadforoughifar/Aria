@@ -132,7 +132,11 @@ public interface IStoreApi
     Task<Paged<TicketDto>> GetTicketsAsync(int page = 1, int pageSize = 10, string? status = null, string? search = null);
     Task<TicketDetailDto?> GetTicketAsync(string id);
     Task<TicketDto> CreateTicketAsync(NewTicketInput input);
+    /// <summary>پاسخ به تیکت؛ با <paramref name="status"/> = <c>Closed</c> همان پاسخ، تیکت را هم می‌بندد.</summary>
     Task<TicketDetailDto> AddTicketMessageAsync(string id, string body, TicketStatus? status = null);
+
+    /// <summary>بستنِ تیکت بدونِ نوشتنِ پاسخ (صاحبِ تیکت یا مدیر).</summary>
+    Task<TicketDetailDto> CloseTicketAsync(string id);
 
     /* ------------------------------- Auth -------------------------------- */
     Task<UserDto?> LoginAsync(string email, string password);
