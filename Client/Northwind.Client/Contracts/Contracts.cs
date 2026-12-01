@@ -60,7 +60,9 @@ public sealed record CategoryDto(
 public sealed record PlanDto(
     string Id, string Name, PlanTier Tier, BillingType BillingType,
     decimal PriceToman, int Seats, string? Description, bool IsPopular,
-    int LicenseMonths = 12);
+    int LicenseMonths = 12,
+    /// <summary>قیمتِ نهاییِ این طرح پس از تخفیفِ کمپین (سرور حساب کرده).</summary>
+    decimal FinalPriceToman = 0, int DiscountPercent = 0);
 
 public sealed record ProductVersionDto(
     string Id, string Version, DateTime ReleasedAt, string Notes,
@@ -75,7 +77,10 @@ public sealed record ProductListItemDto(
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
     DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
-    string? CategoryIcon = null);
+    string? CategoryIcon = null,
+    // تخفیفِ کمپین (مناسبت) رویِ قیمتِ پایه — صفر یعنی کمپینی رویِ این محصول نیست
+    int DiscountPercent = 0, decimal FinalPriceToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
 
 public sealed record ProductDetailDto(
     string Id, string Slug, string Name, string Tagline, string Description,
@@ -88,7 +93,10 @@ public sealed record ProductDetailDto(
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
     IReadOnlyList<PlanDto> Plans, IReadOnlyList<ProductVersionDto> Versions,
     IReadOnlyList<ReviewDto> Reviews,
-    string? CategoryIcon = null);
+    string? CategoryIcon = null,
+    int DiscountPercent = 0, decimal FinalPriceToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    bool IsBundle = false, string? BundleDiscountMode = null);
 
 /* ------------------------------- Commerce ------------------------------- */
 
@@ -98,23 +106,36 @@ public sealed record CartItemDto(
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? ConfigurationSummary = null,
-    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null);
+    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null,
+    decimal BaseUnitPriceToman = 0, decimal LineBaseTotalToman = 0,
+    int DiscountPercent = 0, decimal LineDiscountToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
 
+/// <summary>
+/// سبد. Subtotal جمعِ قیمت‌هایِ پیش از تخفیف است؛ CampaignDiscountToman تخفیفِ
+/// کمپین‌هایِ مناسبتی؛ DiscountToman تخفیفِ کد (رویِ باقی‌ماندهٔ پس از کمپین).
+/// </summary>
 public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
-    string? DiscountCode, string Currency);
+    string? DiscountCode, string Currency,
+    decimal CampaignDiscountToman = 0, string? CampaignTitle = null);
 
 public sealed record OrderItemDto(
     string Id, string ProductId, string PlanId, string ProductName, string PlanName,
-    BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman);
+    BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    string? Configuration = null,
+    decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,
+    decimal DiscountToman = 0, string? CampaignTitle = null);
 
 public sealed record OrderDto(
     string Id, string OrderNumber, string UserId, string? CustomerName, string? CustomerEmail,
     string? CustomerCompany, OrderStatus Status, decimal SubtotalToman, decimal DiscountToman,
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
-    string? Notes, IReadOnlyList<OrderItemDto> Items, PaymentDto? Payment, InvoiceDto? Invoice);
+    string? Notes, IReadOnlyList<OrderItemDto> Items, PaymentDto? Payment, InvoiceDto? Invoice,
+    decimal CampaignDiscountToman = 0);
 
 public sealed record PaymentDto(
     string Id, string OrderId, string Provider, string Method, decimal AmountToman,
@@ -145,6 +166,46 @@ public sealed record AvailableDownloadDto(
 public sealed record DiscountCodeDto(
     string Id, string Code, string? Description, int PercentOff, int MaxRedemptions,
     int TimesRedeemed, DateTime? ExpiresAt, bool IsActive, DateTime CreatedAt);
+
+/* --------------------------- کمپینِ تخفیف --------------------------- */
+
+/// <summary>هدفِ کمپین: یا محصول یا دسته.</summary>
+public sealed record CampaignTargetDto(
+    string? ProductId, string? CategoryId, string Name, string? Slug, bool IsBundle);
+
+/// <summary>کمپینِ تخفیفِ مناسبتی — <c>/api/v1/admin/campaigns</c>.</summary>
+public sealed record CampaignDto(
+    string Id, string Title, string? Occasion, int PercentOff, decimal? MaxDiscountPerUnitToman,
+    DateTime StartsAt, DateTime EndsAt, bool IsActive, bool IncludesBundles, bool StackWithCodes,
+    string? Note, DateTime CreatedAt, string Status,
+    IReadOnlyList<CampaignTargetDto> Targets, IReadOnlyList<string> Conflicts)
+{
+    public bool IsRunning => Status == "active";
+    public string StatusLabel => Status switch
+    {
+        "active" => "در حال اجرا",
+        "scheduled" => "زمان‌بندی‌شده",
+        "expired" => "پایان‌یافته",
+        _ => "خاموش"
+    };
+}
+
+/// <summary>بدنهٔ ساخت/ویرایشِ کمپین.</summary>
+public sealed record CampaignInputDto(
+    string Title, string? Occasion, int PercentOff, decimal? MaxDiscountPerUnitToman,
+    DateTime StartsAt, DateTime EndsAt, bool IsActive, bool IncludesBundles, bool StackWithCodes,
+    string? Note, IReadOnlyList<string> ProductIds, IReadOnlyList<string> CategoryIds);
+
+/// <summary>کمپینِ فعال در ویترین — برایِ نوار/نشانِ مناسبتی.</summary>
+public sealed record ActiveCampaignDto(
+    string Id, string Title, string? Occasion, int PercentOff,
+    DateTime StartsAt, DateTime EndsAt, bool IncludesBundles,
+    IReadOnlyList<string> ProductIds, IReadOnlyList<string> CategoryIds);
+
+/// <summary>ترکیبِ پکِ سازمانی + حالتِ تخفیفش.</summary>
+public sealed record BundleModuleDto(string ProductId, string Name, string Slug, decimal PriceToman, int Quantity);
+
+public sealed record BundleDto(string ProductId, string Mode, IReadOnlyList<BundleModuleDto> Items);
 
 /* ------------------------------- Support -------------------------------- */
 

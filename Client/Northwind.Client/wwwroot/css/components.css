@@ -1652,3 +1652,21 @@
   .pd-hero__media { order: 1; }
   .pd-hero__info  { order: 2; }
 }
+
+/* ---------- تخفیفِ کمپین (مناسبت) — قیمتِ خط‌خورده ---------- */
+.disc-price{display:inline-flex;flex-direction:column;gap:2px;align-items:flex-start}
+.disc-price__base{font-size:.8em;color:var(--text-3);text-decoration:line-through;text-decoration-thickness:1.5px}
+.disc-price__final{font-weight:800;color:var(--bad-700)}
+.disc-tag{
+    display:inline-flex;align-items:center;gap:4px;
+    font-size:11px;font-weight:700;line-height:1.7;
+    padding:1px 7px;border-radius:999px;
+    background:color-mix(in srgb, var(--bad-600) 12%, transparent);
+    color:var(--bad-700);
+    border:1px solid color-mix(in srgb, var(--bad-600) 25%, transparent);
+    white-space:nowrap;
+}
+.disc-hero{margin-bottom:var(--sp-4);padding:var(--sp-3);border-radius:var(--r-2);
+  background:var(--bad-50);border:1px solid var(--bad-200);display:flex;flex-direction:column;gap:4px}
+.disc-hero__label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--bad-700)}
+.disc-hero .disc-price__final{font-size:var(--fs-lg)}

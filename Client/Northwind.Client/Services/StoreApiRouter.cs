@@ -1368,7 +1368,8 @@ public sealed class StoreApiRouter : IStoreApi
         p.Id.ToString(), p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version,
         p.BasePriceToman, p.RatingAvg, p.RatingCount, p.Popularity, p.HeroImage, p.AccentColor,
         p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug, p.PlanCount,
-        p.CategoryIcon);
+        p.CategoryIcon,
+        p.DiscountPercent, p.FinalPriceToman, p.CampaignTitle, p.CampaignEndsAt);
 
     private static ProductDetailDto ToDetail(V1ProductDetail d) => new(
         d.Id.ToString(), d.Slug, d.Name, d.Tagline, d.Description, d.Type, d.Audience, d.Platform, d.Version,
@@ -1380,11 +1381,14 @@ public sealed class StoreApiRouter : IStoreApi
         d.Versions.Select(v => new ProductVersionDto(
             v.Id.ToString(), v.Version, v.ReleasedAt, v.Notes, v.InstallerUrl, v.SizeMb, v.Platform)).ToList(),
         d.Reviews.Select(ToReview).ToList(),
-        d.CategoryIcon);
+        d.CategoryIcon,
+        d.DiscountPercent, d.FinalPriceToman, d.CampaignTitle, d.CampaignEndsAt,
+        d.IsBundle, d.BundleDiscountMode);
 
     private static PlanDto ToPlan(V1Plan p) => new(
         p.Id.ToString(), p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats,
-        p.Description, p.IsPopular, p.LicenseMonths);
+        p.Description, p.IsPopular, p.LicenseMonths,
+        p.FinalPriceToman, p.DiscountPercent);
 
     private static ReviewDto ToReview(V1Review r) => new(
         r.Id.ToString(), r.ProductId.ToString(), r.ProductName, r.AuthorName, r.AuthorCompany,
@@ -1401,9 +1405,11 @@ public sealed class StoreApiRouter : IStoreApi
             i.ProductName, i.ProductSlug, i.PlanName, i.Tier, i.BillingType,
             i.AccentColor, i.UnitPriceToman, i.LineTotalToman,
             i.Users, i.ExtraCompanies, i.IncludeMobile,
-            i.ConfigurationSummary, i.CategoryIcon, i.CategorySlug, i.CategoryName)).ToList(),
+            i.ConfigurationSummary, i.CategoryIcon, i.CategorySlug, i.CategoryName,
+            i.BaseUnitPriceToman, i.LineBaseTotalToman, i.DiscountPercent, i.LineDiscountToman,
+            i.CampaignTitle, i.CampaignEndsAt)).ToList(),
         c.ItemCount, c.SubtotalToman, c.DiscountToman, c.TaxToman, c.TotalToman,
-        c.DiscountCode, c.Currency);
+        c.DiscountCode, c.Currency, c.CampaignDiscountToman, c.CampaignTitle);
 
     /// <summary>خطایِ آخرین عملیات (مثلاً رمزِ فعلیِ نادرست).</summary>
     public string? LastError { get; private set; }
@@ -1490,7 +1496,9 @@ public sealed class StoreApiRouter : IStoreApi
         o.BillingCountry, o.Notes,
         o.Items.Select(i => new OrderItemDto(
             i.Id.ToString(), i.ProductId.ToString(), i.PlanId.ToString(), i.ProductName,
-            i.PlanName, i.BillingType, i.UnitPriceToman, i.Quantity, i.LineTotalToman)).ToList(),
+            i.PlanName, i.BillingType, i.UnitPriceToman, i.Quantity, i.LineTotalToman,
+            i.Users, i.ExtraCompanies, i.IncludeMobile, i.Configuration,
+            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle)).ToList(),
         o.Payment is null ? null : new PaymentDto(
             o.Payment.Id.ToString(), o.Payment.OrderId.ToString(), o.Payment.Provider,
             o.Payment.Method, o.Payment.AmountToman, o.Payment.Status,
@@ -1498,5 +1506,95 @@ public sealed class StoreApiRouter : IStoreApi
         o.Invoice is null ? null : new InvoiceDto(
             o.Invoice.Id.ToString(), o.Invoice.InvoiceNumber, o.Invoice.OrderId.ToString(),
             o.Invoice.Status, o.Invoice.IssuedAt, o.Invoice.DueAt,
-            o.Invoice.TotalToman, o.Invoice.TaxToman, null));
+            o.Invoice.TotalToman, o.Invoice.TaxToman, null),
+        o.CampaignDiscountToman);
+
+    /* --------------------------- کمپینِ تخفیف --------------------------- */
+
+    public async Task<IReadOnlyList<CampaignDto>> GetCampaignsAsync()
+    {
+        var page = await _v1.GetAsync<V1Paged<V1Campaign>>("api/v1/admin/campaigns?pageSize=100");
+        return page?.Items.Select(ToCampaign).ToList() ?? new List<CampaignDto>();
+    }
+
+    public async Task<CampaignDto?> SaveCampaignAsync(CampaignInputDto input, string? id = null)
+    {
+        var body = new
+        {
+            title = input.Title,
+            occasion = input.Occasion,
+            percentOff = input.PercentOff,
+            maxDiscountPerUnitToman = input.MaxDiscountPerUnitToman,
+            startsAt = input.StartsAt,
+            endsAt = input.EndsAt,
+            isActive = input.IsActive,
+            includesBundles = input.IncludesBundles,
+            stackWithCodes = input.StackWithCodes,
+            note = input.Note,
+            productIds = input.ProductIds,
+            categoryIds = input.CategoryIds
+        };
+
+        var saved = string.IsNullOrWhiteSpace(id)
+            ? await _v1.SendAsync<V1Campaign>("POST", "api/v1/admin/campaigns", body)
+            : await _v1.SendAsync<V1Campaign>("PUT", $"api/v1/admin/campaigns/{RequireGuid(id, "کمپین")}", body);
+
+        return saved is null ? null : ToCampaign(saved);
+    }
+
+    public Task DeleteCampaignAsync(string id)
+        => _v1.SendAsync("DELETE", $"api/v1/admin/campaigns/{RequireGuid(id, "کمپین")}");
+
+    public async Task<CampaignDto?> SetCampaignActiveAsync(string id, bool active)
+    {
+        var saved = await _v1.SendAsync<V1Campaign>("POST",
+            $"api/v1/admin/campaigns/{RequireGuid(id, "کمپین")}/active?active={(active ? "true" : "false")}", new { });
+        return saved is null ? null : ToCampaign(saved);
+    }
+
+    public async Task<IReadOnlyList<ActiveCampaignDto>> GetActiveCampaignsAsync()
+    {
+        var rows = await _v1.GetAsync<List<V1ActiveCampaign>>("api/v1/campaigns/active");
+        return rows?.Select(ToActiveCampaign).ToList() ?? new List<ActiveCampaignDto>();
+    }
+
+    public async Task<BundleDto?> GetBundleAsync(string productId)
+    {
+        var b = await _v1.GetAsync<V1Bundle>($"api/v1/products/{RequireGuid(productId, "محصول")}/bundle");
+        return b is null ? null : ToBundle(b);
+    }
+
+    public async Task<BundleDto?> SaveBundleAsync(string productId, string mode, IReadOnlyList<BundleModuleDto> items)
+    {
+        var b = await _v1.SendAsync<V1Bundle>("PUT",
+            $"api/v1/products/{RequireGuid(productId, "محصول")}/bundle",
+            new
+            {
+                mode,
+                items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity })
+            });
+
+        return b is null ? null : ToBundle(b);
+    }
+
+    /* --------------------------- کمپینِ تخفیف --------------------------- */
+
+    private static CampaignTargetDto ToCampaignTarget(V1CampaignTarget t) => new(
+        t.ProductId?.ToString(), t.CategoryId?.ToString(), t.Name, t.Slug, t.IsBundle);
+
+    private static CampaignDto ToCampaign(V1Campaign c) => new(
+        c.Id.ToString(), c.Title, c.Occasion, c.PercentOff, c.MaxDiscountPerUnitToman,
+        c.StartsAt, c.EndsAt, c.IsActive, c.IncludesBundles, c.StackWithCodes,
+        c.Note, c.CreatedAt, c.Status,
+        c.Targets.Select(ToCampaignTarget).ToList(), c.Conflicts);
+
+    private static ActiveCampaignDto ToActiveCampaign(V1ActiveCampaign c) => new(
+        c.Id.ToString(), c.Title, c.Occasion, c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
+        c.ProductIds.Select(x => x.ToString()).ToList(),
+        c.CategoryIds.Select(x => x.ToString()).ToList());
+
+    private static BundleDto ToBundle(V1Bundle b) => new(
+        b.ProductId.ToString(), b.Mode,
+        b.Items.Select(i => new BundleModuleDto(
+            i.ProductId.ToString(), i.Name, i.Slug, i.PriceToman, i.Quantity)).ToList());
 }

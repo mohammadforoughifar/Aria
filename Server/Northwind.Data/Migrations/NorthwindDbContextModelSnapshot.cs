@@ -82,6 +82,42 @@ namespace Northwind.Data.Migrations
                     b.ToTable("CartItems", "dbo");
                 });
 
+            modelBuilder.Entity("Northwind.Data.Entities.Catalog.BundleItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BundleProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("ModuleProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModuleProductId");
+
+                    b.HasIndex("BundleProductId", "ModuleProductId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BundleItems_Bundle_Module");
+
+                    b.ToTable("BundleItems", "dbo");
+                });
+
             modelBuilder.Entity("Northwind.Data.Entities.Catalog.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -240,6 +276,9 @@ namespace Northwind.Data.Migrations
                     b.Property<decimal>("BasePriceToman")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("BundleDiscountMode")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("CategoryId")
                         .HasColumnType("uniqueidentifier");
@@ -441,6 +480,108 @@ namespace Northwind.Data.Migrations
                         .HasDatabaseName("IX_Reviews_Product_Status");
 
                     b.ToTable("Reviews", "dbo");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.DiscountCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("IncludesBundles")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("MaxDiscountPerUnitToman")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<string>("Occasion")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("PercentOff")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<bool>("StackWithCodes")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "StartsAt", "EndsAt")
+                        .HasDatabaseName("IX_DiscountCampaigns_Window");
+
+                    b.ToTable("DiscountCampaigns", "dbo");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.DiscountCampaignTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("IX_DiscountCampaignTargets_Category");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("IX_DiscountCampaignTargets_Product");
+
+                    b.HasIndex("CampaignId", "ProductId", "CategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DiscountCampaignTargets_Target")
+                        .HasFilter("[ProductId] IS NOT NULL AND [CategoryId] IS NOT NULL");
+
+                    b.ToTable("DiscountCampaignTargets", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_DiscountCampaignTargets_OneTarget", "[ProductId] IS NOT NULL OR [CategoryId] IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("Northwind.Data.Entities.Commerce.DiscountCode", b =>
@@ -781,6 +922,10 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<decimal>("CampaignDiscountToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(3)");
 
@@ -866,8 +1011,22 @@ namespace Northwind.Data.Migrations
                     b.Property<int>("BillingType")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CampaignTitle")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DiscountToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("ExtraCompanies")
                         .HasColumnType("int");
@@ -905,6 +1064,10 @@ namespace Northwind.Data.Migrations
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<decimal>("UnitPriceBeforeDiscountToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("UnitPriceToman")
                         .HasPrecision(18, 2)
@@ -1742,6 +1905,25 @@ namespace Northwind.Data.Migrations
                     b.Navigation("Plan");
                 });
 
+            modelBuilder.Entity("Northwind.Data.Entities.Catalog.BundleItem", b =>
+                {
+                    b.HasOne("Northwind.Data.Entities.Catalog.Product", "BundleProduct")
+                        .WithMany("BundleItems")
+                        .HasForeignKey("BundleProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Northwind.Data.Entities.Catalog.Product", "ModuleProduct")
+                        .WithMany()
+                        .HasForeignKey("ModuleProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("BundleProduct");
+
+                    b.Navigation("ModuleProduct");
+                });
+
             modelBuilder.Entity("Northwind.Data.Entities.Catalog.Plan", b =>
                 {
                     b.HasOne("Northwind.Data.Entities.Catalog.Product", "Product")
@@ -1784,6 +1966,17 @@ namespace Northwind.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.DiscountCampaignTarget", b =>
+                {
+                    b.HasOne("Northwind.Data.Entities.Commerce.DiscountCampaign", "Campaign")
+                        .WithMany("Targets")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
                 });
 
             modelBuilder.Entity("Northwind.Data.Entities.Commerce.Download", b =>
@@ -1967,11 +2160,18 @@ namespace Northwind.Data.Migrations
 
             modelBuilder.Entity("Northwind.Data.Entities.Catalog.Product", b =>
                 {
+                    b.Navigation("BundleItems");
+
                     b.Navigation("Plans");
 
                     b.Navigation("Reviews");
 
                     b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.DiscountCampaign", b =>
+                {
+                    b.Navigation("Targets");
                 });
 
             modelBuilder.Entity("Northwind.Data.Entities.Commerce.Order", b =>

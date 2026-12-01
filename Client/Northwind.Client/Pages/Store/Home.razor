@@ -452,14 +452,37 @@ else
                                     <button class="bundle__price @(Sel(b.Id) == 6 ? "is-active" : "")"
                                             @onclick="() => Pick(b.Id, 6)">
                                         <span class="bundle__period">۶ ماهه</span>
-                                        <span class="bundle__amount num">@Helpers.Fa.Money(p6?.PriceToman ?? 0)</span>
+                                        <span class="bundle__amount num">
+                                            @Helpers.Fa.Money(PlanFinalPrice(b, p6))
+                                        </span>
+                                        @if (b.DiscountPercent > 0 && p6 is not null && p6.FinalPriceToman > 0)
+                                        {
+                                            <span class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(p6.PriceToman)</span>
+                                        }
                                     </button>
                                     <button class="bundle__price @(Sel(b.Id) == 12 ? "is-active" : "")"
                                             @onclick="() => Pick(b.Id, 12)">
                                         <span class="bundle__period">۱۲ ماهه</span>
-                                        <span class="bundle__amount num">@Helpers.Fa.Money(p12?.PriceToman ?? 0)</span>
+                                        <span class="bundle__amount num">
+                                            @Helpers.Fa.Money(PlanFinalPrice(b, p12))
+                                        </span>
+                                        @if (b.DiscountPercent > 0 && p12 is not null && p12.FinalPriceToman > 0)
+                                        {
+                                            <span class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(p12.PriceToman)</span>
+                                        }
                                     </button>
                                 </div>
+
+                                @if (b.DiscountPercent > 0)
+                                {
+                                    <div class="bundle__campaign">
+                                        <span class="disc-tag">
+                                            <Icon Name="percent" Size="11" />
+                                            @(string.IsNullOrWhiteSpace(b.CampaignTitle) ? "تخفیفِ مناسبتی" : b.CampaignTitle)
+                                            · @Helpers.Fa.Percent(b.DiscountPercent)
+                                        </span>
+                                    </div>
+                                }
 
                                 <div class="bundle__feats">
                                     @foreach (var f in b.Features.Take(5))
@@ -849,6 +872,18 @@ else
 
     private int Sel(string id) => picked.TryGetValue(id, out var m) ? m : 12;
     private void Pick(string id, int months) { picked[id] = months; }
+
+    /// <summary>
+    /// قیمتِ نهاییِ یک طرحِ پک. عدد را سرور داده (FinalPriceToman)؛ اگر نبود،
+    /// همان قیمتِ پایه برگردانده می‌شود تا هرگز عددِ صفر یا جهشِ قیمت نبینیم.
+    /// </summary>
+    private static decimal PlanFinalPrice(ProductDetailDto bundle, PlanDto? plan)
+    {
+        if (plan is null) return 0m;
+        return plan.FinalPriceToman > 0 && plan.FinalPriceToman < plan.PriceToman
+            ? plan.FinalPriceToman
+            : plan.PriceToman;
+    }
 
     private async Task Buy(ProductDetailDto b)
     {

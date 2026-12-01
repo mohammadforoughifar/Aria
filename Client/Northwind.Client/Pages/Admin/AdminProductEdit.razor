@@ -190,6 +190,92 @@ else
                 </div>
             </section>
 
+            <!-- ===== پکِ سازمانی: ماژول‌ها و نحوهٔ تخفیف ===== -->
+            @if (isBundleCategory)
+            {
+                <section class="card card--pad">
+                    <div class="between" style="margin-bottom:var(--sp-3)">
+                        <h2 style="font-size:var(--fs-md)">پکِ سازمانی — تخفیف چطور حساب شود</h2>
+                        @if (isNew)
+                        {
+                            <span class="badge badge--soft tiny">پس از ذخیرهٔ اولیه فعال می‌شود</span>
+                        }
+                    </div>
+
+                    <p class="tiny muted" style="margin-bottom:var(--sp-3)">
+                        پک خودش یک محصول است. اگر «رویِ کلِ پک» را انتخاب کنید، درصدِ کمپین رویِ
+                        قیمتِ پک می‌نشیند. اگر «از رویِ ماژول‌هایِ داخل» را انتخاب کنید، درصدِ مؤثر از
+                        کمپین‌هایِ همان ماژول‌ها (وزن‌دار با قیمتشان) حساب و رویِ قیمتِ پک اعمال می‌شود.
+                    </p>
+
+                    <div class="grid-2" style="gap:var(--sp-4);align-items:start">
+                        <label class="field">
+                            <span class="field__label">نحوهٔ تخفیف</span>
+                            <select class="select" @bind="bundleMode" disabled="@isNew">
+                                <option value="WholePack">رویِ کلِ پک</option>
+                                <option value="MemberModules">از رویِ ماژول‌هایِ داخلِ پک</option>
+                            </select>
+                        </label>
+
+                        <div class="field">
+                            <span class="field__label">ماژول‌هایِ داخلِ پک</span>
+                            <input class="input" placeholder="جست‌وجوی ماژول…" @bind="bundleSearch" @bind:event="oninput" disabled="@isNew" />
+                            <span class="field__hint">@Helpers.Fa.Num(bundleItems.Count) ماژول انتخاب شده.</span>
+                        </div>
+                    </div>
+
+                    @if (!isNew)
+                    {
+                        <div class="grid-2" style="gap:var(--sp-4);align-items:start;margin-top:var(--sp-3)">
+                            <div style="max-height:240px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-2);padding:var(--sp-2)">
+                                @foreach (var m in BundleCandidates())
+                                {
+                                    var isChosen = bundleItems.Any(x => x.ProductId == m.Id);
+                                    <label class="check" style="padding:3px 0">
+                                        <input type="checkbox" checked="@isChosen"
+                                               @onchange="e => ToggleBundleModule(m, e)" />
+                                        <span>@m.Name</span>
+                                        <span class="tiny muted">@Helpers.Fa.Money(m.BasePriceToman)</span>
+                                    </label>
+                                }
+                            </div>
+
+                            <div>
+                                <div class="section-label" style="margin-bottom:6px">ترکیبِ فعلی</div>
+                                @if (bundleItems.Count == 0)
+                                {
+                                    <div class="tiny muted">هنوز ماژولی انتخاب نشده است.</div>
+                                }
+                                else
+                                {
+                                    @foreach (var item in bundleItems.ToList())
+                                    {
+                                        <div class="row-between" style="padding:4px 0;gap:8px">
+                                            <span class="small">@item.Name</span>
+                                            <span class="row-2" style="gap:6px">
+                                                <input class="input input--ltr num" style="width:64px;height:30px"
+                                                       type="number" min="1" max="99" value="@item.Quantity"
+                                                       @onchange="e => SetBundleQty(item.ProductId, e)" />
+                                                <button class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                                        @onclick="() => RemoveBundleModule(item.ProductId)">
+                                                    <Icon Name="trash" Size="13" />
+                                                </button>
+                                            </span>
+                                        </div>
+                                    }
+                                }
+
+                                <button class="btn btn--secondary btn--sm" style="margin-top:var(--sp-3)"
+                                        @onclick="SaveBundle" disabled="@bundleBusy">
+                                    <Icon Name="check" Size="14" />
+                                    @(bundleBusy ? "در حال ذخیره…" : "ذخیرهٔ ترکیبِ پک")
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </section>
+            }
+
             <!-- ===== قیمت و فروش ===== -->
             <section class="card card--pad">
                 <h2 style="font-size:var(--fs-md);margin-bottom:var(--sp-4)">قیمت و فروش</h2>
@@ -537,6 +623,97 @@ else
     private List<PlanDto> plans = new();
     private IReadOnlyList<CategoryDto> categories = Array.Empty<CategoryDto>();
 
+    /* ---------------- پکِ سازمانی: ترکیب و نحوهٔ تخفیف ---------------- */
+    private string bundleMode = "WholePack";
+    private readonly List<(string ProductId, string Name, int Quantity)> bundleItems = new();
+    private IReadOnlyList<ProductListItemDto> bundleCandidates = Array.Empty<ProductListItemDto>();
+    private string? bundleSearch;
+    private bool bundleBusy;
+
+    /// <summary>این محصول به دستهٔ «پک‌های سازمانی» تعلق دارد؟</summary>
+    private bool isBundleCategory
+        => string.Equals(categories.FirstOrDefault(c => c.Id == draft.CategoryId)?.Slug, "bundles",
+               StringComparison.OrdinalIgnoreCase)
+           || string.Equals(product?.CategorySlug, "bundles", StringComparison.OrdinalIgnoreCase);
+
+    private IEnumerable<ProductListItemDto> BundleCandidates()
+    {
+        var query = bundleCandidates.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(bundleSearch))
+            query = query.Where(p => p.Name.Contains(bundleSearch, StringComparison.OrdinalIgnoreCase));
+        return query.Take(150);
+    }
+
+    private void ToggleBundleModule(ProductListItemDto module, ChangeEventArgs e)
+    {
+        var index = bundleItems.FindIndex(x => x.ProductId == module.Id);
+
+        if (e.Value is true && index < 0)
+            bundleItems.Add((module.Id, module.Name, 1));
+        else if (e.Value is not true && index >= 0)
+            bundleItems.RemoveAt(index);
+    }
+
+    private void SetBundleQty(string productId, ChangeEventArgs e)
+    {
+        var index = bundleItems.FindIndex(x => x.ProductId == productId);
+        if (index < 0) return;
+
+        var qty = int.TryParse(e.Value?.ToString(), out var parsed) ? Math.Clamp(parsed, 1, 99) : 1;
+        var item = bundleItems[index];
+        bundleItems[index] = (item.ProductId, item.Name, qty);
+    }
+
+    private void RemoveBundleModule(string productId)
+        => bundleItems.RemoveAll(x => x.ProductId == productId);
+
+    private async Task LoadBundleAsync(string productId)
+    {
+        try
+        {
+            var page = await Api.GetProductsAsync(new ProductQuery { PageSize = 200 });
+            bundleCandidates = page.Items.Where(p => p.Id != productId).ToList();
+
+            var bundle = await Api.GetBundleAsync(productId);
+            if (bundle is null) return;
+
+            bundleMode = bundle.Mode;
+            bundleItems.Clear();
+            foreach (var item in bundle.Items)
+                bundleItems.Add((item.ProductId, item.Name, item.Quantity));
+        }
+        catch
+        {
+            // ترکیبِ پک فقط برایِ دستهٔ bundles معنا دارد؛ خطا نباید ویرایشِ محصول را بشکند.
+        }
+    }
+
+    private async Task SaveBundle()
+    {
+        if (product is null || isNew) return;
+
+        bundleBusy = true;
+        try
+        {
+            var items = bundleItems
+                .Select(i => new BundleModuleDto(i.ProductId, i.Name, "", 0m, i.Quantity))
+                .ToList();
+
+            var saved = await Api.SaveBundleAsync(product.Id, bundleMode, items);
+            Toast.Push(saved is null ? "ذخیره نشد" : "ترکیبِ پک ذخیره شد",
+                saved is null ? "سرور پاسخ نداد." : $"{Helpers.Fa.Num(bundleItems.Count)} ماژول",
+                saved is null ? ToastTone.Warn : ToastTone.Ok);
+        }
+        catch (Exception)
+        {
+            Toast.Push("ذخیره نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            bundleBusy = false;
+        }
+    }
+
     private List<string> features = new();
     private List<string> requirements = new();
     private string featureInput = "";
@@ -641,6 +818,9 @@ else
         {
             product = await Api.GetProductByIdAsync(Id);
             if (product is null) { loaded = true; return; }
+
+            // ترکیبِ پک و نحوهٔ تخفیفش (فقط برایِ دستهٔ bundles معنا دارد)
+            await LoadBundleAsync(product.Id);
 
             draft = new ProductEdit
             {

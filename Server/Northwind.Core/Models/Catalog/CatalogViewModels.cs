@@ -88,7 +88,10 @@ public sealed record ProductListItemViewModel(
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
     DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
-    string? CategoryIcon = null);
+    string? CategoryIcon = null,
+    // تخفیفِ کمپین رویِ قیمتِ پایه — صفر یعنی کمپینی رویِ این محصول نیست.
+    int DiscountPercent = 0, decimal FinalPriceToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
 
 /// <summary>صفحهٔ جزئیات — همه‌چیز، بدونِ درخواستِ دوم.</summary>
 public sealed record ProductDetailViewModel(
@@ -102,7 +105,14 @@ public sealed record ProductDetailViewModel(
     IReadOnlyList<PlanViewModel> Plans,
     IReadOnlyList<ProductVersionViewModel> Versions,
     IReadOnlyList<ReviewViewModel> Reviews,
-    string? CategoryIcon = null);
+    string? CategoryIcon = null,
+    // تخفیفِ کمپین رویِ قیمتِ پایه و هر طرح
+    int DiscountPercent = 0, decimal FinalPriceToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    /// <summary>پکِ سازمانی است؟ (دستهٔ bundles)</summary>
+    bool IsBundle = false,
+    /// <summary>نحوهٔ تخفیفِ پک: <c>WholePack</c> یا <c>MemberModules</c>.</summary>
+    string? BundleDiscountMode = null);
 
 public sealed class ProductInput
 {
@@ -151,7 +161,9 @@ public sealed class ProductInput
 
 public sealed record PlanViewModel(
     Guid Id, string Name, PlanTier Tier, BillingType BillingType,
-    decimal PriceToman, int Seats, string? Description, bool IsPopular, int LicenseMonths);
+    decimal PriceToman, int Seats, string? Description, bool IsPopular, int LicenseMonths,
+    /// <summary>قیمتِ نهاییِ این طرح پس از تخفیفِ کمپین (سرور حساب کرده — کلاینت ضرب نمی‌کند).</summary>
+    decimal FinalPriceToman = 0, int DiscountPercent = 0);
 
 /// <summary>طرحِ کامل با ویژگی‌ها — برایِ صفحهٔ مقایسه.</summary>
 public sealed record PlanDetailViewModel(

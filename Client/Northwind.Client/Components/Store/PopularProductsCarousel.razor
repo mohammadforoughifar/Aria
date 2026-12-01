@@ -187,7 +187,10 @@
                         <div class="pc-card__foot">
                             <div class="pc-card__pricing">
                                 <span class="pc-card__from">شروع از · @Helpers.Fa.Num(p.PlanCount) طرح</span>
-                                <strong class="pc-card__price num">@Helpers.Fa.Money(p.BasePriceToman)</strong>
+                                <strong class="pc-card__price">
+                                    <DiscountPrice Base="p.BasePriceToman" Final="p.FinalPriceToman"
+                                                   Percent="p.DiscountPercent" Title="p.CampaignTitle" />
+                                </strong>
                             </div>
 
                             <div class="pc-card__actions">

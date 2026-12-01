@@ -33,11 +33,14 @@ public sealed class CartService : ICartService
 {
     private readonly NorthwindDbContext _db;
     private readonly IModulePricingService _pricing;
+    private readonly ICampaignPricingService _campaigns;
 
-    public CartService(NorthwindDbContext db, IModulePricingService pricing)
+    public CartService(NorthwindDbContext db, IModulePricingService pricing,
+        ICampaignPricingService campaigns)
     {
         _db = db;
         _pricing = pricing;
+        _campaigns = campaigns;
     }
 
     public async Task<CartViewModel> GetAsync(string? sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default)
@@ -223,16 +226,18 @@ public sealed class CartService : ICartService
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         var cart = await BuildAsync(sessionKey, userId, items, null, ct);
 
-        var discount = await ValidateDiscountAsync(code, cart.SubtotalToman, ct);
+        // کدِ تخفیف رویِ «باقی‌ماندهٔ پس از کمپین» می‌نشیند، نه رویِ جمعِ خام.
+        var remainder = cart.SubtotalToman - cart.CampaignDiscountToman;
+        var discount = await ValidateDiscountAsync(code, remainder, ct);
 
-        var discountToman = discount is null ? 0m : Money.Round(cart.SubtotalToman * (discount.PercentOff / 100m));
-        var tax = await TaxAsync(cart.SubtotalToman - discountToman, ct);
+        var discountToman = discount is null ? 0m : Money.Round(remainder * (discount.PercentOff / 100m));
+        var tax = await TaxAsync(remainder - discountToman, ct);
 
         return cart with
         {
             DiscountToman = discountToman,
             TaxToman = tax,
-            TotalToman = cart.SubtotalToman - discountToman + tax,
+            TotalToman = remainder - discountToman + tax,
             DiscountCode = discount?.Code
         };
     }
@@ -277,45 +282,81 @@ public sealed class CartService : ICartService
         return await query.OrderBy(c => c.CreatedAt).ToListAsync(ct);
     }
 
+    /// <summary>
+    /// ساختِ سبد با قیمت‌هایِ نهایی. تخفیفِ کمپین و تخفیفِ کد **این‌جا و تنها
+    /// این‌جا** حساب می‌شوند؛ هیچ عددی از کلاینت پذیرفته نمی‌شود.
+    /// </summary>
     private async Task<CartViewModel> BuildAsync(string? sessionKey, Guid? userId, List<CartItem> items, string? discountCode, CancellationToken ct)
     {
-        var rows = items
-            .Where(i => i.Plan?.Product is not null)
-            .Select(i =>
+        var priced = items.Where(i => i.Plan?.Product is not null).ToList();
+
+        var refs = priced.Select(i =>
+        {
+            var product = i.Plan!.Product!;
+            var unit = i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
+            return new CampaignProductRef(
+                product.Id,
+                product.CategoryId,
+                unit,
+                string.Equals(product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase));
+        }).ToList();
+
+        var quotes = await _campaigns.QuoteManyAsync(refs, ct);
+
+        var rows = new List<CartItemViewModel>(priced.Count);
+
+        foreach (var i in priced)
+        {
+            var product = i.Plan!.Product!;
+
+            // ردیفِ پیکربندی‌شده قیمتِ خودش را دارد؛ ردیفِ طرح‌محور از Plan.
+            var baseUnit = i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
+
+            var quote = quotes.TryGetValue(product.Id, out var q) && q.HasDiscount
+                ? q
+                : CampaignQuote.None(baseUnit);
+
+            string? summary = null;
+            if (i.ConfiguredUnitPriceToman is not null)
             {
-                // ردیفِ پیکربندی‌شده قیمتِ خودش را دارد؛ ردیفِ طرح‌محور از Plan.
-                var unit = i.ConfiguredUnitPriceToman ?? i.Plan!.PriceToman;
+                var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
+                if (i.ExtraCompanies > 0)
+                    parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
+                if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+                summary = string.Join(" • ", parts);
+            }
 
-                string? summary = null;
-                if (i.ConfiguredUnitPriceToman is not null)
-                {
-                    var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
-                    if (i.ExtraCompanies > 0)
-                        parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
-                    if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
-                    summary = string.Join(" • ", parts);
-                }
+            rows.Add(new CartItemViewModel(
+                i.Id, i.PlanId, i.Quantity, product.Id,
+                product.Name, product.Slug, i.Plan.Name,
+                i.Plan.Tier, i.Plan.BillingType, product.AccentColor,
+                quote.UnitPriceToman, quote.UnitPriceToman * i.Quantity,
+                i.Users, i.ExtraCompanies, i.IncludeMobile, summary,
+                product.Category?.Icon,
+                product.Category?.Slug,
+                product.Category?.Name,
+                baseUnit, baseUnit * i.Quantity,
+                quote.PercentOff, quote.DiscountPerUnitToman * i.Quantity,
+                quote.Title, quote.EndsAt));
+        }
 
-                return new CartItemViewModel(
-                    i.Id, i.PlanId, i.Quantity, i.Plan!.ProductId,
-                    i.Plan.Product!.Name, i.Plan.Product.Slug, i.Plan.Name,
-                    i.Plan.Tier, i.Plan.BillingType, i.Plan.Product.AccentColor,
-                    unit, unit * i.Quantity,
-                    i.Users, i.ExtraCompanies, i.IncludeMobile, summary,
-                    i.Plan.Product.Category?.Icon,
-                    i.Plan.Product.Category?.Slug,
-                    i.Plan.Product.Category?.Name);
-            })
-            .ToList();
+        var subtotal = rows.Sum(r => r.LineBaseTotalToman);
+        var campaignDiscount = rows.Sum(r => r.LineDiscountToman);
 
-        var subtotal = rows.Sum(r => r.LineTotalToman);
+        var campaignTitle = rows
+            .Where(r => r.CampaignTitle is not null)
+            .Select(r => r.CampaignTitle!)
+            .Distinct()
+            .ToList() is { Count: > 0 } titles ? string.Join("، ", titles) : null;
+
+        var remainder = subtotal - campaignDiscount;
 
         DiscountCode? discount = null;
         if (!string.IsNullOrWhiteSpace(discountCode))
-            discount = await ValidateDiscountAsync(discountCode, subtotal, ct);
+            discount = await ValidateDiscountAsync(discountCode, remainder, ct);
 
-        var discountToman = discount is null ? 0m : Money.Round(subtotal * (discount.PercentOff / 100m));
-        var tax = await TaxAsync(subtotal - discountToman, ct);
+        var discountToman = discount is null ? 0m : Money.Round(remainder * (discount.PercentOff / 100m));
+        var tax = await TaxAsync(remainder - discountToman, ct);
 
         return new CartViewModel(
             CartIdFor(sessionKey, userId),
@@ -324,9 +365,11 @@ public sealed class CartService : ICartService
             subtotal,
             discountToman,
             tax,
-            subtotal - discountToman + tax,
+            remainder - discountToman + tax,
             discount?.Code,
-            "IRT");
+            "IRT",
+            campaignDiscount,
+            campaignTitle);
     }
 
     private async Task<DiscountCode?> ValidateDiscountAsync(string code, decimal subtotal, CancellationToken ct)

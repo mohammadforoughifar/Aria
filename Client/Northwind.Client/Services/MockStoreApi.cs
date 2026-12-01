@@ -238,7 +238,42 @@ public sealed class MockStoreApi : IStoreApi
                 CategoryName: cat?.Name ?? product.CategoryName));
         }
 
-        var subtotal = items.Sum(i => i.LineTotalToman);
+        // تخفیفِ کمپین (حالتِ نمایشی): بالاترین درصدِ فعال برایِ هر ردیف.
+        var priced = new List<CartItemDto>(items.Count);
+        string? campaignTitle = null;
+        decimal campaignDiscount = 0m;
+
+        foreach (var item in items)
+        {
+            var percent = MockCampaignPercent(item.ProductId, item.CategorySlug);
+            if (percent <= 0)
+            {
+                priced.Add(item);
+                continue;
+            }
+
+            var net = Math.Floor(item.UnitPriceToman * (1 - percent / 100m) / 1000m) * 1000m;
+            var lineDiscount = (item.UnitPriceToman - net) * item.Quantity;
+
+            campaignDiscount += lineDiscount;
+            campaignTitle ??= _mockCampaigns.FirstOrDefault(c =>
+                MockCampaignStatus(c) == "active" && c.PercentOff == percent)?.Title;
+
+            priced.Add(item with
+            {
+                UnitPriceToman = net,
+                LineTotalToman = net * item.Quantity,
+                BaseUnitPriceToman = item.UnitPriceToman,
+                LineBaseTotalToman = item.UnitPriceToman * item.Quantity,
+                DiscountPercent = percent,
+                LineDiscountToman = lineDiscount,
+                CampaignTitle = campaignTitle
+            });
+        }
+
+        items = priced;
+
+        var subtotal = items.Sum(i => i.LineBaseTotalToman);
         var discount = 0;
         string? applied = null;
 
@@ -249,16 +284,38 @@ public sealed class MockStoreApi : IStoreApi
                 (d.ExpiresAt is null || d.ExpiresAt > DateTime.UtcNow));
             if (code is not null)
             {
-                discount = (int)(subtotal * code.PercentOff / 100);
+                // کد رویِ باقی‌ماندهٔ پس از کمپین می‌نشیند.
+                discount = (int)((subtotal - campaignDiscount) * code.PercentOff / 100);
                 applied = code.Code;
             }
         }
 
-        var taxable = Math.Max(0, subtotal - discount);
+        var taxable = Math.Max(0, subtotal - campaignDiscount - discount);
         var tax = (int)Math.Round(taxable * _s.Settings.TaxRateBps / 10_000m);
 
         return new CartDto(sessionKey, items, items.Sum(i => i.Quantity),
-            subtotal, discount, tax, taxable + tax, applied, "USD");
+            subtotal, discount, tax, taxable + tax, applied, "USD",
+            campaignDiscount, campaignTitle);
+    }
+
+    /// <summary>بالاترین درصدِ کمپینِ فعال برایِ یک محصول در حالتِ نمایشی.</summary>
+    private int MockCampaignPercent(string productId, string? categorySlug)
+    {
+        var now = DateTime.UtcNow;
+        var best = 0;
+
+        foreach (var c in _mockCampaigns)
+        {
+            if (!c.IsActive || c.StartsAt > now || c.EndsAt < now) continue;
+
+            var hits = c.Targets.Any(t => t.ProductId == productId)
+                    || (categorySlug is not null && c.Targets.Any(t => t.Slug == categorySlug))
+                    || (c.IncludesBundles && categorySlug == "bundles");
+
+            if (hits && c.PercentOff > best) best = c.PercentOff;
+        }
+
+        return best;
     }
 
     /// <summary>حالتِ نمایشیِ درون‌حافظه‌ای قیمت‌گذاریِ سروری ندارد.</summary>
@@ -914,6 +971,14 @@ public sealed class MockStoreApi : IStoreApi
             updated.Company, updated.Phone, updated.Country, updated.CreatedAt, updated.LastLoginAt, 0, 0, 0));
     }
 
+    /* --------------------- حالتِ کمپین‌ها و پک‌ها --------------------- */
+
+    /// <summary>کمپین‌هایِ تعریف‌شده در حالتِ نمایشی (درون‌حافظه‌ای).</summary>
+    private readonly List<CampaignDto> _mockCampaigns = new();
+
+    /// <summary>ترکیبِ پک‌هایِ سازمانی در حالتِ نمایشی.</summary>
+    private readonly Dictionary<string, BundleDto> _mockBundles = new();
+
     /* ------------------------ Admin: discounts --------------------------- */
 
     public Task<IReadOnlyList<DiscountCodeDto>> GetDiscountCodesAsync()
@@ -932,6 +997,93 @@ public sealed class MockStoreApi : IStoreApi
         var d = _s.Discounts.FirstOrDefault(x => x.Id == id);
         if (d is not null) _s.Discounts.Remove(d);
         return Task.CompletedTask;
+    }
+
+    /* ---------------------- تخفیف‌های مناسبتی (کمپین) ---------------------- */
+
+    public Task<IReadOnlyList<CampaignDto>> GetCampaignsAsync()
+        => Task.FromResult<IReadOnlyList<CampaignDto>>(
+            _mockCampaigns.Select(c => c with { Status = MockCampaignStatus(c) }).ToList());
+
+    public Task<CampaignDto?> SaveCampaignAsync(CampaignInputDto input, string? id = null)
+    {
+        var now = DateTime.UtcNow;
+        var existing = id is null ? null : _mockCampaigns.FirstOrDefault(c => c.Id == id);
+
+        var targets = new List<CampaignTargetDto>();
+        foreach (var pid in input.ProductIds)
+        {
+            var p = _s.Products.FirstOrDefault(x => x.Id == pid);
+            if (p is not null)
+                targets.Add(new CampaignTargetDto(pid, null, p.Name, p.Slug,
+                    string.Equals(p.CategorySlug, "bundles", StringComparison.OrdinalIgnoreCase)));
+        }
+        foreach (var cid in input.CategoryIds)
+        {
+            var c = _s.Categories.FirstOrDefault(x => x.Id == cid);
+            if (c is not null) targets.Add(new CampaignTargetDto(null, cid, c.Name, c.Slug, c.Slug == "bundles"));
+        }
+
+        var saved = new CampaignDto(
+            existing?.Id ?? Guid.NewGuid().ToString(),
+            input.Title, input.Occasion, input.PercentOff, input.MaxDiscountPerUnitToman,
+            input.StartsAt, input.EndsAt, input.IsActive, input.IncludesBundles, input.StackWithCodes,
+            input.Note, existing?.CreatedAt ?? now, "active", targets, Array.Empty<string>());
+
+        if (existing is not null) _mockCampaigns[_mockCampaigns.IndexOf(existing)] = saved;
+        else _mockCampaigns.Insert(0, saved);
+
+        return Task.FromResult<CampaignDto?>(saved with { Status = MockCampaignStatus(saved) });
+    }
+
+    public Task DeleteCampaignAsync(string id)
+    {
+        var c = _mockCampaigns.FirstOrDefault(x => x.Id == id);
+        if (c is not null) _mockCampaigns.Remove(c);
+        return Task.CompletedTask;
+    }
+
+    public Task<CampaignDto?> SetCampaignActiveAsync(string id, bool active)
+    {
+        var c = _mockCampaigns.FirstOrDefault(x => x.Id == id);
+        if (c is null) return Task.FromResult<CampaignDto?>(null);
+
+        var updated = c with { IsActive = active };
+        _mockCampaigns[_mockCampaigns.IndexOf(c)] = updated;
+        return Task.FromResult<CampaignDto?>(updated with { Status = MockCampaignStatus(updated) });
+    }
+
+    public Task<IReadOnlyList<ActiveCampaignDto>> GetActiveCampaignsAsync()
+        => Task.FromResult<IReadOnlyList<ActiveCampaignDto>>(
+            _mockCampaigns
+                .Where(c => MockCampaignStatus(c) == "active")
+                .Select(c => new ActiveCampaignDto(
+                    c.Id, c.Title, c.Occasion, c.PercentOff, c.StartsAt, c.EndsAt, c.IncludesBundles,
+                    c.Targets.Where(t => t.ProductId is not null).Select(t => t.ProductId!).ToList(),
+                    c.Targets.Where(t => t.CategoryId is not null).Select(t => t.CategoryId!).ToList()))
+                .ToList());
+
+    private static string MockCampaignStatus(CampaignDto c)
+    {
+        var now = DateTime.UtcNow;
+        if (!c.IsActive) return "off";
+        if (c.StartsAt > now) return "scheduled";
+        if (c.EndsAt < now) return "expired";
+        return "active";
+    }
+
+    /* ------------------------- پک‌هایِ سازمانی ------------------------- */
+
+    public Task<BundleDto?> GetBundleAsync(string productId)
+        => Task.FromResult<BundleDto?>(_mockBundles.TryGetValue(productId, out var b)
+            ? b
+            : new BundleDto(productId, "WholePack", Array.Empty<BundleModuleDto>()));
+
+    public Task<BundleDto?> SaveBundleAsync(string productId, string mode, IReadOnlyList<BundleModuleDto> items)
+    {
+        var bundle = new BundleDto(productId, mode, items.ToList());
+        _mockBundles[productId] = bundle;
+        return Task.FromResult<BundleDto?>(bundle);
     }
 
     /* --------------------- Admin: catalog mutations ---------------------- */

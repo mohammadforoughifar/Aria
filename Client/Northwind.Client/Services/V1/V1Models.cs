@@ -32,7 +32,8 @@ public sealed record V1CategoryPricing(
 
 public sealed record V1Plan(
     Guid Id, string Name, PlanTier Tier, BillingType BillingType,
-    decimal PriceToman, int Seats, string? Description, bool IsPopular, int LicenseMonths);
+    decimal PriceToman, int Seats, string? Description, bool IsPopular, int LicenseMonths,
+    decimal FinalPriceToman = 0, int DiscountPercent = 0);
 
 public sealed record V1ProductVersion(
     Guid Id, string Version, DateTime ReleasedAt, string Notes,
@@ -47,7 +48,9 @@ public sealed record V1ProductListItem(
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
     DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
-    string? CategoryIcon = null);
+    string? CategoryIcon = null,
+    int DiscountPercent = 0, decimal FinalPriceToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
 
 public sealed record V1ProductDetail(
     Guid Id, string Slug, string Name, string Tagline, string Description,
@@ -59,7 +62,10 @@ public sealed record V1ProductDetail(
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
     IReadOnlyList<V1Plan> Plans, IReadOnlyList<V1ProductVersion> Versions,
     IReadOnlyList<V1Review> Reviews,
-    string? CategoryIcon = null);
+    string? CategoryIcon = null,
+    int DiscountPercent = 0, decimal FinalPriceToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    bool IsBundle = false, string? BundleDiscountMode = null);
 
 /* -------------------------------- سبد -------------------------------- */
 
@@ -69,12 +75,16 @@ public sealed record V1CartItem(
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? ConfigurationSummary = null,
-    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null);
+    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null,
+    decimal BaseUnitPriceToman = 0, decimal LineBaseTotalToman = 0,
+    int DiscountPercent = 0, decimal LineDiscountToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
 
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
-    string? DiscountCode, string Currency);
+    string? DiscountCode, string Currency,
+    decimal CampaignDiscountToman = 0, string? CampaignTitle = null);
 
 public sealed record V1Payment(
     Guid Id, Guid OrderId, string Provider, string Method, decimal AmountToman,
@@ -86,14 +96,19 @@ public sealed record V1Invoice(
 
 public sealed record V1OrderItem(
     Guid Id, Guid ProductId, Guid PlanId, string ProductName, string PlanName,
-    BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman);
+    BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    string? Configuration = null,
+    decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,
+    decimal DiscountToman = 0, string? CampaignTitle = null);
 
 public sealed record V1Order(
     Guid Id, string OrderNumber, Guid UserId, string? CustomerName, string? CustomerEmail,
     string? CustomerCompany, OrderStatus Status, decimal SubtotalToman, decimal DiscountToman,
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
-    string? Notes, IReadOnlyList<V1OrderItem> Items, V1Payment? Payment, V1Invoice? Invoice);
+    string? Notes, IReadOnlyList<V1OrderItem> Items, V1Payment? Payment, V1Invoice? Invoice,
+    decimal CampaignDiscountToman = 0);
 
 public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, string? Message);
 
@@ -222,6 +237,28 @@ public sealed record V1Customer(
 public sealed record V1Discount(
     Guid Id, string Code, string? Description, int PercentOff, int MaxRedemptions,
     int TimesRedeemed, DateTime? ExpiresAt, bool IsActive, DateTime CreatedAt);
+
+/// <summary>هدفِ کمپین (محصول یا دسته).</summary>
+public sealed record V1CampaignTarget(
+    Guid? ProductId, Guid? CategoryId, string Name, string? Slug, bool IsBundle);
+
+/// <summary>کمپینِ تخفیفِ مناسبتی — <c>/api/v1/admin/campaigns</c>.</summary>
+public sealed record V1Campaign(
+    Guid Id, string Title, string? Occasion, int PercentOff, decimal? MaxDiscountPerUnitToman,
+    DateTime StartsAt, DateTime EndsAt, bool IsActive, bool IncludesBundles, bool StackWithCodes,
+    string? Note, DateTime CreatedAt, string Status,
+    IReadOnlyList<V1CampaignTarget> Targets, IReadOnlyList<string> Conflicts);
+
+/// <summary>کمپینِ فعال در ویترین.</summary>
+public sealed record V1ActiveCampaign(
+    Guid Id, string Title, string? Occasion, int PercentOff,
+    DateTime StartsAt, DateTime EndsAt, bool IncludesBundles,
+    IReadOnlyList<Guid> ProductIds, IReadOnlyList<Guid> CategoryIds);
+
+/// <summary>ترکیبِ پکِ سازمانی.</summary>
+public sealed record V1BundleModule(Guid ProductId, string Name, string Slug, decimal PriceToman, int Quantity);
+
+public sealed record V1Bundle(Guid ProductId, string Mode, IReadOnlyList<V1BundleModule> Items);
 
 /// <summary>درخواستِ دمو — <c>GET /api/v1/admin/demo-requests</c>.</summary>
 public sealed record V1DemoRequest(

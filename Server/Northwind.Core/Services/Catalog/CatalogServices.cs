@@ -175,8 +175,14 @@ public sealed class CategoryService : ICategoryService
 public sealed class ProductService : IProductService
 {
     private readonly NorthwindDbContext _db;
+    private readonly Northwind.Core.Services.Commerce.ICampaignPricingService _campaigns;
 
-    public ProductService(NorthwindDbContext db) => _db = db;
+    public ProductService(NorthwindDbContext db,
+        Northwind.Core.Services.Commerce.ICampaignPricingService campaigns)
+    {
+        _db = db;
+        _campaigns = campaigns;
+    }
 
     public async Task<PagedViewModel<ProductListItemViewModel>> ListAsync(ProductFilter filter, ListQuery query, CancellationToken ct = default)
     {
@@ -223,6 +229,8 @@ public sealed class ProductService : IProductService
             return r.Product.ToListItem(avg, count, r.PlanCount);
         }).ToList();
 
+        items = await WithCampaignsAsync(items, rows.Select(r => (r.Product.Id, r.Product.CategoryId, r.Product.BasePriceToman, IsBundle(r.Product))), ct);
+
         return new PagedViewModel<ProductListItemViewModel>(items,
             new PagedMetaViewModel(query.Page, query.PageSize, total, pages == 0 ? 1 : pages));
     }
@@ -238,11 +246,50 @@ public sealed class ProductService : IProductService
             .ToListAsync(ct);
 
         var ratings = await RatingsAsync(rows.Select(r => r.Product.Id).ToList(), ct);
-        return rows.Select(r =>
+
+        var items = rows.Select(r =>
         {
             r.Product.Category ??= r.Category;
             var (avg, count) = ratings.GetValueOrDefault(r.Product.Id);
             return r.Product.ToListItem(avg, count, r.PlanCount);
+        }).ToList();
+
+        return await WithCampaignsAsync(items,
+            rows.Select(r => (r.Product.Id, r.Product.CategoryId, r.Product.BasePriceToman, IsBundle(r.Product))), ct);
+    }
+
+    /// <summary>آیا این محصول «پکِ سازمانی» است؟ (دستهٔ bundles)</summary>
+    private static bool IsBundle(Product p)
+        => string.Equals(p.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// تخفیفِ کمپین را رویِ سطرهایِ فهرست می‌نشاند. محاسبه فقط در
+    /// <c>CampaignPricingService</c> انجام می‌شود تا قیمتِ کارت، صفحهٔ محصول و
+    /// سبد همیشه یکی باشد.
+    /// </summary>
+    private async Task<List<ProductListItemViewModel>> WithCampaignsAsync(
+        List<ProductListItemViewModel> items,
+        IEnumerable<(Guid ProductId, Guid CategoryId, decimal BasePrice, bool IsBundle)> sources,
+        CancellationToken ct)
+    {
+        if (items.Count == 0) return items;
+
+        var refs = sources.Select(x => new Northwind.Core.Services.Commerce.CampaignProductRef(
+            x.ProductId, x.CategoryId, x.BasePrice, x.IsBundle)).ToList();
+
+        var quotes = await _campaigns.QuoteManyAsync(refs, ct);
+        if (quotes.Count == 0) return items;
+
+        return items.Select(i =>
+        {
+            if (!quotes.TryGetValue(i.Id, out var q) || !q.HasDiscount) return i;
+            return i with
+            {
+                DiscountPercent = q.PercentOff,
+                FinalPriceToman = q.UnitPriceToman,
+                CampaignTitle = q.Title,
+                CampaignEndsAt = q.EndsAt
+            };
         }).ToList();
     }
 
@@ -482,7 +529,29 @@ public sealed class ProductService : IProductService
             .ToListAsync(ct);
 
         var avg = reviews.Count > 0 ? Math.Round((decimal)reviews.Average(r => r.Rating), 1) : 0m;
-        return product.ToDetail(avg, reviews.Count, reviews);
+
+        var vm = product.ToDetail(avg, reviews.Count, reviews);
+
+        var isBundle = string.Equals(product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase);
+
+        var quote = await _campaigns.QuoteAsync(new Northwind.Core.Services.Commerce.CampaignProductRef(
+            product.Id, product.CategoryId, product.BasePriceToman, isBundle), ct);
+
+        // تخفیفِ کمپین رویِ قیمتِ پایه و رویِ هر طرح — با همان درصد و همان گِرد.
+        var plans = quote.HasDiscount
+            ? vm.Plans.Select(pl => pl with { FinalPriceToman = quote.NetOf(pl.PriceToman), DiscountPercent = quote.PercentOff }).ToList()
+            : vm.Plans;
+
+        return vm with
+        {
+            Plans = plans,
+            IsBundle = isBundle,
+            BundleDiscountMode = product.BundleDiscountMode.ToString(),
+            DiscountPercent = quote.HasDiscount ? quote.PercentOff : 0,
+            FinalPriceToman = quote.HasDiscount ? quote.UnitPriceToman : 0m,
+            CampaignTitle = quote.Title,
+            CampaignEndsAt = quote.EndsAt
+        };
     }
 
     private async Task<Dictionary<Guid, (decimal Avg, int Count)>> RatingsAsync(List<Guid> productIds, CancellationToken ct)

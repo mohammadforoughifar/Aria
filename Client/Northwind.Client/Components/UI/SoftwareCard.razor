@@ -71,7 +71,10 @@
     <div class="sw-card__foot">
         <div>
             <div class="tiny muted">شروع از</div>
-            <div class="sw-card__price">@Helpers.Fa.Money(Product.BasePriceToman)</div>
+            <div class="sw-card__price">
+                <DiscountPrice Base="Product.BasePriceToman" Final="Product.FinalPriceToman"
+                               Percent="Product.DiscountPercent" Title="Product.CampaignTitle" />
+            </div>
             @if (Detail is { Plans.Count: > 0 })
             {
                 <div class="tiny muted">@Helpers.Fa.Num(Detail.Plans.Count) طرح</div>

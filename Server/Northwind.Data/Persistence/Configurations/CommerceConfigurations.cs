@@ -81,6 +81,12 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         b.Property(x => x.BillingType).HasConversion<int>();
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
 
+        // عکسِ لحظه‌ایِ تخفیفِ کمپین — تاریخچهٔ «با چند درصد خریداری شد» را
+        // جاودانه می‌کند، حتی اگر کمپین بعداً عوض یا حذف شود.
+        b.Property(x => x.UnitPriceBeforeDiscountToman).HasColumnType("decimal(18,2)");
+        b.Property(x => x.DiscountToman).HasColumnType("decimal(18,2)");
+        b.Property(x => x.CampaignTitle).HasMaxLength(160);
+
         b.HasOne(x => x.Order)
             .WithMany(o => o.Items)
             .HasForeignKey(x => x.OrderId)

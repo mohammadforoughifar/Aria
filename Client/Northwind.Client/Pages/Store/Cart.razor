@@ -78,6 +78,22 @@
                                 <span class="tiny muted">@item.PlanName</span>
                             </div>
 
+                            @* تخفیفِ کمپین: مشتری باید ببیند این ردیف با چند درصد و از کدام مناسبت است *@
+                            @if (item.DiscountPercent > 0)
+                            {
+                                <div style="margin-top:6px">
+                                    <span class="disc-tag">
+                                        <Icon Name="percent" Size="11" />
+                                        @(string.IsNullOrWhiteSpace(item.CampaignTitle) ? "تخفیفِ مناسبتی" : item.CampaignTitle)
+                                        · @Helpers.Fa.Percent(item.DiscountPercent)
+                                        @if (item.CampaignEndsAt is { } lineEnds)
+                                        {
+                                            <span>— تا @Helpers.Fa.Date(lineEnds)</span>
+                                        }
+                                    </span>
+                                </div>
+                            }
+
                             @* پیکربندیِ انتخابیِ مشتری رویِ صفحهٔ نرم‌افزارها *@
                             @if (!string.IsNullOrWhiteSpace(item.ConfigurationSummary))
                             {
@@ -103,7 +119,11 @@
                             </button>
                         </div>
 
-                        <div style="min-width:104px;text-align:left">
+                        <div style="min-width:120px;text-align:left">
+                            @if (item.DiscountPercent > 0 && item.LineBaseTotalToman > item.LineTotalToman)
+                            {
+                                <div class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(item.LineBaseTotalToman)</div>
+                            }
                             <div class="heavy num">@Helpers.Fa.Money(item.LineTotalToman)</div>
                             <div class="tiny muted num">@Helpers.Fa.Money(item.UnitPriceToman) هر واحد</div>
                         </div>
@@ -125,10 +145,24 @@
                         <span class="num">@Helpers.Fa.Money(CartState.Cart.SubtotalToman)</span>
                     </div>
 
+                    @if (CartState.Cart.CampaignDiscountToman > 0)
+                    {
+                        <div class="summary__row" style="color:var(--bad-700)">
+                            <span>
+                                تخفیفِ مناسبتی
+                                @if (!string.IsNullOrWhiteSpace(CartState.Cart.CampaignTitle))
+                                {
+                                    <span class="tiny muted">(@CartState.Cart.CampaignTitle)</span>
+                                }
+                            </span>
+                            <span class="num">−@Helpers.Fa.Money(CartState.Cart.CampaignDiscountToman)</span>
+                        </div>
+                    }
+
                     @if (CartState.Cart.DiscountToman > 0)
                     {
                         <div class="summary__row" style="color:var(--ok-600)">
-                            <span>تخفیف (@CartState.Cart.DiscountCode)</span>
+                            <span>کدِ تخفیف (@CartState.Cart.DiscountCode)</span>
                             <span class="num">−@Helpers.Fa.Money(CartState.Cart.DiscountToman)</span>
                         </div>
                     }

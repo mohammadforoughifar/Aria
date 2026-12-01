@@ -1,0 +1,458 @@
+@page "/dashboard/admin/campaigns"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+
+<PageTitle>تخفیف‌های مناسبتی — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">تخفیف‌های مناسبتی</h1>
+        <p class="page-sub">
+            برایِ هر مناسبت (یلدا، نوروز، بلک‌فرایدی…) یک کمپین بسازید: درصد، بازهٔ زمانی و
+            محصولات/دسته‌هایی که تخفیف می‌گیرند. تخفیف خودکار رویِ سایت، سبد و فاکتور اعمال می‌شود.
+        </p>
+    </div>
+    <button class="btn btn--primary btn--sm" @onclick="New">
+        <Icon Name="plus" Size="15" /> کمپین جدید
+    </button>
+</div>
+
+@if (error is not null)
+{
+    <div class="alert alert--bad" style="margin-bottom:var(--sp-4)">
+        <Icon Name="alert" Size="16" /> @error
+    </div>
+}
+
+<div class="grid-2" style="gap:var(--sp-5);align-items:start">
+    <div class="card table-wrap">
+        @if (items is null)
+        {
+            <div style="padding:var(--sp-4)">
+                @for (var i = 0; i < 4; i++) { <Skeleton Kind="row" /> }
+            </div>
+        }
+        else if (items.Count == 0)
+        {
+            <EmptyState Icon="percent" Title="کمپینی تعریف نشده است"
+                        Text="نخستین تخفیفِ مناسبتی را از فرمِ کناری بسازید؛ لازم نیست کد بدهید." />
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr><th>کمپین</th><th>درصد</th><th>بازه</th><th>هدف</th><th>وضعیت</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="strong">@c.Title</div>
+                                    @if (c.Occasion is not null)
+                                    {
+                                        <div class="tiny muted" style="margin-top:3px">@c.Occasion</div>
+                                    }
+                                    @if (c.Conflicts.Count > 0)
+                                    {
+                                        <div class="tiny" style="margin-top:4px;color:var(--warn-600,#B45309)">
+                                            <Icon Name="alert" Size="12" />
+                                            هم‌پوشانی با @string.Join("، ", c.Conflicts) — بالاترین درصد اعمال می‌شود
+                                        </div>
+                                    }
+                                </td>
+                                <td class="num strong">@Helpers.Fa.Percent(c.PercentOff)</td>
+                                <td class="small num muted" style="min-width:150px">
+                                    <div>از @Helpers.Fa.Date(c.StartsAt)</div>
+                                    <div>تا @Helpers.Fa.Date(c.EndsAt)</div>
+                                </td>
+                                <td class="small" style="min-width:180px">
+                                    <div>@TargetsSummary(c)</div>
+                                    @if (c.IncludesBundles)
+                                    {
+                                        <span class="badge badge--soft tiny" style="margin-top:4px">پک‌های سازمانی</span>
+                                    }
+                                </td>
+                                <td><span class="badge badge--soft">@c.StatusLabel</span></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="icon-btn" style="width:30px;height:30px"
+                                                title="@(c.IsActive ? "خاموش کردن" : "روشن کردن")"
+                                                @onclick="() => ToggleActive(c)">
+                                            <Icon Name="@(c.IsActive ? "eye-off" : "eye")" Size="14" />
+                                        </button>
+                                        <button class="icon-btn" style="width:30px;height:30px" title="ویرایش" @onclick="() => Edit(c)">
+                                            <Icon Name="edit" Size="14" />
+                                        </button>
+                                        <button class="icon-btn" style="width:30px;height:30px;color:var(--bad-600)" title="حذف" @onclick="() => Remove(c)">
+                                            <Icon Name="trash" Size="14" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="card card--pad" style="position:sticky;top:100px">
+        <div class="section-label">@(editingId is null ? "کمپینِ جدید" : "ویرایشِ " + form.Title)</div>
+
+        <div class="stack-4" style="margin-top:var(--sp-2)">
+            <label class="field">
+                <span class="field__label">نامِ کمپین <span class="field__req">*</span></span>
+                <input class="input" @bind="form.Title" placeholder="یلدایِ ۱۴۰۴" />
+                <span class="field__hint">همین نام رویِ کارتِ محصول و در سبد به مشتری نشان داده می‌شود.</span>
+            </label>
+
+            <div class="grid-2" style="gap:var(--sp-4)">
+                <label class="field">
+                    <span class="field__label">مناسبت</span>
+                    <input class="input" @bind="form.Occasion" placeholder="یلدا / نوروز / بلک‌فرایدی" />
+                </label>
+                <label class="field">
+                    <span class="field__label">درصدِ تخفیف <span class="field__req">*</span></span>
+                    <input class="input input--ltr num" type="number" min="1" max="90" @bind="form.PercentOff" />
+                    <span class="field__hint">۱ تا ۹۰ درصد.</span>
+                </label>
+            </div>
+
+            <div class="grid-2" style="gap:var(--sp-4)">
+                <label class="field">
+                    <span class="field__label">شروع</span>
+                    <input class="input input--ltr" type="datetime-local" @bind="form.StartsAt" @bind:format="yyyy-MM-ddTHH:mm" />
+                </label>
+                <label class="field">
+                    <span class="field__label">پایان</span>
+                    <input class="input input--ltr" type="datetime-local" @bind="form.EndsAt" @bind:format="yyyy-MM-ddTHH:mm" />
+                </label>
+            </div>
+
+            <label class="field">
+                <span class="field__label">سقفِ تخفیفِ هر کالا (تومان)</span>
+                <input class="input input--ltr num" type="number" min="0" @bind="maxDiscount" placeholder="بی‌سقف" />
+                <span class="field__hint">خالی بگذارید تا سقفی نباشد؛ برایِ پک‌هایِ گران توصیه می‌شود.</span>
+            </label>
+
+            <label class="check">
+                <input type="checkbox" @bind="form.IncludesBundles" />
+                <span>پک‌هایِ سازمانی هم خودکار شامل شوند</span>
+            </label>
+
+            <label class="check">
+                <input type="checkbox" @bind="form.StackWithCodes" />
+                <span>با کدِ تخفیف جمع شود (اول کمپین، بعد کد رویِ باقی‌مانده)</span>
+            </label>
+
+            <label class="check">
+                <input type="checkbox" @bind="form.IsActive" />
+                <span>فعال باشد</span>
+            </label>
+
+            <div class="field">
+                <span class="field__label">دسته‌ها</span>
+                <div class="tiny muted" style="margin-bottom:6px">همهٔ محصولاتِ این دسته‌ها تخفیف می‌گیرند.</div>
+                <div style="max-height:170px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-2);padding:var(--sp-2)">
+                    @foreach (var cat in categories)
+                    {
+                        <label class="check" style="padding:3px 0">
+                            <input type="checkbox" checked="@selectedCategories.Contains(cat.Id)"
+                                   @onchange="e => ToggleCategory(cat.Id, e)" />
+                            <span>@cat.Name</span>
+                            @if (string.Equals(cat.Slug, "bundles", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <span class="badge badge--soft tiny">پک</span>
+                            }
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="field__label">محصولات</span>
+                <input class="input" placeholder="جست‌وجوی محصول…" @bind="productSearch" @bind:event="oninput" />
+                <div style="max-height:200px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-2);padding:var(--sp-2);margin-top:6px">
+                    @foreach (var p in FilteredProducts())
+                    {
+                        <label class="check" style="padding:3px 0">
+                            <input type="checkbox" checked="@selectedProducts.Contains(p.Id)"
+                                   @onchange="e => ToggleProduct(p.Id, e)" />
+                            <span>@p.Name</span>
+                            <span class="tiny muted">@p.CategoryName</span>
+                        </label>
+                    }
+                </div>
+                <span class="field__hint">@Helpers.Fa.Num(selectedProducts.Count) محصول انتخاب شده.</span>
+            </div>
+
+            @if (form.PercentOff is > 0 && previews.Count > 0)
+            {
+                <div class="card card--pad" style="background:var(--surface-2,#F8FAFC)">
+                    <div class="section-label" style="margin-bottom:var(--sp-2)">پیش‌نمایشِ قیمت</div>
+                    @foreach (var line in previews)
+                    {
+                        <div class="row-between tiny" style="padding:3px 0">
+                            <span>@line.Name</span>
+                            <span class="num">
+                                <span class="muted" style="text-decoration:line-through">@Helpers.Fa.Num(line.Before)</span>
+                                <strong style="margin-inline-start:6px">@Helpers.Fa.Num(line.After)</strong>
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="row" style="gap:var(--sp-3);margin-top:var(--sp-2)">
+                <button class="btn btn--primary" @onclick="Save" disabled="@saving">
+                    @(saving ? "در حال ذخیره…" : "ذخیرهٔ کمپین")
+                </button>
+                @if (editingId is not null)
+                {
+                    <button class="btn btn--ghost" @onclick="New">انصراف</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<CampaignDto>? items;
+    private IReadOnlyList<CategoryDto> categories = Array.Empty<CategoryDto>();
+    private IReadOnlyList<ProductListItemDto> products = Array.Empty<ProductListItemDto>();
+
+    private string? editingId;
+    private string? error;
+    private bool saving;
+    private string? productSearch;
+
+    private CampaignForm form = new();
+    private decimal? maxDiscount;
+    private readonly HashSet<string> selectedProducts = new();
+    private readonly HashSet<string> selectedCategories = new();
+    private List<(string Name, decimal Before, decimal After)> previews = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Reload();
+
+        try
+        {
+            categories = await Api.GetCategoriesAsync(true);
+            var page = await Api.GetProductsAsync(new ProductQuery { PageSize = 200 });
+            products = page.Items;
+        }
+        catch
+        {
+            // فهرستِ انتخاب فقط برایِ راحتیِ مدیر است؛ نبودش کمپین را نمی‌شکند.
+        }
+    }
+
+    private async Task Reload()
+    {
+        try
+        {
+            items = await Api.GetCampaignsAsync();
+            error = null;
+        }
+        catch (Exception ex)
+        {
+            items = Array.Empty<CampaignDto>();
+            error = "فهرستِ کمپین‌ها خوانده نشد: " + ex.Message;
+        }
+    }
+
+    private void New()
+    {
+        editingId = null;
+        form = new CampaignForm
+        {
+            Title = "",
+            StartsAt = DateTime.Today,
+            EndsAt = DateTime.Today.AddDays(7),
+            IsActive = true,
+            IncludesBundles = true,
+            StackWithCodes = true,
+            PercentOff = 20
+        };
+        maxDiscount = null;
+        selectedProducts.Clear();
+        selectedCategories.Clear();
+        previews.Clear();
+    }
+
+    private void Edit(CampaignDto c)
+    {
+        editingId = c.Id;
+        form = new CampaignForm
+        {
+            Title = c.Title,
+            Occasion = c.Occasion,
+            PercentOff = c.PercentOff,
+            StartsAt = c.StartsAt.ToLocalTime(),
+            EndsAt = c.EndsAt.ToLocalTime(),
+            IsActive = c.IsActive,
+            IncludesBundles = c.IncludesBundles,
+            StackWithCodes = c.StackWithCodes
+        };
+        maxDiscount = c.MaxDiscountPerUnitToman;
+
+        selectedProducts.Clear();
+        foreach (var t in c.Targets.Where(t => t.ProductId is not null))
+            selectedProducts.Add(t.ProductId!);
+
+        selectedCategories.Clear();
+        foreach (var t in c.Targets.Where(t => t.CategoryId is not null))
+            selectedCategories.Add(t.CategoryId!);
+
+        RebuildPreview();
+    }
+
+    private void ToggleProduct(string id, ChangeEventArgs e)
+    {
+        if (e.Value is true) selectedProducts.Add(id); else selectedProducts.Remove(id);
+        RebuildPreview();
+    }
+
+    private void ToggleCategory(string id, ChangeEventArgs e)
+    {
+        if (e.Value is true) selectedCategories.Add(id); else selectedCategories.Remove(id);
+        RebuildPreview();
+    }
+
+    private IEnumerable<ProductListItemDto> FilteredProducts()
+    {
+        var query = products.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(productSearch))
+            query = query.Where(p => p.Name.Contains(productSearch, StringComparison.OrdinalIgnoreCase));
+
+        return query.Take(120);
+    }
+
+    private void RebuildPreview()
+    {
+        previews = new();
+
+        var picked = products
+            .Where(p => selectedProducts.Contains(p.Id)
+                     || selectedCategories.Any(cid => categories.Any(c => c.Id == cid && c.Name == p.CategoryName)))
+            .Take(4)
+            .ToList();
+
+        foreach (var p in picked)
+        {
+            if (p.BasePriceToman <= 0) continue;
+
+            var net = Math.Floor(p.BasePriceToman * (1 - form.PercentOff / 100m) / 1000m) * 1000m;
+            if (maxDiscount is > 0 && p.BasePriceToman - net > maxDiscount) net = p.BasePriceToman - maxDiscount.Value;
+
+            previews.Add((p.Name, p.BasePriceToman, net < 0 ? 0 : net));
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(form.Title))
+        {
+            Toast.Push("نامِ کمپین لازم است", "مثلاً: یلدایِ ۱۴۰۴", ToastTone.Warn);
+            return;
+        }
+
+        if (form.PercentOff is < 1 or > 90)
+        {
+            Toast.Push("درصد نامعتبر", "درصد باید بین ۱ و ۹۰ باشد.", ToastTone.Warn);
+            return;
+        }
+
+        if (form.EndsAt <= form.StartsAt)
+        {
+            Toast.Push("بازهٔ زمانی نامعتبر", "پایان باید بعد از شروع باشد.", ToastTone.Warn);
+            return;
+        }
+
+        if (selectedProducts.Count == 0 && selectedCategories.Count == 0 && !form.IncludesBundles)
+        {
+            Toast.Push("هدف انتخاب نشده", "دست‌کم یک محصول، دسته یا «پک‌هایِ سازمانی» را انتخاب کنید.", ToastTone.Warn);
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            var input = new CampaignInputDto(
+                form.Title.Trim(), Nullify(form.Occasion), form.PercentOff, maxDiscount,
+                form.StartsAt.ToUniversalTime(), form.EndsAt.ToUniversalTime(),
+                form.IsActive, form.IncludesBundles, form.StackWithCodes, null,
+                selectedProducts.ToList(), selectedCategories.ToList());
+
+            var saved = await Api.SaveCampaignAsync(input, editingId);
+
+            if (saved is null)
+            {
+                Toast.Push("ذخیره نشد", "سرور پاسخِ معتبری نداد.", ToastTone.Bad);
+                return;
+            }
+
+            Toast.Push("ذخیره شد", saved.Title, ToastTone.Ok);
+            New();
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            Toast.Push("خطا در ذخیره", ex.Message, ToastTone.Bad);
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task ToggleActive(CampaignDto c)
+    {
+        var updated = await Api.SetCampaignActiveAsync(c.Id, !c.IsActive);
+        if (updated is not null)
+            Toast.Push(updated.IsActive ? "روشن شد" : "خاموش شد", updated.Title, ToastTone.Info);
+
+        await Reload();
+    }
+
+    private async Task Remove(CampaignDto c)
+    {
+        await Api.DeleteCampaignAsync(c.Id);
+        if (editingId == c.Id) New();
+        Toast.Push("حذف شد", c.Title, ToastTone.Info);
+        await Reload();
+    }
+
+    private static string? Nullify(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string TargetsSummary(CampaignDto c)
+    {
+        var bundles = c.Targets.Count(t => t.IsBundle);
+        var productsCount = c.Targets.Count(t => t.ProductId is not null && !t.IsBundle);
+        var categoriesCount = c.Targets.Count(t => t.CategoryId is not null);
+
+        var parts = new List<string>();
+        if (productsCount > 0) parts.Add($"{Helpers.Fa.Num(productsCount)} محصول");
+        if (categoriesCount > 0) parts.Add($"{Helpers.Fa.Num(categoriesCount)} دسته");
+        if (bundles > 0) parts.Add($"{Helpers.Fa.Num(bundles)} پک");
+
+        return parts.Count == 0 ? "—" : string.Join("، ", parts);
+    }
+
+    private sealed class CampaignForm
+    {
+        public string Title { get; set; } = "";
+        public string? Occasion { get; set; }
+        public int PercentOff { get; set; } = 20;
+        public DateTime StartsAt { get; set; } = DateTime.Today;
+        public DateTime EndsAt { get; set; } = DateTime.Today.AddDays(7);
+        public bool IsActive { get; set; } = true;
+        public bool IncludesBundles { get; set; } = true;
+        public bool StackWithCodes { get; set; } = true;
+    }
+}

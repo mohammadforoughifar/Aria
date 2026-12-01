@@ -19,6 +19,23 @@ public class OrderItem : EntityBase
     public string PlanName { get; set; } = "";
 
     public BillingType BillingType { get; set; }
+
+    /// <summary>قیمتِ واحد <b>پیش از</b> تخفیفِ کمپین — برایِ نمایشِ «قیمتِ خط‌خورده» و گزارش.</summary>
+    public decimal UnitPriceBeforeDiscountToman { get; set; }
+
+    /// <summary>درصدِ تخفیفِ کمپین در لحظهٔ خرید (قفل‌شده؛ صفر = بدونِ کمپین).</summary>
+    public int DiscountPercent { get; set; }
+
+    /// <summary>مبلغِ تخفیفِ کمپین برایِ کلِ این ردیف (تعداد × تخفیفِ واحد).</summary>
+    public decimal DiscountToman { get; set; }
+
+    /// <summary>نامِ کمپین در لحظهٔ خرید؛ اگر کمپین بعداً حذف/تغییر کند، تاریخچه دست‌نخورده می‌ماند.</summary>
+    public string? CampaignTitle { get; set; }
+
+    /// <summary>شناسهٔ کمپین (برایِ گزارش‌هایِ «هر کمپین چقدر فروخت»).</summary>
+    public Guid? CampaignId { get; set; }
+
+    /// <summary>قیمتِ واحدِ نهاییِ پرداختیِ مشتری (پس از تخفیفِ کمپین).</summary>
     public decimal UnitPriceToman { get; set; }
     public int Quantity { get; set; } = 1;
     public decimal LineTotalToman { get; set; }

@@ -57,3 +57,11 @@ public enum InstallationStatus
     Completed,    // نصب و راه‌اندازی تمام شد
     Canceled      // لغو شد (توسطِ مشتری یا پشتیبانی)
 }
+
+/// <summary>
+/// پکِ سازمانی چطور تخفیف بگیرد:
+/// <c>WholePack</c> = درصدِ کمپین رویِ قیمتِ خودِ پک؛
+/// <c>MemberModules</c> = درصدِ مؤثر از رویِ کمپین‌هایِ ماژول‌هایِ داخلِ پک
+/// (وزن‌دار بر پایهٔ قیمتِ هر ماژول) حساب و رویِ قیمتِ پک اعمال می‌شود.
+/// </summary>
+public enum BundleDiscountMode { WholePack, MemberModules }

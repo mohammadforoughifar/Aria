@@ -45,15 +45,17 @@ public sealed class OrderService : IOrderService
     private readonly IModulePricingService _pricing;
     private readonly INotifyService _notify;
     private readonly ISmsService _sms;
+    private readonly ICampaignPricingService _campaigns;
 
     public OrderService(NorthwindDbContext db, IPasswordHasher hasher, IModulePricingService pricing,
-        INotifyService notify, ISmsService sms)
+        INotifyService notify, ISmsService sms, ICampaignPricingService campaigns)
     {
         _db = db;
         _hasher = hasher;
         _pricing = pricing;
         _notify = notify;
         _sms = sms;
+        _campaigns = campaigns;
     }
 
     /// <summary>
@@ -111,7 +113,7 @@ public sealed class OrderService : IOrderService
         var signedIn = userId is { } caller && caller != Guid.Empty;
 
         var cartItems = await _db.CartItems
-            .Include(c => c.Plan).ThenInclude(p => p!.Product)
+            .Include(c => c.Plan).ThenInclude(p => p!.Product).ThenInclude(pr => pr!.Category)
             .Where(c => signedIn
                 ? c.UserId == buyerId || (c.UserId == null && guestKey != null && c.SessionKey == guestKey)
                 : c.UserId == null && guestKey != null && c.SessionKey == guestKey)
@@ -124,24 +126,49 @@ public sealed class OrderService : IOrderService
         var taxBps = settings?.TaxRateBps ?? 0;
 
         // ---- مبالغ فقط این‌جا و از رویِ خودِ داده حساب می‌شوند، نه از ورودیِ کلاینت ----
+
+        /* تخفیفِ کمپین (مناسبت) پیش از کدِ تخفیف می‌نشیند و همین‌جا در سفارش
+           «عکس» می‌شود: درصد، مبلغ و نامِ کمپین در ردیفِ سفارش می‌مانند تا
+           کارتابلِ مشتری و مدیر همیشه نشان دهد کالا با چند درصد خریده شده. */
+        var campaignRefs = cartItems
+            .Where(c => c.Plan?.Product is not null)
+            .Select(c => new CampaignProductRef(
+                c.Plan!.ProductId,
+                c.Plan.Product!.CategoryId,
+                c.ConfiguredUnitPriceToman ?? c.Plan.PriceToman,
+                string.Equals(c.Plan.Product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        var quotes = await _campaigns.QuoteManyAsync(campaignRefs, ct);
+
         var lines = cartItems
             .Where(c => c.Plan?.Product is not null)
             .Select(c =>
             {
                 // قیمتِ ردیفِ پیکربندی‌شده در همان ردیفِ سبد ذخیره شده است.
-                var unit = c.ConfiguredUnitPriceToman ?? c.Plan!.PriceToman;
+                var baseUnit = c.ConfiguredUnitPriceToman ?? c.Plan!.PriceToman;
+
+                var quote = quotes.TryGetValue(c.Plan!.ProductId, out var q) && q.HasDiscount
+                    ? q
+                    : CampaignQuote.None(baseUnit);
+
                 return new
                 {
                     Item = c,
                     Plan = c.Plan!,
                     Product = c.Plan!.Product!,
-                    UnitPrice = unit,
-                    LineTotal = unit * c.Quantity
+                    BaseUnitPrice = baseUnit,
+                    UnitPrice = quote.UnitPriceToman,
+                    DiscountPerUnit = quote.DiscountPerUnitToman,
+                    Quote = quote,
+                    LineTotal = quote.UnitPriceToman * c.Quantity
                 };
             })
             .ToList();
 
-        var subtotal = lines.Sum(l => l.LineTotal);
+        var subtotal = lines.Sum(l => l.BaseUnitPrice * l.Item.Quantity);
+        var campaignDiscount = lines.Sum(l => l.DiscountPerUnit * l.Item.Quantity);
+        var afterCampaign = subtotal - campaignDiscount;
 
         DiscountCode? discount = null;
         if (!string.IsNullOrWhiteSpace(input.DiscountCode))
@@ -159,9 +186,10 @@ public sealed class OrderService : IOrderService
                 throw new BusinessRuleException("ظرفیتِ کدِ تخفیف پر شده است.", "discount_exhausted");
         }
 
-        var discountToman = discount is null ? 0m : Money.Round(subtotal * (discount.PercentOff / 100m));
-        var tax = Money.Round((subtotal - discountToman) * (taxBps / 10_000m));
-        var total = subtotal - discountToman + tax;
+        // کد رویِ باقی‌ماندهٔ پس از کمپین حساب می‌شود (تصمیمِ دورِ ۴۸).
+        var discountToman = discount is null ? 0m : Money.Round(afterCampaign * (discount.PercentOff / 100m));
+        var tax = Money.Round((afterCampaign - discountToman) * (taxBps / 10_000m));
+        var total = afterCampaign - discountToman + tax;
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         try
@@ -174,6 +202,7 @@ public sealed class OrderService : IOrderService
                 UserId = buyerId,
                 Status = OrderStatus.Paid,
                 SubtotalToman = subtotal,
+                CampaignDiscountToman = campaignDiscount,
                 DiscountToman = discountToman,
                 TaxToman = tax,
                 TotalToman = total,
@@ -204,7 +233,13 @@ public sealed class OrderService : IOrderService
                     LineTotalToman = line.LineTotal,
                     Users = line.Item.Users,
                     ExtraCompanies = line.Item.ExtraCompanies,
-                    IncludeMobile = line.Item.IncludeMobile
+                    IncludeMobile = line.Item.IncludeMobile,
+                    // عکسِ لحظه‌ایِ تخفیف — تاریخچهٔ «با چند درصد خریداری شد»
+                    UnitPriceBeforeDiscountToman = line.BaseUnitPrice,
+                    DiscountPercent = line.Quote.PercentOff,
+                    DiscountToman = line.DiscountPerUnit * line.Item.Quantity,
+                    CampaignTitle = line.Quote.Title,
+                    CampaignId = line.Quote.CampaignId
                 });
             }
 
@@ -484,9 +519,30 @@ public sealed class OrderService : IOrderService
             lines.Add((product, plan, line, unit));
         }
 
-        var subtotal = lines.Sum(l => l.UnitPrice * Math.Clamp(l.Input.Quantity, 1, 99));
+        /* ---------------- تخفیفِ کمپین (مناسبت) ----------------
+           فقط رویِ اقلامی که قیمتشان از کاتالوگ آمده؛ مبلغِ توافقیِ مدیر
+           (UnitPriceToman) عمداً تخفیف نمی‌خورد — آن خودش تخفیف است. */
+        var campaignRefs = lines
+            .Where(l => l.Input.UnitPriceToman is null)
+            .Select(l => new CampaignProductRef(
+                l.Product.Id, l.Product.CategoryId, l.UnitPrice,
+                string.Equals(l.Product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
 
-        /* ---------------- تخفیف ---------------- */
+        var campaignQuotes = await _campaigns.QuoteManyAsync(campaignRefs, ct);
+
+        CampaignQuote QuoteOf(Product product, ManualOrderLineInput line, decimal baseUnit)
+            => line.UnitPriceToman is null
+               && campaignQuotes.TryGetValue(product.Id, out var q) && q.HasDiscount
+                ? q
+                : CampaignQuote.None(baseUnit);
+
+        var subtotal = lines.Sum(l => l.UnitPrice * Math.Clamp(l.Input.Quantity, 1, 99));
+        var campaignDiscount = lines
+            .Sum(l => QuoteOf(l.Product, l.Input, l.UnitPrice).DiscountPerUnitToman * Math.Clamp(l.Input.Quantity, 1, 99));
+        var afterCampaign = subtotal - campaignDiscount;
+
+        /* ---------------- تخفیفِ کد ---------------- */
         DiscountCode? discount = null;
         if (!string.IsNullOrWhiteSpace(input.DiscountCode))
         {
@@ -502,9 +558,9 @@ public sealed class OrderService : IOrderService
                 throw new BusinessRuleException("ظرفیتِ کدِ تخفیف پر شده است.", "discount_exhausted");
         }
 
-        var discountToman = discount is null ? 0m : Money.Round(subtotal * (discount.PercentOff / 100m));
-        var tax = Money.Round((subtotal - discountToman) * (taxBps / 10_000m));
-        var total = subtotal - discountToman + tax;
+        var discountToman = discount is null ? 0m : Money.Round(afterCampaign * (discount.PercentOff / 100m));
+        var tax = Money.Round((afterCampaign - discountToman) * (taxBps / 10_000m));
+        var total = afterCampaign - discountToman + tax;
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         try
@@ -518,6 +574,7 @@ public sealed class OrderService : IOrderService
                 UserId = buyer.Id,
                 Status = input.MarkPaid ? OrderStatus.Paid : OrderStatus.Pending,
                 SubtotalToman = subtotal,
+                CampaignDiscountToman = campaignDiscount,
                 DiscountToman = discountToman,
                 TaxToman = tax,
                 TotalToman = total,
@@ -537,6 +594,7 @@ public sealed class OrderService : IOrderService
             foreach (var line in lines)
             {
                 var qty = Math.Clamp(line.Input.Quantity, 1, 99);
+                var quote = QuoteOf(line.Product, line.Input, line.UnitPrice);
 
                 order.Items.Add(new OrderItem
                 {
@@ -545,12 +603,17 @@ public sealed class OrderService : IOrderService
                     ProductName = line.Product.Name,
                     PlanName = line.Plan.Name,
                     BillingType = line.Plan.BillingType,
-                    UnitPriceToman = line.UnitPrice,
+                    UnitPriceToman = quote.UnitPriceToman,
                     Quantity = qty,
-                    LineTotalToman = line.UnitPrice * qty,
+                    LineTotalToman = quote.UnitPriceToman * qty,
                     Users = line.Input.Users,
                     ExtraCompanies = line.Input.ExtraCompanies,
-                    IncludeMobile = line.Input.IncludeMobile
+                    IncludeMobile = line.Input.IncludeMobile,
+                    UnitPriceBeforeDiscountToman = line.UnitPrice,
+                    DiscountPercent = quote.PercentOff,
+                    DiscountToman = quote.DiscountPerUnitToman * qty,
+                    CampaignTitle = quote.Title,
+                    CampaignId = quote.CampaignId
                 });
             }
 

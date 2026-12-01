@@ -42,6 +42,11 @@ public static class DependencyInjection
         // نصب و راه‌اندازی توسطِ پشتیبانی (جایِ دانلودِ مستقیم برایِ مشتری)
         services.AddScoped<IInstallationService, InstallationService>();
         services.AddScoped<IDiscountService, DiscountService>();
+        // کمپین‌هایِ تخفیفِ مناسبتی (محصول / دسته / پک) + موتورِ محاسبهٔ تخفیف
+        services.AddScoped<ICampaignService, CampaignService>();
+        // ترکیبِ پک‌هایِ سازمانی (ماژول‌هایِ داخلِ پک + حالتِ تخفیف)
+        services.AddScoped<IBundleService, BundleService>();
+        services.AddScoped<ICampaignPricingService, CampaignPricingService>();
         services.AddScoped<ITicketService, TicketService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IContentService, ContentService>();

@@ -42,6 +42,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         b.Property(x => x.Type).HasConversion<int>();
         b.Property(x => x.Audience).HasConversion<int>();
+        b.Property(x => x.BundleDiscountMode).HasConversion<int>();
 
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");

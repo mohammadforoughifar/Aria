@@ -1,0 +1,39 @@
+@*
+    نمایشِ قیمت با تخفیفِ کمپینِ مناسبتی.
+    هر سه عدد (قیمتِ پایه، قیمتِ نهایی، درصد) از سرور می‌آیند؛ این‌جا هیچ
+    محاسبهٔ پولی انجام نمی‌شود تا عددِ کارت با سبد و فاکتور یکی بماند.
+*@
+
+@if (Percent > 0 && Final > 0 && Final < Base)
+{
+    <span class="disc-price">
+        <span class="disc-price__base num">@Helpers.Fa.Money(Base)</span>
+        <span class="disc-price__final num">@Helpers.Fa.Money(Final)</span>
+        @if (!string.IsNullOrWhiteSpace(Title))
+        {
+            <span class="disc-tag">@Title · @Helpers.Fa.Percent(Percent)</span>
+        }
+        else
+        {
+            <span class="disc-tag">@Helpers.Fa.Percent(Percent) تخفیف</span>
+        }
+    </span>
+}
+else
+{
+    <span class="num">@Helpers.Fa.Money(Base)</span>
+}
+
+@code {
+    /// <summary>قیمتِ پایه (پیش از تخفیف).</summary>
+    [Parameter] public decimal Base { get; set; }
+
+    /// <summary>قیمتِ نهاییِ محاسبه‌شده در سرور؛ صفر یعنی تخفیفی نیست.</summary>
+    [Parameter] public decimal Final { get; set; }
+
+    /// <summary>درصدِ تخفیف.</summary>
+    [Parameter] public int Percent { get; set; }
+
+    /// <summary>نامِ کمپین/مناسبت.</summary>
+    [Parameter] public string? Title { get; set; }
+}

@@ -101,7 +101,14 @@
                     <div class="kv__item"><span class="kv__k">مشتری</span><span class="kv__v">@order.CustomerName</span></div>
                     <div class="kv__item"><span class="kv__k">مبلغ کل</span><span class="kv__v num">@Helpers.Fa.Money(order.TotalToman)</span></div>
                     <div class="kv__item"><span class="kv__k">مالیات</span><span class="kv__v num">@Helpers.Fa.Money(order.TaxToman)</span></div>
-                    <div class="kv__item"><span class="kv__k">تخفیف</span><span class="kv__v num">@Helpers.Fa.Money(order.DiscountToman)</span></div>
+                    @if (order.CampaignDiscountToman > 0)
+                    {
+                        <div class="kv__item">
+                            <span class="kv__k">تخفیفِ مناسبتی</span>
+                            <span class="kv__v num" style="color:var(--bad-700)">@Helpers.Fa.Money(order.CampaignDiscountToman)</span>
+                        </div>
+                    }
+                    <div class="kv__item"><span class="kv__k">کدِ تخفیف</span><span class="kv__v num">@Helpers.Fa.Money(order.DiscountToman)</span></div>
                     <div class="kv__item"><span class="kv__k">روش پرداخت</span><span class="kv__v">@(order.Payment?.Method ?? "—")</span></div>
                     <div class="kv__item"><span class="kv__k">شمارهٔ تراکنش</span><span class="kv__v num--lat" style="font-size:var(--fs-xs)">@(order.Payment?.TransactionRef ?? "—")</span></div>
                 </div>
@@ -110,15 +117,35 @@
                     <div class="strong" style="margin-bottom:var(--sp-3)">اقلامِ سفارش</div>
                     <div class="table-wrap">
                         <table class="table table--plain">
-                            <thead><tr><th>محصول</th><th>طرح</th><th>تعداد</th><th>قیمتِ واحد</th><th>جمع</th></tr></thead>
+                            <thead><tr><th>محصول</th><th>طرح</th><th>تعداد</th><th>قیمتِ واحد</th><th>تخفیفِ مناسبتی</th><th>جمع</th></tr></thead>
                             <tbody>
                                 @foreach (var it in order.Items)
                                 {
                                     <tr>
-                                        <td class="strong">@it.ProductName</td>
+                                        <td class="strong">
+                                            @it.ProductName
+                                            @if (!string.IsNullOrWhiteSpace(it.CampaignTitle))
+                                            {
+                                                <div class="tiny muted">@it.CampaignTitle</div>
+                                            }
+                                        </td>
                                         <td class="small muted">@it.PlanName</td>
                                         <td class="num">@Helpers.Fa.Num(it.Quantity)</td>
-                                        <td class="num">@Helpers.Fa.Money(it.UnitPriceToman)</td>
+                                        <td class="num">
+                                            @if (it.DiscountPercent > 0 && it.UnitPriceBeforeDiscountToman > it.UnitPriceToman)
+                                            {
+                                                <span class="tiny muted" style="display:block;text-decoration:line-through">@Helpers.Fa.Money(it.UnitPriceBeforeDiscountToman)</span>
+                                            }
+                                            @Helpers.Fa.Money(it.UnitPriceToman)
+                                        </td>
+                                        <td class="num" style="color:var(--bad-700)">
+                                            @if (it.DiscountPercent > 0)
+                                            {
+                                                <span>@Helpers.Fa.Percent(it.DiscountPercent)</span>
+                                                <div class="tiny">−@Helpers.Fa.Money(it.DiscountToman)</div>
+                                            }
+                                            else { <span class="muted">—</span> }
+                                        </td>
                                         <td class="num strong">@Helpers.Fa.Money(it.LineTotalToman)</td>
                                     </tr>
                                 }

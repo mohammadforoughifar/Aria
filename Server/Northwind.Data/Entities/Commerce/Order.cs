@@ -17,6 +17,11 @@ public class Order : EntityBase
 
     // مبالغ به تومان
     public decimal SubtotalToman { get; set; }
+
+    /// <summary>جمعِ تخفیفِ کمپین‌ها (مناسبت‌ها) رویِ ردیف‌ها — پیش از کدِ تخفیف.</summary>
+    public decimal CampaignDiscountToman { get; set; }
+
+    /// <summary>تخفیفِ کدِ تخفیف؛ رویِ مبلغِ باقی‌مانده پس از کمپین حساب می‌شود.</summary>
     public decimal DiscountToman { get; set; }
     public decimal TaxToman { get; set; }
     public decimal TotalToman { get; set; }

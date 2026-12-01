@@ -95,6 +95,23 @@ else if (product is { } item)
                     <span class="tiny muted row-2"><Icon Name="tag" Size="13" /> نسخهٔ <span class="num--lat">@product.Version</span></span>
                 </div>
 
+                @* تخفیفِ کمپین: قیمتِ نهایی را سرور حساب کرده؛ این‌جا فقط نمایش است. *@
+                @if (product.DiscountPercent > 0 && product.FinalPriceToman > 0)
+                {
+                    <div class="disc-hero">
+                        <div class="disc-hero__label">
+                            <Icon Name="percent" Size="13" />
+                            @(string.IsNullOrWhiteSpace(product.CampaignTitle) ? "تخفیفِ مناسبتی" : product.CampaignTitle)
+                            @if (product.CampaignEndsAt is { } campaignEnd)
+                            {
+                                <span class="tiny muted"> — تا @Helpers.Fa.Date(campaignEnd)</span>
+                            }
+                        </div>
+                        <DiscountPrice Base="product.BasePriceToman" Final="product.FinalPriceToman"
+                                       Percent="product.DiscountPercent" Title="product.CampaignTitle" />
+                    </div>
+                }
+
                 <div class="divider" style="margin-block:var(--sp-4)"></div>
 
                 <div class="stack-2">
@@ -188,7 +205,12 @@ else if (product is { } item)
                                 </div>
 
                                 <div class="plan__price">
-                                    <b>@Helpers.Fa.Money(plan.PriceToman)</b>
+                                    <b>
+                                        <DiscountPrice Base="plan.PriceToman"
+                                                       Final="@(plan.FinalPriceToman > 0 && plan.FinalPriceToman < plan.PriceToman ? plan.FinalPriceToman : plan.PriceToman)"
+                                                       Percent="plan.DiscountPercent"
+                                                       Title="product.CampaignTitle" />
+                                    </b>
                                     <span>@(plan.BillingType == BillingType.Annual ? "هر سال" : "یک‌باره")</span>
                                 </div>
 

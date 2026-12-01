@@ -259,8 +259,21 @@
                                 <span class="grow" style="min-width:0">
                                     <span class="small heavy truncate" style="display:block">@item.ProductName</span>
                                     <span class="tiny muted">@item.PlanName</span>
+                                    @if (item.DiscountPercent > 0)
+                                    {
+                                        <span class="disc-tag" style="margin-top:3px">
+                                            @(string.IsNullOrWhiteSpace(item.CampaignTitle) ? "تخفیف" : item.CampaignTitle)
+                                            · @Helpers.Fa.Percent(item.DiscountPercent)
+                                        </span>
+                                    }
                                 </span>
-                                <span class="small num">@Helpers.Fa.Money(item.LineTotalToman)</span>
+                                <span class="small num" style="text-align:left">
+                                    @if (item.DiscountPercent > 0 && item.LineBaseTotalToman > item.LineTotalToman)
+                                    {
+                                        <span class="tiny muted" style="display:block;text-decoration:line-through">@Helpers.Fa.Money(item.LineBaseTotalToman)</span>
+                                    }
+                                    @Helpers.Fa.Money(item.LineTotalToman)
+                                </span>
                             </div>
                         }
                     </div>
@@ -268,10 +281,23 @@
                     <div class="divider"></div>
 
                     <div class="summary__row"><span>جمع کل</span><span class="num">@Helpers.Fa.Money(Cart.Cart.SubtotalToman)</span></div>
+                    @if (Cart.Cart.CampaignDiscountToman > 0)
+                    {
+                        <div class="summary__row" style="color:var(--bad-700)">
+                            <span>
+                                تخفیفِ مناسبتی
+                                @if (!string.IsNullOrWhiteSpace(Cart.Cart.CampaignTitle))
+                                {
+                                    <span class="tiny muted">(@Cart.Cart.CampaignTitle)</span>
+                                }
+                            </span>
+                            <span class="num">−@Helpers.Fa.Money(Cart.Cart.CampaignDiscountToman)</span>
+                        </div>
+                    }
                     @if (Cart.Cart.DiscountToman > 0)
                     {
                         <div class="summary__row" style="color:var(--ok-600)">
-                            <span>تخفیف</span><span class="num">−@Helpers.Fa.Money(Cart.Cart.DiscountToman)</span>
+                            <span>کدِ تخفیف</span><span class="num">−@Helpers.Fa.Money(Cart.Cart.DiscountToman)</span>
                         </div>
                     }
                     <div class="summary__row"><span>مالیات</span><span class="num">@Helpers.Fa.Money(Cart.Cart.TaxToman)</span></div>

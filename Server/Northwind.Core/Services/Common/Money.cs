@@ -10,4 +10,12 @@ namespace Northwind.Core.Services.Common;
 public static class Money
 {
     public static decimal Round(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// پایین‌آوردن به مضربِ <paramref name="step"/> — برایِ قیمت‌هایِ روان.
+    /// در تخفیف‌ها استفاده می‌شود و همیشه <b>به سودِ مشتری</b> است
+    /// (مثلاً ۱٬۴۹۹٬۲۵۰ ← ۱٬۴۹۹٬۰۰۰).
+    /// </summary>
+    public static decimal FloorTo(decimal amount, decimal step)
+        => step <= 0m ? amount : Math.Floor(amount / step) * step;
 }

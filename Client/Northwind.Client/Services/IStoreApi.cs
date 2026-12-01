@@ -183,6 +183,19 @@ public interface IStoreApi
     Task<DiscountCodeDto> UpsertDiscountAsync(DiscountCodeDto code);
     Task DeleteDiscountAsync(string id);
 
+    /* ---------------------- Admin: تخفیف‌های مناسبتی ---------------------- */
+    Task<IReadOnlyList<CampaignDto>> GetCampaignsAsync();
+    Task<CampaignDto?> SaveCampaignAsync(CampaignInputDto input, string? id = null);
+    Task DeleteCampaignAsync(string id);
+    Task<CampaignDto?> SetCampaignActiveAsync(string id, bool active);
+
+    /// <summary>کمپین‌هایِ فعالِ همین لحظه — برایِ نشان/نوارِ مناسبتی در ویترین.</summary>
+    Task<IReadOnlyList<ActiveCampaignDto>> GetActiveCampaignsAsync();
+
+    /* ----------------------- پک‌هایِ سازمانی (ترکیب) ----------------------- */
+    Task<BundleDto?> GetBundleAsync(string productId);
+    Task<BundleDto?> SaveBundleAsync(string productId, string mode, IReadOnlyList<BundleModuleDto> items);
+
     /* --------------------- Admin: catalog mutations ---------------------- */
     Task<ProductDetailDto> UpsertProductAsync(ProductDetailDto product);
     Task DeleteProductAsync(string id);

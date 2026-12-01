@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Northwind.Core.Services.Catalog;
+using Northwind.Core.Services.Commerce;
 using Northwind.Core.Services.Security;
 using Northwind.Core.Models.Catalog;
 using Northwind.Core.Models.Common;
@@ -17,11 +18,13 @@ namespace Northwind.Api.Controllers;
 public sealed class ProductsController : ControllerBase
 {
     private readonly IProductService _products;
+    private readonly IBundleService _bundles;
     private readonly ICurrentUser _current;
 
-    public ProductsController(IProductService products, ICurrentUser current)
+    public ProductsController(IProductService products, IBundleService bundles, ICurrentUser current)
     {
         _products = products;
+        _bundles = bundles;
         _current = current;
     }
 
@@ -122,6 +125,24 @@ public sealed class ProductsController : ControllerBase
         var version = await _products.AddVersionAsync(id, input, ct);
         return Created($"/api/v1/products/{id}/versions/{version.Id}", version);
     }
+
+    /* -------------------- ماژول‌هایِ داخلِ پکِ سازمانی -------------------- */
+
+    /// <summary>
+    /// ترکیبِ پک و نحوهٔ تخفیفش را برمی‌گرداند. برایِ محصولاتِ معمولی هم
+    /// پاسخِ خالی می‌دهد (تعدادِ صفر)، تا کلاینت مسیرِ جدا نخواهد.
+    /// </summary>
+    [HttpGet("{id:guid}/bundle")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<BundleViewModel>(StatusCodes.Status200OK)]
+    public Task<BundleViewModel> GetBundle(Guid id, CancellationToken ct)
+        => _bundles.GetAsync(id, ct);
+
+    [HttpPut("{id:guid}/bundle")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<BundleViewModel>(StatusCodes.Status200OK)]
+    public Task<BundleViewModel> SaveBundle(Guid id, [FromBody] BundleInput input, CancellationToken ct)
+        => _bundles.SaveAsync(id, input, ct);
 }
 
 /// <summary>طرح‌هایِ قیمت به‌صورتِ منبعِ مستقل — ویرایش و حذف مستقیم.</summary>

@@ -44,6 +44,12 @@ public class Product : EntityBase
     public Guid CategoryId { get; set; }
     public Category? Category { get; set; }
 
+    /// <summary>نحوهٔ شرکتِ این پک در کمپین‌هایِ تخفیف (بی‌اثر برایِ ماژول‌هایِ معمولی).</summary>
+    public BundleDiscountMode BundleDiscountMode { get; set; } = BundleDiscountMode.WholePack;
+
+    /// <summary>ماژول‌هایِ داخلِ این پک — فقط برایِ محصولاتِ دستهٔ <c>bundles</c> معنا دارد.</summary>
+    public ICollection<BundleItem> BundleItems { get; set; } = new List<BundleItem>();
+
     public ICollection<Plan> Plans { get; set; } = new List<Plan>();
     public ICollection<ProductVersion> Versions { get; set; } = new List<ProductVersion>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();

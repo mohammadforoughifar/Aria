@@ -98,7 +98,8 @@ public static class Mappers
 
         return new OrderItemViewModel(i.Id, i.ProductId, i.PlanId, i.ProductName, i.PlanName, i.BillingType,
             i.UnitPriceToman, i.Quantity, i.LineTotalToman,
-            i.Users, i.ExtraCompanies, i.IncludeMobile, configuration);
+            i.Users, i.ExtraCompanies, i.IncludeMobile, configuration,
+            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle);
     }
 
     public static PaymentViewModel ToViewModel(this Payment p) =>
@@ -113,7 +114,8 @@ public static class Mappers
             o.DiscountCode, o.PlacedAt, o.BillingName, o.BillingCompany, o.BillingEmail,
             o.BillingCountry, o.Notes,
             o.Items.Select(x => x.ToViewModel()).ToList(),
-            o.Payment?.ToViewModel(), o.Invoice?.ToViewModel());
+            o.Payment?.ToViewModel(), o.Invoice?.ToViewModel(),
+            o.CampaignDiscountToman);
 
     public static LicenseViewModel ToViewModel(this License l) =>
         new(l.Id, l.LicenseKey, l.UserId, l.User?.FullName, l.User?.Email,

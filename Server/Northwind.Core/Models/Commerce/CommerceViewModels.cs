@@ -12,12 +12,28 @@ public sealed record CartItemViewModel(
     // پیکربندیِ ماژول (صفحهٔ نرم‌افزارها) — برایِ مسیرِ طرحِ قیمت، مقدارهایِ پایه
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? ConfigurationSummary = null,
-    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null);
+    string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null,
+    // تخفیفِ کمپین (مناسبتی). UnitPriceToman همان قیمتِ نهاییِ پرداختی است و
+    // BaseUnitPriceToman قیمتِ پیش از تخفیف؛ صفر یعنی تخفیفی رویِ این ردیف نیست.
+    decimal BaseUnitPriceToman = 0, decimal LineBaseTotalToman = 0,
+    int DiscountPercent = 0, decimal LineDiscountToman = 0,
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
 
+/// <summary>
+/// سبدِ خرید. معنایِ اعداد عمداً صریح است تا هیچ‌جا دوباره‌شماری نشود:
+/// <list type="bullet">
+///   <item><c>SubtotalToman</c> = جمعِ قیمت‌هایِ <b>پیش از تخفیف</b>؛</item>
+///   <item><c>CampaignDiscountToman</c> = تخفیفِ کمپین‌هایِ مناسبتی رویِ ردیف‌ها؛</item>
+///   <item><c>DiscountToman</c> = تخفیفِ <b>کدِ</b> تخفیف، که رویِ باقی‌ماندهٔ پس از کمپین حساب می‌شود؛</item>
+///   <item><c>TotalToman</c> = Subtotal − Campaign − Code + Tax.</item>
+/// </list>
+/// </summary>
 public sealed record CartViewModel(
     Guid Id, IReadOnlyList<CartItemViewModel> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
-    string? DiscountCode, string Currency);
+    string? DiscountCode, string Currency,
+    decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
+    bool CampaignStacksWithCodes = true);
 
 /// <summary>
 /// افزودن به سبد، دو مسیر دارد:
@@ -183,7 +199,10 @@ public sealed record OrderItemViewModel(
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
     // پیکربندیِ خریداری‌شده (کاربر، شرکتِ اضافه، نسخهٔ موبایل) + متنِ آمادهٔ نمایش
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
-    string? Configuration = null);
+    string? Configuration = null,
+    // عکسِ لحظه‌ایِ تخفیفِ کمپین — تاریخچهٔ کارتابلِ مشتری و مدیر
+    decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,
+    decimal DiscountToman = 0, string? CampaignTitle = null);
 
 public sealed record OrderViewModel(
     Guid Id, string OrderNumber, Guid UserId, string? CustomerName, string? CustomerEmail,
@@ -191,7 +210,8 @@ public sealed record OrderViewModel(
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
     string? Notes, IReadOnlyList<OrderItemViewModel> Items,
-    PaymentViewModel? Payment, InvoiceViewModel? Invoice);
+    PaymentViewModel? Payment, InvoiceViewModel? Invoice,
+    decimal CampaignDiscountToman = 0);
 
 public sealed class UpdateOrderStatusInput
 {

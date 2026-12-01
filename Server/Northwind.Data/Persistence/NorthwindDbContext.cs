@@ -44,6 +44,13 @@ public class NorthwindDbContext : DbContext
     public DbSet<Download> Downloads => Set<Download>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
 
+    /// <summary>کمپین‌هایِ تخفیفِ مناسبتی و اهدافِ آن‌ها (محصول / دسته).</summary>
+    public DbSet<DiscountCampaign> DiscountCampaigns => Set<DiscountCampaign>();
+    public DbSet<DiscountCampaignTarget> DiscountCampaignTargets => Set<DiscountCampaignTarget>();
+
+    /// <summary>ماژول‌هایِ داخلِ پک‌هایِ سازمانی.</summary>
+    public DbSet<BundleItem> BundleItems => Set<BundleItem>();
+
     /// <summary>درخواست‌هایِ نصب و راه‌اندازی (جایِ دانلودِ مستقیم).</summary>
     public DbSet<InstallationRequest> InstallationRequests => Set<InstallationRequest>();
 
