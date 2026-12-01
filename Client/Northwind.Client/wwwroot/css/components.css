@@ -1883,3 +1883,150 @@
 @media (max-width:480px){
   .jdp__pop{width:min(282px, calc(100vw - 32px)); inset-inline-start:0}
 }
+
+/* ==========================================================================
+   رنگِ شاخصِ محصول در صفحهٔ جزئیات (ProductDetail)
+   --------------------------------------------------------------------------
+   هر محصول یک رنگِ شاخص دارد (AccentColor، از پنل). صفحهٔ جزئیات با همان رنگ
+   رنگ‌آمیزی می‌شود تا صفحهٔ «نیرو» با صفحهٔ «کارگاه» یکی نباشد.
+   همه‌چیز از دو متغیری می‌آید که Razor رویِ .pd-page می‌گذارد:
+       --ac       رنگِ شاخص (پاک‌سازی‌شده در Helpers.Accent)
+       --ac-ink   رنگِ متنِ رویِ آن (سفید یا سرمه‌ای، بر پایهٔ کنتراستِ WCAG)
+   بقیه با color-mix از همین‌ها ساخته می‌شود تا در تمِ روشن و تیره درست بماند.
+   کهرباییِ «خرید / افزودن به سبد» عمداً دست‌نخورده است (قاعدهٔ رنگِ سایت).
+   ========================================================================== */
+
+.pd-page {
+  --ac: var(--brand-600);
+  --ac-ink: #FFFFFF;
+  --ac-soft:    color-mix(in srgb, var(--ac) 6%,  var(--surface));   /* پس‌زمینهٔ بسیار ملایم */
+  --ac-tint:    color-mix(in srgb, var(--ac) 13%, var(--surface));   /* چیپ و آیکون */
+  --ac-line:    color-mix(in srgb, var(--ac) 30%, var(--surface));   /* قاب */
+  --ac-text:    color-mix(in srgb, var(--ac) 68%, var(--text));      /* متنِ خوانا رویِ سفید */
+  --ac-on-dark: color-mix(in srgb, var(--ac) 55%, #FFFFFF);          /* آیکون رویِ کارتِ تیره */
+  --ac-glow:    0 16px 34px -18px color-mix(in srgb, var(--ac) 60%, transparent);
+}
+
+/* ---------- کاشیِ آیکونِ محصول ---------- */
+.pd-page .pd-tile {
+  background: var(--ac-tint);
+  color: var(--ac-text);
+  box-shadow: inset 0 0 0 1px var(--ac-line);
+}
+
+/* ---------- کارتِ مشخصات: نوارِ رنگیِ بالایِ کارت ---------- */
+.pd-page .pd-hero__info {
+  position: relative;
+  overflow: hidden;
+}
+
+.pd-page .pd-hero__info::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 4px;
+  background: linear-gradient(to left,
+      var(--ac) 0%,
+      color-mix(in srgb, var(--ac) 45%, transparent) 55%,
+      transparent 100%);
+}
+
+/* ---------- نشانگرِ رنگ کنارِ تیترِ هر بخش ---------- */
+.pd-page section.card h2 {
+  position: relative;
+  padding-inline-start: 14px;
+}
+
+.pd-page section.card h2::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: .28em;
+  width: 4px;
+  height: .92em;
+  border-radius: var(--r-full);
+  background: var(--ac);
+}
+
+/* تیترِ کارتِ ویدیو آیکون دارد؛ نشانگر لازم نیست */
+.pd-page .pd-hero__media h2 {
+  padding-inline-start: 0;
+}
+
+.pd-page .pd-hero__media h2::before {
+  display: none;
+}
+
+/* ---------- تیک‌هایِ امکانات و نقطه‌هایِ تایم‌لاین ---------- */
+.pd-page .feat__check {
+  background: var(--ac-tint);
+  color: var(--ac-text);
+}
+
+.pd-page .timeline__dot--brand {
+  background: var(--ac-tint);
+  color: var(--ac-text);
+  box-shadow: inset 0 0 0 1px var(--ac-line);
+}
+
+/* ---------- طرح‌ها: قابِ طرحِ پیشنهادی و نشانِ آن ---------- */
+.pd-page .plan--featured {
+  border-color: var(--ac-line);
+  box-shadow: 0 0 0 1px var(--ac-tint), var(--ac-glow);
+}
+
+.pd-page .plan:hover {
+  border-color: var(--ac-line);
+}
+
+.pd-page .plan__flag {
+  background: var(--ac);
+  color: var(--ac-ink);
+}
+
+/* ---------- کارتِ تیرهٔ «درخواست دمو» با هالهٔ رنگِ محصول ---------- */
+.pd-page .pd-demo {
+  border: 0;
+  color: #fff;
+  background:
+    radial-gradient(120% 130% at 100% 0%,
+        color-mix(in srgb, var(--ac) 34%, transparent), transparent 62%),
+    linear-gradient(160deg, var(--ink-900), var(--ink-800));
+}
+
+.pd-page .pd-demo .small {
+  color: rgba(255, 255, 255, .74);
+}
+
+/* ---------- ریزه‌کاری‌ها ---------- */
+.pd-page .breadcrumb span {
+  color: var(--ac-text);
+}
+
+.pd-page .breadcrumb a:hover {
+  color: var(--ac-text);
+}
+
+.pd-page .badge--brand {
+  background: var(--ac-tint);
+  color: var(--ac-text);
+  box-shadow: inset 0 0 0 1px var(--ac-line);
+}
+
+.pd-page .section__eyebrow {
+  color: var(--ac-text);
+}
+
+/* حلقهٔ فوکوسِ داخلِ صفحه با رنگِ محصول */
+.pd-page :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+/* در تمِ تیره --ac-text به سمتِ روشن می‌رود؛ کارت‌ها هم کمی از رنگ می‌گیرند */
+:root[data-theme="dark"] .pd-page {
+  --ac-soft: color-mix(in srgb, var(--ac) 10%, var(--surface));
+  --ac-tint: color-mix(in srgb, var(--ac) 20%, var(--surface));
+  --ac-line: color-mix(in srgb, var(--ac) 38%, var(--surface));
+}

@@ -39,7 +39,10 @@ else if (product is null)
 }
 else if (product is { } item)
 {
-    <div class="wrap" style="padding-block:var(--sp-7)">
+    @* همهٔ رنگ‌هایِ شاخصِ این صفحه از رنگِ همین محصول می‌آید: نوارِ بالایِ کارت،
+       نشانگرِ تیترها، تیک‌ها، تایم‌لاین، طرحِ پیشنهادی و دکمه‌هایش. اگر محصول
+       رنگ نداشته باشد، رنگِ برندِ سایت می‌نشیند. *@
+    <div class="wrap pd-page" style="@accentVars;padding-block:var(--sp-7)">
         <div class="breadcrumb" style="margin-bottom:var(--sp-4)">
             <a href="/">خانه</a> <Icon Name="chevron-left" Size="13" />
             <a href="/catalog">محصولات</a> <Icon Name="chevron-left" Size="13" />
@@ -73,7 +76,7 @@ else if (product is { } item)
                     }
                     else
                     {
-                        <span class="prod-card__icon" style="width:56px;height:56px;border-radius:var(--r-lg);font-size:20px;flex:none;background:@(product.AccentColor)1a;color:@product.AccentColor">
+                        <span class="prod-card__icon pd-tile" style="width:56px;height:56px;border-radius:var(--r-lg);font-size:20px;flex:none">
                             <CategoryIcon @key="@($"{product.Id}:{product.CategoryIcon}:{product.CategorySlug}")"
                                           Icon="@product.CategoryIcon"
                                           FallbackSlug="@product.CategorySlug"
@@ -135,7 +138,7 @@ else if (product is { } item)
             <div class="card card--pad pd-hero__media">
                 <div class="between" style="margin-bottom:var(--sp-3);flex-wrap:wrap;gap:8px">
                     <h2 style="font-size:var(--fs-lg);display:flex;align-items:center;gap:8px">
-                        <span style="color:@product.AccentColor"><Icon Name="play" Size="16" /></span>
+                        <span style="color:var(--ac-text)"><Icon Name="play" Size="16" /></span>
                         ویدیویِ معرفی
                     </h2>
                     @if (aparatHash is not null)
@@ -196,7 +199,7 @@ else if (product is { } item)
                         @foreach (var plan in product.Plans)
                         {
                             <div class="plan @(plan.IsPopular ? "plan--featured" : "") @(selectedPlanId == plan.Id ? "plan--selected" : "")"
-                                 style="@(selectedPlanId == plan.Id ? "border-color:var(--brand-500);box-shadow:0 0 0 2px var(--brand-100)" : "")">
+                                 style="@(selectedPlanId == plan.Id ? "border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-tint)" : "")">
                                 @if (plan.IsPopular) { <span class="plan__flag">پیشنهادِ ما</span> }
 
                                 <div class="between">
@@ -221,6 +224,8 @@ else if (product is { } item)
                                     <span class="badge badge--neutral badge--sm">@Helpers.Fa.Num(plan.Seats) صندلی</span>
                                 </div>
 
+                                @* کهرباییِ «افزودن به سبد» طبقِ قاعدهٔ رنگِ سایت دست نمی‌خورد؛
+                                   رنگِ شاخصِ محصول در قاب و نشانِ طرحِ پیشنهادی می‌نشیند. *@
                                 <button class="btn @(plan.IsPopular ? "btn--buy" : "btn--secondary") btn--sm btn--block"
                                         style="margin-top:var(--sp-3)"
                                         @onclick="() => AddToCart(plan.Id)" disabled="@Cart.IsBusy">
@@ -310,7 +315,7 @@ else if (product is { } item)
 
                 <div class="card card--pad">
                     <div class="row-2" style="margin-bottom:var(--sp-3)">
-                        <span style="color:var(--brand-600)"><Icon Name="server" Size="17" /></span>
+                        <span style="color:var(--ac-text)"><Icon Name="server" Size="17" /></span>
                         <span class="heavy">نیازمندی‌های سیستم</span>
                     </div>
                     <div class="feat-list">
@@ -324,9 +329,9 @@ else if (product is { } item)
                     </div>
                 </div>
 
-                <div class="card card--pad" style="background:linear-gradient(160deg,var(--ink-900),var(--ink-800));border:0;color:#fff">
+                <div class="card card--pad pd-demo">
                     <div class="row-2" style="margin-bottom:var(--sp-2)">
-                        <span style="color:var(--brand-300)"><Icon Name="headphones" Size="17" /></span>
+                        <span style="color:var(--ac-on-dark)"><Icon Name="headphones" Size="17" /></span>
                         <span class="heavy">نیاز به راهنمایی؟</span>
                     </div>
                     <p class="small" style="color:rgba(255,255,255,.72);line-height:var(--lh-relax)">
@@ -487,6 +492,13 @@ else if (product is { } item)
         selectedPlanId = product?.Plans.FirstOrDefault(p => p.IsPopular)?.Id ?? product?.Plans.FirstOrDefault()?.Id;
         loaded = true;
     }
+
+    /// <summary>
+    /// متغیرهایِ CSS رنگِ شاخص. رنگ با <see cref="Helpers.Accent"/> پاک‌سازی
+    /// می‌شود (ورودیِ نامعتبر ← رنگِ برند) و رنگِ متنش با کنتراستِ WCAG انتخاب
+    /// می‌شود تا رویِ زرد/نارنجیِ روشن، متن خوانا بماند.
+    /// </summary>
+    private string accentVars => Helpers.Accent.CssVariables(product?.AccentColor);
 
     private string TypeLabel => product?.Type switch
     {
