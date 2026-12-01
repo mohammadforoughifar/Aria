@@ -108,7 +108,7 @@ else if (product is { } item)
                             }
                         </div>
                         <DiscountPrice Base="product.BasePriceToman" Final="product.FinalPriceToman"
-                                       Percent="product.DiscountPercent" Title="product.CampaignTitle" />
+                                       Percent="product.DiscountPercent" Title="@product.CampaignTitle" />
                     </div>
                 }
 
@@ -209,7 +209,7 @@ else if (product is { } item)
                                         <DiscountPrice Base="plan.PriceToman"
                                                        Final="@(plan.FinalPriceToman > 0 && plan.FinalPriceToman < plan.PriceToman ? plan.FinalPriceToman : plan.PriceToman)"
                                                        Percent="plan.DiscountPercent"
-                                                       Title="product.CampaignTitle" />
+                                                       Title="@product.CampaignTitle" />
                                     </b>
                                     <span>@(plan.BillingType == BillingType.Annual ? "هر سال" : "یک‌باره")</span>
                                 </div>

@@ -112,15 +112,8 @@
                 <span class="field__label">نامِ کمپین <span class="field__req">*</span></span>
                 <input class="input" @bind="form.Title" placeholder="یلدایِ ۱۴۰۴" />
                 <span class="field__hint">
-                    همین نام رویِ کارتِ محصول، در سبد و در نوارِ مناسبتی به مشتری نشان داده می‌شود — فارسی بنویسید.
+                    همین نام عیناً رویِ کارتِ محصول، در سبد و در نوارِ مناسبتی به مشتری نشان داده می‌شود.
                 </span>
-                @if (form.Title.Length > 0 && !LooksPersian(form.Title))
-                {
-                    <span class="field__hint" style="color:var(--warn-700,#92400E)">
-                        این نام لاتین است؛ ویترین معادلِ فارسیِ مناسبت را نشان می‌دهد («Yalda» ← «یلدا»)
-                        و اگر مناسبت شناخته نشود، «تخفیفِ مناسبتی».
-                    </span>
-                }
             </label>
 
             <div class="grid-2" style="gap:var(--sp-4)">
@@ -587,20 +580,6 @@
         if (editingId == c.Id) New();
         Toast.Push("حذف شد", c.Title, ToastTone.Info);
         await Reload();
-    }
-
-    /// <summary>
-    /// فقط برایِ راهنماییِ همان لحظهٔ تایپ. مرجعِ نهاییِ فارسی‌سازی سرور است
-    /// (<c>Northwind.Core.Text.PersianTitles</c>) — این‌جا هیچ تصمیمی گرفته نمی‌شود.
-    /// </summary>
-    private static bool LooksPersian(string text)
-    {
-        foreach (var ch in text)
-        {
-            if (ch >= '\u0621' && ch <= '\u06FF' && !char.IsDigit(ch)) return true;
-        }
-
-        return false;
     }
 
     private static string? Nullify(string? value)

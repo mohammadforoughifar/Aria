@@ -73,7 +73,7 @@
             <div class="tiny muted">شروع از</div>
             <div class="sw-card__price">
                 <DiscountPrice Base="Product.BasePriceToman" Final="Product.FinalPriceToman"
-                               Percent="Product.DiscountPercent" Title="Product.CampaignTitle" />
+                               Percent="Product.DiscountPercent" Title="@Product.CampaignTitle" />
             </div>
             @if (Detail is { Plans.Count: > 0 })
             {
