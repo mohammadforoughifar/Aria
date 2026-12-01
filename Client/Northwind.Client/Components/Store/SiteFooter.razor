@@ -1,66 +1,136 @@
-@* فوترِ فروشگاه *@
+@* فوترِ فروشگاه — نسخهٔ «پرو»: نوارِ دعوت به دمو، تعهدها، چهار ستونِ پیوند،
+   امضایِ برند و نوارِ پایانی. همهٔ پیوندها به مسیرهایِ واقعیِ سایت می‌روند و
+   هیچ داده‌ای از بازدیدکننده جمع نمی‌شود (فرمِ خبرنامهٔ نمایشی وجود ندارد). *@
 @inject Services.IStoreApi Api
+@inject Services.JsInterop Js
 
-<footer class="site-footer">
-    <div class="wrap">
-        <div class="site-footer__grid">
-            <div>
-                <div class="brand">
-                    <BrandMark Url="@Settings.LogoUrl" Alt="@Settings.SiteName">
-                        <span class="brand__mark">NW</span>
-                    </BrandMark>
-                    <span class="brand__name">@Settings.SiteName</span>
-                </div>
-                <p class="site-footer__about">
-                    مجموعهٔ یکپارچهٔ نرم‌افزار کسب‌وکار برای شرکت‌های متوسط: ماژول‌های ERP،
-                    برنامه‌های دسکتاپ و افزونه‌ها — با طرحِ دلخواه شما و روی زیرساخت خودتان.
+<footer class="site-footer site-footer--pro" aria-labelledby="ft-title">
+    <div class="ft-aurora" aria-hidden="true">
+        <span class="ft-aurora__a"></span>
+        <span class="ft-aurora__b"></span>
+    </div>
+    <div class="ft-mesh" aria-hidden="true"></div>
+
+    <div class="wrap ft-wrap">
+
+        @* ---------- نوارِ دعوت ---------- *@
+        <section class="ft-cta">
+            <div class="ft-cta__body">
+                <span class="ft-eyebrow"><span class="ft-dot" aria-hidden="true"></span> یک سامانه، همهٔ کارها</span>
+                <h2 id="ft-title" class="ft-cta__title">
+                    نرم‌افزارهایِ کسب‌وکارتان را از <em>پراکندگی</em> دربیاورید
+                </h2>
+                <p class="ft-cta__sub">
+                    دمویِ اختصاصی رویِ داده‌هایِ خودتان، بدونِ تعهد و بدونِ نصب.
+                    <span class="ft-cta__hint">
+                        <Icon Name="clock" Size="12" /> پاسخِ نخست در کمتر از یک روزِ کاری
+                    </span>
                 </p>
-                <div class="row-3" style="margin-top:20px">
-                    <a class="chip" href="mailto:@Settings.SalesEmail"><Icon Name="mail" Size="13" /> @Settings.SalesEmail</a>
+            </div>
+
+            <div class="ft-cta__actions">
+                <a class="btn btn--buy ft-btn-lg" href="/contact?topic=demo">
+                    <Icon Name="sparkles" Size="16" /> درخواستِ دمویِ رایگان
+                </a>
+                <a class="ft-ghost" href="mailto:@Settings.SalesEmail">
+                    <Icon Name="message" Size="15" /> گفت‌وگو با فروش
+                </a>
+            </div>
+        </section>
+
+        @* ---------- تعهدها ---------- *@
+        <ul class="ft-promises">
+            @foreach (var p in Promises)
+            {
+                <li>
+                    <span class="ft-promises__ico"><Icon Name="@p.Icon" Size="15" /></span>
+                    <span class="ft-promises__text">@p.Text</span>
+                </li>
+            }
+        </ul>
+
+        @* ---------- بدنهٔ اصلی ---------- *@
+        <div class="ft-main">
+
+            <div class="ft-brand">
+                <a class="ft-brand__row" href="/">
+                    <span class="ft-brand__ring">
+                        <BrandMark Url="@Settings.LogoUrl" Alt="@Settings.SiteName">
+                            <span class="brand__mark">NW</span>
+                        </BrandMark>
+                    </span>
+                    <span class="ft-brand__name">@Settings.SiteName</span>
+                </a>
+
+                <p class="ft-brand__about">
+                    مجموعهٔ یکپارچهٔ نرم‌افزارِ کسب‌وکار برای شرکت‌هایِ متوسط: ماژول‌هایِ ERP،
+                    برنامه‌هایِ دسکتاپ و افزونه‌ها — با طرحِ دلخواهِ شما و رویِ زیرساختِ خودتان.
+                </p>
+
+                <div class="ft-contact">
+                    @if (!string.IsNullOrWhiteSpace(Settings.SalesEmail))
+                    {
+                        <a href="mailto:@Settings.SalesEmail" dir="ltr" class="ft-contact__row">
+                            <span class="ft-contact__ico"><Icon Name="mail" Size="14" /></span>
+                            <span>@Settings.SalesEmail</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Settings.SupportPhone))
+                    {
+                        <a href="tel:@Settings.SupportPhone" dir="ltr" class="ft-contact__row">
+                            <span class="ft-contact__ico"><Icon Name="phone" Size="14" /></span>
+                            <span>@Settings.SupportPhone</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Settings.SupportHours))
+                    {
+                        <span class="ft-contact__row">
+                            <span class="ft-contact__ico"><Icon Name="headphones" Size="14" /></span>
+                            <span>@Settings.SupportHours</span>
+                        </span>
+                    }
                 </div>
             </div>
 
-            <div>
-                <div class="site-footer__title">محصولات</div>
-                <div class="site-footer__list">
-                    <a href="/catalog">همهٔ محصولات</a>
-                    <a href="/systems">سیستم‌های ابری</a>
-                    <a href="/catalog?cat=erp-suite">مجموعهٔ ERP</a>
-                    <a href="/catalog?cat=desktop-productivity">برنامه‌های دسکتاپ</a>
-                    <a href="/catalog?cat=addons-integrations">افزونه‌ها</a>
-                    <a href="/compare">مقایسهٔ محصولات</a>
-                </div>
-            </div>
-
-            <div>
-                <div class="site-footer__title">پشتیبانی</div>
-                <div class="site-footer__list">
-                    <a href="/blog">وبلاگ</a>
-                    <a href="/support">مرکز پشتیبانی</a>
-                    <a href="/api-docs">مستندات API</a>
-                    <a href="/contact">تماس با ما</a>
-                    <a href="/legal/terms">شرایط استفاده</a>
-                    <a href="/legal/privacy">حریم خصوصی</a>
-                </div>
-            </div>
-
-            <div>
-                <div class="site-footer__title">شرکت</div>
-                <div class="site-footer__list">
-                    <a href="/about">دربارهٔ ما</a>
-                    <a href="/legal/license">قرارداد لایسنس</a>
-                    <a href="/legal/refund">سیاست بازگشت وجه</a>
-                    <a href="/support">درخواست دمو</a>
-                </div>
-            </div>
+            @foreach (var col in Columns)
+            {
+                <nav class="ft-col" aria-label="@col.Title">
+                    <h3 class="ft-col__title"><span class="ft-dot" aria-hidden="true"></span> @col.Title</h3>
+                    <ul class="ft-col__list">
+                        @foreach (var link in col.Links)
+                        {
+                            <li>
+                                <a href="@link.Href">
+                                    <span>@link.Label</span>
+                                    <Icon Name="chevron-left" Size="12" />
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
         </div>
 
-        <div class="site-footer__bar">
-            <span>© @Helpers.Fa.DigitsOf(DateTime.UtcNow.Year.ToString()) @Settings.SiteName — تمامی حقوق محفوظ است.</span>
-            <span class="row-3">
-                <span class="row-2"><Icon Name="mail" Size="12" /> @Settings.SupportEmail</span>
-                <span class="row-2"><Icon Name="phone" Size="12" /> @Settings.SupportPhone</span>
+        @* ---------- امضایِ برند ---------- *@
+        <div class="ft-mark" aria-hidden="true">@Settings.SiteName</div>
+
+        @* ---------- نوارِ پایانی ---------- *@
+        <div class="ft-bottom">
+            <span class="ft-bottom__copy">
+                © @Helpers.Fa.DigitsOf(DateTime.UtcNow.Year.ToString()) @Settings.SiteName — تمامی حقوق محفوظ است.
             </span>
+
+            <ul class="ft-legal">
+                <li><a href="/legal/terms">شرایطِ استفاده</a></li>
+                <li><a href="/legal/privacy">حریمِ خصوصی</a></li>
+                <li><a href="/legal/refund">بازگشتِ وجه</a></li>
+                <li><a href="/legal/license">قراردادِ لایسنس</a></li>
+            </ul>
+
+            <button type="button" class="ft-top" @onclick="ScrollTop" aria-label="بازگشت به بالایِ صفحه">
+                <Icon Name="chevron-up" Size="14" />
+                <span>بالا</span>
+            </button>
         </div>
     </div>
 </footer>
@@ -68,10 +138,63 @@
 @code {
     // مقدارِ پیش‌فرض: بلِیزور پیش از پایانِ فراخوانیِ API یک‌بار رندر می‌کند،
     // بنابراین این ویژگی نباید تهی باشد وگرنه خطای مرجعِ تهی می‌دهد.
-    private SiteSettingsDto Settings { get; set; } = new SiteSettingsDto("فروغ آریا پارسیان", "", "", "", "", "", 900, 14, false, "");
+    private SiteSettingsDto Settings { get; set; } =
+        new SiteSettingsDto("فروغ آریا پارسیان", "", "", "", "", "", 900, 14, false, "");
 
     protected override async Task OnInitializedAsync()
     {
         Settings = await Api.GetSettingsAsync();
     }
+
+    /// <summary>تعهدهایِ کوتاه؛ عددِ دمو از تنظیماتِ خودِ سایت می‌آید نه از متنِ ثابت.</summary>
+    private IEnumerable<(string Icon, string Text)> Promises
+    {
+        get
+        {
+            var trial = Settings.TrialDays > 0 ? Settings.TrialDays : 14;
+
+            yield return ("clock", $"{Helpers.Fa.Num(trial)} روز دمویِ رایگان");
+            yield return ("refresh", "بازگشتِ وجه");
+            yield return ("headphones", "پشتیبانیِ فارسی");
+            yield return ("shield", "پرداختِ امن");
+            yield return ("book", "مستنداتِ کامل");
+        }
+    }
+
+    private sealed record FooterLink(string Label, string Href);
+
+    private sealed record FooterColumn(string Title, IReadOnlyList<FooterLink> Links);
+
+    private static readonly IReadOnlyList<FooterColumn> Columns = new[]
+    {
+        new FooterColumn("محصولات", new[]
+        {
+            new FooterLink("همهٔ محصولات", "/catalog"),
+            new FooterLink("سیستم‌هایِ ابری", "/systems"),
+            new FooterLink("راهکارها", "/solutions"),
+            new FooterLink("تعرفه و طرح‌ها", "/pricing"),
+            new FooterLink("پک‌هایِ سازمانی", "/catalog?cat=bundles"),
+            new FooterLink("مقایسهٔ محصولات", "/compare"),
+        }),
+
+        new FooterColumn("پشتیبانی", new[]
+        {
+            new FooterLink("مرکزِ پشتیبانی", "/support"),
+            new FooterLink("آموزش", "/training"),
+            new FooterLink("مستنداتِ API", "/api-docs"),
+            new FooterLink("وبلاگ", "/blog"),
+            new FooterLink("ثبتِ تیکت", "/dashboard/tickets"),
+            new FooterLink("تماس با ما", "/contact"),
+        }),
+
+        new FooterColumn("شرکت", new[]
+        {
+            new FooterLink("دربارهٔ ما", "/about"),
+            new FooterLink("نمایندگی‌ها", "/agencies"),
+            new FooterLink("درخواستِ دمو", "/contact?topic=demo"),
+            new FooterLink("پورتالِ مشتریان", "/dashboard"),
+        }),
+    };
+
+    private Task ScrollTop() => Js.ScrollTop();
 }

@@ -1,0 +1,592 @@
+/* ==========================================================================
+   فوترِ فروشگاه — نسخهٔ «پرو»
+   --------------------------------------------------------------------------
+   ساختار: نوارِ دعوت (شیشه‌ای رویِ گرادیان) ← تعهدها ← چهار ستون ← امضایِ
+   برند (متنِ بزرگِ محو) ← نوارِ پایانی.
+
+   نورِ پس‌زمینه: دو هالهٔ نرم (کهربایی/آبی) که آرام شنا می‌کنند + شبکهٔ
+   ظریفِ مهندسی. همه با گرادیانِ CSS ساخته می‌شود: بدونِ تصویر، بدونِ درخواستِ
+   شبکه. با prefers-reduced-motion همهٔ حرکت‌ها خاموش می‌شوند.
+
+   قاعدهٔ رنگ: پایهٔ سرمه‌ای، کهربایی فقط برایِ «اقدام» (دمو) و نشانگرها.
+   ========================================================================== */
+
+.site-footer.site-footer--pro {
+  position: relative;
+  margin-top: auto;
+  isolation: isolate;
+  overflow: hidden;
+  color: #C7D3E6;
+  background:
+    radial-gradient(1100px 460px at 82% -12%, #14305A 0%, transparent 62%),
+    radial-gradient(900px 420px at 6% 8%, #10264A 0%, transparent 60%),
+    linear-gradient(180deg, #0B1F3A 0%, #091729 56%, #060F1E 100%);
+  padding-block: var(--sp-8) var(--sp-4);
+}
+
+/* خطِ نورِ بالایِ فوتر */
+.site-footer--pro::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(245, 158, 11, .75) 18%,
+      rgba(147, 197, 253, .75) 52%,
+      transparent 88%);
+  opacity: .9;
+}
+
+.ft-wrap {
+  position: relative;
+  z-index: 2;
+}
+
+/* -------------------------------- هاله‌ها -------------------------------- */
+.ft-aurora {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.ft-aurora span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  will-change: transform;
+}
+
+.ft-aurora__a {
+  width: 620px;
+  height: 420px;
+  inset-block-start: -160px;
+  inset-inline-start: -140px;
+  background: radial-gradient(circle, rgba(245, 158, 11, .30), transparent 68%);
+  animation: ftFloat 26s cubic-bezier(.45, 0, .55, 1) infinite alternate;
+}
+
+.ft-aurora__b {
+  width: 720px;
+  height: 480px;
+  inset-block-end: -230px;
+  inset-inline-end: -170px;
+  background: radial-gradient(circle, rgba(37, 99, 235, .34), transparent 68%);
+  animation: ftFloat 34s cubic-bezier(.45, 0, .55, 1) infinite alternate-reverse;
+}
+
+@keyframes ftFloat {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(60px, 42px, 0) scale(1.14); }
+}
+
+/* شبکهٔ مهندسیِ محو در بالا */
+.ft-mesh {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(78% 58% at 50% 0%, #000 0%, transparent 76%);
+  mask-image: radial-gradient(78% 58% at 50% 0%, #000 0%, transparent 76%);
+}
+
+/* ------------------------------ نوارِ دعوت ------------------------------ */
+.ft-cta {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-6) var(--sp-7);
+  border-radius: var(--r-2xl);
+  border: 1px solid rgba(255, 255, 255, .13);
+  background:
+    linear-gradient(135deg, rgba(245, 158, 11, .14), rgba(37, 99, 235, .16) 58%, rgba(255, 255, 255, .03));
+  box-shadow: 0 40px 70px -50px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .1);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+}
+
+/* درخششِ نرمی که آرام از رویِ کارت می‌گذرد */
+.ft-cta::after {
+  content: "";
+  position: absolute;
+  inset-block: -60%;
+  inset-inline-start: -30%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .1), transparent);
+  transform: skewX(-16deg);
+  animation: ftSheen 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ftSheen {
+  0%, 62% { transform: translateX(-140%) skewX(-16deg); }
+  100%    { transform: translateX(420%) skewX(-16deg); }
+}
+
+.ft-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: rgba(253, 230, 138, .95);
+  margin-bottom: var(--sp-3);
+}
+
+.ft-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, .18);
+  flex: none;
+}
+
+.ft-cta__title {
+  margin: 0;
+  font-size: clamp(20px, 2.3vw, 30px);
+  line-height: 1.4;
+  color: #fff;
+  letter-spacing: -.01em;
+}
+
+.ft-cta__title em {
+  font-style: normal;
+  background: linear-gradient(90deg, #FDE68A 0%, #F59E0B 46%, #93C5FD 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ft-cta__sub {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relax);
+  color: rgba(255, 255, 255, .72);
+}
+
+.ft-cta__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 6px;
+  padding: 2px 9px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, .08);
+  color: rgba(255, 255, 255, .82);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.ft-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.ft-btn-lg {
+  padding: 12px 20px;
+  font-size: var(--fs-base);
+  border-radius: var(--r-md);
+}
+
+.ft-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 18px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255, 255, 255, .22);
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
+}
+
+.ft-ghost:hover {
+  background: rgba(255, 255, 255, .1);
+  border-color: rgba(255, 255, 255, .38);
+  transform: translateY(-1px);
+}
+
+/* ------------------------------- تعهدها ------------------------------- */
+.ft-promises {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  list-style: none;
+  margin: var(--sp-5) 0 0;
+  padding: 0;
+}
+
+.ft-promises li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .09);
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, .8);
+  transition: background var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+}
+
+.ft-promises li:hover {
+  background: rgba(245, 158, 11, .1);
+  border-color: rgba(245, 158, 11, .35);
+}
+
+.ft-promises__ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, .14);
+  color: #FCD34D;
+  flex: none;
+}
+
+/* ----------------------------- بدنهٔ اصلی ----------------------------- */
+.ft-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+  gap: var(--sp-7) var(--sp-6);
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-7);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
+/* برند */
+.ft-brand__row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  text-decoration: none;
+  color: #fff;
+}
+
+.ft-brand__ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: calc(var(--r-lg) + 3px);
+  background: conic-gradient(from 140deg, rgba(245, 158, 11, .85), rgba(37, 99, 235, .85), rgba(245, 158, 11, .85));
+  box-shadow: 0 10px 26px -14px rgba(245, 158, 11, .8);
+}
+
+.ft-brand__ring .brand__mark {
+  background: #0B1F3A;
+  color: #FDE68A;
+  border-radius: var(--r-lg);
+}
+
+.ft-brand__name {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: #fff;
+}
+
+.ft-brand__about {
+  margin: var(--sp-4) 0 0;
+  max-width: 40ch;
+  font-size: var(--fs-sm);
+  line-height: 1.95;
+  color: rgba(255, 255, 255, .62);
+}
+
+/* تماس */
+.ft-contact {
+  display: grid;
+  gap: 8px;
+  margin-top: var(--sp-5);
+}
+
+.ft-contact__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, .72);
+  text-decoration: none;
+  width: fit-content;
+  transition: color var(--dur-2) var(--ease);
+}
+
+a.ft-contact__row:hover {
+  color: #fff;
+}
+
+.ft-contact__ico {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .09);
+  color: #93C5FD;
+  flex: none;
+}
+
+a.ft-contact__row:hover .ft-contact__ico {
+  color: #FCD34D;
+  border-color: rgba(245, 158, 11, .4);
+}
+
+/* ستون‌هایِ پیوند */
+.ft-col__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: #fff;
+}
+
+.ft-col__list {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ft-col__list a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 6px;
+  font-size: var(--fs-sm);
+  color: rgba(255, 255, 255, .66);
+  text-decoration: none;
+  transition: color var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
+}
+
+/* خطِ زیرِ پیوند که از راست باز می‌شود (RTL) */
+.ft-col__list a::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 1px;
+  height: 1px;
+  width: 0;
+  background: linear-gradient(90deg, rgba(253, 230, 138, 0), #FDE68A 40%, #F59E0B);
+  transition: width .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.ft-col__list a:hover {
+  color: #fff;
+  transform: translateX(-3px);
+}
+
+.ft-col__list a:hover::after {
+  width: 100%;
+}
+
+/* فلشِ کوچک در RTL سمتِ چپ است؛ فقط در hover دیده می‌شود */
+.ft-col__list a > svg,
+.ft-col__list a > .icon {
+  opacity: 0;
+  transform: translateX(4px);
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
+  color: #FCD34D;
+}
+
+.ft-col__list a:hover > svg,
+.ft-col__list a:hover > .icon {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* --------------------------- امضایِ برند --------------------------- */
+.ft-mark {
+  margin: var(--sp-7) 0 calc(var(--sp-5) * -1);
+  font-size: clamp(40px, 8vw, 112px);
+  font-weight: 900;
+  line-height: .9;
+  letter-spacing: -.03em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  color: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .02) 70%, transparent 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  /* لبه‌هایِ امضا نرم محو می‌شوند؛ نه بریده */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 96%),
+                      linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 96%),
+              linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* ---------------------------- نوارِ پایانی ---------------------------- */
+.ft-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid rgba(255, 255, 255, .09);
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, .55);
+}
+
+.ft-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ft-legal a {
+  color: rgba(255, 255, 255, .6);
+  text-decoration: none;
+  transition: color var(--dur-2) var(--ease);
+}
+
+.ft-legal a:hover {
+  color: #fff;
+}
+
+.ft-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--r-full);
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .8);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), transform var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+}
+
+.ft-top:hover {
+  background: rgba(245, 158, 11, .16);
+  border-color: rgba(245, 158, 11, .45);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+/* ------------------------------ فوکوس ------------------------------ */
+.site-footer--pro :is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+
+/* ----------------------------- واکنش‌گرا ----------------------------- */
+@media (max-width: 1024px) {
+  .ft-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-6);
+  }
+
+  .ft-cta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-5);
+    padding: var(--sp-5);
+  }
+
+  .ft-cta__actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 620px) {
+  .site-footer--pro {
+    padding-block: var(--sp-6) var(--sp-3);
+  }
+
+  .ft-main {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--sp-6);
+    padding-top: var(--sp-6);
+  }
+
+  .ft-cta__title {
+    font-size: 19px;
+  }
+
+  .ft-btn-lg,
+  .ft-ghost {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* هدفِ لمسیِ بزرگ‌تر + چیدمانِ مرتبِ تعهدها */
+  .ft-col__list a {
+    display: flex;
+    width: 100%;
+    padding-block: 8px;
+  }
+
+  .ft-promises {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+
+  .ft-promises li {
+    justify-content: flex-start;
+  }
+
+  .ft-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ft-mark {
+    margin-block: var(--sp-6) -6px;
+    font-size: 13vw;
+  }
+
+  .ft-aurora span {
+    filter: blur(54px);
+  }
+}
+
+/* ------------------------- کم‌کردنِ حرکت ------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .ft-aurora span,
+  .ft-cta::after {
+    animation: none !important;
+  }
+
+  .ft-col__list a,
+  .ft-top,
+  .ft-ghost,
+  .ft-promises li,
+  .ft-col__list a::after {
+    transition: none !important;
+  }
+}
