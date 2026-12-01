@@ -196,6 +196,16 @@
         } catch (e) { show('موتورِ برنامه بارگذاری نشد.'); }
       }, 20000);
 
+      /* ۳) نگهبانِ قفلِ اسکرول: اینترویِ نخستین بار، تا پایانش، اسکرول را قفل
+         می‌کند. اگر آن اسکریپت به هر دلیلی (خطا، دستگاهِ خیلی کند) تمام نشود،
+         صفحه با اسکرولِ قفل‌شده می‌مانْد و از دیدِ کاربر یعنی «گیر کرده».
+         پس از ۲۵ ثانیه — چند برابرِ طولِ اینترو (۴٫۳۵ ثانیه) — قفل را برمی‌داریم */
+      setTimeout(function () {
+        try {
+          if (document.documentElement.classList.contains('im-lock')) unlock();
+        } catch (e) { }
+      }, 25000);
+
       document.getElementById('boot-retry').addEventListener('click', function () {
         location.reload();
       });
