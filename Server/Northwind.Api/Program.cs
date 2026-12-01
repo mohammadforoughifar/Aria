@@ -214,7 +214,7 @@ app.Logger.LogInformation("ریشهٔ فایل‌های کلاینت: {Path}", b
 if (clientFrameworkRoot is null && clientWebRoot is not null)
     app.Logger.LogWarning(
         "خروجیِ بیلدِ کلاینت پیدا نشد — یک بار «dotnet build Client/Northwind.Client» " +
-        "یا «start-windows.cmd» را اجرا کنید، وگرنه مرورگر فایل‌هایِ _framework را ۴۰۴ می‌گیرد.");
+        "یا «run.cmd» / «run.sh» (یا start-windows.cmd) را اجرا کنید، وگرنه مرورگر فایل‌هایِ _framework را ۴۰۴ می‌گیرد.");
 if (clientScopedCssRoot is null && clientWebRoot is not null)
     app.Logger.LogWarning(
         "باندلِ استایل‌های ایزوله‌شدهٔ کلاینت (Northwind.Client.styles.css) پیدا نشد — یک بار " +
@@ -364,10 +364,66 @@ app.MapFallback("/api/{**slug}", (HttpContext ctx) =>
         TraceId = ctx.TraceIdentifier
     }, statusCode: StatusCodes.Status404NotFound));
 
-app.MapFallbackToFile("index.html", new StaticFileOptions
+/* اگر خروجیِ بیلدِ کلاینت نباشد، index.html را نمی‌فرستیم: مرورگر صفحهٔ
+   بارگذاری را نشان می‌داد و چون _framework وجود نداشت، تا ابد رویِ اسپینر
+   می‌ماند. به‌جایش یک صفحهٔ فارسیِ روشن با کدِ ۵۰۳ و دستورِ دقیق می‌فرستیم. */
+if (clientFrameworkRoot is null)
 {
-    OnPrepareResponse = ctx =>
-        ctx.Context.Response.Headers.CacheControl = "no-cache"
-});
+    app.MapFallback((HttpContext ctx) =>
+    {
+        ctx.Response.Headers.CacheControl = "no-store";
+        return Results.Content(ClientNotBuiltPage(), "text/html; charset=utf-8",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    });
+}
+else
+{
+    app.MapFallbackToFile("index.html", new StaticFileOptions
+    {
+        OnPrepareResponse = ctx =>
+            ctx.Context.Response.Headers.CacheControl = "no-cache"
+    });
+}
 
 app.Run();
+
+/* صفحهٔ «کلاینت بیلد نشده» — بدونِ وابستگی به هیچ فایلی، تا حتی وقتی
+   wwwroot هم ناقص است خوانا باشد. */
+static string ClientNotBuiltPage() => """
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>کلاینت بیلد نشده است — فروغ آریا پارسیان</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; min-height: 100vh; display: grid; place-content: center;
+           font-family: Vazirmatn, Tahoma, system-ui, sans-serif; background: #F4F6FB; color: #0A1128; }
+    .card { width: min(620px, calc(100vw - 32px)); background: #fff; border: 1px solid #E2E8F0;
+            border-radius: 18px; padding: 28px; box-shadow: 0 18px 48px rgba(10,17,40,.10); }
+    h1 { margin: 0 0 10px; font-size: 1.25rem; color: #B91C1C; }
+    p  { margin: 0 0 14px; line-height: 2; font-size: .95rem; }
+    li { line-height: 2.1; font-size: .92rem; }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; direction: ltr; unicode-bidi: embed;
+           background: #EEF1F6; padding: .12em .4em; border-radius: 6px; font-size: .85em; }
+    .ok { color: #047857; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>فایل‌هایِ اجراییِ رابط پیدا نشد</h1>
+    <p>
+      سرور بالا آمده و API کار می‌کند، اما خروجیِ بیلدِ کلاینت (<code>_framework</code>) وجود ندارد؛
+      به همین دلیل صفحه‌ای برایِ نمایش نیست. یک بار کلاینت را بیلد کنید:
+    </p>
+    <ul>
+      <li>ویندوز: در ریشهٔ مخزن <code>run.cmd</code> را اجرا کنید.</li>
+      <li>لینوکس/مک: <code>./run.sh</code></li>
+      <li>یا دستی: <code>dotnet build Client/Northwind.Client</code> و بعد همین سرور را دوباره اجرا کنید.</li>
+    </ul>
+    <p class="ok">API سالم است: <code>/api/v1/settings</code> و <code>/swagger</code> همین حالا کار می‌کنند.</p>
+  </div>
+</body>
+</html>
+""";

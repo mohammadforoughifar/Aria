@@ -21,7 +21,7 @@
   <link rel="preload" href="fonts/Vazirmatn-Black.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/PlayfairDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/tokens.css?v=20261201-18" />
-  <link rel="stylesheet" href="css/base.css?v=20261201-18" />
+  <link rel="stylesheet" href="css/base.css?v=20261202-22" />
   <link rel="stylesheet" href="css/components.css?v=20261201-19" />
   <link rel="stylesheet" href="css/app.css?v=20261201-19" />
   <link rel="stylesheet" href="css/utilities.css?v=20261201-18" />
@@ -67,14 +67,38 @@
 
 <body>
   <div id="app">
-    <!-- Boot screen: replaced by Blazor as soon as the runtime is ready -->
-    <div class="boot">
+    <!-- صفحهٔ بارگذاری: به‌محضِ آماده شدنِ بلیزر جای آن را می‌گیرد.
+         اگر بالا نیامد، «کارتِ خطا»یِ پایین (id=boot-fail) جایش می‌نشیند تا
+         کاربر به‌جایِ اسپینرِ بی‌پایان، دلیل و راهِ حل را ببیند. -->
+    <div class="boot" id="boot-screen">
       <div class="boot__mark" aria-hidden="true">
         <span></span><span></span><span></span>
       </div>
       <div class="boot__label">فروغ آریا پارسیان</div>
       <div class="boot__bar"><i></i></div>
       <div class="boot__hint">در حال آماده‌سازی فروشگاه…</div>
+
+      <div class="boot__fail" id="boot-fail" hidden>
+        <strong class="boot__fail-title">صفحه بالا نیامد</strong>
+        <p class="boot__fail-text" id="boot-fail-text">
+          فایل‌هایِ اجراییِ برنامه (WebAssembly) بارگذاری نشدند.
+        </p>
+        <ol class="boot__fail-list">
+          <li>کلاینت بیلد نشده باشد — در ریشهٔ مخزن یکی از این دو را اجرا کنید:
+            <code>run.cmd</code> (ویندوز) یا <code>./run.sh</code> (لینوکس/مک).</li>
+          <li>نسخهٔ کهنه در حافظهٔ مرورگر مانده باشد —
+            <code>Ctrl+Shift+R</code> یا پنجرهٔ ناشناس.</li>
+          <li>شبکه کند یا قطع باشد — یک بار دیگر تلاش کنید.</li>
+        </ol>
+        <div class="boot__fail-actions">
+          <button type="button" class="boot__fail-btn" id="boot-retry">تلاشِ مجدد</button>
+          <button type="button" class="boot__fail-btn boot__fail-btn--ghost" id="boot-hard">
+            بارگذاریِ تازه (پاک‌کردنِ کش)
+          </button>
+        </div>
+        <pre class="boot__fail-detail" id="boot-fail-detail" hidden></pre>
+        <p class="boot__fail-foot">جزئیاتِ بیشتر: <code>TROUBLESHOOT-F5.md</code></p>
+      </div>
     </div>
   </div>
 
@@ -103,6 +127,89 @@
         }
         document.documentElement.setAttribute("data-theme", t);
       } catch (e) { }
+    })();
+  </script>
+  <script>
+    /* ── نگهبانِ بالا آمدنِ برنامه ─────────────────────────────────────────────
+       چه مشکلی را حل می‌کند؟ اگر فایل‌هایِ _framework نباشند (کلاینت بیلد نشده)
+       یا موتورِ WASM به هر دلیلی اجرا نشود، پیش‌تر صفحه تا ابد رویِ اسپینر
+       می‌ماند و از دیدِ کاربر یعنی «برنامه گیر کرده است». حالا در همان لحظه
+       دلیل + راهِ حل + دکمهٔ تلاشِ مجدد نشان داده می‌شود.
+       هیچ‌چیز را قفل نمی‌کند: اگر بلیزر بالا بیاید، .boot از DOM می‌رود و این
+       کد کاری نمی‌کند.                                                        */
+    (function () {
+      var bootEl = document.getElementById('boot-screen');
+      var failEl = document.getElementById('boot-fail');
+      if (!bootEl || !failEl) return;
+
+      var textEl = document.getElementById('boot-fail-text');
+      var detailEl = document.getElementById('boot-fail-detail');
+      var shown = false;
+
+      function booted() { return !document.querySelector('#app .boot'); }
+
+      function unlock() {
+        try {
+          document.documentElement.classList.remove('im-lock', 'im-boot-pending', 'im-boot-reduced');
+          document.body.style.overflow = '';
+        } catch (e) { }
+      }
+
+      function show(message, detail) {
+        if (shown || booted()) return;
+        shown = true;
+        if (message) textEl.textContent = message;
+        if (detail) { detailEl.textContent = detail; detailEl.hidden = false; }
+        unlock();
+        failEl.hidden = false;
+        bootEl.className += ' is-failed';
+      }
+
+      /* برایِ عیب‌یابیِ دستی از کنسول: __ariaBootFail('پیام') */
+      window.__ariaBootFail = show;
+
+      /* ۱) شکستِ بارگذاریِ خودِ اسکریپتِ بلیزر → یعنی کلاینت بیلد نشده */
+      window.addEventListener('error', function (ev) {
+        var t = ev && ev.target;
+        if (!t || t.tagName !== 'SCRIPT' || !t.src) return;
+        if (t.src.indexOf('_framework') === -1) return;
+        show('فایل‌هایِ اجراییِ برنامه پیدا نشد (۴۰۴) — کلاینت بیلد نشده است.',
+             'نشانیِ ناموفق: ' + t.src);
+      }, true);
+
+      /* ۲) نگهبانِ زمانی: اگر پس از ۲۰ ثانیه هنوز صفحهٔ بارگذاری سرِ جایش است */
+      setTimeout(function () {
+        if (shown || booted()) return;
+        try {
+          fetch('_framework/blazor.boot.json', { cache: 'no-store' })
+            .then(function (r) {
+              if (r.ok) {
+                show('موتورِ برنامه بارگذاری نشد (نسخهٔ کهنه یا خطایِ اجرا).',
+                     'blazor.boot.json خوانده شد اما برنامه شروع نشد. ' +
+                     'با Ctrl+Shift+R صفحه را تازه کنید.');
+              } else {
+                show('فایل‌هایِ اجراییِ برنامه پیدا نشد (کد ' + r.status + ') — کلاینت بیلد نشده است.',
+                     'نشانی: ' + new URL('_framework/blazor.boot.json', location.href).href);
+              }
+            })
+            .catch(function () { show('موتورِ برنامه بارگذاری نشد.'); });
+        } catch (e) { show('موتورِ برنامه بارگذاری نشد.'); }
+      }, 20000);
+
+      document.getElementById('boot-retry').addEventListener('click', function () {
+        location.reload();
+      });
+
+      document.getElementById('boot-hard').addEventListener('click', function () {
+        try {
+          if (window.caches && caches.keys)
+            caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+            navigator.serviceWorker.getRegistrations()
+              .then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+        } catch (e) { }
+        setTimeout(function () { location.reload(); }, 250);
+      });
     })();
   </script>
   <script src="_framework/blazor.webassembly.js"></script>

@@ -236,6 +236,62 @@ h1:focus, h2:focus, h3:focus, h1:focus-visible, h2:focus-visible, h3:focus-visib
 @keyframes bootSlide { 0% { transform: translateX(160%); } 100% { transform: translateX(-260%); } }
 .boot__hint { font-size: var(--fs-sm); color: var(--text-3); }
 
+/* ---------------------- کارتِ «صفحه بالا نیامد» ----------------------
+   جایِ اسپینرِ بی‌پایان. باید در هر دو تم خوانا باشد و رویِ همه‌چیز بنشیند. */
+.boot.is-failed { gap: var(--sp-3); }
+.boot.is-failed .boot__mark,
+.boot.is-failed .boot__bar,
+.boot.is-failed .boot__hint { display: none; }
+
+.boot__fail {
+  width: min(560px, calc(100vw - 32px));
+  display: grid; gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface, #fff);
+  box-shadow: var(--shadow-lg, 0 18px 48px rgba(10, 17, 40, .14));
+  text-align: start;
+}
+.boot__fail[hidden] { display: none; }
+.boot__fail-title {
+  font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--danger, #DC2626);
+}
+.boot__fail-text { margin: 0; font-size: var(--fs-md); color: var(--ink-800); line-height: 1.9; }
+.boot__fail-list {
+  margin: 0; padding-inline-start: 1.15rem;
+  font-size: var(--fs-sm); color: var(--text-2); line-height: 2;
+}
+.boot__fail-list code,
+.boot__fail-foot code,
+.boot__fail-detail {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  direction: ltr; unicode-bidi: embed;
+  font-size: .82em;
+  padding: .1em .35em; border-radius: var(--r-sm);
+  background: var(--ink-100, #EEF1F6); color: var(--ink-800);
+}
+.boot__fail-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.boot__fail-btn {
+  appearance: none; cursor: pointer;
+  padding: .55rem 1.1rem; border-radius: var(--r-full);
+  border: 1px solid transparent;
+  font: inherit; font-weight: var(--fw-semi, 600);
+  background: var(--brand-600); color: #fff;
+}
+.boot__fail-btn--ghost {
+  background: transparent; color: var(--ink-700);
+  border-color: var(--line-strong, var(--line));
+}
+.boot__fail-btn:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.boot__fail-detail {
+  margin: 0; padding: var(--sp-2) var(--sp-3);
+  display: block; overflow-x: auto; white-space: pre-wrap;
+  color: var(--text-3);
+}
+.boot__fail-detail[hidden] { display: none; }
+.boot__fail-foot { margin: 0; font-size: var(--fs-xs); color: var(--text-3); }
+
 /* اتصالِ بی‌درز صفحهٔ بارگذاری با صحنهٔ نخست اینترو (فقط بازدیدِ اول در نشست) */
 html.im-boot-pending .boot {
   background: radial-gradient(circle at 50% 50%, #0B1F3A 0%, #061024 72%);
