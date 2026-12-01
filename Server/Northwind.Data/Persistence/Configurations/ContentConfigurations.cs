@@ -51,6 +51,14 @@ public class TestimonialConfiguration : IEntityTypeConfiguration<Testimonial>
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // تجربه‌هایِ یک محصول (صفحهٔ جزییاتِ محصول) — با حذفِ محصول، تهی می‌شود.
+        b.HasOne(x => x.Product)
+            .WithMany()
+            .HasForeignKey(x => x.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        b.HasIndex(x => new { x.ProductId, x.IsPublished }).HasDatabaseName("IX_Testimonials_Product_Published");
+
         b.HasIndex(x => new { x.IsPublished, x.SortOrder }).HasDatabaseName("IX_Testimonials_Published_Order");
         b.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("IX_Testimonials_Status_Date");
     }

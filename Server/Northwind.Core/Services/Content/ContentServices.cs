@@ -25,7 +25,11 @@ public interface IContentService
     Task DeleteArticleAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>تجربه‌هایِ مشتری که مدیر منتشر کرده است — با ترتیبِ نمایش.</summary>
-    Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAsync(CancellationToken ct = default);
+    /// <summary>
+    /// تجربه‌هایِ منتشرشده. با <paramref name="productId"/> فقط تجربه‌هایِ همان
+    /// محصول برمی‌گردد (صفحهٔ جزییاتِ محصول)، وگرنه تجربه‌هایِ عمومیِ صفحهٔ اصلی.
+    /// </summary>
+    Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAsync(Guid? productId = null, CancellationToken ct = default);
 
     /// <summary>همهٔ تجربه‌ها (منتشرشده و نشده) برایِ پنلِ مدیر.</summary>
     Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAdminAsync(CancellationToken ct = default);
@@ -160,24 +164,33 @@ public sealed class ContentService : IContentService
 
     /* ------------------------------ نقلِ‌قول و پرسش ------------------------------ */
 
-    public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAsync(CancellationToken ct = default)
-        => (await _db.Testimonials.AsNoTracking()
-                .Include(t => t.User)
-                .Where(t => t.IsPublished && t.Status == TestimonialStatus.Approved)
+    public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAsync(
+        Guid? productId = null, CancellationToken ct = default)
+    {
+        var query = _db.Testimonials.AsNoTracking()
+            .Include(t => t.User).Include(t => t.Product)
+            .Where(t => t.IsPublished && t.Status == TestimonialStatus.Approved);
+
+        query = productId is { } id
+            ? query.Where(t => t.ProductId == id)
+            : query.Where(t => t.ProductId == null);
+
+        return (await query
                 .OrderBy(t => t.SortOrder).ThenByDescending(t => t.CreatedAt)
                 .ToListAsync(ct))
             .Select(t => t.ToViewModel()).ToList();
+    }
 
     public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsAdminAsync(CancellationToken ct = default)
         => (await _db.Testimonials.AsNoTracking()
-                .Include(t => t.User)
+                .Include(t => t.User).Include(t => t.Product)
                 .OrderBy(t => t.SortOrder).ThenByDescending(t => t.CreatedAt)
                 .ToListAsync(ct))
             .Select(t => t.ToViewModel()).ToList();
 
     public async Task<IReadOnlyList<TestimonialViewModel>> TestimonialsOfUserAsync(Guid userId, CancellationToken ct = default)
         => (await _db.Testimonials.AsNoTracking()
-                .Include(t => t.User)
+                .Include(t => t.User).Include(t => t.Product)
                 .Where(t => t.UserId == userId)
                 .OrderBy(t => t.SortOrder).ThenByDescending(t => t.CreatedAt)
                 .ToListAsync(ct))
@@ -349,7 +362,7 @@ public sealed class ContentService : IContentService
     public async Task<TestimonialViewModel> CreateTestimonialAsync(TestimonialInput input, CancellationToken ct = default)
     {
         var item = new Testimonial();
-        Apply(item, input);
+        await ApplyAsync(item, input, ct);
 
         _db.Testimonials.Add(item);
         await _db.SaveChangesAsync(ct);
@@ -362,7 +375,7 @@ public sealed class ContentService : IContentService
         var item = await _db.Testimonials.FirstOrDefaultAsync(t => t.Id == id, ct)
                    ?? throw new NotFoundException("تجربهٔ مشتری", id);
 
-        Apply(item, input);
+        await ApplyAsync(item, input, ct);
         await _db.SaveChangesAsync(ct);
 
         return item.ToViewModel();
@@ -381,7 +394,7 @@ public sealed class ContentService : IContentService
     /// قاعده‌هایِ مشترکِ ساخت و ویرایش: هر نوع، رسانهٔ خودش را لازم دارد و
     /// نشانیِ رسانه فقط می‌تواند فایلِ خودِ سایت یا نشانیِ امنِ بیرونی باشد.
     /// </summary>
-    private static void Apply(Testimonial item, TestimonialInput input)
+    private async Task ApplyAsync(Testimonial item, TestimonialInput input, CancellationToken ct)
     {
         var name = (input.AuthorName ?? "").Trim();
         if (name.Length < 2)
@@ -426,6 +439,20 @@ public sealed class ContentService : IContentService
         item.DurationSeconds = input.DurationSeconds is > 0 and <= 3600 ? input.DurationSeconds : null;
         item.SortOrder = input.SortOrder;
         item.IsPublished = input.IsPublished;
+
+        // محصولِ مرتبط (اختیاری): اگر شناسه داده شده باشد باید وجود داشته باشد.
+        if (input.ProductId is { } productId)
+        {
+            var exists = await _db.Products.AnyAsync(pr => pr.Id == productId, ct);
+            if (!exists)
+                throw new NotFoundException("محصول", productId);
+
+            item.ProductId = productId;
+        }
+        else
+        {
+            item.ProductId = null;
+        }
 
         // تجربه‌ای که خودِ مدیر ثبت می‌کند نیازی به بازبینی ندارد.
         item.Status = TestimonialStatus.Approved;

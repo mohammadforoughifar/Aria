@@ -50,7 +50,11 @@ public sealed record TestimonialViewModel(
     /// <summary>تاریخِ ثبت — برایِ نمایش در پنل‌ها.</summary>
     DateTime? CreatedAt = null,
     /// <summary>تصویرِ پروفایلِ صاحبِ تجربه؛ تهی ⇒ تصویرِ پیش‌فرضِ سایت.</summary>
-    string? AuthorAvatarUrl = null);
+    string? AuthorAvatarUrl = null,
+    /// <summary>محصولِ مرتبط؛ تهی = تجربهٔ عمومیِ صفحهٔ اصلی.</summary>
+    Guid? ProductId = null,
+    /// <summary>نامِ محصول (برایِ نمایش در پنلِ مدیر).</summary>
+    string? ProductName = null);
 
 /// <summary>
 /// تجربه‌ای که خودِ مشتری از پنلِ خودش می‌فرستد. نام/شرکت از پروفایلِ خودش
@@ -87,6 +91,12 @@ public sealed class TestimonialPublishInput
 /// <summary>ورودیِ مدیر برایِ ساخت/ویرایشِ تجربهٔ مشتری (متن، صدا یا ویدیو).</summary>
 public sealed class TestimonialInput
 {
+    /// <summary>
+    /// محصولی که این تجربه دربارهٔ آن است (اختیاری). با انتخابِ محصول، تجربه در
+    /// پایینِ صفحهٔ همان محصول هم دیده می‌شود.
+    /// </summary>
+    public Guid? ProductId { get; set; }
+
     [Required(ErrorMessage = "نامِ مشتری لازم است.")]
     [MaxLength(160)]
     public string AuthorName { get; set; } = "";

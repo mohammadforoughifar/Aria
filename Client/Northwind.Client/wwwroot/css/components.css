@@ -1610,3 +1610,45 @@
   .story-grid { grid-template-columns: 1fr; }
   .story-card__body { padding: var(--sp-4); }
 }
+
+/* ═══════════════════ صفحهٔ جزییاتِ محصول ═══════════════════
+   چیدمان: مشخصات سمتِ راست، ویدیو سمتِ چپ (RTL: ستونِ اول راست است).
+   ویدیو کمی پهن‌تر از ستونِ مشخصات است تا «اندازهٔ مناسب» داشته باشد و
+   در ۱۶:۹ بماند؛ زیرِ ۹۸۰ پیکسل هر دو تک‌ستونی می‌شوند و ویدیو بالا می‌آید. */
+
+.pd-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: var(--sp-5);
+  align-items: start;
+  margin-bottom: var(--sp-5);
+}
+
+.pd-hero__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pd-hero__media {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* پخش‌کننده هرگز از کارت بیرون نمی‌زند */
+.pd-hero__media :is(video, iframe) {
+  width: 100%;
+  max-width: 100%;
+  border-radius: var(--r-md);
+}
+
+@media (max-width: 980px) {
+  .pd-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+
+  .pd-hero__media { order: 1; }
+  .pd-hero__info  { order: 2; }
+}

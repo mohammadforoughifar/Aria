@@ -599,6 +599,22 @@ else
             }
         </div>
 
+        @* محصولِ مرتبط: با انتخابِ محصول، همین تجربه در پایینِ صفحهٔ همان محصول هم
+           دیده می‌شود. «بدونِ محصول» یعنی تجربهٔ عمومیِ صفحهٔ اصلی. *@
+        <div class="field">
+            <span class="field__label">محصولِ مرتبط</span>
+            <select class="select" @bind="storyForm.ProductId" aria-label="انتخابِ محصولِ مرتبط">
+                <option value="">— بدونِ محصول (تجربهٔ عمومیِ صفحهٔ اصلی) —</option>
+                @foreach (var p in productOptions)
+                {
+                    <option value="@p.Id">@p.Name</option>
+                }
+            </select>
+            <span class="field__hint">
+                اگر محصولی انتخاب شود، تجربه در بخشِ «تجربهٔ مشتریان» پایینِ صفحهٔ همان محصول می‌آید.
+            </span>
+        </div>
+
         <div class="grid-2" style="gap:var(--sp-4)">
             @if (pickedCustomer is null)
             {
@@ -762,6 +778,9 @@ else
     private CustomerDto? storyForCustomer;
     private TestimonialForm storyForm = new();
 
+    /// <summary>فهرستِ محصولات برایِ انتخابِ «محصولِ مرتبط» در فرمِ تجربه.</summary>
+    private List<ProductListItemDto> productOptions = new();
+
     private sealed class CustomerForm
     {
         public string FullName { get; set; } = "";
@@ -795,6 +814,7 @@ else
         public int SortOrder { get; set; }
         public bool IsPublished { get; set; } = true;
         public string? UserId { get; set; }
+        public string? ProductId { get; set; }
     }
 
     private static readonly (TestimonialKind Kind, string Label, string Icon)[] kinds =
@@ -822,7 +842,18 @@ else
         var q = Helpers.QueryString.Get(Nav.Uri, "tab");
         if (q == "stories") tab = "stories";
 
-        await Task.WhenAll(LoadCustomers(), LoadStories());
+        await Task.WhenAll(LoadCustomers(), LoadStories(), LoadProductOptions());
+    }
+
+    /// <summary>محصولات برایِ انتخابِ «محصولِ مرتبط» در فرمِ تجربه.</summary>
+    private async Task LoadProductOptions()
+    {
+        try
+        {
+            var list = await Api.GetProductsAsync(new ProductQuery { PageSize = 200 });
+            productOptions = list.Items.ToList();
+        }
+        catch (Exception ex) { Console.WriteLine("[stories] " + ex.Message); }
     }
 
     /* ----------------------------- بارگذاری ----------------------------- */
@@ -1183,6 +1214,7 @@ else
             PosterUrl = t.PosterUrl,
             DurationSeconds = t.DurationSeconds,
             SortOrder = t.SortOrder,
+            ProductId = t.ProductId,
             IsPublished = t.IsPublished,
             UserId = t.UserId
         };
@@ -1268,7 +1300,8 @@ else
                 storyForm.DurationSeconds is > 0 ? storyForm.DurationSeconds : null,
                 storyForm.SortOrder,
                 storyForm.IsPublished,
-                Blank(storyForm.UserId)));
+                Blank(storyForm.UserId),
+                Blank(storyForm.ProductId)));
 
             Toast.Push(
                 editingStoryId is null ? "اضافه شد" : "ویرایش شد",

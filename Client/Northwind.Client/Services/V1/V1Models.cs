@@ -116,7 +116,9 @@ public sealed record V1Testimonial(
     Guid? UserId = null,
     string? AuthorEmail = null,
     DateTime? CreatedAt = null,
-    string? AuthorAvatarUrl = null);
+    string? AuthorAvatarUrl = null,
+    Guid? ProductId = null,
+    string? ProductName = null);
 
 public sealed record V1Faq(Guid Id, string Question, string Answer);
 

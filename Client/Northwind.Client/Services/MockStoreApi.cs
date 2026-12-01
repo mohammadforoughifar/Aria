@@ -115,9 +115,13 @@ public sealed class MockStoreApi : IStoreApi
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<TestimonialDto>> GetTestimonialsAsync()
+    public Task<IReadOnlyList<TestimonialDto>> GetTestimonialsAsync(string? productId = null)
         => Task.FromResult<IReadOnlyList<TestimonialDto>>(
-            _s.Testimonials.Where(t => t.IsPublished)
+            _s.Testimonials
+                .Where(t => t.IsPublished)
+                .Where(t => string.IsNullOrWhiteSpace(productId)
+                    ? t.ProductId is null
+                    : t.ProductId == productId)
                 .OrderBy(t => t.SortOrder).ToList());
 
     public Task<IReadOnlyList<TestimonialDto>> GetAdminTestimonialsAsync()

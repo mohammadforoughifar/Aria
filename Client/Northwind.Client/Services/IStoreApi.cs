@@ -50,7 +50,11 @@ public interface IStoreApi
     Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync(bool includeInactive = false);
     Task<CategoryDto> UpsertCategoryAsync(CategoryDto category);
     Task DeleteCategoryAsync(string id);
-    Task<IReadOnlyList<TestimonialDto>> GetTestimonialsAsync();
+    /// <summary>
+    /// تجربه‌هایِ منتشرشده. <paramref name="productId"/> تهی = تجربه‌هایِ عمومیِ
+    /// صفحهٔ اصلی؛ با شناسهٔ محصول = تجربه‌هایِ همان محصول (پایینِ صفحهٔ محصول).
+    /// </summary>
+    Task<IReadOnlyList<TestimonialDto>> GetTestimonialsAsync(string? productId = null);
 
     /* تجربهٔ مشتری در پنلِ مدیر (متن، صدا، ویدیو) */
     Task<IReadOnlyList<TestimonialDto>> GetAdminTestimonialsAsync();

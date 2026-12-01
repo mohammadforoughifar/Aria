@@ -202,7 +202,11 @@ public sealed record TestimonialDto(
     string? UserId = null,
     string? AuthorEmail = null,
     DateTime? CreatedAt = null,
-    string? AuthorAvatarUrl = null)
+    string? AuthorAvatarUrl = null,
+    /// <summary>محصولِ مرتبط؛ تهی = تجربهٔ عمومیِ صفحهٔ اصلی.</summary>
+    string? ProductId = null,
+    /// <summary>نامِ محصولِ مرتبط (برایِ پنلِ مدیر).</summary>
+    string? ProductName = null)
 {
     /// <summary>مدت به شکلِ «۲:۰۵» برایِ نمایش رویِ کارت.</summary>
     public string DurationLabel => DurationSeconds is > 0
@@ -236,7 +240,9 @@ public sealed record TestimonialInput(
     int? DurationSeconds,
     int SortOrder,
     bool IsPublished,
-    string? UserId = null);
+    string? UserId = null,
+    /// <summary>محصولِ مرتبط؛ با انتخابِ محصول، تجربه پایینِ صفحهٔ همان محصول هم می‌آید.</summary>
+    string? ProductId = null);
 public sealed record FaqDto(string Id, string Question, string Answer);
 
 public sealed record RevenuePointDto(string Label, decimal TotalToman);

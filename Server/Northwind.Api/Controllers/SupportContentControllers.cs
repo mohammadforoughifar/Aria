@@ -172,8 +172,9 @@ public sealed class ContentController : ControllerBase
     /// <summary>تجربه‌هایِ منتشرشدهٔ مشتری — متن، صدا و ویدیو، با ترتیبِ نمایش.</summary>
     [HttpGet("testimonials")]
     [AllowAnonymous]
-    public Task<IReadOnlyList<TestimonialViewModel>> Testimonials(CancellationToken ct)
-        => _content.TestimonialsAsync(ct);
+    public Task<IReadOnlyList<TestimonialViewModel>> Testimonials(
+        [FromQuery] Guid? productId, CancellationToken ct)
+        => _content.TestimonialsAsync(productId, ct);
 
     /* ---------------------- تجربهٔ مشتری (پنلِ مدیر) ----------------------
        مدیر از همین‌جا متن/صدا/ویدیو را می‌سازد، ویرایش و حذف می‌کند؛ سکشنِ

@@ -157,9 +157,12 @@ public sealed class StoreApiRouter : IStoreApi
     public Task DeleteCategoryAsync(string id)
         => _v1.SendAsync("DELETE", $"api/v1/categories/{RequireGuid(id, "دسته")}");
 
-    public async Task<IReadOnlyList<TestimonialDto>> GetTestimonialsAsync()
+    public async Task<IReadOnlyList<TestimonialDto>> GetTestimonialsAsync(string? productId = null)
     {
-        var list = await _v1.GetAsync<List<V1Testimonial>>("api/v1/testimonials");
+        var url = "api/v1/testimonials"
+                  + (Guid.TryParse(productId, out var pid) ? $"?productId={pid}" : "");
+
+        var list = await _v1.GetAsync<List<V1Testimonial>>(url);
         if (list is null) return Array.Empty<TestimonialDto>();
 
         return list.Select(ToTestimonial).ToList();
@@ -186,7 +189,8 @@ public sealed class StoreApiRouter : IStoreApi
             durationSeconds = input.DurationSeconds,
             sortOrder = input.SortOrder,
             isPublished = input.IsPublished,
-            userId = Guid.TryParse(input.UserId, out var uid) ? uid : (Guid?)null
+            userId = Guid.TryParse(input.UserId, out var uid) ? uid : (Guid?)null,
+            productId = Guid.TryParse(input.ProductId, out var pid) ? pid : (Guid?)null
         };
 
         var saved = Guid.TryParse(input.Id, out var gid) && gid != Guid.Empty
@@ -268,7 +272,8 @@ public sealed class StoreApiRouter : IStoreApi
     private static TestimonialDto ToTestimonial(V1Testimonial t)
         => new(t.Id.ToString(), t.AuthorName, t.AuthorRole, t.Company, t.Quote, t.Rating,
             t.Kind, t.MediaUrl, t.PosterUrl, t.DurationSeconds, t.SortOrder, t.IsPublished,
-            t.Status, t.UserId?.ToString(), t.AuthorEmail, t.CreatedAt, t.AuthorAvatarUrl);
+            t.Status, t.UserId?.ToString(), t.AuthorEmail, t.CreatedAt, t.AuthorAvatarUrl,
+            t.ProductId?.ToString(), t.ProductName);
 
     public async Task<IReadOnlyList<FaqDto>> GetFaqsAsync()
     {

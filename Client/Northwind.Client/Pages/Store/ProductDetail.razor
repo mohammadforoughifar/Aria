@@ -37,6 +37,139 @@ else if (product is null)
         </EmptyState>
     </div>
 }
+else if (product is { } item)
+{
+    <div class="wrap" style="padding-block:var(--sp-7)">
+        <div class="breadcrumb" style="margin-bottom:var(--sp-4)">
+            <a href="/">خانه</a> <Icon Name="chevron-left" Size="13" />
+            <a href="/catalog">محصولات</a> <Icon Name="chevron-left" Size="13" />
+            <a href="/catalog?cat=@item.CategorySlug">@item.CategoryName</a>
+            <Icon Name="chevron-left" Size="13" /> <span>@item.Name</span>
+        </div>
+
+        <!-- ======== بالای صفحه: مشخصات راست، ویدیو چپ ========
+             در چیدمانِ راست‌به‌چپ، ستونِ نخست سمتِ راست می‌نشیند؛ پس «مشخصات»
+             اول و «ویدیو» دوم نوشته شده‌اند. در موبایل ویدیو بالای صفحه می‌آید
+             (کلاسِ order در CSS) تا نخستین چیزی که دیده می‌شود ویدیو باشد. -->
+        <section class="pd-hero">
+            <div class="card card--pad-lg pd-hero__info">
+                <div class="row-2" style="flex-wrap:wrap;margin-bottom:var(--sp-3)">
+                    <StatusBadge Status="@product.Type.ToString()" Kind="type" />
+                    <a class="badge badge--neutral badge--plain" href="/catalog?cat=@product.CategorySlug">@product.CategoryName</a>
+                    @if (product.IsFeatured)
+                    {
+                        <span class="badge badge--brand"><Icon Name="sparkles" Size="11" /> ویژه</span>
+                    }
+                </div>
+
+                <div class="row-2" style="gap:var(--sp-3);align-items:flex-start">
+                    @* اگر مدیر برایِ محصول تصویرِ شاخص بارگذاری کرده باشد، همان
+                       تصویر (از مسیرِ /files) جایِ آیکونِ دسته را می‌گیرد. *@
+                    @if (!string.IsNullOrWhiteSpace(product.HeroImage))
+                    {
+                        <img src="@product.HeroImage" alt="@product.Name" loading="lazy"
+                             style="width:72px;height:72px;border-radius:var(--r-lg);object-fit:cover;
+                                    border:1px solid var(--line);flex:none;background:var(--ink-100)" />
+                    }
+                    else
+                    {
+                        <span class="prod-card__icon" style="width:56px;height:56px;border-radius:var(--r-lg);font-size:20px;flex:none;background:@(product.AccentColor)1a;color:@product.AccentColor">
+                            <CategoryIcon @key="@($"{product.Id}:{product.CategoryIcon}:{product.CategorySlug}")"
+                                          Icon="@product.CategoryIcon"
+                                          FallbackSlug="@product.CategorySlug"
+                                          Size="46"
+                                          LinearSize="24"
+                                          Alt="@product.CategoryName" />
+                        </span>
+                    }
+
+                    <div class="grow" style="min-width:0">
+                        <h1 style="font-size:var(--fs-3xl);line-height:1.25">@product.Name</h1>
+                        <p class="muted-2" style="margin-top:6px;font-size:var(--fs-lg)">@product.Tagline</p>
+                    </div>
+                </div>
+
+                <div class="row-4" style="margin-top:var(--sp-4);flex-wrap:wrap">
+                    <Stars Value="@product.RatingAvg" Count="@product.RatingCount" Size="15" ShowValue="true" />
+                    <span class="tiny muted row-2"><Icon Name="download" Size="13" /> @Helpers.Fa.Num(product.Popularity) نصب</span>
+                    <span class="tiny muted row-2"><Icon Name="tag" Size="13" /> نسخهٔ <span class="num--lat">@product.Version</span></span>
+                </div>
+
+                <div class="divider" style="margin-block:var(--sp-4)"></div>
+
+                <div class="stack-2">
+                    <a class="btn btn--buy btn--block" href="#plans">
+                        <Icon Name="credit-card" Size="17" /> انتخاب طرح و خرید
+                    </a>
+                    <div class="row-2" style="gap:var(--sp-2)">
+                        <button class="btn btn--secondary grow" @onclick="ToggleCompare">
+                            <Icon Name="@(Compare.Contains(product.Id) ? "check" : "plus")" Size="16" />
+                            @(Compare.Contains(product.Id) ? "در فهرست مقایسه" : "افزودن به مقایسه")
+                        </button>
+                        <a class="btn btn--ghost grow" href="/contact?topic=demo">درخواست دمو</a>
+                    </div>
+                </div>
+            </div>
+
+            @{
+                var aparatHash = Aparat.HashOf(product.DemoVideoUrl);
+                var directVideoUrl = Aparat.IsDirect(product.DemoVideoUrl) ? product.DemoVideoUrl : null;
+            }
+            <div class="card card--pad pd-hero__media">
+                <div class="between" style="margin-bottom:var(--sp-3);flex-wrap:wrap;gap:8px">
+                    <h2 style="font-size:var(--fs-lg);display:flex;align-items:center;gap:8px">
+                        <span style="color:@product.AccentColor"><Icon Name="play" Size="16" /></span>
+                        ویدیویِ معرفی
+                    </h2>
+                    @if (aparatHash is not null)
+                    {
+                        <a class="tiny muted" href="@Aparat.WatchUrlFromHash(aparatHash)" target="_blank" rel="noopener">
+                            دیدن در آپارات ↗
+                        </a>
+                    }
+                    else if (directVideoUrl is not null)
+                    {
+                        <a class="tiny muted" href="@directVideoUrl" target="_blank" rel="noopener">
+                            لینکِ مستقیم ویدیو ↗
+                        </a>
+                    }
+                </div>
+
+                <ProductVideoCover @key="@($"{product.Id}:{aparatHash}:{directVideoUrl}")"
+                                   AparatHash="@aparatHash"
+                                   ProductTitle="@product.Name"
+                                   PosterUrl="@(aparatHash is not null ? Aparat.ThumbnailUrlFromHash(aparatHash) : null)"
+                                   DirectVideoUrl="@directVideoUrl" />
+            </div>
+        </section>
+
+        <div class="grid-2-1">
+            <div class="stack-4">
+                <Skeleton Kind="text" />
+                <div class="sk sk--title" style="width:48%;height:26px"></div>
+                <div class="sk sk--thumb" style="height:220px"></div>
+                <div class="sk sk--text" style="width:90%"></div>
+                <div class="sk sk--text" style="width:76%"></div>
+            </div>
+            <div>
+                <Skeleton Kind="card" />
+                <div style="height:16px"></div>
+                <Skeleton Kind="card" />
+            </div>
+        </div>
+    </div>
+}
+else if (product is null)
+{
+    @* پاسخِ سرور «پیدا نشد» بوده (۴۰۴) — پیش‌تر این‌جا اسکلتِ بارگیری تا ابد
+       می‌ماند و کاربر فکر می‌کرد صفحه هنوز در حالِ آمدن است. *@
+    <div class="wrap" style="padding-block:var(--sp-10)">
+        <EmptyState Icon="package" Title="این محصول پیدا نشد"
+                    Text="ممکن است حذف شده باشد یا نشانیِ صفحه اشتباه باشد.">
+            <a class="btn btn--primary btn--sm" href="/catalog">بازگشت به فهرستِ محصولات</a>
+        </EmptyState>
+    </div>
+}
 else
 {
     <div class="wrap" style="padding-block:var(--sp-7)">
@@ -46,108 +179,6 @@ else
             <a href="/catalog?cat=@product.CategorySlug">@product.CategoryName</a>
             <Icon Name="chevron-left" Size="13" /> <span>@product.Name</span>
         </div>
-
-        <!-- ======== Header ======== -->
-        <div class="card card--pad-lg" style="margin-bottom:var(--sp-5)">
-            <div class="row-top" style="gap:var(--sp-5);flex-wrap:wrap">
-                @* اگر مدیر برایِ محصول تصویرِ شاخص بارگذاری کرده باشد، همان
-                   تصویر (از مسیرِ /files) جایِ آیکونِ دسته را می‌گیرد. *@
-                @if (!string.IsNullOrWhiteSpace(product.HeroImage))
-                {
-                    <img src="@product.HeroImage" alt="@product.Name" loading="lazy"
-                         style="width:96px;height:96px;border-radius:var(--r-lg);object-fit:cover;
-                                border:1px solid var(--line);flex:none;background:var(--ink-100)" />
-                }
-                else
-                {
-                    <span class="prod-card__icon" style="width:68px;height:68px;border-radius:var(--r-lg);font-size:22px;background:@(product.AccentColor)1a;color:@product.AccentColor">
-                        <CategoryIcon @key="@($"{product.Id}:{product.CategoryIcon}:{product.CategorySlug}")"
-                                      Icon="@product.CategoryIcon"
-                                      FallbackSlug="@product.CategorySlug"
-                                      Size="56"
-                                      LinearSize="30"
-                                      Alt="@product.CategoryName" />
-                    </span>
-                }
-
-                <div class="grow" style="min-width:260px">
-                    <div class="row-2" style="flex-wrap:wrap;margin-bottom:6px">
-                        <StatusBadge Status="@product.Type.ToString()" Kind="type" />
-                        <a class="badge badge--neutral badge--plain" href="/catalog?cat=@product.CategorySlug">@product.CategoryName</a>
-                        @if (product.IsFeatured)
-                        {
-                            <span class="badge badge--brand"><Icon Name="sparkles" Size="11" /> ویژه</span>
-                        }
-                    </div>
-                    <h1 style="font-size:var(--fs-3xl)">@product.Name</h1>
-                    <p class="muted-2" style="margin-top:6px;font-size:var(--fs-lg)">@product.Tagline</p>
-                    <div class="row-4" style="margin-top:var(--sp-3);flex-wrap:wrap">
-                        <Stars Value="@product.RatingAvg" Count="@product.RatingCount" Size="15" ShowValue="true" />
-                        <span class="tiny muted row-2"><Icon Name="download" Size="13" /> @Helpers.Fa.Num(product.Popularity) نصب</span>
-                        <span class="tiny muted row-2"><Icon Name="tag" Size="13" /> نسخهٔ <span class="num--lat">@product.Version</span></span>
-                    </div>
-                </div>
-
-                <div class="stack-2" style="min-width:200px">
-                    <a class="btn btn--buy" href="#plans"><Icon Name="credit-card" Size="17" /> انتخاب طرح و خرید</a>
-                    <button class="btn btn--secondary" @onclick="ToggleCompare">
-                        <Icon Name="@(Compare.Contains(product.Id) ? "check" : "plus")" Size="16" />
-                        @(Compare.Contains(product.Id) ? "در فهرست مقایسه" : "افزودن به مقایسه")
-                    </button>
-                    <a class="btn btn--ghost" href="/contact?topic=demo">درخواست دمو</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- ======== Video (آپارات) ======== -->
-        @{
-            var aparatHash = Aparat.HashOf(product.DemoVideoUrl);
-            var directVideoUrl = Aparat.IsDirect(product.DemoVideoUrl) ? product.DemoVideoUrl : null;
-            var hasValidVideo = aparatHash is not null || directVideoUrl is not null;
-        }
-        <section class="card card--pad" style="margin-bottom:var(--sp-5)">
-            <div class="between" style="margin-bottom:var(--sp-3);flex-wrap:wrap;gap:8px">
-                <h2 style="font-size:var(--fs-lg);display:flex;align-items:center;gap:8px">
-                    <span style="color:@product.AccentColor"><Icon Name="play" Size="16" /></span>
-                    ویدیویِ معرفی
-                </h2>
-                @if (aparatHash is not null)
-                {
-                    <a class="tiny muted" href="@Aparat.WatchUrlFromHash(aparatHash)" target="_blank" rel="noopener">
-                        دیدن در آپارات ↗
-                    </a>
-                }
-                else if (directVideoUrl is not null)
-                {
-                    <a class="tiny muted" href="@directVideoUrl" target="_blank" rel="noopener">
-                        لینکِ مستقیم ویدیو ↗
-                    </a>
-                }
-            </div>
-
-            @if (hasValidVideo)
-            {
-                <ProductVideoCover @key="@($"{product.Id}:{aparatHash}:{directVideoUrl}")"
-                                   AparatHash="@aparatHash"
-                                   ProductTitle="@product.Name"
-                                   PosterUrl="@(aparatHash is not null ? Aparat.ThumbnailUrlFromHash(aparatHash) : null)"
-                                   DirectVideoUrl="@directVideoUrl" />
-            }
-            else
-            {
-                <div role="status"
-                     style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-                            padding:28px 18px;border-radius:var(--r-lg);background:var(--surface-sunk);
-                            border:1px dashed var(--line-strong);color:var(--text-3);text-align:center;font-size:var(--fs-sm)">
-                    <span style="width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;
-                                 justify-content:center;background:var(--brand-50);color:var(--brand-700);opacity:.78"
-                          aria-hidden="true">
-                        <Icon Name="play" Size="20" />
-                    </span>
-                    <span>ویدیویی برای این محصول ثبت نشده است</span>
-                </div>
-            }
-        </section>
 
         <div class="grid-2-1">
             <div class="stack-5">
@@ -322,6 +353,88 @@ else
                 </div>
             </aside>
         </div>
+
+        <!-- ======== تجربهٔ مشتریانِ همین محصول ========
+             تجربه‌هایی که مدیر در پنل به همین محصول وصل کرده است: ویدیو، متن یا
+             صدا — هر کارت به ترتیبِ «ویدیو ← متن ← صدا». اگر محصول تجربه‌ای
+             نداشته باشد، این بخش اصلاً نمایش داده نمی‌شود.                     -->
+        @if (stories.Count > 0)
+        {
+            <section id="experiences" style="margin-top:var(--sp-8)">
+                <div class="section__head">
+                    <div class="section__eyebrow">تجربهٔ مشتریان</div>
+                    <h2 class="section__title">تیم‌هایی که با @product.Name کار می‌کنند</h2>
+                </div>
+
+                <div class="story-grid">
+                    @foreach (var t in stories)
+                    {
+                        var hasVideo = t.Kind == TestimonialKind.Video && !string.IsNullOrWhiteSpace(t.MediaUrl);
+                        var hasAudio = t.Kind == TestimonialKind.Audio && !string.IsNullOrWhiteSpace(t.MediaUrl);
+                        var duration = Helpers.Fa.DigitsOf(t.DurationLabel);
+
+                        <figure class="story-card @(hasVideo ? "story-card--video" : "")">
+
+                            @* ۱) ویدیو — بالایِ کارت، تمام‌عرض *@
+                            @if (hasVideo)
+                            {
+                                <div class="story-video">
+                                    <video controls preload="metadata"
+                                           poster="@(string.IsNullOrWhiteSpace(t.PosterUrl) ? null : t.PosterUrl)"
+                                           src="@t.MediaUrl">
+                                        مرورگرِ شما پخشِ ویدیو را پشتیبانی نمی‌کند.
+                                    </video>
+
+                                    @if (duration.Length > 0)
+                                    {
+                                        <span class="story-video__time num">@duration</span>
+                                    }
+                                </div>
+                            }
+
+                            <div class="story-card__body">
+
+                                @* ۲) متن — زیرِ ویدیو (یا بالایِ صدا وقتی ویدیو نیست) *@
+                                @if (hasAudio)
+                                {
+                                    <div class="story-card__head">
+                                        <span class="story-card__ico story-card__ico--audio">
+                                            <Icon Name="headphones" Size="16" />
+                                        </span>
+                                        <span class="story-card__kind">پیامِ صوتی</span>
+                                        @if (duration.Length > 0)
+                                        {
+                                            <span class="story-card__time num">@duration</span>
+                                        }
+                                    </div>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(t.Quote))
+                                {
+                                    <blockquote class="story-card__quote">@t.Quote</blockquote>
+                                }
+
+                                @* ۳) صدا — پایینِ متن *@
+                                @if (hasAudio)
+                                {
+                                    <audio class="story-audio" controls preload="none" src="@t.MediaUrl">
+                                        مرورگرِ شما پخشِ صدا را پشتیبانی نمی‌کند.
+                                    </audio>
+                                }
+
+                                <figcaption class="quote__who">
+                                    <UserAvatar Url="@t.AuthorAvatarUrl" Name="@t.AuthorName" Size="38" />
+                                    <span>
+                                        <span class="quote__name">@t.AuthorName</span>
+                                        <span class="quote__role">@t.AuthorRole · @t.Company</span>
+                                    </span>
+                                </figcaption>
+                            </div>
+                        </figure>
+                    }
+                </div>
+            </section>
+        }
     </div>
 
     <!-- ======== Review modal ======== -->
@@ -375,10 +488,17 @@ else
     private string reviewBody = "";
     private bool adding;
 
+    /// <summary>تجربه‌هایِ مشتریانی که با همین محصول کار کرده‌اند (پایینِ صفحه).</summary>
+    private IReadOnlyList<TestimonialDto> stories = Array.Empty<TestimonialDto>();
+
     protected override async Task OnParametersSetAsync()
     {
         loaded = false;
         product = await Api.GetProductBySlugAsync(Slug);
+
+        stories = product is null
+            ? Array.Empty<TestimonialDto>()
+            : await Api.GetTestimonialsAsync(product.Id);
         selectedPlanId = product?.Plans.FirstOrDefault(p => p.IsPopular)?.Id ?? product?.Plans.FirstOrDefault()?.Id;
         loaded = true;
     }

@@ -1,4 +1,5 @@
 using Northwind.Data.Common;
+using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Enums;
 using Northwind.Data.Entities.Identity;
 
@@ -48,6 +49,15 @@ public class Testimonial : EntityBase
     public Guid? UserId { get; set; }
 
     public User? User { get; set; }
+
+    /// <summary>
+    /// ماژولِ مرتبط، اگر این تجربه دربارهٔ یک محصولِ مشخص باشد. صفحهٔ همان محصول
+    /// در پایین، تجربه‌هایِ همین ماژول را نشان می‌دهد؛ تهی یعنی تجربهٔ عمومیِ
+    /// صفحهٔ اصلی. با حذفِ محصول، تجربه می‌ماند و این فیلد تهی می‌شود.
+    /// </summary>
+    public Guid? ProductId { get; set; }
+
+    public Product? Product { get; set; }
 
     /// <summary>
     /// وضعیتِ بازبینی. تجربهٔ مشتری با «در انتظار» ثبت می‌شود و تا مدیر

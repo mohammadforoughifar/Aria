@@ -1320,6 +1320,9 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Quote")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -1353,6 +1356,9 @@ namespace Northwind.Data.Migrations
 
                     b.HasIndex("IsPublished", "SortOrder")
                         .HasDatabaseName("IX_Testimonials_Published_Order");
+
+                    b.HasIndex("ProductId", "IsPublished")
+                        .HasDatabaseName("IX_Testimonials_Product_Published");
 
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("IX_Testimonials_Status_Date");
@@ -1899,10 +1905,17 @@ namespace Northwind.Data.Migrations
 
             modelBuilder.Entity("Northwind.Data.Entities.Content.Testimonial", b =>
                 {
+                    b.HasOne("Northwind.Data.Entities.Catalog.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Northwind.Data.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Product");
 
                     b.Navigation("User");
                 });
