@@ -10,23 +10,23 @@ const activeBgCleanups = new WeakMap();
 
 const DEFAULT_BG_CONFIG = {
   mode: 'video',
-  posterPath: 'media/auth-bg-poster.jpg',
-  videoWebmPath: 'media/auth-bg.webm',
-  videoMp4Path: 'media/auth-bg.mp4',
-  videoMobileMp4Path: 'media/auth-bg-mobile.mp4',
+  posterPath: 'media/auth-bg-poster.jpg?v=20261201-17',
+  videoWebmPath: 'media/auth-bg.webm?v=20261201-17',
+  videoMp4Path: 'media/auth-bg.mp4?v=20261201-17',
+  videoMobileMp4Path: 'media/auth-bg-mobile.mp4?v=20261201-17',
   mobileBreakpoint: 768,
   fallbackToDesktopOnMobile: true,
   overlay: {
-    intensity: 1.0,
-    centerDarkness: 0.78,
-    midDarkness: 0.44,
-    edgeVignette: 0.54,
-    topBottomScrim: 0.34
+    intensity: 0.92,
+    centerDarkness: 0.72,
+    midDarkness: 0.38,
+    edgeVignette: 0.48,
+    topBottomScrim: 0.30
   },
   colorGrade: {
     enabled: true,
     blendMode: 'color',
-    opacity: 0.42,
+    opacity: 0.22,
     primaryColor: '#1E3A8A',
     secondaryColor: '#0284C7',
     accentGoldColor: '#F59E0B',
@@ -85,7 +85,7 @@ async function probeMediaUrl(url, expectedPrefix, signal) {
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct) return true;
     if (ct.includes('text/html') || ct.includes('application/json') || ct.includes('text/plain')) return false;
-    if (expectedPrefix && !ct.startsWith(expectedPrefix) && ct !== 'application/octet-stream') return false;
+    if (expectedPrefix && !ct.startsWith(expectedPrefix) && ct !== 'application/octet-stream' && ct !== 'application/mp4') return false;
     return true;
   } catch {
     return false;
@@ -201,6 +201,14 @@ function mountBackground(bgRootEl, videoEl, posterEl, gradeEl, configPath) {
     || prefersReducedMotion()
     || isSaveDataEnabled();
 
+  const markVideoReady = () => {
+    if (state.disposed || shouldStayStatic() || !state.attachedSrc) return;
+    try {
+      bgRootEl.classList.remove('is-static');
+      bgRootEl.classList.add('is-video-ready');
+    } catch { }
+  };
+
   const tryPlayVideo = () => {
     if (state.disposed || !videoEl || !state.attachedSrc || shouldStayStatic() || document.hidden) return;
     try {
@@ -210,8 +218,12 @@ function mountBackground(bgRootEl, videoEl, posterEl, gradeEl, configPath) {
       videoEl.playsInline = true;
       if (typeof videoEl.play === 'function') {
         const res = videoEl.play();
-        if (res && typeof res.catch === 'function') {
-          res.catch((err) => {
+        if (res && typeof res.then === 'function') {
+          res.then(() => {
+            if (!state.disposed && !shouldStayStatic() && videoEl && !videoEl.paused) {
+              markVideoReady();
+            }
+          }).catch((err) => {
             if (state.disposed || document.hidden) return;
             // اگر مرورگر autoplay را مسدود کرده یا منبع نامعتبر بود، فقط poster/گرادیان ایستا بماند
             const name = err && err.name ? String(err.name) : '';
@@ -225,12 +237,11 @@ function mountBackground(bgRootEl, videoEl, posterEl, gradeEl, configPath) {
     }
   };
 
-  const onVideoPlaying = () => {
-    if (state.disposed || shouldStayStatic() || !state.attachedSrc) return;
-    try {
-      bgRootEl.classList.remove('is-static');
-      bgRootEl.classList.add('is-video-ready');
-    } catch { }
+  const onVideoPlaying = () => markVideoReady();
+  const onVideoTimeUpdate = () => {
+    if (videoEl && !videoEl.paused && videoEl.currentTime > 0) {
+      markVideoReady();
+    }
   };
 
   const onVideoError = () => {
@@ -251,6 +262,7 @@ function mountBackground(bgRootEl, videoEl, posterEl, gradeEl, configPath) {
 
   if (videoEl) {
     videoEl.addEventListener('playing', onVideoPlaying);
+    videoEl.addEventListener('timeupdate', onVideoTimeUpdate);
     videoEl.addEventListener('error', onVideoError);
   }
   document.addEventListener('visibilitychange', onVisibilityChange);
@@ -448,6 +460,7 @@ function mountBackground(bgRootEl, videoEl, posterEl, gradeEl, configPath) {
     document.removeEventListener('visibilitychange', onVisibilityChange);
     if (videoEl) {
       videoEl.removeEventListener('playing', onVideoPlaying);
+      videoEl.removeEventListener('timeupdate', onVideoTimeUpdate);
       videoEl.removeEventListener('error', onVideoError);
     }
     if (state.mqlMobile && state.onMobileChange && state.mqlMobile.removeEventListener) {

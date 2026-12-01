@@ -24,9 +24,9 @@
 
 # Auth Background Assets
 
-- **Auth Background Static Fallback Poster (`Client/Northwind.Client/wwwroot/media/auth-bg-poster.jpg`)**
-  - تولیدشده به‌صورت رویه‌ای (Original Procedural Gradient — **CC0 1.0 / بدون حق‌کپی**) با پایتون (`numpy` و `Pillow`) شامل گرادیان آبی نیمه‌شب و نور ملایم پیرامونی، به‌عنوان پوستر ایستا و پیش‌بارگذاری پس‌زمینهٔ صفحه‌های احراز هویت تا زمان جایگزینی با فایل‌های ویدیویی و پوستر اختصاصی پروژه.
-- **Auth Background Videos (`Client/Northwind.Client/wwwroot/media/auth-bg.webm`, `auth-bg.mp4`, `auth-bg-mobile.mp4`)**
-  - توسط مالک پروژه در پوشهٔ `Client/Northwind.Client/wwwroot/media/` قرار داده می‌شوند و مسیرهای آن‌ها از بخش `authBackground` در `Client/Northwind.Client/wwwroot/intro.config.json` خوانده می‌شود.
+- **Auth Background Globe Videos & Poster (`Client/Northwind.Client/wwwroot/media/auth-bg.webm`, `auth-bg.mp4`, `auth-bg-mobile.mp4`, `auth-bg-poster.jpg`)**
+  - رندر رویه‌ای اختصاصی و بدون حق‌کپی (Original Procedural Render — **CC0 1.0 / Royalty-Free**) تولیدشده با پایتون (`numpy`، `opencv` و `ffmpeg`) در حلقهٔ پیوستهٔ ۳۰ ثانیه‌ای (`24fps`، شامل کرهٔ هولوگرامی، خط ساحلی و قوس‌های مداری هماهنگ با پالت آبی و طلایی سایت) برای پخش مستقیم در تگ `<video>` در `AuthLayout.razor`.
+  - منبع برداری مرز خشکی‌ها: **Natural Earth** (`ne_50m_land.geojson`, ۱:۵۰ میلیون — **Public Domain / CC0**, `https://www.naturalearthdata.com/`).
+  - در صورت تمایل به جایگزینی با ویدیو یا پوستر سفارشی، فایل‌های هم‌نام در پوشهٔ `Client/Northwind.Client/wwwroot/media/` جایگزین یا مسیرها از بخش `authBackground` در `intro.config.json` ویرایش می‌شوند.
 
 

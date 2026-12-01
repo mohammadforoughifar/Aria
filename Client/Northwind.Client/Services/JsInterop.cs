@@ -303,7 +303,7 @@ public sealed class JsInterop
     {
         try
         {
-            _authShellModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/auth-shell.js?v=20261130-16");
+            _authShellModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/auth-shell.js?v=20261201-17");
             return _authShellModule;
         }
         catch { return null; }

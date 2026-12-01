@@ -235,23 +235,23 @@
   },
   "authBackground": {
     "mode": "video",
-    "posterPath": "media/auth-bg-poster.jpg",
-    "videoWebmPath": "media/auth-bg.webm",
-    "videoMp4Path": "media/auth-bg.mp4",
-    "videoMobileMp4Path": "media/auth-bg-mobile.mp4",
+    "posterPath": "media/auth-bg-poster.jpg?v=20261201-17",
+    "videoWebmPath": "media/auth-bg.webm?v=20261201-17",
+    "videoMp4Path": "media/auth-bg.mp4?v=20261201-17",
+    "videoMobileMp4Path": "media/auth-bg-mobile.mp4?v=20261201-17",
     "mobileBreakpoint": 768,
     "fallbackToDesktopOnMobile": true,
     "overlay": {
-      "intensity": 1.0,
-      "centerDarkness": 0.78,
-      "midDarkness": 0.44,
-      "edgeVignette": 0.54,
-      "topBottomScrim": 0.34
+      "intensity": 0.92,
+      "centerDarkness": 0.72,
+      "midDarkness": 0.38,
+      "edgeVignette": 0.48,
+      "topBottomScrim": 0.30
     },
     "colorGrade": {
       "enabled": true,
       "blendMode": "color",
-      "opacity": 0.42,
+      "opacity": 0.22,
       "primaryColor": "#1E3A8A",
       "secondaryColor": "#0284C7",
       "accentGoldColor": "#F59E0B",
