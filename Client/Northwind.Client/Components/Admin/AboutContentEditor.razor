@@ -1,0 +1,356 @@
+@* ویرایشگرِ محتوایِ صفحهٔ «دربارهٔ ما» (دورِ ۶۶) — پیش‌تر یک بخشِ بلند در
+   تهٔ «تنظیمات فروشگاه» بود؛ حالا در صفحهٔ /dashboard/admin/settings/about
+   می‌نشیند. مدلِ فرم از Models/AboutContentForm.cs می‌آید. *@
+
+<section class="card card--pad">
+    <div class="section-label">بخشِ قهرمانِ صفحه</div>
+    <p class="tiny muted" style="margin:4px 0 0">
+        اولین چیزی که در <span class="num--lat" dir="ltr">/about</span> دیده می‌شود؛
+        بخشِ پررنگ باید دقیقاً در متنِ برچسب و عنوان آمده باشد.
+    </p>
+
+    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
+        <label class="field">
+            <span class="field__label">برچسبِ بالای صفحه</span>
+            <input class="input" @bind="Model.HeroEyebrow" />
+        </label>
+        <label class="field">
+            <span class="field__label">بخشِ پررنگِ برچسب</span>
+            <input class="input" @bind="Model.HeroEyebrowAccent" />
+            <span class="field__hint">اگر در متنِ برچسب باشد، همان بخش پررنگ می‌شود.</span>
+        </label>
+        <label class="field">
+            <span class="field__label">عنوانِ اصلی</span>
+            <input class="input" @bind="Model.HeroTitle" />
+        </label>
+        <label class="field">
+            <span class="field__label">بخشِ رنگیِ عنوان</span>
+            <input class="input" @bind="Model.HeroTitleAccent" />
+            <span class="field__hint">مثلاً «ساده‌تر»؛ باید دقیقاً در عنوان آمده باشد.</span>
+        </label>
+        <label class="field" style="grid-column:1/-1">
+            <span class="field__label">متنِ معرفی</span>
+            <textarea class="textarea" style="min-height:104px;line-height:var(--lh-relax)"
+                      @bind="Model.HeroSubtitle"></textarea>
+        </label>
+    </div>
+</section>
+
+<section class="card card--pad" style="margin-top:var(--sp-4)">
+    <div class="section-label">داستانِ ما</div>
+
+    <div style="margin-top:var(--sp-2)">
+                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-2)">
+            <label class="field">
+                <span class="field__label">برچسبِ بخش</span>
+                <input class="input" @bind="Model.StoryEyebrow" />
+            </label>
+            <label class="field">
+                <span class="field__label">تیترِ بخش</span>
+                <input class="input" @bind="Model.StoryTitle" />
+            </label>
+            <label class="field" style="grid-column:1/-1">
+                <span class="field__label">متنِ داستان</span>
+                <textarea class="textarea" style="min-height:190px;line-height:var(--lh-relax)"
+                          @bind="Model.StoryBody"></textarea>
+                <span class="field__hint">برایِ شروعِ پاراگرافِ تازه، بینِ دو پاراگراف یک خطِ خالی بگذارید.</span>
+            </label>
+        </div>
+    </div>
+</section>
+
+<section class="card card--pad" style="margin-top:var(--sp-4)">
+    <div class="section-label">آمار، اصولِ کاری و مسیر</div>
+    <p class="tiny muted" style="margin:4px 0 0">
+        هر سه فهرست اختیاری‌اند؛ فهرستِ خالی در صفحهٔ عمومی نمایش داده نمی‌شود.
+    </p>
+
+    <div class="stack-3" style="margin-top:var(--sp-5)">
+        <details style="border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4)">
+            <summary style="cursor:pointer;font-weight:700">
+                آمارها <span class="tiny muted">(@Helpers.Fa.Num(Model.Stats.Count) مورد)</span>
+            </summary>
+            <div class="stack-3" style="margin-top:var(--sp-3)">
+                @for (var i = 0; i < Model.Stats.Count; i++)
+                {
+                    var index = i;
+                    var stat = Model.Stats[index];
+                    <div @key="stat" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                        <div class="between" style="margin-bottom:var(--sp-3)">
+                            <span class="heavy small">آمارِ @Helpers.Fa.Num(index + 1)</span>
+                            <div class="row-2" style="gap:4px">
+                                <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                        title="بالا" disabled="@(index == 0)"
+                                        @onclick="() => Move(Model.Stats, index, -1)">
+                                    <Icon Name="chevron-up" Size="13" />
+                                </button>
+                                <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                        title="پایین" disabled="@(index == Model.Stats.Count - 1)"
+                                        @onclick="() => Move(Model.Stats, index, 1)">
+                                    <Icon Name="chevron-down" Size="13" />
+                                </button>
+                                <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                        title="حذف" @onclick="() => Remove(Model.Stats, index)">
+                                    <Icon Name="trash" Size="13" />
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid-2" style="gap:var(--sp-3)">
+                            <label class="field">
+                                <span class="field__label">عدد / مقدار</span>
+                                <input class="input" @bind="stat.Value" placeholder="۴۸۰" />
+                            </label>
+                            <label class="field">
+                                <span class="field__label">عنوان</span>
+                                <input class="input" @bind="stat.Label" placeholder="سازمانِ مشتری" />
+                            </label>
+                            <div class="field">
+                                <span class="field__label">آیکون</span>
+                                <div class="row-2">
+                                    <span class="stat__icon" style="width:38px;height:38px;flex:none">
+                                        <Icon Name="@stat.Icon" Size="16" />
+                                    </span>
+                                    <select class="select" style="flex:1" @bind="stat.Icon">
+                                        @foreach (var icon in AboutIcons)
+                                        {
+                                            <option value="@icon">@icon</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <label class="field">
+                                <span class="field__label">رنگ</span>
+                                <select class="select" @bind="stat.Tone">
+                                    <option value="brand">آبیِ برند</option>
+                                    <option value="ok">سبز</option>
+                                    <option value="warn">کهربایی</option>
+                                    <option value="bad">قرمز</option>
+                                    <option value="violet">بنفش</option>
+                                    <option value="teal">فیروزه‌ای</option>
+                                </select>
+                            </label>
+                            <label class="field" style="grid-column:1/-1">
+                                <span class="field__label">توضیحِ کوتاه</span>
+                                <input class="input" @bind="stat.Hint" placeholder="در ۱۴ کشور" />
+                            </label>
+                        </div>
+                    </div>
+                }
+                @if (Model.Stats.Count == 0)
+                {
+                    <p class="small muted" style="margin:0">آماری ثبت نشده؛ بخشِ آمار در صفحه نمایش داده نمی‌شود.</p>
+                }
+                <button type="button" class="btn btn--soft btn--sm"
+                        disabled="@(Model.Stats.Count >= AboutContentDefaults.MaxStats)"
+                        @onclick="AddStat">
+                    <Icon Name="plus" Size="14" /> افزودنِ آمار
+                </button>
+            </div>
+        </details>
+
+        <details style="border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4)">
+            <summary style="cursor:pointer;font-weight:700">
+                اصولِ کاری <span class="tiny muted">(@Helpers.Fa.Num(Model.Principles.Count) مورد)</span>
+            </summary>
+            <div class="stack-3" style="margin-top:var(--sp-3)">
+                <div class="grid-2" style="gap:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">برچسبِ بخش</span>
+                        <input class="input" @bind="Model.PrinciplesEyebrow" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">تیترِ بخش</span>
+                        <input class="input" @bind="Model.PrinciplesTitle" />
+                    </label>
+                </div>
+                @for (var i = 0; i < Model.Principles.Count; i++)
+                {
+                    var index = i;
+                    var principle = Model.Principles[index];
+                    <div @key="principle" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                        <div class="between" style="margin-bottom:var(--sp-3)">
+                            <span class="heavy small">اصلِ @Helpers.Fa.Num(index + 1)</span>
+                            <div class="row-2" style="gap:4px">
+                                <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                        title="بالا" disabled="@(index == 0)"
+                                        @onclick="() => Move(Model.Principles, index, -1)">
+                                    <Icon Name="chevron-up" Size="13" />
+                                </button>
+                                <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                        title="پایین" disabled="@(index == Model.Principles.Count - 1)"
+                                        @onclick="() => Move(Model.Principles, index, 1)">
+                                    <Icon Name="chevron-down" Size="13" />
+                                </button>
+                                <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                        title="حذف" @onclick="() => Remove(Model.Principles, index)">
+                                    <Icon Name="trash" Size="13" />
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid-2" style="gap:var(--sp-3)">
+                            <label class="field">
+                                <span class="field__label">عنوان</span>
+                                <input class="input" @bind="principle.Title" />
+                            </label>
+                            <div class="field">
+                                <span class="field__label">آیکون</span>
+                                <div class="row-2">
+                                    <span class="stat__icon" style="width:38px;height:38px;flex:none">
+                                        <Icon Name="@principle.Icon" Size="16" />
+                                    </span>
+                                    <select class="select" style="flex:1" @bind="principle.Icon">
+                                        @foreach (var icon in AboutIcons)
+                                        {
+                                            <option value="@icon">@icon</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <label class="field" style="grid-column:1/-1">
+                                <span class="field__label">توضیح</span>
+                                <textarea class="textarea" style="min-height:88px;line-height:var(--lh-relax)"
+                                          @bind="principle.Text"></textarea>
+                            </label>
+                        </div>
+                    </div>
+                }
+                @if (Model.Principles.Count == 0)
+                {
+                    <p class="small muted" style="margin:0">اصلی ثبت نشده؛ بخشِ اصولِ کاری نمایش داده نمی‌شود.</p>
+                }
+                <button type="button" class="btn btn--soft btn--sm"
+                        disabled="@(Model.Principles.Count >= AboutContentDefaults.MaxPrinciples)"
+                        @onclick="AddPrinciple">
+                    <Icon Name="plus" Size="14" /> افزودنِ اصل
+                </button>
+            </div>
+        </details>
+
+        <details style="border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4)">
+            <summary style="cursor:pointer;font-weight:700">
+                نقاطِ عطف <span class="tiny muted">(@Helpers.Fa.Num(Model.Milestones.Count) مورد)</span>
+            </summary>
+            <div class="stack-3" style="margin-top:var(--sp-3)">
+                <div class="grid-2" style="gap:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">برچسبِ بخش</span>
+                        <input class="input" @bind="Model.TimelineEyebrow" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">تیترِ بخش</span>
+                        <input class="input" @bind="Model.TimelineTitle" />
+                    </label>
+                </div>
+                @for (var i = 0; i < Model.Milestones.Count; i++)
+                {
+                    var index = i;
+                    var milestone = Model.Milestones[index];
+                    <div @key="milestone" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                        <div class="between" style="margin-bottom:var(--sp-3)">
+                            <span class="heavy small">نقطهٔ عطفِ @Helpers.Fa.Num(index + 1)</span>
+                            <div class="row-2" style="gap:4px">
+                                <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                        title="بالا" disabled="@(index == 0)"
+                                        @onclick="() => Move(Model.Milestones, index, -1)">
+                                    <Icon Name="chevron-up" Size="13" />
+                                </button>
+                                <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                        title="پایین" disabled="@(index == Model.Milestones.Count - 1)"
+                                        @onclick="() => Move(Model.Milestones, index, 1)">
+                                    <Icon Name="chevron-down" Size="13" />
+                                </button>
+                                <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                        title="حذف" @onclick="() => Remove(Model.Milestones, index)">
+                                    <Icon Name="trash" Size="13" />
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid-2" style="gap:var(--sp-3)">
+                            <label class="field">
+                                <span class="field__label">سال / بازه</span>
+                                <input class="input" @bind="milestone.Year" placeholder="۱۴۰۴" />
+                            </label>
+                            <label class="field">
+                                <span class="field__label">عنوان</span>
+                                <input class="input" @bind="milestone.Title" />
+                            </label>
+                            <label class="field" style="grid-column:1/-1">
+                                <span class="field__label">توضیح</span>
+                                <textarea class="textarea" style="min-height:88px;line-height:var(--lh-relax)"
+                                          @bind="milestone.Text"></textarea>
+                            </label>
+                        </div>
+                    </div>
+                }
+                @if (Model.Milestones.Count == 0)
+                {
+                    <p class="small muted" style="margin:0">نقطهٔ عطفی ثبت نشده؛ بخشِ مسیر نمایش داده نمی‌شود.</p>
+                }
+                <button type="button" class="btn btn--soft btn--sm"
+                        disabled="@(Model.Milestones.Count >= AboutContentDefaults.MaxMilestones)"
+                        @onclick="AddMilestone">
+                    <Icon Name="plus" Size="14" /> افزودنِ نقطهٔ عطف
+                </button>
+            </div>
+        </details>
+    </div>
+</section>
+
+<section class="card card--pad" style="margin-top:var(--sp-4)">
+    <div class="section-label">دعوت به اقدام</div>
+    <p class="tiny muted" style="margin:4px 0 0">
+        پایانِ صفحه؛ دو دکمهٔ «مشاهدهٔ محصولات» و «تماس با ما» از همین دو خط ساخته می‌شوند.
+    </p>
+
+        <div class="grid-2" style="gap:var(--sp-4)">
+            <label class="field">
+                <span class="field__label">تیترِ دعوت به اقدام</span>
+                <input class="input" @bind="Model.CtaTitle" />
+            </label>
+            <label class="field">
+                <span class="field__label">متنِ دعوت به اقدام</span>
+                <input class="input" @bind="Model.CtaSubtitle" />
+            </label>
+        </div>
+</section>
+
+@code {
+    [Parameter] public AboutContentForm Model { get; set; } = new();
+
+    private static readonly string[] AboutIcons =
+    {
+        "award", "book", "building", "chart", "check", "clock", "code", "database",
+        "globe", "headphones", "layers", "package", "rocket", "server", "shield",
+        "sparkles", "target", "trending-up", "users", "zap"
+    };
+
+    private void AddStat()
+    {
+        if (Model.Stats.Count >= AboutContentDefaults.MaxStats) return;
+        Model.Stats.Add(new AboutStatForm());
+    }
+
+    private void AddPrinciple()
+    {
+        if (Model.Principles.Count >= AboutContentDefaults.MaxPrinciples) return;
+        Model.Principles.Add(new AboutPrincipleForm());
+    }
+
+    private void AddMilestone()
+    {
+        if (Model.Milestones.Count >= AboutContentDefaults.MaxMilestones) return;
+        Model.Milestones.Add(new AboutMilestoneForm());
+    }
+
+    private static void Move<T>(List<T> items, int index, int delta)
+    {
+        var target = index + delta;
+        if ((uint)index >= (uint)items.Count || (uint)target >= (uint)items.Count) return;
+        (items[index], items[target]) = (items[target], items[index]);
+    }
+
+    private static void Remove<T>(List<T> items, int index)
+    {
+        if ((uint)index < (uint)items.Count) items.RemoveAt(index);
+    }
+}

@@ -630,7 +630,7 @@ static bool IsKnownClientRoute(string? rawPath)
         "/dashboard/admin/blog", "/dashboard/admin/demo-requests", "/dashboard/admin/installations",
         "/dashboard/admin/requests", "/dashboard/admin/requests/installations",
         "/dashboard/admin/requests/demo", "/dashboard/admin/requests/training",
-        "/dashboard/admin/settings", "/dashboard/admin/settings/sms",
+        "/dashboard/admin/settings", "/dashboard/admin/settings/sms", "/dashboard/admin/settings/about",
     };
     if (exact.Contains(path)) return true;
 

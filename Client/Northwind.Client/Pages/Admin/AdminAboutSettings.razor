@@ -1,0 +1,83 @@
+@page "/dashboard/admin/settings/about"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+
+@* محتوایِ صفحهٔ «دربارهٔ ما» (دورِ ۶۶) — پیش‌تر یک بخشِ بلندِ تهٔ «تنظیمات
+   فروشگاه» بود؛ حالا فرمِ خودش را دارد. ذخیره با `loaded with { About = … }`
+   انجام می‌شود تا هیچ فیلدِ دیگری از تنظیمات (لوگو، مالیات، نمایندگی‌ها …)
+   دست‌نخورده بمانَد؛ همین صفحه فقط محتوایِ /about را می‌شناسد. *@
+
+<PageTitle>محتوایِ صفحهٔ دربارهٔ ما — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">صفحهٔ دربارهٔ ما</h1>
+        <p class="page-sub">
+            متن‌ها، آمارها، اصولِ کاری و مسیرِ شرکت — همان چیزی که در
+            <span class="num--lat" dir="ltr">/about</span> دیده می‌شود.
+        </p>
+    </div>
+    <div class="row-2" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+        <a class="btn btn--ghost btn--sm" href="/about" target="_blank" rel="noopener">
+            <Icon Name="external" Size="14" /> مشاهدهٔ صفحه
+        </a>
+        <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings">
+            <Icon Name="arrow-right" Size="15" /> تنظیماتِ سایت
+        </a>
+        <button class="btn btn--primary btn--sm" @onclick="Save" disabled="@(busy || loaded is null)">
+            @if (busy) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="15" /> }
+            ذخیرهٔ محتوا
+        </button>
+    </div>
+</div>
+
+@if (form is null)
+{
+    <div class="grid-2" style="gap:var(--sp-5)">
+        <Skeleton Kind="card" />
+        <Skeleton Kind="card" />
+    </div>
+}
+else
+{
+    <AboutContentEditor Model="form" />
+}
+
+@code {
+    private AboutContentForm? form;
+    private SiteSettingsDto? loaded;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await Api.GetSettingsAsync();
+        loaded = s;
+        form = new AboutContentForm(s.About ?? AboutContentDefaults.Create());
+    }
+
+    private async Task Save()
+    {
+        if (form is null || loaded is null) return;
+
+        busy = true;
+        try
+        {
+            await Task.Delay(250);
+            await Api.UpdateSettingsAsync(loaded with { About = form.ToDto() });
+            Toast.Push("محتوایِ دربارهٔ ما ذخیره شد", "صفحهٔ /about همین حالا محتوایِ تازه را نشان می‌دهد.", ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("ذخیره نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
