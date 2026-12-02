@@ -6,6 +6,7 @@ using Northwind.Core.Models.Common;
 using Northwind.Core.Models.Content;
 using Northwind.Core.Models.Support;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Catalog;
 using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Entities.Content;
@@ -51,14 +52,25 @@ public static class Mappers
 
     /* ------------------------------ محصول ------------------------------ */
 
+    /// <summary>
+    /// برچسبِ سکوها: اگر پرچم‌ها پر باشند، از خودشان ساخته می‌شود (تنها منبعِ
+    /// درست)؛ وگرنه ستونِ قدیمیِ متنی خوانده می‌شود تا ردیف‌هایِ پیش از مهاجرت
+    /// هم چیزی برایِ نشان‌دادن داشته باشند.
+    /// </summary>
+    private static string PlatformLabel(Product p)
+    {
+        var label = Platforms.Label(p.Platforms);
+        return label.Length > 0 ? label : p.Platform;
+    }
+
     public static ProductListItemViewModel ToListItem(this Product p, decimal ratingAvg, int ratingCount, int planCount) =>
-        new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version, p.BasePriceToman,
+        new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, PlatformLabel(p), p.Version, p.BasePriceToman,
             ratingAvg, ratingCount, p.Popularity, p.HeroImage, p.AccentColor, p.IsFeatured, p.IsActive,
             p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon);
 
     public static ProductDetailViewModel ToDetail(this Product p, decimal ratingAvg, int ratingCount,
         IEnumerable<Review> reviews) =>
-        new(p.Id, p.Slug, p.Name, p.Tagline, p.Description, p.Type, p.Audience, p.Platform, p.Version,
+        new(p.Id, p.Slug, p.Name, p.Tagline, p.Description, p.Type, p.Audience, PlatformLabel(p), p.Version,
             p.BasePriceToman, ratingAvg, ratingCount, p.Popularity, p.AccentColor, p.HeroImage,
             p.IsActive, p.IsFeatured, p.TrialDays, p.CreatedAt,
             p.CategoryId, p.Category?.Name ?? "", p.Category?.Slug ?? "",
@@ -69,7 +81,8 @@ public static class Mappers
             p.Category?.Icon,
             CloudEnabled: p.CloudEnabled,
             CloudMonthlyPriceToman: p.CloudMonthlyPriceToman,
-            CloudAnnualPriceToman: p.CloudAnnualPriceToman);
+            CloudAnnualPriceToman: p.CloudAnnualPriceToman,
+            Platforms: Platforms.Names(p.Platforms));
 
     public static PlanViewModel ToViewModel(this Plan p) =>
         new(p.Id, p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats, p.Description, p.IsPopular, p.LicenseMonths);

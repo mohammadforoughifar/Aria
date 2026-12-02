@@ -29,6 +29,23 @@ public enum Audience { B2B, B2C, Both }
 
 public enum AccountType { Individual, Organization }
 
+/// <summary>
+/// سکویی که محصول رویِ آن اجرا می‌شود. یک محصول می‌تواند چند سکو داشته باشد
+/// (مثلاً هم ویندوز هم وب)، پس این enum پرچمی است و در پایگاه‌داده به‌صورتِ
+/// یک عدد بیتی ذخیره می‌شود. اعداد عمداً ۱، ۲، ۴، ۸ هستند تا ترکیب‌ها
+/// یکتا بمانند و «همه» = ۱۵ باشد (دورِ ۵۸).
+/// </summary>
+[Flags]
+public enum PlatformKind
+{
+    None = 0,
+    Windows = 1,
+    Web = 2,
+    Android = 4,
+    Ios = 8,
+    All = Windows | Web | Android | Ios
+}
+
 public enum DemoRequestStatus { New, Contacted, Qualified, Closed }
 
 /* --------- چگونگی و وضعیتِ نصب توسطِ تیمِ پشتیبانی (دورِ ۱۷) --------- */

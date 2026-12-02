@@ -14,7 +14,17 @@ public class Product : EntityBase
     public ProductType Type { get; set; } = ProductType.Module;
     public Audience Audience { get; set; } = Audience.Both;
 
+    /// <summary>
+    /// برچسبِ خوانایِ سکوها (مثلِ «ویندوز، وب»). از <see cref="Platforms"/>
+    /// ساخته و نگه داشته می‌شود تا فهرست‌ها و جاهایِ ساده بدونِ تغییر بخوانند.
+    /// </summary>
     public string Platform { get; set; } = "Windows";
+
+    /// <summary>
+    /// سکوهایِ واقعیِ محصول — پرچمی: ویندوز، وب، اندروید، iOS و هر ترکیبی از
+    /// این‌ها. مرجعِ درست همین است؛ <see cref="Platform"/> فقط نمایش است.
+    /// </summary>
+    public PlatformKind Platforms { get; set; } = PlatformKind.Windows;
     public string Version { get; set; } = "1.0.0";
 
     /// <summary>قیمتِ پایه به تومان — عددِ صحیح، چون تومان واحدِ خرد ندارد.</summary>

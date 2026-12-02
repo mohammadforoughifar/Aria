@@ -113,6 +113,11 @@ public sealed record ProductDetailViewModel(
     bool IsBundle = false,
     /// <summary>نحوهٔ تخفیفِ پک: <c>WholePack</c> یا <c>MemberModules</c>.</summary>
     string? BundleDiscountMode = null,
+    /// <summary>
+    /// سکوهایِ انتخابی به نامِ لاتین — مثلِ <c>["Windows","Web"]</c>. برایِ
+    /// نمایشِ چیپ/آیکون در فروشگاه و پیش‌پرکردنِ فرمِ پنل (دورِ ۵۸).
+    /// </summary>
+    IReadOnlyList<string>? Platforms = null,
     /* -------------------------- فروشِ ابری (دورِ ۵۶) -------------------------- */
     /// <summary>این محصول به‌صورتِ اشتراکِ ابری هم فروخته می‌شود؟</summary>
     bool CloudEnabled = false,
@@ -137,7 +142,18 @@ public sealed class ProductInput
     public ProductType Type { get; set; } = ProductType.Module;
     public Audience Audience { get; set; } = Audience.Both;
 
-    [MaxLength(40)] public string Platform { get; set; } = "Windows";
+    /// <summary>
+    /// سکوهایِ محصول — چند انتخابی (ویندوز / وب / اندروید / iOS). فهرستِ
+    /// نام‌هایِ لاتین از پنل می‌آید، مثلِ <c>["Windows","Web"]</c>.
+    /// </summary>
+    public List<string> Platforms { get; set; } = new() { "Windows" };
+
+    /// <summary>
+    /// شکلِ قدیمیِ تک‌سکویی. اگر <see cref="Platforms"/> خالی باشد، همین متن
+    /// تجزیه می‌شود (سازگاری با کلاینت‌هایِ قبلی).
+    /// </summary>
+    [MaxLength(40)] public string? Platform { get; set; }
+
     [MaxLength(32)] public string Version { get; set; } = "1.0.0";
 
     [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "قیمت باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]

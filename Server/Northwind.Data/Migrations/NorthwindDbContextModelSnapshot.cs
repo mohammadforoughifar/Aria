@@ -337,6 +337,9 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<int>("Platforms")
+                        .HasColumnType("int");
+
                     b.Property<int>("Popularity")
                         .HasColumnType("int");
 

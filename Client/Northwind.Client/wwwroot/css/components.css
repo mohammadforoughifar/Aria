@@ -126,6 +126,15 @@
 .chip--filter { cursor: pointer; }
 .chip--filter:hover { border-color: var(--ink-400); color: var(--ink-900); transform: translateY(-1px); }
 
+/* چیپِ چندانتخابی (سکوهایِ محصول در پنل — دورِ ۵۸) */
+.chip--on {
+  border-color: var(--brand-500, #6366f1);
+  background: var(--brand-50, #eef2ff);
+  color: var(--brand-700, #4338ca);
+  font-weight: 600;
+}
+.chip--on:hover { border-color: var(--brand-600, #4f46e5); }
+
 /* ---------------------------- Segmented control --------------------------- */
 .seg {
   position: relative; display: inline-flex; gap: 2px;

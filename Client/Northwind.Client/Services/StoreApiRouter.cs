@@ -1103,6 +1103,7 @@ public sealed class StoreApiRouter : IStoreApi
             tagline = product.Tagline,
             description = product.Description,
             type = product.Type.ToString(),
+            platforms = product.Platforms ?? new[] { "Windows" },
             platform = product.Platform,
             version = product.Version,
             basePriceToman = product.BasePriceToman,
@@ -1409,7 +1410,8 @@ public sealed class StoreApiRouter : IStoreApi
         d.CategoryIcon,
         d.DiscountPercent, d.FinalPriceToman, d.CampaignTitle, d.CampaignEndsAt,
         d.IsBundle, d.BundleDiscountMode,
-        d.CloudEnabled, d.CloudMonthlyPriceToman, d.CloudAnnualPriceToman);
+        d.CloudEnabled, d.CloudMonthlyPriceToman, d.CloudAnnualPriceToman,
+        d.Platforms ?? Array.Empty<string>());
 
     private static PlanDto ToPlan(V1Plan p) => new(
         p.Id.ToString(), p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats,

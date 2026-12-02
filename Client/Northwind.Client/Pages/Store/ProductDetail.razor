@@ -372,7 +372,27 @@ else if (product is { } item)
                         <div class="kv">
                             <div class="kv__item"><span class="kv__k">دسته‌بندی</span><span class="kv__v">@product.CategoryName</span></div>
                             <div class="kv__item"><span class="kv__k">نوع</span><span class="kv__v">@TypeLabel</span></div>
-                            <div class="kv__item"><span class="kv__k">سکو</span><span class="kv__v" style="font-size:var(--fs-sm)">@product.Platform</span></div>
+                            @* سکوها (دورِ ۵۸): یک محصول می‌تواند چند سکو داشته باشد. *@
+                            <div class="kv__item">
+                                <span class="kv__k">سکو</span>
+                                <span class="kv__v" style="font-size:var(--fs-sm)">
+                                    @if (product.Platforms is { Count: > 0 })
+                                    {
+                                        <span class="row-2" style="flex-wrap:wrap;gap:6px">
+                                            @foreach (var pf in product.Platforms)
+                                            {
+                                                <span class="chip">
+                                                    <Icon Name="@PlatformIcon(pf)" Size="12" /> @PlatformName(pf)
+                                                </span>
+                                            }
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        @product.Platform
+                                    }
+                                </span>
+                            </div>
                             <div class="kv__item"><span class="kv__k">دورهٔ آزمایشی</span><span class="kv__v">@Helpers.Fa.Num(product.TrialDays) روز</span></div>
                         </div>
                         <div class="divider"></div>
@@ -584,6 +604,23 @@ else if (product is { } item)
     /// می‌شود تا رویِ زرد/نارنجیِ روشن، متن خوانا بماند.
     /// </summary>
     private string accentVars => Helpers.Accent.CssVariables(product?.AccentColor);
+
+    /// <summary>نامِ فارسیِ سکو از نامِ لاتینِ قرارداد (دورِ ۵۸).</summary>
+    private static string PlatformName(string name) => name switch
+    {
+        "Windows" => "ویندوز",
+        "Web" => "وب",
+        "Android" => "اندروید",
+        "Ios" => "iOS",
+        _ => name
+    };
+
+    private static string PlatformIcon(string name) => name switch
+    {
+        "Web" => "globe",
+        "Android" or "Ios" => "phone",
+        _ => "monitor"
+    };
 
     private string TypeLabel => product?.Type switch
     {

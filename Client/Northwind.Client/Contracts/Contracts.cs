@@ -100,7 +100,12 @@ public sealed record ProductDetailDto(
     /* -------------------------- فروشِ ابری (دورِ ۵۶) -------------------------- */
     bool CloudEnabled = false,
     decimal CloudMonthlyPriceToman = 0,
-    decimal CloudAnnualPriceToman = 0)
+    decimal CloudAnnualPriceToman = 0,
+    /// <summary>
+    /// سکوهایِ محصول به نامِ لاتین، مثلِ <c>["Windows","Web"]</c>. یک محصول
+    /// می‌تواند چند سکو داشته باشد (دورِ ۵۸).
+    /// </summary>
+    IReadOnlyList<string>? Platforms = null)
 {
     /// <summary>آیا این محصول گزینهٔ ابریِ قابلِ خرید دارد؟</summary>
     public bool HasCloudOption => CloudEnabled

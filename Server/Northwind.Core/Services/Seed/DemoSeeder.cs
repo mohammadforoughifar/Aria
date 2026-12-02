@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Northwind.Core.Services.Catalog;
 using Northwind.Core.Services.Common;
 using Northwind.Core.Services.Security;
 using Northwind.Data.Entities.Catalog;
@@ -106,6 +107,13 @@ public static class DemoSeeder
             foreach (var spec in productSpecs)
             {
                 index += 1;
+
+                var demoFlags = (int)index % 4 == 0
+                    ? PlatformKind.All
+                    : spec.Type == ProductType.AddOn
+                        ? PlatformKind.Windows | PlatformKind.Web | PlatformKind.Android
+                        : PlatformKind.Windows | PlatformKind.Web;
+
                 var product = new Product
                 {
                     Name = spec.Name,
@@ -114,7 +122,11 @@ public static class DemoSeeder
                     Description = $"{spec.Tagline}. نسخهٔ {DateTime.UtcNow.Year} با پشتیبانیِ فارسی، گزارش‌هایِ رسمی و راه‌اندازیِ همراه.",
                     Type = spec.Type,
                     Audience = spec.Featured ? Audience.Both : Audience.B2B,
-                    Platform = spec.Type == ProductType.AddOn ? "All" : "Windows",
+                    /* سکوها (دورِ ۵۸): هر محصول می‌تواند چند سکو داشته باشد.
+                       ویندوز پایهٔ همه است؛ ماژول‌هایِ وب‌محور و افزونه‌ها وب هم
+                       دارند و هر چهارمی همهٔ سکوها را برایِ آزمونِ نمایش. */
+                    Platforms = demoFlags,
+                    Platform = Platforms.Label(demoFlags),
                     Version = "4.2.0",
                     BasePriceToman = spec.Price,
                     AccentColor = spec.Color,

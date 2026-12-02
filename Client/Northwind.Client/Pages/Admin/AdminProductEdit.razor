@@ -179,10 +179,31 @@ else
                         </div>
                     }
 
-                    <label class="field">
-                        <span class="field__label">سکو</span>
-                        <input class="input" @bind="draft.Platform" placeholder="ویندوز ۱۰/۱۱" />
-                    </label>
+                    @* سکوها چند انتخابی‌اند (دورِ ۵۸): یک محصول می‌تواند هم
+                       ویندوز داشته باشد هم وب. دسکتاپ پیش‌فرض است. *@
+                    <div class="field">
+                        <span class="field__label">سکوها (چند مورد را می‌توانید انتخاب کنید)</span>
+                        <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-2);margin-top:4px">
+                            @foreach (var p in PlatformChoices)
+                            {
+                                var on = draft.Platforms.Contains(p.Name);
+                                <button type="button"
+                                        class="chip @(on ? "chip--on" : "")"
+                                        aria-pressed="@(on ? "true" : "false")"
+                                        @onclick="() => TogglePlatform(p.Name)">
+                                    <Icon Name="@p.Icon" Size="13" /> @p.Label
+                                    @if (on) { <Icon Name="check" Size="12" /> }
+                                </button>
+                            }
+                        </div>
+                        <div class="field__hint">
+                            برچسبِ کنارِ محصول در فروشگاه: <b>@PlatformLabelPreview</b>
+                            @if (draft.Platforms.Count == 0)
+                            {
+                                <span style="color:var(--danger-600,#dc2626)"> — دست‌کم یک سکو لازم است.</span>
+                            }
+                        </div>
+                    </div>
                     <label class="field">
                         <span class="field__label">نسخه</span>
                         <input class="input input--ltr" style="text-align:left" @bind="draft.Version" />
@@ -781,7 +802,8 @@ else
         public string Tagline { get; set; } = "";
         public string Description { get; set; } = "";
         public string CategoryId { get; set; } = "";
-        public string Platform { get; set; } = "ویندوز ۱۰/۱۱";
+        /// <summary>سکوهایِ انتخابی به نامِ لاتین — مثلِ Windows و Web.</summary>
+        public List<string> Platforms { get; set; } = new() { "Windows" };
         public string Version { get; set; } = "1.0.0";
         public string AccentColor { get; set; } = "#4f46e5";
         public string? DemoVideoUrl { get; set; }
@@ -793,6 +815,37 @@ else
 
         /// <summary>فروشِ ابری: کلیدِ نمایشِ گزینهٔ اشتراک در صفحهٔ محصول.</summary>
         public bool CloudEnabled { get; set; }
+    }
+
+    /* ------------------------------- سکوها ------------------------------- */
+
+    /// <summary>چهار سکویِ قابلِ انتخاب، با برچسبِ فارسی و آیکونِ همان معنا.</summary>
+    private static readonly (string Name, string Label, string Icon)[] PlatformChoices =
+    {
+        ("Windows", "ویندوز", "monitor"),
+        ("Web", "وب", "globe"),
+        ("Android", "اندروید", "phone"),
+        ("Ios", "iOS", "phone"),
+    };
+
+    private void TogglePlatform(string name)
+    {
+        if (draft.Platforms.Contains(name)) draft.Platforms.Remove(name);
+        else draft.Platforms.Add(name);
+    }
+
+    /// <summary>همان ترتیبی که سرور برایِ برچسبِ محصول استفاده می‌کند.</summary>
+    private string PlatformLabelPreview
+    {
+        get
+        {
+            var labels = PlatformChoices
+                .Where(p => draft.Platforms.Contains(p.Name))
+                .Select(p => p.Label)
+                .ToList();
+
+            return labels.Count == 0 ? "—" : string.Join("، ", labels);
+        }
     }
 
     /* ---------------------------- نمایشِ تومان --------------------------- */
@@ -870,7 +923,9 @@ else
                 Tagline = product.Tagline,
                 Description = product.Description,
                 CategoryId = product.CategoryId,
-                Platform = product.Platform,
+                Platforms = product.Platforms is { Count: > 0 }
+                    ? product.Platforms.ToList()
+                    : new List<string> { "Windows" },
                 Version = product.Version,
                 AccentColor = product.AccentColor,
                 TrialDays = product.TrialDays,
@@ -993,6 +1048,13 @@ else
             return;
         }
 
+        if (draft.Platforms.Count == 0)
+        {
+            Toast.Push("سکو انتخاب نشده",
+                "دست‌کم یک سکو لازم است: ویندوز، وب، اندروید یا iOS.", ToastTone.Warn);
+            return;
+        }
+
         if (VideoProblem is { } videoErr)
         {
             Toast.Push("لینک ویدیوی معرفی نامعتبر است", videoErr, ToastTone.Warn);
@@ -1013,7 +1075,7 @@ else
                 CategoryId = draft.CategoryId,
                 CategoryName = category?.Name ?? product.CategoryName,
                 CategorySlug = category?.Slug ?? product.CategorySlug,
-                Platform = draft.Platform,
+                Platforms = draft.Platforms.ToList(),
                 Version = draft.Version,
                 AccentColor = draft.AccentColor,
                 DemoVideoUrl = Helpers.Aparat.NormalizeUrl(draft.DemoVideoUrl),

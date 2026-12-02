@@ -66,7 +66,8 @@ public sealed record V1ProductDetail(
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     bool IsBundle = false, string? BundleDiscountMode = null,
-    bool CloudEnabled = false, decimal CloudMonthlyPriceToman = 0, decimal CloudAnnualPriceToman = 0);
+    bool CloudEnabled = false, decimal CloudMonthlyPriceToman = 0, decimal CloudAnnualPriceToman = 0,
+    IReadOnlyList<string>? Platforms = null);
 
 /* -------------------------------- سبد -------------------------------- */
 
