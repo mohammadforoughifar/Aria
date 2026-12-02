@@ -504,6 +504,8 @@ public sealed class ContentService : IContentService
            ذخیره می‌شوند؛ مبلغِ منفی هرگز ذخیره نمی‌شود. */
         settings.InstallationFeeEnabled = input.InstallationFeeEnabled;
         settings.InstallationFeeToman = input.InstallationFeeToman < 0 ? 0 : input.InstallationFeeToman;
+        settings.OfficeAddress = string.IsNullOrWhiteSpace(input.OfficeAddress) ? "" : input.OfficeAddress.Trim();
+        settings.OfficeMapUrl = string.IsNullOrWhiteSpace(input.OfficeMapUrl) ? null : input.OfficeMapUrl.Trim();
         settings.MaintenanceMode = input.MaintenanceMode;
         settings.Announcement = input.Announcement;
 

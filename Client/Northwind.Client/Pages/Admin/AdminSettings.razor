@@ -9,7 +9,7 @@
 <div class="page-head">
     <div>
         <h1 class="page-title">تنظیمات فروشگاه</h1>
-        <p class="page-sub">نام و هویتِ برند، متنِ قهرمان، مالیات و پیامِ سراسری.</p>
+        <p class="page-sub">هویتِ برند، نشانی و نقشهٔ شرکت، محتوایِ صفحهٔ دربارهٔ ما، مالیات و پیامِ سراسری.</p>
     </div>
     <button class="btn btn--primary btn--sm" @onclick="Save" disabled="@busy">
         @if (busy) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="15" /> }
@@ -101,6 +101,32 @@ else
                             متنِ پیش‌فرض می‌مانَد.
                         </span>
                     </label>
+                </div>
+            </section>
+
+            <section class="card card--pad">
+                <div class="section-label">نشانیِ شرکت و نقشه</div>
+                <div class="stack-4" style="margin-top:var(--sp-2)">
+                    <label class="field">
+                        <span class="field__label">نشانیِ دفتر</span>
+                        <textarea class="textarea" style="min-height:96px;line-height:var(--lh-relax)"
+                                  maxlength="600" @bind="f.OfficeAddress"
+                                  placeholder="نشانیِ کاملِ دفتر را وارد کنید"></textarea>
+                        <span class="field__hint">این نشانی در بخشِ «نشانی و دسترسی» صفحهٔ دربارهٔ ما نمایش داده می‌شود.</span>
+                    </label>
+
+                    <div class="field">
+                        <span class="field__label">تصویرِ نقشهٔ دسترسی</span>
+                        <FileUploadField @bind-Value="f.OfficeMapUrl"
+                                         Alt="نقشهٔ دسترسی به دفترِ شرکت"
+                                         Hint="تصویرِ واضح از نقشه یا موقعیتِ دفتر — PNG، JPG یا WEBP تا ۴ مگابایت"
+                                         Accept="image/png,image/jpeg,image/webp"
+                                         AllowManual="false" />
+                    </div>
+
+                    <p class="tiny muted" style="margin:0;line-height:var(--lh-relax)">
+                        نشانی و تصویرِ نقشه پس از ذخیره در صفحهٔ دربارهٔ ما خوانده می‌شوند؛ با «حذف» می‌توانید تصویرِ فعلی را بردارید.
+                    </p>
                 </div>
             </section>
 
@@ -676,6 +702,8 @@ else
         public string Announcement { get; set; } = "";
         public bool InstallationFeeEnabled { get; set; }
         public decimal InstallationFeeToman { get; set; }
+        public string OfficeAddress { get; set; } = "";
+        public string? OfficeMapUrl { get; set; }
         public AboutPageForm About { get; set; } = new();
         public List<AgencyForm> Agencies { get; set; } = new();
     }
@@ -848,6 +876,8 @@ else
                 .Select(x => new AgencyForm(x)).ToList(),
             InstallationFeeEnabled = s.InstallationFeeEnabled,
             InstallationFeeToman = s.InstallationFeeToman,
+            OfficeAddress = s.OfficeAddress,
+            OfficeMapUrl = s.OfficeMapUrl,
         };
 
         dbStatus = await Api.GetDatabaseStatusAsync();
@@ -896,7 +926,8 @@ else
                 f.SiteName.Trim(), f.SupportEmail.Trim(), f.SalesEmail.Trim(), f.SupportPhone.Trim(),
                 f.HeroHeadline, f.HeroSubheading, f.TaxRateBps, f.TrialDays,
                 f.MaintenanceMode, f.Announcement, f.LogoUrl, f.SupportHours,
-                f.InstallationFeeEnabled, f.InstallationFeeToman < 0 ? 0 : f.InstallationFeeToman, f.About.ToDto(), agencies));
+                f.InstallationFeeEnabled, f.InstallationFeeToman < 0 ? 0 : f.InstallationFeeToman,
+                f.OfficeAddress.Trim(), f.OfficeMapUrl, f.About.ToDto(), agencies));
 
             // آیکونِ تبِ مرورگر هم همان لحظه با لوگویِ تازه هم‌گام می‌شود.
             await Js.SetFaviconAsync(f.LogoUrl);

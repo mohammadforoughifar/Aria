@@ -91,6 +91,8 @@ public class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteSettings>
 
         b.Property(x => x.SiteName).HasMaxLength(160).IsRequired();
         b.Property(x => x.LogoUrl).HasMaxLength(400);
+        b.Property(x => x.OfficeAddress).HasMaxLength(600).IsRequired();
+        b.Property(x => x.OfficeMapUrl).HasMaxLength(400);
         b.Property(x => x.SupportHours).HasMaxLength(600);
         b.Property(x => x.SupportEmail).HasMaxLength(256).IsRequired();
         b.Property(x => x.SalesEmail).HasMaxLength(256).IsRequired();

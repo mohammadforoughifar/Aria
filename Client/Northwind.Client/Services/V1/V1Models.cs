@@ -129,6 +129,7 @@ public sealed record V1Settings(
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
     bool MaintenanceMode, string Announcement, string? LogoUrl = null, string SupportHours = "",
     bool InstallationFeeEnabled = false, decimal InstallationFeeToman = 0,
+    string OfficeAddress = "", string? OfficeMapUrl = null,
     AboutPageDto? About = null, IReadOnlyList<AgencyDto>? Agencies = null);
 
 public sealed record V1Testimonial(
