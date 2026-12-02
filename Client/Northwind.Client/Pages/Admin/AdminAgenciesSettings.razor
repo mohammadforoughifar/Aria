@@ -1,0 +1,109 @@
+@page "/dashboard/admin/settings/agencies"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+
+@* نمایندگی‌ها (دورِ ۶۷) — سومین بخشی که از «تنظیمات فروشگاه» بیرون آمد و فرمِ
+   خودش را دارد. ذخیره با `loaded with { Agencies = … }` است تا محتوایِ
+   «دربارهٔ ما»، لوگو، مالیات و بقیهٔ تنظیمات دست‌نخورده بمانَد. *@
+
+<PageTitle>نمایندگی‌ها — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">نمایندگی‌ها</h1>
+        <p class="page-sub">
+            فهرستِ صفحهٔ <span class="num--lat" dir="ltr">/agencies</span>؛ هر شهر، مسئول و خدماتِ خودش را دارد.
+        </p>
+    </div>
+    <div class="row-2" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+        <a class="btn btn--ghost btn--sm" href="/agencies" target="_blank" rel="noopener">
+            <Icon Name="external" Size="14" /> مشاهدهٔ صفحه
+        </a>
+        <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings">
+            <Icon Name="arrow-right" Size="15" /> تنظیماتِ سایت
+        </a>
+        <button class="btn btn--primary btn--sm" @onclick="Save" disabled="@(busy || loaded is null)">
+            @if (busy) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="15" /> }
+            ذخیرهٔ نمایندگی‌ها
+        </button>
+    </div>
+</div>
+
+@if (agencies is null)
+{
+    <Skeleton Kind="card" />
+}
+else
+{
+    <AgenciesEditor Model="agencies" />
+}
+
+@code {
+    private List<AgencyForm>? agencies;
+    private SiteSettingsDto? loaded;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await Api.GetSettingsAsync();
+        loaded = s;
+        agencies = (s.Agencies ?? AgencyContentDefaults.Create())
+            .Select(x => new AgencyForm(x)).ToList();
+    }
+
+    private async Task Save()
+    {
+        if (agencies is null || loaded is null) return;
+
+        // همان قاعدهٔ ذخیرهٔ تنظیمات: نمایندگیِ کاملاً خالی ذخیره نمی‌شود و
+        // شهر/نام اجباری است؛ پیام‌ها فارسی و شماره‌دار می‌آیند.
+        var cleaned = new List<AgencyDto>();
+        for (var i = 0; i < agencies.Count; i++)
+        {
+            var agency = agencies[i];
+            var isEmpty = string.IsNullOrWhiteSpace(agency.City)
+                          && string.IsNullOrWhiteSpace(agency.Name)
+                          && string.IsNullOrWhiteSpace(agency.Manager)
+                          && string.IsNullOrWhiteSpace(agency.Phone)
+                          && string.IsNullOrWhiteSpace(agency.Email)
+                          && string.IsNullOrWhiteSpace(agency.Address)
+                          && string.IsNullOrWhiteSpace(agency.ServicesText);
+            if (isEmpty) continue;
+
+            if (string.IsNullOrWhiteSpace(agency.City) || string.IsNullOrWhiteSpace(agency.Name))
+            {
+                Toast.Push(
+                    "نمایندگی ناقص است",
+                    $"در نمایندگیِ {Helpers.Fa.Num(i + 1)} شهر و نام نمایندگی الزامی است.",
+                    ToastTone.Warn);
+                return;
+            }
+
+            cleaned.Add(agency.ToDto());
+        }
+
+        busy = true;
+        try
+        {
+            await Task.Delay(250);
+            loaded = await Api.UpdateSettingsAsync(loaded with { Agencies = cleaned });
+            agencies = cleaned.Select(x => new AgencyForm(x)).ToList();
+            Toast.Push("نمایندگی‌ها ذخیره شد",
+                $"{Helpers.Fa.Num(cleaned.Count)} نمایندگی در صفحهٔ /agencies نمایش داده می‌شود.",
+                ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("ذخیره نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

@@ -1,0 +1,105 @@
+@* ویرایشگرِ «نمایندگی‌ها» (دورِ ۶۷) — پیش‌تر بخشی از «تنظیمات فروشگاه» بود؛
+   حالا در صفحهٔ /dashboard/admin/settings/agencies می‌نشیند. مدلِ فرم از
+   Models/AgencyContentForm.cs می‌آید. *@
+
+<section class="card card--pad">
+    <div class="section-label">فهرستِ نمایندگی‌ها</div>
+    <p class="tiny muted" style="margin:4px 0 var(--sp-3)">
+        ترتیبِ همین فهرست، ترتیبِ کارت‌هایِ صفحهٔ
+        <span class="num--lat" dir="ltr">/agencies</span> است. نمایندگیِ خاموش در صفحهٔ عمومی دیده نمی‌شود.
+    </p>
+
+    <div class="stack-3" style="margin-top:var(--sp-4)">
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var index = i;
+            var agency = Model[index];
+            <div @key="agency" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                <div class="between" style="margin-bottom:var(--sp-3)">
+                    <span class="heavy small">نمایندگیِ @Helpers.Fa.Num(index + 1)</span>
+                    <div class="row-2" style="gap:4px">
+                        <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                title="بالا" disabled="@(index == 0)"
+                                @onclick="() => Move(Model, index, -1)">
+                            <Icon Name="chevron-up" Size="13" />
+                        </button>
+                        <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                title="پایین" disabled="@(index == Model.Count - 1)"
+                                @onclick="() => Move(Model, index, 1)">
+                            <Icon Name="chevron-down" Size="13" />
+                        </button>
+                        <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                title="حذف" @onclick="() => Remove(Model, index)">
+                            <Icon Name="trash" Size="13" />
+                        </button>
+                    </div>
+                </div>
+                <div class="grid-2" style="gap:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">شهر / استان</span>
+                        <input class="input" @bind="agency.City" placeholder="تهران" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">نام نمایندگی</span>
+                        <input class="input" @bind="agency.Name" placeholder="نمایندگی تهران" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">مسئول</span>
+                        <input class="input" @bind="agency.Manager" placeholder="مهندس احمدی" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">تلفن</span>
+                        <input class="input input--ltr" style="text-align:left" @bind="agency.Phone" placeholder="021-91000000" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">ایمیل</span>
+                        <input class="input input--ltr" style="text-align:left" @bind="agency.Email" placeholder="tehran@example.com" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">نشانی</span>
+                        <input class="input" @bind="agency.Address" placeholder="خیابان، پلاک، طبقه" />
+                    </label>
+                    <label class="field" style="grid-column:1/-1">
+                        <span class="field__label">خدمات</span>
+                        <input class="input" @bind="agency.ServicesText" placeholder="فروش، استقرار، آموزش" />
+                        <span class="field__hint">خدمات را با کاما از هم جدا کنید؛ روی کارتِ نمایندگی به‌صورت برچسب نمایش داده می‌شوند.</span>
+                    </label>
+                    <div class="field" style="grid-column:1/-1">
+                        <Switch @bind-Value="agency.IsActive" Text="فعال و قابلِ نمایش در صفحهٔ نمایندگی‌ها" />
+                    </div>
+                </div>
+            </div>
+        }
+        @if (Model.Count == 0)
+        {
+            <p class="small muted" style="margin:0">نماینده‌ای ثبت نشده؛ صفحهٔ نمایندگی‌ها خالی نمایش داده می‌شود.</p>
+        }
+        <button type="button" class="btn btn--soft btn--sm"
+                disabled="@(Model.Count >= AgencyContentDefaults.MaxAgencies)"
+                @onclick="AddAgency">
+            <Icon Name="plus" Size="14" /> افزودنِ نمایندگی
+        </button>
+    </div>
+</section>
+
+@code {
+    [Parameter] public List<AgencyForm> Model { get; set; } = new();
+
+    private void AddAgency()
+    {
+        if (Model.Count >= AgencyContentDefaults.MaxAgencies) return;
+        Model.Add(new AgencyForm());
+    }
+
+    private static void Move<T>(List<T> items, int index, int delta)
+    {
+        var target = index + delta;
+        if ((uint)index >= (uint)items.Count || (uint)target >= (uint)items.Count) return;
+        (items[index], items[target]) = (items[target], items[index]);
+    }
+
+    private static void Remove<T>(List<T> items, int index)
+    {
+        if ((uint)index < (uint)items.Count) items.RemoveAt(index);
+    }
+}
