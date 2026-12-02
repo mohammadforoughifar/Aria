@@ -219,7 +219,9 @@ else
 
                         <div class="field">
                             <span class="field__label">ماژول‌هایِ داخلِ پک</span>
-                            <input class="input" placeholder="جست‌وجوی ماژول…" @bind="bundleSearch" @bind:event="oninput" disabled="@isNew" />
+                            <SearchBox @bind-Value="bundleSearch"
+                                       Disabled="@isNew"
+                                       AriaLabel="جست‌وجوی ماژول" />
                             <span class="field__hint">@Helpers.Fa.Num(bundleItems.Count) ماژول انتخاب شده.</span>
                         </div>
                     </div>

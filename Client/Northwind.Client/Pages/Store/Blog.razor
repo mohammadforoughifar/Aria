@@ -16,10 +16,11 @@
     </div>
 
     <div class="row-2" style="margin-bottom:var(--sp-5);gap:var(--sp-4);align-items:center;flex-wrap:wrap">
-        <div class="search" style="max-width:420px;flex:1">
-            <span class="search__icon"><Icon Name="search" Size="16" /></span>
-            <input class="input" @bind="search" @bind:event="oninput" @onkeyup="OnSearch" placeholder="جستجو در مقالات…" aria-label="جستجو در مقالات" />
-        </div>
+        <SearchBox Style="max-width:420px;flex:1"
+                   @bind-Value="search"
+                   @bind-Value:after="OnSearch"
+                   OnSubmit="SubmitSearch"
+                   AriaLabel="جستجو در مقالات" />
         <div class="seg" role="tablist" aria-label="دسته‌بندی مقالات">
             <button class="seg__btn @(cat is null ? "is-active" : "")" role="tab" aria-selected="@(cat is null)" @onclick="() => Pick(null)">همه</button>
             @foreach (var c in categories)
@@ -118,6 +119,13 @@
             StateHasChanged();
         }
         catch (TaskCanceledException) { }
+    }
+
+    private async Task SubmitSearch()
+    {
+        debounce?.Cancel();
+        page = 1;
+        await Reload();
     }
 
     private async Task Pick(string? c) { cat = c; page = 1; await Reload(); }

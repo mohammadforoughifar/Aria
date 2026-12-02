@@ -1,0 +1,794 @@
+@* جستجوی سراسریِ نوبارِ اصلی سایت با نمایشِ پیشنهادهایِ فوری و انتخاب با کیبورد/موس *@
+@implements IAsyncDisposable
+@inject Services.IStoreApi Api
+@inject Services.ApiCache Cache
+@inject Services.JsInterop Js
+@inject NavigationManager Nav
+
+<div @ref="rootEl" class="hs-root @(FullWidthPanel ? "hs-root--full" : "") @Class" dir="rtl">
+    <SearchBox @ref="searchBox"
+               Size="sm"
+               Placeholder="@Placeholder"
+               AriaLabel="جستجو در محصولات، دسته‌بندی‌ها و راهنماها"
+               Role="combobox"
+               AriaExpanded="@(isOpen ? "true" : "false")"
+               AriaControls="@listboxId"
+               AriaActiveDescendant="@ActiveOptionId"
+               Value="@query"
+               ValueChanged="OnQueryChangedAsync"
+               OnFocus="OnInputFocusAsync"
+               OnKeyDown="OnKeyDownAsync"
+               OnSubmit="OnSubmitAsync" />
+
+    @if (isOpen)
+    {
+        <div class="hs-panel" role="region" aria-label="نتایج پیشنهادی جستجو">
+            <div @ref="scrollEl" id="@listboxId" class="hs-scroll" role="listbox">
+                @if (loadingInitial && !hasLoadedOnce)
+                {
+                    <div class="hs-loading">
+                        <span class="hs-spinner" aria-hidden="true"></span>
+                        <span>در حال آماده‌سازی پیشنهادها…</span>
+                    </div>
+                }
+                else if (string.IsNullOrWhiteSpace(query))
+                {
+                    @if (quickCategories.Count > 0)
+                    {
+                        <div class="hs-section">
+                            <div class="hs-section__head">
+                                <span>دسته‌بندی‌هایِ سریع</span>
+                                <a class="hs-all-link" href="/catalog" @onclick="CloseAfterNav">همهٔ نرم‌افزارها</a>
+                            </div>
+                            <div class="hs-chips">
+                                @foreach (var cat in quickCategories)
+                                {
+                                    <button type="button"
+                                            class="hs-chip"
+                                            @onclick="() => NavigateToAsync(CategoryUrl(cat.Slug))">
+                                        <CategoryIcon Icon="@cat.Icon" FallbackSlug="@cat.Slug" Size="18" LinearSize="12" Interactive="false" />
+                                        <span>@cat.Name</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (flatItems.Count > 0)
+                    {
+                        <div class="hs-section">
+                            <div class="hs-section__head">
+                                <span>پیشنهادهای پربازدید</span>
+                            </div>
+                            <div class="hs-list">
+                                @for (var i = 0; i < flatItems.Count; i++)
+                                {
+                                    var idx = i;
+                                    var item = flatItems[idx];
+                                    @RenderItemButton(item, idx)
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+                else if (flatItems.Count == 0 && !loadingRemote)
+                {
+                    <div class="hs-empty">
+                        <div class="hs-empty__ico"><Icon Name="search" Size="20" /></div>
+                        <div class="hs-empty__title">نتیجه‌ای برای «@query.Trim()» پیدا نشد</div>
+                        <p class="hs-empty__sub">عبارت کوتاه‌تری بنویسید یا از میانبرهایِ زیر بروید:</p>
+                        <div class="hs-empty__actions">
+                            <button type="button" class="hs-chip" @onclick='() => NavigateToAsync("/catalog")'>
+                                <Icon Name="layers" Size="14" />
+                                <span>مرورِ همهٔ نرم‌افزارها</span>
+                            </button>
+                            <button type="button" class="hs-chip" @onclick='() => NavigateToAsync("/contact")'>
+                                <Icon Name="headphones" Size="14" />
+                                <span>مشاورهٔ خرید و دمو</span>
+                            </button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var group in groupedItems)
+                    {
+                        <div class="hs-section">
+                            <div class="hs-section__head">
+                                <span>@group.Title</span>
+                                @if (group.ShowLoadingSpinner)
+                                {
+                                    <span class="hs-mini-status">در حالِ تکمیل…</span>
+                                }
+                            </div>
+                            <div class="hs-list">
+                                @foreach (var entry in group.Entries)
+                                {
+                                    @RenderItemButton(entry.Item, entry.FlatIndex)
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (loadingRemote && flatItems.Count == 0)
+                    {
+                        <div class="hs-loading">
+                            <span class="hs-spinner" aria-hidden="true"></span>
+                            <span>در حالِ جستجو…</span>
+                        </div>
+                    }
+                }
+            </div>
+
+            <div class="hs-foot">
+                <div class="hs-kbd-hints">
+                    <span><kbd>↑</kbd><kbd>↓</kbd> جابه‌جایی</span>
+                    <span><kbd>↵</kbd> انتخاب</span>
+                    <span><kbd>Esc</kbd> بستن</span>
+                </div>
+                <button type="button" class="hs-foot__link" @onclick='() => NavigateToAsync("/catalog")'>
+                    <span>مشاهدهٔ کاملِ نرم‌افزارها</span>
+                    <Icon Name="arrow-left" Size="13" />
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Placeholder { get; set; } = "جستجو کنید...";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool FullWidthPanel { get; set; }
+    [Parameter] public EventCallback OnNavigated { get; set; }
+
+    private enum SuggestionKind { Product, Category, Article, Faq, Page }
+
+    private sealed record SuggestionItem(
+        string Id,
+        SuggestionKind Kind,
+        string Title,
+        string Subtitle,
+        string Href,
+        string? IconName = null,
+        string? CategorySlug = null,
+        decimal PriceToman = 0,
+        int DiscountPercent = 0,
+        string? BadgeText = null,
+        int Score = 0);
+
+    private sealed record IndexedEntry(SuggestionItem Item, int FlatIndex);
+    private sealed record SuggestionGroup(string Title, List<IndexedEntry> Entries, bool ShowLoadingSpinner = false);
+    private sealed record SitePageEntry(string Title, string Subtitle, string Href, string Icon, string Keywords);
+
+    private readonly string listboxId = $"hs-list-{Guid.NewGuid():N}";
+    private ElementReference rootEl;
+    private ElementReference scrollEl;
+    private SearchBox? searchBox;
+
+    private DotNetObjectReference<HeaderSearch>? selfRef;
+    private int outsideToken;
+    private bool subscribedLocation;
+
+    private bool isOpen;
+    private bool loadingInitial;
+    private bool loadingRemote;
+    private bool hasLoadedOnce;
+    private string query = "";
+    private int activeIndex = -1;
+
+    private IReadOnlyList<ProductListItemDto> cachedProducts = Array.Empty<ProductListItemDto>();
+    private IReadOnlyList<ProductListItemDto> remoteProducts = Array.Empty<ProductListItemDto>();
+    private IReadOnlyList<CategoryDto> cachedCategories = Array.Empty<CategoryDto>();
+    private IReadOnlyList<ArticleDto> cachedArticles = Array.Empty<ArticleDto>();
+    private IReadOnlyList<FaqDto> cachedFaqs = Array.Empty<FaqDto>();
+    private bool serverMayHaveMoreProducts;
+
+    private List<CategoryDto> quickCategories = new();
+    private List<SuggestionItem> flatItems = new();
+    private List<SuggestionGroup> groupedItems = new();
+
+    private CancellationTokenSource? remoteCts;
+
+    private string? ActiveOptionId =>
+        isOpen && activeIndex >= 0 && activeIndex < flatItems.Count
+            ? $"{listboxId}-opt-{activeIndex}"
+            : null;
+
+    private static readonly IReadOnlyList<SitePageEntry> SitePages = new SitePageEntry[]
+    {
+        new("همهٔ نرم‌افزارها و بسته‌ها", "انتخاب ماژول‌های حسابداری، انبار، فروش و ساخت بسته اختصاصی", "/catalog", "layers", "نرم افزار ماژول بسته خرید سیستم کاتالوگ"),
+        new("سیستم‌های ابری", "دسترسی آنلاین و تحت وب به نرم‌افزارهای سازمانی از همه‌جا", "/systems", "globe", "ابری آنلاین وب کلود سرور راه دور"),
+        new("مقایسه و قیمت‌گذاری", "مقایسه امکانات طرح‌ها و تعرفهٔ لایسنس‌ها", "/compare", "sliders", "مقایسه قیمت تعرفه پلن طرح لایسنس هزینه"),
+        new("نمایندگی‌ها و همکاران", "فهرست نمایندگان فعال در استان‌ها و درخواست همکاری", "/agencies", "building", "نمایندگی نماینده استان شهر فروش همکار"),
+        new("مرکز پشتیبانی و راهنما", "پرسش‌های پرتکرار، مستندات و ثبت تیکت پشتیبانی", "/support", "headphones", "پشتیبانی تیکت راهنما خطا نصب سوال"),
+        new("آموزش نرم‌افزارها", "ویدیوها و دوره‌های گام‌به‌گام کار با ماژول‌ها", "/training", "play", "آموزش ویدیو دوره یادگیری شروع راهنما"),
+        new("وبلاگ و مقالات", "راهنمای انتخاب، استقرار و مدیریت مالی کسب‌وکارها", "/blog", "book", "وبلاگ مقاله خبر خواندنی مطلب"),
+        new("مستندات API و اتصال", "احراز هویت، کلیدها و مسیرهای یکپارچه‌سازی نرم‌افزارها", "/api-docs", "code", "api مستندات وب سرویس اتصال برنامه نویسی توسعه"),
+        new("تماس و درخواست دمو", "مشاورهٔ رایگان خرید، شماره تماس و ثبت درخواست دموی اختصاصی", "/contact", "mail", "تماس مشاوره دمو تلفن پشتیبانی فروش"),
+        new("درباره فروغ آریا پارسیان", "آشنایی با تیم، سابقه و دستاوردهای شرکت", "/about", "info", "درباره شرکت فروغ آریا پارسیان تاریخچه")
+    };
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += HandleLocationChanged;
+        subscribedLocation = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            selfRef = DotNetObjectReference.Create(this);
+            outsideToken = await Js.RegisterClickOutsideAsync(rootEl, selfRef, nameof(CloseFromJs));
+        }
+    }
+
+    public async Task FocusAsync()
+    {
+        if (searchBox is not null)
+        {
+            await searchBox.FocusAsync();
+        }
+    }
+
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!isOpen) return;
+        isOpen = false;
+        activeIndex = -1;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task CloseFromJs()
+    {
+        if (!isOpen) return Task.CompletedTask;
+        isOpen = false;
+        activeIndex = -1;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private void CloseAfterNav()
+    {
+        isOpen = false;
+        activeIndex = -1;
+    }
+
+    private async Task OnInputFocusAsync()
+    {
+        isOpen = true;
+        await EnsureCatalogDataAsync();
+        RebuildSuggestions();
+    }
+
+    private async Task OnQueryChangedAsync(string? next)
+    {
+        query = next ?? "";
+        isOpen = true;
+        activeIndex = -1;
+
+        await EnsureCatalogDataAsync();
+        RebuildSuggestions();
+
+        if (serverMayHaveMoreProducts && !string.IsNullOrWhiteSpace(query))
+        {
+            _ = FetchRemoteProductsDebouncedAsync(query.Trim());
+        }
+        else
+        {
+            remoteCts?.Cancel();
+            remoteProducts = Array.Empty<ProductListItemDto>();
+            loadingRemote = false;
+        }
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            isOpen = false;
+            activeIndex = -1;
+            return;
+        }
+
+        if (e.Key is not ("ArrowDown" or "ArrowUp")) return;
+
+        if (!isOpen)
+        {
+            isOpen = true;
+            await EnsureCatalogDataAsync();
+            RebuildSuggestions();
+        }
+
+        if (flatItems.Count == 0) return;
+
+        if (e.Key == "ArrowDown")
+        {
+            activeIndex = activeIndex < flatItems.Count - 1 ? activeIndex + 1 : 0;
+        }
+        else
+        {
+            activeIndex = activeIndex > 0 ? activeIndex - 1 : flatItems.Count - 1;
+        }
+
+        StateHasChanged();
+        await Js.ScrollActiveIntoViewAsync(scrollEl, ".hs-item.is-active");
+    }
+
+    private async Task OnSubmitAsync()
+    {
+        if (!isOpen)
+        {
+            isOpen = true;
+            await EnsureCatalogDataAsync();
+            RebuildSuggestions();
+        }
+
+        if (activeIndex >= 0 && activeIndex < flatItems.Count)
+        {
+            await NavigateToAsync(flatItems[activeIndex].Href);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(query) && flatItems.Count > 0)
+        {
+            await NavigateToAsync(flatItems[0].Href);
+            return;
+        }
+
+        await FocusAsync();
+    }
+
+    private async Task NavigateToAsync(string href)
+    {
+        isOpen = false;
+        activeIndex = -1;
+        if (OnNavigated.HasDelegate)
+        {
+            await OnNavigated.InvokeAsync();
+        }
+        Nav.NavigateTo(href);
+    }
+
+    private async Task EnsureCatalogDataAsync()
+    {
+        if (hasLoadedOnce || loadingInitial) return;
+        loadingInitial = true;
+        StateHasChanged();
+
+        try
+        {
+            var catTask = Cache.GetOrAddAsync<IReadOnlyList<CategoryDto>>(
+                "hs:categories",
+                async () => await Api.GetCategoriesAsync(),
+                TimeSpan.FromSeconds(90));
+            var prodTask = Cache.GetOrAddAsync<Paged<ProductListItemDto>>(
+                "hs:products",
+                async () => await Api.GetProductsAsync(new ProductQuery { Page = 1, PageSize = 60, SortBy = "popular" }),
+                TimeSpan.FromSeconds(90));
+            var artTask = Cache.GetOrAddAsync<Paged<ArticleDto>>(
+                "hs:articles",
+                async () => await Api.GetArticlesAsync(1, 30, publishedOnly: true),
+                TimeSpan.FromSeconds(90));
+            var faqTask = Cache.GetOrAddAsync<IReadOnlyList<FaqDto>>(
+                "hs:faqs",
+                async () => await Api.GetFaqsAsync(),
+                TimeSpan.FromSeconds(90));
+
+            await Task.WhenAll(catTask, prodTask, artTask, faqTask);
+
+            cachedCategories = await catTask ?? Array.Empty<CategoryDto>();
+            var pagedProducts = await prodTask;
+            if (pagedProducts is not null)
+            {
+                cachedProducts = pagedProducts.Items;
+                serverMayHaveMoreProducts = pagedProducts.Meta.TotalCount > pagedProducts.Items.Count;
+            }
+            var pagedArticles = await artTask;
+            if (pagedArticles is not null) cachedArticles = pagedArticles.Items;
+            cachedFaqs = await faqTask ?? Array.Empty<FaqDto>();
+
+            hasLoadedOnce = true;
+        }
+        catch
+        {
+            // خطا مانع نمایش بخش‌های ثابت سایت نمی‌شود
+        }
+        finally
+        {
+            loadingInitial = false;
+        }
+    }
+
+    private async Task FetchRemoteProductsDebouncedAsync(string term)
+    {
+        remoteCts?.Cancel();
+        var cts = remoteCts = new CancellationTokenSource();
+        loadingRemote = true;
+        StateHasChanged();
+
+        try
+        {
+            await Task.Delay(240, cts.Token);
+            var paged = await Api.GetProductsAsync(new ProductQuery
+            {
+                Page = 1,
+                PageSize = 8,
+                Search = term,
+                SortBy = "popular"
+            });
+            if (cts.IsCancellationRequested) return;
+            remoteProducts = paged.Items;
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        catch
+        {
+            remoteProducts = Array.Empty<ProductListItemDto>();
+        }
+        finally
+        {
+            if (!cts.IsCancellationRequested)
+            {
+                loadingRemote = false;
+                RebuildSuggestions();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private void RebuildSuggestions()
+    {
+        flatItems = new List<SuggestionItem>();
+        groupedItems = new List<SuggestionGroup>();
+        quickCategories = new List<CategoryDto>();
+
+        var trimmed = query.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            quickCategories = cachedCategories
+                .Where(c => c.ProductCount > 0)
+                .Take(6)
+                .ToList();
+
+            var featured = cachedProducts
+                .Where(p => p.IsActive)
+                .OrderByDescending(p => p.IsFeatured)
+                .ThenByDescending(p => p.Popularity)
+                .Take(5)
+                .Select(p => ToProductSuggestion(p))
+                .ToList();
+
+            flatItems.AddRange(featured);
+            return;
+        }
+
+        var normQuery = NormalizeFa(trimmed);
+        if (string.IsNullOrEmpty(normQuery)) return;
+        var tokens = normQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        // ۱) محصولات و ماژول‌ها (ادغام کش محلی + نتایج زنده سرور بدون تکرار)
+        var allProducts = cachedProducts.Concat(remoteProducts)
+            .Where(p => p.IsActive)
+            .GroupBy(p => p.Id, StringComparer.Ordinal)
+            .Select(g => g.First());
+
+        var productMatches = allProducts
+            .Select(p => (Item: p, Score: ScoreFields(normQuery, tokens,
+                primary: p.Name,
+                secondary: $"{p.CategoryName} {p.Tagline}",
+                tertiary: $"{p.Platform} {p.Slug}")))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.Item.IsFeatured)
+            .ThenByDescending(x => x.Item.Popularity)
+            .Take(5)
+            .Select(x => ToProductSuggestion(x.Item, x.Score))
+            .ToList();
+
+        // ۲) دسته‌بندی‌ها
+        var categoryMatches = cachedCategories
+            .Select(c => (Item: c, Score: ScoreFields(normQuery, tokens,
+                primary: c.Name,
+                secondary: c.Description ?? "",
+                tertiary: c.Slug)))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.Item.ProductCount)
+            .Take(3)
+            .Select(x => new SuggestionItem(
+                Id: $"cat:{x.Item.Id}",
+                Kind: SuggestionKind.Category,
+                Title: x.Item.Name,
+                Subtitle: string.IsNullOrWhiteSpace(x.Item.Description) ? "مشاهده ماژول‌های این دسته" : x.Item.Description!,
+                Href: CategoryUrl(x.Item.Slug),
+                IconName: x.Item.Icon,
+                CategorySlug: x.Item.Slug,
+                BadgeText: $"{Helpers.Fa.Num(x.Item.ProductCount)} ماژول",
+                Score: x.Score))
+            .ToList();
+
+        // ۳) مقالات وبلاگ
+        var articleMatches = cachedArticles
+            .Select(a => (Item: a, Score: ScoreFields(normQuery, tokens,
+                primary: a.Title,
+                secondary: a.Category ?? "",
+                tertiary: a.Excerpt)))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score)
+            .Take(2)
+            .Select(x => new SuggestionItem(
+                Id: $"art:{x.Item.Id}",
+                Kind: SuggestionKind.Article,
+                Title: x.Item.Title,
+                Subtitle: $"{x.Item.Category ?? "وبلاگ"} · {Helpers.Fa.Num(x.Item.ReadMinutes)} دقیقه مطالعه",
+                Href: $"/blog/{Uri.EscapeDataString(x.Item.Slug)}",
+                IconName: "book",
+                BadgeText: "مقاله",
+                Score: x.Score))
+            .ToList();
+
+        // ۴) پرسش‌های پرتکرار و صفحات سایت
+        var faqMatches = cachedFaqs
+            .Select(f => (Item: f, Score: ScoreFields(normQuery, tokens,
+                primary: f.Question,
+                secondary: f.Answer,
+                tertiary: "")))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score)
+            .Take(2)
+            .Select(x => new SuggestionItem(
+                Id: $"faq:{x.Item.Id}",
+                Kind: SuggestionKind.Faq,
+                Title: x.Item.Question,
+                Subtitle: x.Item.Answer,
+                Href: $"/support?q={Uri.EscapeDataString(x.Item.Question)}",
+                IconName: "message",
+                BadgeText: "پرسش",
+                Score: x.Score))
+            .ToList();
+
+        var pageMatches = SitePages
+            .Select(p => (Item: p, Score: ScoreFields(normQuery, tokens,
+                primary: p.Title,
+                secondary: p.Keywords,
+                tertiary: p.Subtitle)))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score)
+            .Take(2)
+            .Select(x => new SuggestionItem(
+                Id: $"page:{x.Item.Href}",
+                Kind: SuggestionKind.Page,
+                Title: x.Item.Title,
+                Subtitle: x.Item.Subtitle,
+                Href: x.Item.Href,
+                IconName: x.Item.Icon,
+                BadgeText: "بخش سایت",
+                Score: x.Score))
+            .ToList();
+
+        AddGroup("نرم‌افزارها و ماژول‌ها", productMatches, loadingRemote);
+        AddGroup("دسته‌بندی‌ها", categoryMatches);
+        AddGroup("مقالات و راهنماها", articleMatches);
+        AddGroup("پشتیبانی و بخش‌های سایت", faqMatches.Concat(pageMatches).OrderByDescending(x => x.Score).Take(3).ToList());
+    }
+
+    private void AddGroup(string title, List<SuggestionItem> items, bool showSpinner = false)
+    {
+        if (items.Count == 0 && !showSpinner) return;
+        var entries = new List<IndexedEntry>(items.Count);
+        foreach (var item in items)
+        {
+            entries.Add(new IndexedEntry(item, flatItems.Count));
+            flatItems.Add(item);
+        }
+        groupedItems.Add(new SuggestionGroup(title, entries, showSpinner));
+    }
+
+    private static SuggestionItem ToProductSuggestion(ProductListItemDto p) => ToProductSuggestion(p, 0);
+
+    private static SuggestionItem ToProductSuggestion(ProductListItemDto p, int score)
+    {
+        var effectivePrice = p.DiscountPercent > 0 && p.FinalPriceToman > 0 ? p.FinalPriceToman : p.BasePriceToman;
+        var subtitle = string.IsNullOrWhiteSpace(p.CategoryName)
+            ? p.Tagline
+            : string.IsNullOrWhiteSpace(p.Tagline) ? p.CategoryName! : $"{p.CategoryName} · {p.Tagline}";
+
+        return new SuggestionItem(
+            Id: $"prod:{p.Id}",
+            Kind: SuggestionKind.Product,
+            Title: p.Name,
+            Subtitle: subtitle,
+            Href: $"/products/{Uri.EscapeDataString(p.Slug)}",
+            IconName: p.CategoryIcon,
+            CategorySlug: p.CategorySlug,
+            PriceToman: effectivePrice,
+            DiscountPercent: p.DiscountPercent,
+            Score: score);
+    }
+
+    private static string CategoryUrl(string slug) => $"/catalog?cat={Uri.EscapeDataString(slug)}";
+
+    private RenderFragment RenderItemButton(SuggestionItem item, int idx) => __builder =>
+    {
+        var active = idx == activeIndex;
+        <button type="button"
+                id="@($"{listboxId}-opt-{idx}")"
+                role="option"
+                aria-selected="@(active ? "true" : "false")"
+                class="hs-item @(active ? "is-active" : "")"
+                @onmouseenter="() => activeIndex = idx"
+                @onclick="() => NavigateToAsync(item.Href)">
+            <span class="hs-item__ico" aria-hidden="true">
+                @if (item.Kind is SuggestionKind.Product or SuggestionKind.Category)
+                {
+                    <CategoryIcon Icon="@item.IconName"
+                                  FallbackSlug="@item.CategorySlug"
+                                  Size="32"
+                                  LinearSize="16"
+                                  Interactive="false" />
+                }
+                else
+                {
+                    <span class="hs-ico-glyph">
+                        <Icon Name="@(item.IconName ?? "search")" Size="16" />
+                    </span>
+                }
+            </span>
+
+            <span class="hs-item__body">
+                <span class="hs-item__title">@RenderHighlighted(item.Title, query)</span>
+                @if (!string.IsNullOrWhiteSpace(item.Subtitle))
+                {
+                    <span class="hs-item__sub">@item.Subtitle</span>
+                }
+            </span>
+
+            <span class="hs-item__meta">
+                @if (item.Kind == SuggestionKind.Product && item.PriceToman > 0)
+                {
+                    @if (item.DiscountPercent > 0)
+                    {
+                        <span class="hs-disc num">٪@Helpers.Fa.Num(item.DiscountPercent)</span>
+                    }
+                    <span class="hs-price num">@Helpers.Fa.MoneyCompact(item.PriceToman)</span>
+                }
+                else if (!string.IsNullOrWhiteSpace(item.BadgeText))
+                {
+                    <span class="hs-kind-pill">@item.BadgeText</span>
+                }
+                <Icon Name="chevron-left" Size="14" Class="hs-item__arrow" />
+            </span>
+        </button>
+    };
+
+    private static RenderFragment RenderHighlighted(string text, string rawQuery) => __builder =>
+    {
+        var q = rawQuery.Trim();
+        if (string.IsNullOrEmpty(q) || string.IsNullOrEmpty(text))
+        {
+            @text
+            return;
+        }
+
+        var (start, length) = FindMatchSpan(text, q);
+        if (start < 0 || length <= 0)
+        {
+            @text
+            return;
+        }
+
+        if (start > 0)
+        {
+            @text[..start]
+        }
+        <mark class="hs-mark">@text.Substring(start, length)</mark>
+        if (start + length < text.Length)
+        {
+            @text[(start + length)..]
+        }
+    };
+
+    private static (int Start, int Length) FindMatchSpan(string source, string rawQuery)
+    {
+        var directIdx = source.IndexOf(rawQuery, StringComparison.OrdinalIgnoreCase);
+        if (directIdx >= 0) return (directIdx, rawQuery.Length);
+
+        var normQ = NormalizeFa(rawQuery);
+        if (string.IsNullOrEmpty(normQ)) return (-1, 0);
+
+        // نگاشت اندیس متن نرمال‌شده به متن اصلی برای هایلایت دقیقِ عبارات دارای ی/ي/ک/ك و نیم‌فاصله
+        var map = new List<int>(source.Length);
+        var sb = new System.Text.StringBuilder(source.Length);
+        for (var i = 0; i < source.Length; i++)
+        {
+            var mapped = MapChar(source[i]);
+            if (mapped == '\0') continue;
+            if (mapped == ' ' && (sb.Length == 0 || sb[^1] == ' ')) continue;
+            sb.Append(mapped);
+            map.Add(i);
+        }
+
+        var normSrc = sb.ToString();
+        var hit = normSrc.IndexOf(normQ, StringComparison.Ordinal);
+        if (hit < 0)
+        {
+            // اگر کل عبارت یافت نشد، اولین کلمهٔ بالای ۲ کاراکتر را هایلایت کن
+            var firstToken = normQ.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(t => t.Length >= 2);
+            if (firstToken is null) return (-1, 0);
+            hit = normSrc.IndexOf(firstToken, StringComparison.Ordinal);
+            if (hit < 0) return (-1, 0);
+            var origStart = map[hit];
+            var origEnd = map[hit + firstToken.Length - 1];
+            return (origStart, origEnd - origStart + 1);
+        }
+
+        var start = map[hit];
+        var end = map[hit + normQ.Length - 1];
+        return (start, end - start + 1);
+    }
+
+    private static int ScoreFields(string normQuery, string[] tokens, string primary, string secondary, string tertiary)
+    {
+        var p = NormalizeFa(primary);
+        if (p.StartsWith(normQuery, StringComparison.Ordinal)) return 120;
+        if (p.Contains(normQuery, StringComparison.Ordinal)) return 95;
+
+        var allInPrimary = tokens.Length > 1 && tokens.All(t => p.Contains(t, StringComparison.Ordinal));
+        if (allInPrimary) return 75;
+
+        var s = NormalizeFa(secondary);
+        if (s.Contains(normQuery, StringComparison.Ordinal)) return 60;
+
+        var combined = $"{p} {s} {NormalizeFa(tertiary)}";
+        if (combined.Contains(normQuery, StringComparison.Ordinal)) return 45;
+        if (tokens.Length > 0 && tokens.All(t => combined.Contains(t, StringComparison.Ordinal))) return 30;
+
+        return 0;
+    }
+
+    private static string NormalizeFa(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return "";
+        var sb = new System.Text.StringBuilder(input.Length);
+        foreach (var ch in input)
+        {
+            var mapped = MapChar(ch);
+            if (mapped == '\0') continue;
+            if (mapped == ' ' && (sb.Length == 0 || sb[^1] == ' ')) continue;
+            sb.Append(mapped);
+        }
+        return sb.ToString().Trim();
+    }
+
+    private static char MapChar(char ch)
+    {
+        // حذف اعراب، تنوین و کشیده
+        if (ch is (>= '\u064B' and <= '\u065F') or '\u0670' or '\u0640') return '\0';
+        // نیم‌فاصله و فاصله‌ها
+        if (ch is '\u200C' or '\u200D' or '\u00A0' or '\t' or '\r' or '\n') return ' ';
+
+        return ch switch
+        {
+            'ي' or 'ى' or 'ئ' => 'ی',
+            'ك' => 'ک',
+            'أ' or 'إ' or 'آ' => 'ا',
+            'ؤ' => 'و',
+            'ة' => 'ه',
+            >= '۰' and <= '۹' => (char)('0' + (ch - '۰')),
+            >= '٠' and <= '٩' => (char)('0' + (ch - '٠')),
+            _ => char.ToLowerInvariant(ch)
+        };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        remoteCts?.Cancel();
+        remoteCts?.Dispose();
+        if (subscribedLocation) Nav.LocationChanged -= HandleLocationChanged;
+        if (outsideToken > 0) await Js.UnregisterClickOutsideAsync(outsideToken);
+        selfRef?.Dispose();
+    }
+}

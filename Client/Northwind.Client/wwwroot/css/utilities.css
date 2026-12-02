@@ -121,7 +121,7 @@
 /* ------------------------------- واکنش‌گرایی ---------------------------- */
 @media (max-width: 720px) {
   .toolbar { gap: var(--sp-2); }
-  .toolbar > .search, .toolbar > .seg { width: 100%; max-width: none; }
+  .toolbar > .search, .toolbar > .sb-wrap, .toolbar > .seg { width: 100%; max-width: none !important; }
 }
 
 /* --------------------- اندازهٔ فشردهٔ سگمنت‌کنترل (نوار ابزار) ------------- */
@@ -191,6 +191,57 @@
 .site-header .nav-mobile .nav__link { display: block; color: rgba(255, 255, 255, .86); }
 .site-header .nav-mobile .nav__link:hover { color: #fff; background: rgba(255, 255, 255, .1); }
 .site-header .nav-mobile .nav__link.is-active { color: #fff; background: rgba(255, 255, 255, .16); }
+
+/* باکسِ جستجویِ سراسریِ نوبارِ اصلی */
+.site-header__inner {
+  max-width: 1400px;
+  gap: var(--sp-3);
+  flex-wrap: nowrap;
+}
+.site-header .nav--desktop {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.site-header .nav__link {
+  white-space: nowrap;
+  padding: 7px 9px;
+  font-size: var(--fs-sm);
+}
+.header-search-slot {
+  flex: 1 1 200px;
+  max-width: 256px;
+  min-width: 180px;
+}
+.header-search-toggle {
+  display: none;
+}
+.header-search-toggle.is-open {
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+.header-search-drawer {
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  background: var(--navy-900);
+  padding: 10px 0 12px;
+}
+@media (min-width: 1280px) and (max-width: 1400px) {
+  .site-header__inner { gap: 10px; }
+  .site-header .brand__name { font-size: 0.96rem; }
+  .site-header .nav__link { padding: 6px 7.5px; }
+  .header-search-slot { flex: 1 1 180px; max-width: 224px; min-width: 168px; }
+}
+@media (max-width: 1279px) {
+  .header-search-slot {
+    flex: 1 1 auto;
+    max-width: 400px;
+    min-width: 0;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 559px) {
+  .header-search-slot { display: none; }
+  .header-search-toggle { display: grid; }
+}
 
 .topbar { background: var(--navy-900); border-bottom-color: rgba(255, 255, 255, .10); }
 .topbar .icon-btn { color: rgba(255, 255, 255, .8); }

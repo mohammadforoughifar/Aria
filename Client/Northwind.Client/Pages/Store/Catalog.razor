@@ -516,6 +516,7 @@
     [Microsoft.AspNetCore.Components.SupplyParameterFromQuery(Name = "cat")]
     public string? CatSlug { get; set; }
 
+    private string? _lastCatSlug;
     private CategoryDto? activeCategory;
     private ModuleQuoteDto? quote;
 
@@ -564,7 +565,8 @@
             statsDirty = true;
         }
 
-        // ?cat=slug از پنلِ مدیر می‌آید؛ اگر بود همان دسته باز می‌شود
+        // ?cat=slug از پنلِ مدیر یا جستجوی نوبار می‌آید؛ اگر بود همان دسته باز می‌شود
+        _lastCatSlug = CatSlug;
         activeCategory = (string.IsNullOrWhiteSpace(CatSlug) ? null : categories.FirstOrDefault(c => c.Slug == CatSlug))
                          ?? categories.FirstOrDefault();
         if (activeCategory is not null) await LoadModules(activeCategory);
@@ -579,6 +581,22 @@
         }
 
         StateHasChanged();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (categories.Count == 0 || string.Equals(CatSlug, _lastCatSlug, StringComparison.Ordinal))
+            return;
+
+        _lastCatSlug = CatSlug;
+        var target = string.IsNullOrWhiteSpace(CatSlug)
+            ? categories.FirstOrDefault()
+            : categories.FirstOrDefault(c => c.Slug == CatSlug);
+
+        if (target is not null && target.Id != activeCategory?.Id)
+        {
+            await SelectCategory(target);
+        }
     }
 
     private async Task LoadModules(CategoryDto category)

@@ -20,10 +20,9 @@
 
 <div class="filters" style="margin-bottom:var(--sp-4)">
     <div class="filters__search">
-        <div class="input-group">
-            <span class="input-group__icon"><Icon Name="search" Size="16" /></span>
-            <input class="input" placeholder="جست‌وجو در موضوع یا شمارهٔ تیکت…" @bind="q" />
-        </div>
+        <SearchBox @bind-Value="q"
+                   OnSubmit="@(() => Go(1))"
+                   AriaLabel="جست‌وجو در موضوع یا شمارهٔ تیکت" />
     </div>
     <span class="filters__sep"></span>
     <Segmented TValue="string" Items="@tabs" Value="@status" ValueChanged="OnTab" />

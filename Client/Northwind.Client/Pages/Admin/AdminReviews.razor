@@ -14,10 +14,10 @@
 
 <div class="toolbar">
     <Segmented TValue="string" Size="sm" Items="@tabs" Value="@filter" ValueChanged="OnFilterChanged" />
-    <div class="search" style="flex:1;max-width:280px">
-        <span class="search__icon"><Icon Name="search" Size="16" /></span>
-        <input class="input" placeholder="جست‌وجو در متن…" @bind="search" @bind:event="oninput" @onkeyup="OnSearch" />
-    </div>
+    <SearchBox Style="flex:1;max-width:280px"
+               @bind-Value="search"
+               OnSubmit="@(() => Go(1))"
+               AriaLabel="جست‌وجو در متن" />
 </div>
 
 <div class="stack-4" style="margin-top:var(--sp-5)">
@@ -113,7 +113,6 @@
 
     private Task Go(int p) { current = p; return Load(); }
     private Task OnFilterChanged(string? v) { filter = v ?? "all"; current = 1; return Load(); }
-    private Task OnSearch(KeyboardEventArgs e) => e.Key == "Enter" ? Go(1) : Task.CompletedTask;
 
     private async Task Moderate(ReviewDto r, ReviewStatus next)
     {

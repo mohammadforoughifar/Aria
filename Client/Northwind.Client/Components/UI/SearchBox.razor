@@ -1,0 +1,107 @@
+@* باکس جستجوی مشترک — طراحی نئونی دوگوشه با پالت آبی و طلایی سایت (روشن و تاریک) *@
+
+<div class="sb-wrap sb-wrap--@Size @(Disabled ? "is-disabled" : "") @Class"
+     style="@Style"
+     dir="rtl">
+    <div class="sb-aura" aria-hidden="true"></div>
+    <div class="sb-box">
+        <input @ref="inputRef"
+               class="sb-input"
+               type="search"
+               value="@Value"
+               placeholder="@Placeholder"
+               aria-label="@AriaLabel"
+               autocomplete="@Autocomplete"
+               spellcheck="false"
+               role="@Role"
+               aria-expanded="@AriaExpanded"
+               aria-controls="@AriaControls"
+               aria-activedescendant="@AriaActiveDescendant"
+               disabled="@Disabled"
+               @oninput="HandleInputAsync"
+               @onfocus="HandleFocusAsync"
+               @onkeydown="HandleKeyDownAsync" />
+        <button type="button"
+                class="sb-btn"
+                disabled="@Disabled"
+                aria-label="@ButtonAriaLabel"
+                title="@ButtonAriaLabel"
+                @onclick="HandleSubmitAsync">
+            <Icon Name="search" Size="@(Size == "lg" ? 18 : 15)" />
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public EventCallback<string?> OnInput { get; set; }
+    [Parameter] public EventCallback OnSubmit { get; set; }
+    [Parameter] public EventCallback OnFocus { get; set; }
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
+
+    [Parameter] public string Placeholder { get; set; } = "جستجو کنید...";
+    [Parameter] public string AriaLabel { get; set; } = "جستجو کنید";
+    [Parameter] public string ButtonAriaLabel { get; set; } = "جستجو";
+    [Parameter] public string Autocomplete { get; set; } = "off";
+    [Parameter] public string? Role { get; set; }
+    [Parameter] public string? AriaExpanded { get; set; }
+    [Parameter] public string? AriaControls { get; set; }
+    [Parameter] public string? AriaActiveDescendant { get; set; }
+    [Parameter] public string Size { get; set; } = "md";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    private ElementReference inputRef;
+
+    public async Task FocusAsync()
+    {
+        try { await inputRef.FocusAsync(); } catch { }
+    }
+
+    private async Task HandleInputAsync(ChangeEventArgs e)
+    {
+        var next = e.Value?.ToString() ?? "";
+        Value = next;
+        await ValueChanged.InvokeAsync(next);
+        if (OnInput.HasDelegate)
+        {
+            await OnInput.InvokeAsync(next);
+        }
+    }
+
+    private async Task HandleFocusAsync()
+    {
+        if (OnFocus.HasDelegate)
+        {
+            await OnFocus.InvokeAsync();
+        }
+    }
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (OnKeyDown.HasDelegate)
+        {
+            await OnKeyDown.InvokeAsync(e);
+        }
+
+        if (e.Key == "Enter" && OnSubmit.HasDelegate)
+        {
+            await OnSubmit.InvokeAsync();
+        }
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        if (Disabled) return;
+        if (OnSubmit.HasDelegate)
+        {
+            await OnSubmit.InvokeAsync();
+        }
+        else
+        {
+            try { await inputRef.FocusAsync(); } catch { }
+        }
+    }
+}
