@@ -96,7 +96,16 @@ public sealed record ProductDetailDto(
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
-    bool IsBundle = false, string? BundleDiscountMode = null);
+    bool IsBundle = false, string? BundleDiscountMode = null,
+    /* -------------------------- فروشِ ابری (دورِ ۵۶) -------------------------- */
+    bool CloudEnabled = false,
+    decimal CloudMonthlyPriceToman = 0,
+    decimal CloudAnnualPriceToman = 0)
+{
+    /// <summary>آیا این محصول گزینهٔ ابریِ قابلِ خرید دارد؟</summary>
+    public bool HasCloudOption => CloudEnabled
+        && (CloudMonthlyPriceToman > 0 || CloudAnnualPriceToman > 0);
+}
 
 /* ------------------------------- Commerce ------------------------------- */
 
@@ -109,7 +118,8 @@ public sealed record CartItemDto(
     string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null,
     decimal BaseUnitPriceToman = 0, decimal LineBaseTotalToman = 0,
     int DiscountPercent = 0, decimal LineDiscountToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    int CloudMonths = 0, string? CloudLabel = null);
 
 /// <summary>
 /// سبد. Subtotal جمعِ قیمت‌هایِ پیش از تخفیف است؛ CampaignDiscountToman تخفیفِ
@@ -119,7 +129,8 @@ public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
     string? DiscountCode, string Currency,
-    decimal CampaignDiscountToman = 0, string? CampaignTitle = null);
+    decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
+    decimal InstallationFeeToman = 0);
 
 public sealed record OrderItemDto(
     string Id, string ProductId, string PlanId, string ProductName, string PlanName,
@@ -127,7 +138,8 @@ public sealed record OrderItemDto(
     int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
     string? Configuration = null,
     decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,
-    decimal DiscountToman = 0, string? CampaignTitle = null);
+    decimal DiscountToman = 0, string? CampaignTitle = null,
+    int CloudMonths = 0);
 
 public sealed record OrderDto(
     string Id, string OrderNumber, string UserId, string? CustomerName, string? CustomerEmail,
@@ -135,7 +147,7 @@ public sealed record OrderDto(
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
     string? Notes, IReadOnlyList<OrderItemDto> Items, PaymentDto? Payment, InvoiceDto? Invoice,
-    decimal CampaignDiscountToman = 0);
+    decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0);
 
 public sealed record PaymentDto(
     string Id, string OrderId, string Provider, string Method, decimal AmountToman,
@@ -260,7 +272,10 @@ public sealed record SiteSettingsDto(
     /// <summary>نشانیِ لوگویِ بارگذاری‌شده (مثلِ <c>/files/…</c>)؛ تهی = لوگویِ پیش‌فرض.</summary>
     string? LogoUrl = null,
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
-    string SupportHours = "");
+    string SupportHours = "",
+    /// <summary>هزینهٔ نصبِ نسخهٔ لوکال روشن است؟ (دورِ ۵۶)</summary>
+    bool InstallationFeeEnabled = false,
+    decimal InstallationFeeToman = 0);
 
 /// <summary>نوعِ تجربهٔ مشتری — همان مقادیرِ سمتِ سرور (رشته‌ای سریال می‌شود).</summary>
 public enum TestimonialKind { Text, Audio, Video }
@@ -438,6 +453,12 @@ public sealed class ModuleSelectionDto
 
     /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
     public bool IncludeMobile { get; set; }
+
+    /// <summary>
+    /// خریدِ ابری: ۰ = نصبِ لوکال (پیش‌فرض)، ۱ = اشتراکِ ماهانه، ۱۲ = سالانه.
+    /// قیمت را سرور از خودِ محصول می‌خواند، نه از این‌جا.
+    /// </summary>
+    public int CloudMonths { get; set; }
 }
 
 /* --------------------- نصب و راه‌اندازی (دورِ ۱۷) ---------------------

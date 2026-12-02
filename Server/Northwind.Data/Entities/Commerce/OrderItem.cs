@@ -45,4 +45,7 @@ public class OrderItem : EntityBase
     public int ExtraCompanies { get; set; }
     /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
     public bool IncludeMobile { get; set; }
+
+    /// <summary>دورهٔ ابری به ماه در لحظهٔ خرید: ۰ = لوکال، ۱ = ماهانه، ۱۲ = سالانه.</summary>
+    public int CloudMonths { get; set; }
 }

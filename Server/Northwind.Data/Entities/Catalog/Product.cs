@@ -41,6 +41,20 @@ public class Product : EntityBase
 
     public string? DemoVideoUrl { get; set; }
 
+    /* ---------------------- فروشِ ابری (دورِ ۵۶) ----------------------
+       همان محصول می‌تواند به‌جایِ نصبِ لوکال، به‌صورتِ سرویسِ ابری
+       (اشتراکِ ماهانه/سالانه) خریداری شود. قیمت‌ها از پنلِ مدیریت می‌آیند و
+       هر عددی جداگانه است؛ خاموش‌بودنِ کلید یعنی این محصول فقط لوکال فروخته
+       می‌شود و گزینهٔ ابری در صفحهٔ محصول دیده نمی‌شود.                */
+
+    public bool CloudEnabled { get; set; }
+
+    /// <summary>قیمتِ اشتراکِ ابری برایِ یک ماه (تومان).</summary>
+    public decimal CloudMonthlyPriceToman { get; set; }
+
+    /// <summary>قیمتِ اشتراکِ ابری برایِ یک سال (تومان) — معمولاً با تخفیف.</summary>
+    public decimal CloudAnnualPriceToman { get; set; }
+
     public Guid CategoryId { get; set; }
     public Category? Category { get; set; }
 

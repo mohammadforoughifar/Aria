@@ -292,6 +292,36 @@ else
                     </label>
                 </div>
 
+                @* فروشِ ابری (دورِ ۵۶): قیمتِ ماهانه و سالانهٔ اشتراک. اگر خاموش
+                   باشد، گزینهٔ «اشتراکِ ابری» در صفحهٔ محصول دیده نمی‌شود. *@
+                <div class="divider" style="margin-block:var(--sp-4)"></div>
+
+                <Switch @bind-Value="draft.CloudEnabled" Text="این محصول به‌صورتِ اشتراکِ ابری هم فروخته شود" />
+
+                @if (draft.CloudEnabled)
+                {
+                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
+                        <label class="field">
+                            <span class="field__label">اشتراکِ ماهانه (ریال)</span>
+                            <MoneyInput @bind-Value="cloudMonthlyRial" Unit="ریال" Placeholder="۵۰٬۰۰۰٬۰۰۰" />
+                            <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(cloudMonthlyRial))</b> در ماه</span>
+                        </label>
+                        <label class="field">
+                            <span class="field__label">اشتراکِ سالانه (ریال)</span>
+                            <MoneyInput @bind-Value="cloudAnnualRial" Unit="ریال" Placeholder="۵۰۰٬۰۰۰٬۰۰۰" />
+                            <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(cloudAnnualRial))</b> در سال</span>
+                        </label>
+                    </div>
+
+                    @if (RialToToman(cloudMonthlyRial) <= 0 && RialToToman(cloudAnnualRial) <= 0)
+                    {
+                        <div class="alert alert--warn" style="margin-top:var(--sp-3)">
+                            <Icon Name="alert" Size="15" />
+                            <span>دست‌کم یکی از دو قیمت باید بیشتر از صفر باشد؛ وگرنه گزینهٔ ابری در فروشگاه نمی‌آید.</span>
+                        </div>
+                    }
+                }
+
                 <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
                     <label class="field">
                         <span class="field__label">رنگِ شاخص</span>
@@ -728,6 +758,10 @@ else
     private bool catBusy;
 
     private decimal basePriceRial;
+
+    /* قیمت‌هایِ اشتراکِ ابری در پنل هم ریالی وارد می‌شوند (مثلِ قیمتِ پایه). */
+    private decimal cloudMonthlyRial;
+    private decimal cloudAnnualRial;
     private bool busy;
 
     private string newPlanName = "";
@@ -754,6 +788,9 @@ else
         public Audience Audience { get; set; } = Audience.Both;
         public bool IsFeatured { get; set; }
         public bool IsActive { get; set; } = true;
+
+        /// <summary>فروشِ ابری: کلیدِ نمایشِ گزینهٔ اشتراک در صفحهٔ محصول.</summary>
+        public bool CloudEnabled { get; set; }
     }
 
     /* ---------------------------- نمایشِ تومان --------------------------- */
@@ -835,6 +872,7 @@ else
                 Version = product.Version,
                 AccentColor = product.AccentColor,
                 TrialDays = product.TrialDays,
+                CloudEnabled = product.CloudEnabled,
                 IsFeatured = product.IsFeatured,
                 IsActive = product.IsActive,
                 Audience = product.Audience,
@@ -846,6 +884,8 @@ else
             requirements = product.SystemRequirements.ToList();
             typeValue = product.Type.ToString();
             basePriceRial = product.BasePriceToman * 10m;
+            cloudMonthlyRial = product.CloudMonthlyPriceToman * 10m;
+            cloudAnnualRial = product.CloudAnnualPriceToman * 10m;
         }
     }
 
@@ -982,6 +1022,9 @@ else
                 Type = Enum.Parse<ProductType>(typeValue),
                 Audience = draft.Audience,
                 BasePriceToman = RialToToman(basePriceRial),
+                CloudEnabled = draft.CloudEnabled,
+                CloudMonthlyPriceToman = draft.CloudEnabled ? RialToToman(cloudMonthlyRial) : 0m,
+                CloudAnnualPriceToman = draft.CloudEnabled ? RialToToman(cloudAnnualRial) : 0m,
                 Features = features.ToList(),
                 SystemRequirements = requirements.ToList(),
                 Plans = plans.ToList(),

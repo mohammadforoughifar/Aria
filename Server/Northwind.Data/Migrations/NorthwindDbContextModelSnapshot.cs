@@ -27,7 +27,11 @@ namespace Northwind.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("CloudMonths")
+                        .HasColumnType("int");
+
                     b.Property<decimal?>("ConfiguredUnitPriceToman")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -283,6 +287,17 @@ namespace Northwind.Data.Migrations
                     b.Property<Guid>("CategoryId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("CloudAnnualPriceToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("CloudEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("CloudMonthlyPriceToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(3)");
 
@@ -500,6 +515,7 @@ namespace Northwind.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<decimal?>("MaxDiscountPerUnitToman")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Note")
@@ -946,6 +962,10 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<decimal>("InstallationFeeToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("NationalId")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
@@ -1017,6 +1037,9 @@ namespace Northwind.Data.Migrations
                     b.Property<string>("CampaignTitle")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
+
+                    b.Property<int>("CloudMonths")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(3)");
@@ -1374,6 +1397,13 @@ namespace Northwind.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(600)
                         .HasColumnType("nvarchar(600)");
+
+                    b.Property<bool>("InstallationFeeEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("InstallationFeeToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("LogoUrl")
                         .HasMaxLength(400)

@@ -24,6 +24,13 @@ public class Order : EntityBase
     /// <summary>تخفیفِ کدِ تخفیف؛ رویِ مبلغِ باقی‌مانده پس از کمپین حساب می‌شود.</summary>
     public decimal DiscountToman { get; set; }
     public decimal TaxToman { get; set; }
+
+    /// <summary>
+    /// هزینهٔ نصب و راه‌اندازیِ نسخهٔ لوکال — یک‌بار بر هر فاکتور، و صفر اگر
+    /// مدیر آن را خاموش کرده باشد یا همهٔ ردیف‌ها ابری باشند. جدا ذخیره می‌شود
+    /// تا فاکتورِ بعدی هم بتواند همان عدد را نشان دهد، نه عددِ امروزِ تنظیمات.
+    /// </summary>
+    public decimal InstallationFeeToman { get; set; }
     public decimal TotalToman { get; set; }
 
     /// <summary>کدِ ارز؛ پیش‌فرض تومانِ ایران.</summary>

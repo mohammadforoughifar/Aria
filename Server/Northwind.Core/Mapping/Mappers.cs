@@ -66,7 +66,10 @@ public static class Mappers
             p.Plans.OrderBy(x => x.SortOrder).Select(x => x.ToViewModel()).ToList(),
             p.Versions.OrderByDescending(x => x.ReleasedAt).Select(x => x.ToViewModel()).ToList(),
             reviews.Select(r => r.ToViewModel(p.Name)).ToList(),
-            p.Category?.Icon);
+            p.Category?.Icon,
+            CloudEnabled: p.CloudEnabled,
+            CloudMonthlyPriceToman: p.CloudMonthlyPriceToman,
+            CloudAnnualPriceToman: p.CloudAnnualPriceToman);
 
     public static PlanViewModel ToViewModel(this Plan p) =>
         new(p.Id, p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats, p.Description, p.IsPopular, p.LicenseMonths);
@@ -99,7 +102,8 @@ public static class Mappers
         return new OrderItemViewModel(i.Id, i.ProductId, i.PlanId, i.ProductName, i.PlanName, i.BillingType,
             i.UnitPriceToman, i.Quantity, i.LineTotalToman,
             i.Users, i.ExtraCompanies, i.IncludeMobile, configuration,
-            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle);
+            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle,
+            i.CloudMonths);
     }
 
     public static PaymentViewModel ToViewModel(this Payment p) =>
@@ -115,7 +119,7 @@ public static class Mappers
             o.BillingCountry, o.Notes,
             o.Items.Select(x => x.ToViewModel()).ToList(),
             o.Payment?.ToViewModel(), o.Invoice?.ToViewModel(),
-            o.CampaignDiscountToman);
+            o.CampaignDiscountToman, o.InstallationFeeToman);
 
     public static LicenseViewModel ToViewModel(this License l) =>
         new(l.Id, l.LicenseKey, l.UserId, l.User?.FullName, l.User?.Email,
@@ -162,7 +166,8 @@ public static class Mappers
 
     public static SiteSettingsViewModel ToViewModel(this SiteSettings s) =>
         new(s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone, s.HeroHeadline, s.HeroSubheading,
-            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl, s.SupportHours ?? "");
+            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl, s.SupportHours ?? "",
+            s.InstallationFeeEnabled, s.InstallationFeeToman);
 
     public static DemoRequestViewModel ToViewModel(this DemoRequest d) =>
         new(d.Id, d.ProductId, d.Product?.Name, d.Name, d.Email, d.Company, d.CompanySize,

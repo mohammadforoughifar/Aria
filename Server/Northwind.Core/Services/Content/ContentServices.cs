@@ -496,6 +496,11 @@ public sealed class ContentService : IContentService
         settings.HeroSubheading = input.HeroSubheading;
         settings.TaxRateBps = input.TaxRateBps;
         settings.TrialDays = input.TrialDays;
+
+        /* هزینهٔ نصبِ نسخهٔ لوکال (دورِ ۵۶): مبلغ و کلیدِ فعال/غیرفعال با هم
+           ذخیره می‌شوند؛ مبلغِ منفی هرگز ذخیره نمی‌شود. */
+        settings.InstallationFeeEnabled = input.InstallationFeeEnabled;
+        settings.InstallationFeeToman = input.InstallationFeeToman < 0 ? 0 : input.InstallationFeeToman;
         settings.MaintenanceMode = input.MaintenanceMode;
         settings.Announcement = input.Announcement;
 

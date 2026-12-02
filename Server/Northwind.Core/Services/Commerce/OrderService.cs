@@ -145,8 +145,13 @@ public sealed class OrderService : IOrderService
             .Where(c => c.Plan?.Product is not null)
             .Select(c =>
             {
-                // قیمتِ ردیفِ پیکربندی‌شده در همان ردیفِ سبد ذخیره شده است.
-                var baseUnit = c.ConfiguredUnitPriceToman ?? c.Plan!.PriceToman;
+                /* قیمتِ واحد: ردیفِ ابری از قیمتِ دورهٔ خودِ محصول، ردیفِ لوکال از
+                   پیکربندیِ ذخیره‌شده در سبد یا از طرحِ قیمت (دورِ ۵۶). */
+                var baseUnit = c.CloudMonths != 0
+                    ? (CloudPricing.UnitPrice(c.Plan!.Product!, c.CloudMonths) is var cp && cp > 0
+                        ? cp
+                        : c.ConfiguredUnitPriceToman ?? 0m)
+                    : c.ConfiguredUnitPriceToman ?? c.Plan!.PriceToman;
 
                 var quote = quotes.TryGetValue(c.Plan!.ProductId, out var q) && q.HasDiscount
                     ? q
@@ -188,8 +193,13 @@ public sealed class OrderService : IOrderService
 
         // کد رویِ باقی‌ماندهٔ پس از کمپین حساب می‌شود (تصمیمِ دورِ ۴۸).
         var discountToman = discount is null ? 0m : Money.Round(afterCampaign * (discount.PercentOff / 100m));
-        var tax = Money.Round((afterCampaign - discountToman) * (taxBps / 10_000m));
-        var total = afterCampaign - discountToman + tax;
+
+        /* هزینهٔ نصبِ لوکال (دورِ ۵۶): یک‌بار بر فاکتور، اگر روشن باشد و دست‌کم
+           یک ردیفِ غیرِابری در سفارش باشد. مشمولِ مالیات است. */
+        var installationFee = CloudPricing.InstallationFee(settings, lines.Any(l => l.Item.CloudMonths == 0));
+
+        var tax = Money.Round((afterCampaign - discountToman + installationFee) * (taxBps / 10_000m));
+        var total = afterCampaign - discountToman + installationFee + tax;
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         try
@@ -206,6 +216,7 @@ public sealed class OrderService : IOrderService
                 DiscountToman = discountToman,
                 TaxToman = tax,
                 TotalToman = total,
+                InstallationFeeToman = installationFee,
                 Currency = "IRT",
                 DiscountCode = discount?.Code,
                 PlacedAt = now,
@@ -239,7 +250,8 @@ public sealed class OrderService : IOrderService
                     DiscountPercent = line.Quote.PercentOff,
                     DiscountToman = line.DiscountPerUnit * line.Item.Quantity,
                     CampaignTitle = line.Quote.Title,
-                    CampaignId = line.Quote.CampaignId
+                    CampaignId = line.Quote.CampaignId,
+                    CloudMonths = line.Item.CloudMonths
                 });
             }
 
@@ -482,7 +494,26 @@ public sealed class OrderService : IOrderService
 
             decimal unit;
 
-            if (line.UnitPriceToman is { } manualPrice)
+            /* قلمِ ابری: قیمت از خودِ محصول؛ مبلغِ توافقیِ مدیر مقدم است، چون
+               فروشِ تلفنی اغلب با تخفیفِ ویژه بسته می‌شود. */
+            if (line.CloudMonths != 0)
+            {
+                if (!CloudPricing.IsValid(line.CloudMonths))
+                    throw new BadRequestException("دورهٔ ابریِ نامعتبر در اقلامِ سفارش.", "cloud_period_invalid");
+
+                if (!product.CloudEnabled)
+                    throw new BusinessRuleException(
+                        $"ماژولِ «{product.Name}» نسخهٔ ابری ندارد.", "cloud_not_available");
+
+                unit = line.UnitPriceToman is { } cloudManual
+                    ? Math.Max(0, cloudManual)
+                    : CloudPricing.UnitPrice(product, line.CloudMonths);
+
+                if (unit <= 0 && line.UnitPriceToman is null)
+                    throw new BusinessRuleException(
+                        $"قیمتِ اشتراکِ ابریِ «{product.Name}» ثبت نشده است.", "cloud_price_missing");
+            }
+            else if (line.UnitPriceToman is { } manualPrice)
             {
                 // مبلغِ توافقیِ مدیر — همان ملاک است.
                 unit = Math.Max(0, manualPrice);
@@ -559,8 +590,13 @@ public sealed class OrderService : IOrderService
         }
 
         var discountToman = discount is null ? 0m : Money.Round(afterCampaign * (discount.PercentOff / 100m));
-        var tax = Money.Round((afterCampaign - discountToman) * (taxBps / 10_000m));
-        var total = afterCampaign - discountToman + tax;
+
+        /* هزینهٔ نصب: در سفارشِ دستی هم همان قاعده — یک‌بار، اگر روشن باشد و
+           ردیفی لوکال (غیرِابری) در فاکتور باشد. */
+        var installationFee = CloudPricing.InstallationFee(settings, lines.Any(l => l.Input.CloudMonths == 0));
+
+        var tax = Money.Round((afterCampaign - discountToman + installationFee) * (taxBps / 10_000m));
+        var total = afterCampaign - discountToman + installationFee + tax;
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         try
@@ -578,6 +614,7 @@ public sealed class OrderService : IOrderService
                 DiscountToman = discountToman,
                 TaxToman = tax,
                 TotalToman = total,
+                InstallationFeeToman = installationFee,
                 Currency = "IRT",
                 DiscountCode = discount?.Code,
                 PlacedAt = now,

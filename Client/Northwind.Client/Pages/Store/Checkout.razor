@@ -208,9 +208,29 @@
                                 <div class="between">
                                     <div>
                                         <div class="heavy" style="font-size:var(--fs-sm)">@item.ProductName</div>
-                                        <div class="tiny muted">@item.PlanName · @Helpers.Fa.Num(item.Quantity) عدد</div>
+                                        <div class="tiny muted">
+                                            @item.PlanName · @Helpers.Fa.Num(item.Quantity) عدد
+                                            @if (!string.IsNullOrWhiteSpace(item.CloudLabel))
+                                            {
+                                                <span class="badge badge--neutral badge--sm" style="margin-inline-start:6px">
+                                                    <Icon Name="server" Size="11" /> @item.CloudLabel
+                                                </span>
+                                            }
+                                        </div>
                                     </div>
                                     <span class="num heavy">@Helpers.Fa.Money(item.LineTotalToman)</span>
+                                </div>
+                            }
+
+                            @* هزینهٔ نصب: یک‌بار بر فاکتور، فقط اگر قلمِ لوکال باشد. *@
+                            @if (Cart.Cart.InstallationFeeToman > 0)
+                            {
+                                <div class="between">
+                                    <div>
+                                        <div class="heavy" style="font-size:var(--fs-sm)">هزینهٔ نصب و راه‌اندازی</div>
+                                        <div class="tiny muted">نسخهٔ لوکال — یک‌بار بر فاکتور</div>
+                                    </div>
+                                    <span class="num heavy">@Helpers.Fa.Money(Cart.Cart.InstallationFeeToman)</span>
                                 </div>
                             }
                         </div>
@@ -298,6 +318,13 @@
                     {
                         <div class="summary__row" style="color:var(--ok-600)">
                             <span>کدِ تخفیف</span><span class="num">−@Helpers.Fa.Money(Cart.Cart.DiscountToman)</span>
+                        </div>
+                    }
+                    @if (Cart.Cart.InstallationFeeToman > 0)
+                    {
+                        <div class="summary__row">
+                            <span>هزینهٔ نصب و راه‌اندازی <span class="tiny muted">(لوکال)</span></span>
+                            <span class="num">@Helpers.Fa.Money(Cart.Cart.InstallationFeeToman)</span>
                         </div>
                     }
                     <div class="summary__row"><span>مالیات</span><span class="num">@Helpers.Fa.Money(Cart.Cart.TaxToman)</span></div>

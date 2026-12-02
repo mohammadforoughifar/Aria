@@ -103,9 +103,29 @@
                                 @foreach (var item in inv.Order.Items)
                                 {
                                     <tr>
-                                        <td class="heavy">@item.ProductName <span class="muted" style="font-weight:400">— @item.PlanName</span></td>
+                                        <td class="heavy">
+                                            @item.ProductName
+                                            <span class="muted" style="font-weight:400">— @item.PlanName</span>
+                                            @if (item.CloudMonths is 1 or 12)
+                                            {
+                                                <div class="tiny muted">اشتراکِ ابری — @(item.CloudMonths == 12 ? "سالانه" : "ماهانه")</div>
+                                            }
+                                        </td>
                                         <td class="num">@Helpers.Fa.Num(item.Quantity)</td>
                                         <td class="num">@Helpers.Fa.Money(item.LineTotalToman)</td>
+                                    </tr>
+                                }
+
+                                @* هزینهٔ نصبِ نسخهٔ لوکال — یک‌بار بر فاکتور (دورِ ۵۶). *@
+                                @if (inv.Order?.InstallationFeeToman > 0)
+                                {
+                                    <tr>
+                                        <td class="heavy">
+                                            هزینهٔ نصب و راه‌اندازی
+                                            <div class="tiny muted">نسخهٔ لوکال — یک‌بار بر فاکتور</div>
+                                        </td>
+                                        <td class="num">@Helpers.Fa.Num(1)</td>
+                                        <td class="num">@Helpers.Fa.Money(inv.Order.InstallationFeeToman)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -139,7 +159,22 @@
     }
     private async Task Go(int p) { current = p; await Load(); }
 
-    private void Open(InvoiceDto inv) => selected = inv;
+    /// <summary>
+    /// مودالِ فاکتور با نسخهٔ فهرستی باز می‌شود و همان لحظه جزئیاتِ کامل
+    /// (اقلام، تخفیف‌ها و هزینهٔ نصب) از سرور خوانده و جایگزین می‌شود؛ اگر
+    /// خواندن شکست بخورد، همان نسخهٔ فهرستی می‌ماند.
+    /// </summary>
+    private async Task Open(InvoiceDto inv)
+    {
+        selected = inv;
+
+        try
+        {
+            var full = await Api.GetInvoiceAsync(inv.Id);
+            if (full is not null && selected?.Id == inv.Id) selected = full;
+        }
+        catch { /* فهرست همچنان نمایش داده می‌شود */ }
+    }
 
     private void Download()
     {

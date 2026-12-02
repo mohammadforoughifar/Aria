@@ -335,7 +335,10 @@ public sealed class ProductService : IProductService
             Requirements = input.SystemRequirements,
             Gallery = input.Gallery,
             DemoVideoUrl = demoVideoUrl,
-            CategoryId = input.CategoryId
+            CategoryId = input.CategoryId,
+            CloudEnabled = input.CloudEnabled,
+            CloudMonthlyPriceToman = Math.Max(0, input.CloudMonthlyPriceToman),
+            CloudAnnualPriceToman = Math.Max(0, input.CloudAnnualPriceToman)
         };
 
         _db.Products.Add(product);
@@ -374,6 +377,9 @@ public sealed class ProductService : IProductService
         product.Gallery = input.Gallery;
         product.DemoVideoUrl = demoVideoUrl;
         product.CategoryId = input.CategoryId;
+        product.CloudEnabled = input.CloudEnabled;
+        product.CloudMonthlyPriceToman = Math.Max(0, input.CloudMonthlyPriceToman);
+        product.CloudAnnualPriceToman = Math.Max(0, input.CloudAnnualPriceToman);
 
         await _db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);

@@ -94,6 +94,15 @@
                                 </div>
                             }
 
+                            @* نسخهٔ ابری (دورِ ۵۶): ردیف‌هایِ اشتراکی برچسبِ دوره می‌گیرند. *@
+                            @if (!string.IsNullOrWhiteSpace(item.CloudLabel))
+                            {
+                                <div class="config-pill" style="margin-top:6px">
+                                    <Icon Name="server" Size="12" />
+                                    <span>@item.CloudLabel</span>
+                                </div>
+                            }
+
                             @* پیکربندیِ انتخابیِ مشتری رویِ صفحهٔ نرم‌افزارها *@
                             @if (!string.IsNullOrWhiteSpace(item.ConfigurationSummary))
                             {
@@ -164,6 +173,18 @@
                         <div class="summary__row" style="color:var(--ok-600)">
                             <span>کدِ تخفیف (@CartState.Cart.DiscountCode)</span>
                             <span class="num">−@Helpers.Fa.Money(CartState.Cart.DiscountToman)</span>
+                        </div>
+                    }
+
+                    @* هزینهٔ نصبِ نسخهٔ لوکال — یک‌بار بر فاکتور (دورِ ۵۶). *@
+                    @if (CartState.Cart.InstallationFeeToman > 0)
+                    {
+                        <div class="summary__row">
+                            <span>
+                                هزینهٔ نصب و راه‌اندازی
+                                <span class="tiny muted">(نسخهٔ لوکال)</span>
+                            </span>
+                            <span class="num">@Helpers.Fa.Money(CartState.Cart.InstallationFeeToman)</span>
                         </div>
                     }
 

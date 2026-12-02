@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Northwind.Core.Services.Common;
 using Northwind.Core.Services.Security;
 using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Entities.Commerce;
@@ -51,6 +52,11 @@ public static class DemoSeeder
                 HeroHeadline = "نرم‌افزارهایِ یکپارچه روی یک پایگاه داده",
                 HeroSubheading = "از حسابداری و فروش تا منابعِ انسانی — یک اکوسیستم، یک زبانِ مشترک.",
                 TaxRateBps = 900,
+                /* هزینهٔ نصبِ نسخهٔ لوکال (دورِ ۵۶): در دادهٔ نمونه روشن است تا
+                   رفتارِ فاکتور در همان اجرایِ اول دیده شود؛ مدیر می‌تواند
+                   خاموشش کند. */
+                InstallationFeeEnabled = true,
+                InstallationFeeToman = 12_000_000,
                 TrialDays = 14,
                 MaintenanceMode = false,
                 Announcement = "ارسال رایگانِ لایسنسِ آزمایشی تا پایانِ ماه",
@@ -116,6 +122,13 @@ public static class DemoSeeder
                     IsActive = true,
                     TrialDays = spec.Trial,
                     Popularity = (int)(100 - index * 6),
+                    /* اشتراکِ ابری (دورِ ۵۶): رویِ همهٔ ماژول‌ها روشن است تا
+                       انتخابِ «لوکال / ابری» در صفحهٔ محصول دیده شود. مبلغِ
+                       نمونه ساده و قابلِ فهم: ماهانه ۳٪ قیمتِ پایه و سالانه
+                       ۲۵٪ آن (یعنی دو ماه هدیه نسبت به پرداختِ ماهانه). */
+                    CloudEnabled = true,
+                    CloudMonthlyPriceToman = Money.Round(spec.Price * 0.03m),
+                    CloudAnnualPriceToman = Money.Round(spec.Price * 0.25m),
                     CategoryId = categories[spec.Cat].Id,
                     Features = new List<string>
                     {

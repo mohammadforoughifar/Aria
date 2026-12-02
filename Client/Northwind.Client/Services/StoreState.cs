@@ -13,6 +13,10 @@ public sealed class CartLine
     public string SessionKey { get; set; } = "";
     public string PlanId { get; set; } = "";
     public int Quantity { get; set; } = 1;
+
+    /// <summary>دورهٔ ابری: ۰ لوکال، ۱ ماهانه، ۱۲ سالانه (حالتِ نمایشی).</summary>
+    public int CloudMonths { get; set; }
+
     public DateTime CreatedAt { get; set; } = System.DateTime.UtcNow;
 }
 

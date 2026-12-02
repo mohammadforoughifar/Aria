@@ -162,7 +162,11 @@ public sealed record SiteSettingsViewModel(
     /// <summary>نشانیِ لوگویِ بارگذاری‌شده (زیرِ /files)؛ خالی = لوگویِ پیش‌فرض.</summary>
     string? LogoUrl = null,
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
-    string SupportHours = "");
+    string SupportHours = "",
+    /// <summary>هزینهٔ نصبِ نسخهٔ لوکال روشن است؟ (دورِ ۵۶)</summary>
+    bool InstallationFeeEnabled = false,
+    /// <summary>مبلغِ هزینهٔ نصب به تومان.</summary>
+    decimal InstallationFeeToman = 0);
 
 public sealed class SiteSettingsInput
 {
@@ -185,6 +189,15 @@ public sealed class SiteSettingsInput
 
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
     [MaxLength(600)] public string SupportHours { get; set; } = "";
+
+    /* -------------------- هزینهٔ نصبِ نسخهٔ لوکال (دورِ ۵۶) -------------------- */
+
+    /// <summary>کلیدِ فعال/غیرفعالِ هزینهٔ نصب؛ خاموش یعنی هیچ فاکتوری آن را نمی‌گیرد.</summary>
+    public bool InstallationFeeEnabled { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ErrorMessage = "هزینهٔ نصب باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
+    public decimal InstallationFeeToman { get; set; }
 }
 
 /* ============================== داشبورد ============================== */

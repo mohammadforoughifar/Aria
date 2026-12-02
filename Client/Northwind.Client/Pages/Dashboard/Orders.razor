@@ -117,6 +117,13 @@
                         </div>
                     }
                     <div class="kv__item"><span class="kv__k">کدِ تخفیف</span><span class="kv__v num">@Helpers.Fa.Money(order.DiscountToman)</span></div>
+                    @if (order.InstallationFeeToman > 0)
+                    {
+                        <div class="kv__item">
+                            <span class="kv__k">هزینهٔ نصب <span class="tiny muted">(لوکال)</span></span>
+                            <span class="kv__v num">@Helpers.Fa.Money(order.InstallationFeeToman)</span>
+                        </div>
+                    }
                     <div class="kv__item"><span class="kv__k">روش پرداخت</span><span class="kv__v">@(order.Payment?.Method ?? "—")</span></div>
                     <div class="kv__item"><span class="kv__k">شمارهٔ تراکنش</span><span class="kv__v num--lat" style="font-size:var(--fs-xs)">@(order.Payment?.TransactionRef ?? "—")</span></div>
                 </div>
@@ -139,7 +146,15 @@
                                                 <div class="tiny muted">کمپین: @item.CampaignTitle</div>
                                             }
                                         </td>
-                                        <td class="small muted">@item.PlanName</td>
+                                        <td class="small muted">
+                                            @item.PlanName
+                                            @if (item.CloudMonths is 1 or 12)
+                                            {
+                                                <div class="tiny" style="color:var(--ac-700,var(--brand-700))">
+                                                    اشتراکِ ابری — @(item.CloudMonths == 12 ? "سالانه" : "ماهانه")
+                                                </div>
+                                            }
+                                        </td>
                                         <td class="num">@Helpers.Fa.Num(item.Quantity)</td>
                                         <td class="num">
                                             @if (item.DiscountPercent > 0 && item.UnitPriceBeforeDiscountToman > item.UnitPriceToman)

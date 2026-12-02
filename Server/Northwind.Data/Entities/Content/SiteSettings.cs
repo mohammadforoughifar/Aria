@@ -37,6 +37,17 @@ public class SiteSettings
     public int TaxRateBps { get; set; } = 900;
 
     public int TrialDays { get; set; } = 14;
+
+    /* -------------------- هزینهٔ نصب و راه‌اندازی (دورِ ۵۶) --------------------
+       نسخهٔ لوکال (نصب رویِ سرورِ خودِ مشتری) هزینهٔ نصب دارد: حضورِ کارشناس،
+       استقرار و انتقالِ داده. مدیر از پنل، مبلغ را می‌گذارد و با کلیدِ
+       «فعال/غیرفعال» آن را روشن یا خاموش می‌کند — یک‌بار بر هر فاکتور
+       (اگر سفارش حداقل یک ردیفِ لوکال داشته باشد).                       */
+
+    public bool InstallationFeeEnabled { get; set; }
+
+    /// <summary>مبلغِ هزینهٔ نصب به تومان (فقط وقتی <see cref="InstallationFeeEnabled"/> روشن است).</summary>
+    public decimal InstallationFeeToman { get; set; }
     public bool MaintenanceMode { get; set; }
     public string? Announcement { get; set; }
 

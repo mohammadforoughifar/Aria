@@ -114,6 +114,31 @@ public sealed class CartService : ICartService
         var category = product.Category
             ?? throw new BadRequestException("این ماژول به هیچ دسته‌ای وصل نیست.", "category_missing");
 
+        /* فروشِ ابری (دورِ ۵۶): فقط سه دورهٔ مجاز، فقط برایِ محصولی که مدیر
+           برایش قیمتِ ابری گذاشته است. قیمت را همین‌جا از خودِ محصول می‌خوانیم،
+           هرگز از ورودیِ کلاینت.                                              */
+        var cloudMonths = input.CloudMonths;
+
+        if (!CloudPricing.IsValid(cloudMonths))
+            throw new BadRequestException(
+                "دورهٔ خریدِ ابری نامعتبر است؛ فقط «ماهانه»، «سالانه» یا «نصبِ لوکال» پذیرفته می‌شود.",
+                "cloud_period_invalid");
+
+        var cloudPrice = 0m;
+        if (cloudMonths != 0)
+        {
+            if (!product.CloudEnabled)
+                throw new BusinessRuleException(
+                    "این محصول به‌صورتِ ابری ارائه نمی‌شود.", "cloud_not_available");
+
+            cloudPrice = CloudPricing.UnitPrice(product, cloudMonths);
+
+            if (cloudPrice <= 0)
+                throw new BusinessRuleException(
+                    "قیمتِ اشتراکِ ابریِ این محصول ثبت نشده است؛ با پشتیبانی تماس بگیرید.",
+                    "cloud_price_missing");
+        }
+
         var selection = new ModuleSelection
         {
             ProductId = product.Id,
@@ -137,12 +162,16 @@ public sealed class CartService : ICartService
             && c.ConfiguredUnitPriceToman != null
             && c.Users == price.Users
             && c.ExtraCompanies == price.ExtraCompanies
-            && c.IncludeMobile == price.IncludeMobile, ct);
+            && c.IncludeMobile == price.IncludeMobile
+            && c.CloudMonths == cloudMonths, ct);
+
+        // قیمتِ ردیف: ابری = قیمتِ دوره؛ لوکال = همان قیمتِ پیکربندی.
+        var unitPrice = cloudMonths != 0 ? cloudPrice : price.TotalToman;
 
         if (existing is not null)
         {
             existing.Quantity = Math.Min(99, existing.Quantity + input.Quantity);
-            existing.ConfiguredUnitPriceToman = price.TotalToman;   // اگر مدیر قیمت را عوض کرده باشد
+            existing.ConfiguredUnitPriceToman = unitPrice;   // اگر مدیر قیمت را عوض کرده باشد
         }
         else
         {
@@ -155,7 +184,8 @@ public sealed class CartService : ICartService
                 Users = price.Users,
                 ExtraCompanies = price.ExtraCompanies,
                 IncludeMobile = price.IncludeMobile,
-                ConfiguredUnitPriceToman = price.TotalToman
+                ConfiguredUnitPriceToman = unitPrice,
+                CloudMonths = cloudMonths
             });
         }
     }
@@ -231,13 +261,14 @@ public sealed class CartService : ICartService
         var discount = await ValidateDiscountAsync(code, remainder, ct);
 
         var discountToman = discount is null ? 0m : Money.Round(remainder * (discount.PercentOff / 100m));
-        var tax = await TaxAsync(remainder - discountToman, ct);
+        var taxable = remainder - discountToman + cart.InstallationFeeToman;
+        var tax = await TaxAsync(taxable, ct);
 
         return cart with
         {
             DiscountToman = discountToman,
             TaxToman = tax,
-            TotalToman = remainder - discountToman + tax,
+            TotalToman = taxable + tax,
             DiscountCode = discount?.Code
         };
     }
@@ -309,15 +340,26 @@ public sealed class CartService : ICartService
         {
             var product = i.Plan!.Product!;
 
-            // ردیفِ پیکربندی‌شده قیمتِ خودش را دارد؛ ردیفِ طرح‌محور از Plan.
-            var baseUnit = i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
+            /* قیمتِ واحد: دورهٔ ابری از خودِ محصول خوانده می‌شود (اگر مدیر
+               قیمت را عوض کرده باشد، سبد هم همان را نشان می‌دهد)؛ لوکال از
+               پیکربندی یا از طرحِ قیمت.                                    */
+            var baseUnit = i.CloudMonths != 0
+                ? CloudPricing.UnitPrice(product, i.CloudMonths)
+                : i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
+
+            if (i.CloudMonths != 0 && baseUnit <= 0)
+                baseUnit = i.ConfiguredUnitPriceToman ?? 0m;   // عکسِ لحظهٔ افزودن به سبد
 
             var quote = quotes.TryGetValue(product.Id, out var q) && q.HasDiscount
                 ? q
                 : CampaignQuote.None(baseUnit);
 
+            /* برچسبِ ابری در فیلدِ جدا (CloudLabel) می‌رود؛ خلاصهٔ پیکربندی فقط
+               برایِ ردیفِ لوکالِ قیمت‌گذاری‌شده پر می‌شود تا در سبد دوبار
+               تکرار نشود.                                                    */
             string? summary = null;
-            if (i.ConfiguredUnitPriceToman is not null)
+
+            if (i.CloudMonths == 0 && i.ConfiguredUnitPriceToman is not null)
             {
                 var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
                 if (i.ExtraCompanies > 0)
@@ -337,7 +379,8 @@ public sealed class CartService : ICartService
                 product.Category?.Name,
                 baseUnit, baseUnit * i.Quantity,
                 quote.PercentOff, quote.DiscountPerUnitToman * i.Quantity,
-                quote.Title, quote.EndsAt));
+                quote.Title, quote.EndsAt,
+                i.CloudMonths, CloudPricing.Label(i.CloudMonths)));
         }
 
         var subtotal = rows.Sum(r => r.LineBaseTotalToman);
@@ -356,7 +399,15 @@ public sealed class CartService : ICartService
             discount = await ValidateDiscountAsync(discountCode, remainder, ct);
 
         var discountToman = discount is null ? 0m : Money.Round(remainder * (discount.PercentOff / 100m));
-        var tax = await TaxAsync(remainder - discountToman, ct);
+
+        /* هزینهٔ نصب و راه‌اندازی: یک‌بار بر فاکتور، فقط اگر ردیفِ لوکال باشد و
+           مدیر آن را روشن کرده باشد. مشمولِ مالیات است، پس پیش از Tax اضافه
+           می‌شود؛ ولی در Subtotal نمی‌آید تا جمعِ ردیف‌ها با جمعِ سبد بخوانَد. */
+        var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
+        var installationFee = CloudPricing.InstallationFee(settings, priced.Any(i => i.CloudMonths == 0));
+
+        var taxable = remainder - discountToman + installationFee;
+        var tax = await TaxAsync(taxable, ct);
 
         return new CartViewModel(
             CartIdFor(sessionKey, userId),
@@ -365,11 +416,13 @@ public sealed class CartService : ICartService
             subtotal,
             discountToman,
             tax,
-            remainder - discountToman + tax,
+            taxable + tax,
             discount?.Code,
             "IRT",
             campaignDiscount,
-            campaignTitle);
+            campaignTitle,
+            true,
+            installationFee);
     }
 
     private async Task<DiscountCode?> ValidateDiscountAsync(string code, decimal subtotal, CancellationToken ct)

@@ -44,7 +44,9 @@ public sealed class StoreApiRouter : IStoreApi
             maintenanceMode = settings.MaintenanceMode,
             announcement = settings.Announcement,
             logoUrl = settings.LogoUrl,
-            supportHours = settings.SupportHours
+            supportHours = settings.SupportHours,
+            installationFeeEnabled = settings.InstallationFeeEnabled,
+            installationFeeToman = settings.InstallationFeeToman
         });
         return ToSettings(saved);
     }
@@ -354,6 +356,7 @@ public sealed class StoreApiRouter : IStoreApi
             users = selection.Users,
             extraCompanies = selection.ExtraCompanies,
             includeMobile = selection.IncludeMobile,
+            cloudMonths = selection.CloudMonths,
             sessionKey
         });
 
@@ -1332,7 +1335,8 @@ public sealed class StoreApiRouter : IStoreApi
     private static SiteSettingsDto ToSettings(V1Settings s) => new(
         s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone,
         s.HeroHeadline, s.HeroSubheading, s.TaxRateBps, s.TrialDays,
-        s.MaintenanceMode, s.Announcement, s.LogoUrl, s.SupportHours);
+        s.MaintenanceMode, s.Announcement, s.LogoUrl, s.SupportHours,
+        s.InstallationFeeEnabled, s.InstallationFeeToman);
 
     private static CategoryDto ToCategory(V1Category c) => new(
         c.Id.ToString(), c.Name, c.Slug, c.Description, c.Icon, c.ProductCount,
@@ -1383,7 +1387,8 @@ public sealed class StoreApiRouter : IStoreApi
         d.Reviews.Select(ToReview).ToList(),
         d.CategoryIcon,
         d.DiscountPercent, d.FinalPriceToman, d.CampaignTitle, d.CampaignEndsAt,
-        d.IsBundle, d.BundleDiscountMode);
+        d.IsBundle, d.BundleDiscountMode,
+        d.CloudEnabled, d.CloudMonthlyPriceToman, d.CloudAnnualPriceToman);
 
     private static PlanDto ToPlan(V1Plan p) => new(
         p.Id.ToString(), p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats,
@@ -1407,9 +1412,10 @@ public sealed class StoreApiRouter : IStoreApi
             i.Users, i.ExtraCompanies, i.IncludeMobile,
             i.ConfigurationSummary, i.CategoryIcon, i.CategorySlug, i.CategoryName,
             i.BaseUnitPriceToman, i.LineBaseTotalToman, i.DiscountPercent, i.LineDiscountToman,
-            i.CampaignTitle, i.CampaignEndsAt)).ToList(),
+            i.CampaignTitle, i.CampaignEndsAt, i.CloudMonths, i.CloudLabel)).ToList(),
         c.ItemCount, c.SubtotalToman, c.DiscountToman, c.TaxToman, c.TotalToman,
-        c.DiscountCode, c.Currency, c.CampaignDiscountToman, c.CampaignTitle);
+        c.DiscountCode, c.Currency, c.CampaignDiscountToman, c.CampaignTitle,
+        c.InstallationFeeToman);
 
     /// <summary>خطایِ آخرین عملیات (مثلاً رمزِ فعلیِ نادرست).</summary>
     public string? LastError { get; private set; }
@@ -1429,7 +1435,8 @@ public sealed class StoreApiRouter : IStoreApi
 
     private static InvoiceDto ToInvoice(V1Invoice i) => new(
         i.Id.ToString(), i.InvoiceNumber, i.OrderId.ToString(), i.Status,
-        i.IssuedAt, i.DueAt, i.TotalToman, i.TaxToman, null);
+        i.IssuedAt, i.DueAt, i.TotalToman, i.TaxToman,
+        i.Order is null ? null : ToOrder(i.Order));
 
     private static DownloadDto ToDownload(V1Download d) => new(
         d.Id.ToString(), d.ProductId.ToString(), d.ProductName, d.ProductSlug,
@@ -1498,7 +1505,8 @@ public sealed class StoreApiRouter : IStoreApi
             i.Id.ToString(), i.ProductId.ToString(), i.PlanId.ToString(), i.ProductName,
             i.PlanName, i.BillingType, i.UnitPriceToman, i.Quantity, i.LineTotalToman,
             i.Users, i.ExtraCompanies, i.IncludeMobile, i.Configuration,
-            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle)).ToList(),
+            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle,
+            i.CloudMonths)).ToList(),
         o.Payment is null ? null : new PaymentDto(
             o.Payment.Id.ToString(), o.Payment.OrderId.ToString(), o.Payment.Provider,
             o.Payment.Method, o.Payment.AmountToman, o.Payment.Status,
@@ -1507,7 +1515,7 @@ public sealed class StoreApiRouter : IStoreApi
             o.Invoice.Id.ToString(), o.Invoice.InvoiceNumber, o.Invoice.OrderId.ToString(),
             o.Invoice.Status, o.Invoice.IssuedAt, o.Invoice.DueAt,
             o.Invoice.TotalToman, o.Invoice.TaxToman, null),
-        o.CampaignDiscountToman);
+        o.CampaignDiscountToman, o.InstallationFeeToman);
 
     /* --------------------------- کمپینِ تخفیف --------------------------- */
 

@@ -36,4 +36,10 @@ public class CartItem : EntityBase
     /// قدیمیِ طرح‌هایِ قیمت آمده و قیمتش از <c>Plan.PriceToman</c> خوانده می‌شود.
     /// </summary>
     public decimal? ConfiguredUnitPriceToman { get; set; }
+
+    /// <summary>
+    /// دورهٔ خریدِ ابری به ماه: ۰ = نصبِ لوکال (پیش‌فرض)، ۱ = اشتراکِ ماهانه،
+    /// ۱۲ = اشتراکِ سالانه. هر مقدارِ دیگری نامعتبر است و در سرویس رد می‌شود.
+    /// </summary>
+    public int CloudMonths { get; set; }
 }

@@ -17,7 +17,11 @@ public sealed record CartItemViewModel(
     // BaseUnitPriceToman قیمتِ پیش از تخفیف؛ صفر یعنی تخفیفی رویِ این ردیف نیست.
     decimal BaseUnitPriceToman = 0, decimal LineBaseTotalToman = 0,
     int DiscountPercent = 0, decimal LineDiscountToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    /// <summary>دورهٔ ابری: ۰ لوکال، ۱ ماهانه، ۱۲ سالانه (دورِ ۵۶).</summary>
+    int CloudMonths = 0,
+    /// <summary>برچسبِ آمادهٔ ابری؛ خالی یعنی نصبِ لوکال.</summary>
+    string? CloudLabel = null);
 
 /// <summary>
 /// سبدِ خرید. معنایِ اعداد عمداً صریح است تا هیچ‌جا دوباره‌شماری نشود:
@@ -33,7 +37,9 @@ public sealed record CartViewModel(
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
     string? DiscountCode, string Currency,
     decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
-    bool CampaignStacksWithCodes = true);
+    bool CampaignStacksWithCodes = true,
+    /// <summary>هزینهٔ نصب و راه‌اندازیِ لوکال — یک‌بار بر فاکتور، و جزوِ مبلغِ مشمولِ مالیات.</summary>
+    decimal InstallationFeeToman = 0);
 
 /// <summary>
 /// افزودن به سبد، دو مسیر دارد:
@@ -52,6 +58,13 @@ public sealed class AddToCartInput
 
     [Range(1, 99, ErrorMessage = "تعداد باید بین ۱ و ۹۹ باشد.")]
     public int Quantity { get; set; } = 1;
+
+    /// <summary>
+    /// خریدِ نسخهٔ ابری: ۰ = نصبِ لوکال (پیش‌فرض)، ۱ = اشتراکِ ماهانه،
+    /// ۱۲ = اشتراکِ سالانه. فقط برایِ محصولی معنا دارد که در پنل
+    /// <c>CloudEnabled</c> داشته باشد؛ وگرنه سرور خطایِ روشن می‌دهد.
+    /// </summary>
+    public int CloudMonths { get; set; }
 
     /* ------------------------- پیکربندیِ ماژول ------------------------- */
 
@@ -181,6 +194,12 @@ public sealed class ManualOrderLineInput
     public bool IncludeMobile { get; set; }
 
     /// <summary>
+    /// دورهٔ ابریِ همین قلم در سفارشِ دستی: ۰ = لوکال، ۱ = ماهانه، ۱۲ = سالانه.
+    /// خالی‌بودن یعنی لوکال.
+    /// </summary>
+    public int CloudMonths { get; set; }
+
+    /// <summary>
     /// مبلغِ واحدِ توافقی (تومان). خالی یعنی «با موتورِ قیمتِ سایت حساب کن»؛
     /// صفر یعنی «رایگان/هدیه».
     /// </summary>
@@ -202,7 +221,9 @@ public sealed record OrderItemViewModel(
     string? Configuration = null,
     // عکسِ لحظه‌ایِ تخفیفِ کمپین — تاریخچهٔ کارتابلِ مشتری و مدیر
     decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,
-    decimal DiscountToman = 0, string? CampaignTitle = null);
+    decimal DiscountToman = 0, string? CampaignTitle = null,
+    /// <summary>دورهٔ ابری در لحظهٔ خرید: ۰ لوکال، ۱ ماهانه، ۱۲ سالانه.</summary>
+    int CloudMonths = 0);
 
 public sealed record OrderViewModel(
     Guid Id, string OrderNumber, Guid UserId, string? CustomerName, string? CustomerEmail,
@@ -211,7 +232,9 @@ public sealed record OrderViewModel(
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
     string? Notes, IReadOnlyList<OrderItemViewModel> Items,
     PaymentViewModel? Payment, InvoiceViewModel? Invoice,
-    decimal CampaignDiscountToman = 0);
+    decimal CampaignDiscountToman = 0,
+    /// <summary>هزینهٔ نصب و راه‌اندازیِ ثبت‌شده در همین سفارش.</summary>
+    decimal InstallationFeeToman = 0);
 
 public sealed class UpdateOrderStatusInput
 {

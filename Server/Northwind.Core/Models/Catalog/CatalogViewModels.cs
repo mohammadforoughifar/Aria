@@ -112,7 +112,12 @@ public sealed record ProductDetailViewModel(
     /// <summary>پکِ سازمانی است؟ (دستهٔ bundles)</summary>
     bool IsBundle = false,
     /// <summary>نحوهٔ تخفیفِ پک: <c>WholePack</c> یا <c>MemberModules</c>.</summary>
-    string? BundleDiscountMode = null);
+    string? BundleDiscountMode = null,
+    /* -------------------------- فروشِ ابری (دورِ ۵۶) -------------------------- */
+    /// <summary>این محصول به‌صورتِ اشتراکِ ابری هم فروخته می‌شود؟</summary>
+    bool CloudEnabled = false,
+    decimal CloudMonthlyPriceToman = 0,
+    decimal CloudAnnualPriceToman = 0);
 
 public sealed class ProductInput
 {
@@ -145,6 +150,19 @@ public sealed class ProductInput
     public bool IsActive { get; set; } = true;
 
     [Range(0, 365)] public int TrialDays { get; set; } = 14;
+
+    /* -------------------------- فروشِ ابری (دورِ ۵۶) --------------------------
+       قیمت‌ها فقط از پنل می‌آیند؛ کلاینت هیچ عددی را تعیین نمی‌کند. اگر
+       CloudEnabled خاموش باشد، گزینهٔ ابری در صفحهٔ محصول دیده نمی‌شود.       */
+    public bool CloudEnabled { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ErrorMessage = "قیمتِ ابریِ ماهانه باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
+    public decimal CloudMonthlyPriceToman { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ErrorMessage = "قیمتِ ابریِ سالانه باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
+    public decimal CloudAnnualPriceToman { get; set; }
     public int Popularity { get; set; }
 
     public List<string> Features { get; set; } = new();

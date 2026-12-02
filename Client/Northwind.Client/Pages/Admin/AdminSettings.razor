@@ -135,6 +135,36 @@ else
                 </div>
             </section>
 
+            @* هزینهٔ نصب و راه‌اندازیِ نسخهٔ لوکال (دورِ ۵۶): یک مبلغِ ثابت،
+               یک‌بار بر هر فاکتوری که دست‌کم یک قلمِ نصبِ لوکال دارد. کلیدِ
+               خاموش، خطِ هزینه را از فاکتور و سبد کاملاً برمی‌دارد. *@
+            <section class="card card--pad">
+                <div class="section-label">هزینهٔ نصبِ نسخهٔ لوکال</div>
+                <div class="stack-4" style="margin-top:var(--sp-2)">
+                    <Switch @bind-Value="f.InstallationFeeEnabled"
+                            Text="هزینهٔ نصب در فاکتورها نمایش داده شود" />
+
+                    <label class="field">
+                        <span class="field__label">مبلغِ هزینهٔ نصب (تومان)</span>
+                        <input class="input input--ltr" style="text-align:left" type="number"
+                               min="0" step="10000" @bind="f.InstallationFeeToman"
+                               disabled="@(!f.InstallationFeeEnabled)" />
+                        <span class="field__hint">
+                            یک‌بار بر هر سفارش، فقط اگر دست‌کم یک قلمِ نصبِ لوکال داشته باشد.
+                            مشمولِ مالیات است و جدا از جمعِ اقلام نشان داده می‌شود.
+                        </span>
+                    </label>
+
+                    @if (f.InstallationFeeEnabled && f.InstallationFeeToman <= 0)
+                    {
+                        <div class="alert alert--warn" role="status">
+                            <Icon Name="alert" Size="15" />
+                            <span>مبلغ صفر است؛ خطِ هزینه رویِ فاکتور می‌آید ولی ۰ تومان نشان می‌دهد.</span>
+                        </div>
+                    }
+                </div>
+            </section>
+
             <section class="card card--pad">
                 <div class="section-label">وضعیتِ عملیاتی</div>
                 <div class="stack-4" style="margin-top:var(--sp-2)">
@@ -246,6 +276,10 @@ else
         public int TrialDays { get; set; }
         public bool MaintenanceMode { get; set; }
         public string Announcement { get; set; } = "";
+
+        /* ---------------- هزینهٔ نصبِ نسخهٔ لوکال (دورِ ۵۶) ---------------- */
+        public bool InstallationFeeEnabled { get; set; }
+        public decimal InstallationFeeToman { get; set; }
     }
 
     private decimal TaxPercent
@@ -264,6 +298,8 @@ else
             SupportPhone = s.SupportPhone, HeroHeadline = s.HeroHeadline, HeroSubheading = s.HeroSubheading,
             TaxRateBps = s.TaxRateBps, TrialDays = s.TrialDays,
             MaintenanceMode = s.MaintenanceMode, Announcement = s.Announcement ?? "",
+            InstallationFeeEnabled = s.InstallationFeeEnabled,
+            InstallationFeeToman = s.InstallationFeeToman,
         };
 
         dbStatus = await Api.GetDatabaseStatusAsync();
@@ -284,7 +320,8 @@ else
         await Api.UpdateSettingsAsync(new SiteSettingsDto(
             f.SiteName.Trim(), f.SupportEmail.Trim(), f.SalesEmail.Trim(), f.SupportPhone.Trim(),
             f.HeroHeadline, f.HeroSubheading, f.TaxRateBps, f.TrialDays,
-            f.MaintenanceMode, f.Announcement, f.LogoUrl, f.SupportHours));
+            f.MaintenanceMode, f.Announcement, f.LogoUrl, f.SupportHours,
+            f.InstallationFeeEnabled, f.InstallationFeeToman < 0 ? 0 : f.InstallationFeeToman));
 
         // آیکونِ تبِ مرورگر هم همان لحظه با لوگویِ تازه هم‌گام می‌شود.
         await Js.SetFaviconAsync(f.LogoUrl);
