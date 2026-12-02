@@ -34,6 +34,7 @@ public static class RealtimeScopes
     public const string Notifications = "notifications";
     public const string Reviews = "reviews";
     public const string Articles = "articles";
+    public const string Training = "training";
 }
 
 /// <summary>اعلانِ فوری — همان شکلی که سرور رویِ متدِ <c>notify</c> می‌فرستد.</summary>

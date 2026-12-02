@@ -132,6 +132,23 @@ public interface IStoreApi
 
     Task<InstallationDto> UpdateInstallationAsync(string id, UpdateInstallationDto input);
 
+    /* ------------------------- درخواستِ آموزش (دورِ ۶۴) ------------------------- */
+
+    /// <summary>ثبتِ درخواستِ دوره — مهمان هم می‌تواند (بدونِ ورود).</summary>
+    Task<TrainingRequestDto> CreateTrainingRequestAsync(CreateTrainingRequestDto input);
+
+    /// <summary>درخواست‌هایِ آموزشِ خودم (یادداشتِ داخلی در آن‌ها نیست).</summary>
+    Task<IReadOnlyList<TrainingRequestDto>> GetMyTrainingRequestsAsync();
+
+    Task<TrainingSummaryDto?> GetTrainingSummaryAsync();
+
+    Task<TrainingRequestDto> CancelTrainingRequestAsync(string id);
+
+    Task<Paged<TrainingRequestDto>> GetTrainingRequestsAsync(
+        int page = 1, int pageSize = 20, TrainingStatus? status = null, TrainingMode? mode = null, string? search = null);
+
+    Task<TrainingRequestDto> UpdateTrainingRequestAsync(string id, UpdateTrainingRequestDto input);
+
     /* ------------------------------ Reviews ------------------------------ */
     Task<Paged<ReviewDto>> GetReviewsAsync(int page = 1, int pageSize = 10, string? productId = null, ReviewStatus? status = null);
     Task<ReviewDto> CreateReviewAsync(NewReviewInput input);

@@ -273,3 +273,46 @@ public class InstallationRequestConfiguration : IEntityTypeConfiguration<Install
         b.HasIndex(x => new { x.UserId, x.CreatedAt }).HasDatabaseName("IX_Installations_User_Date");
     }
 }
+
+/// <summary>پیکربندیِ درخواستِ آموزش (دورِ ۶۴).</summary>
+public class TrainingRequestConfiguration : IEntityTypeConfiguration<TrainingRequest>
+{
+    public void Configure(EntityTypeBuilder<TrainingRequest> b)
+    {
+        b.ToTable("TrainingRequests", "dbo");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+
+        b.Property(x => x.RequestNumber).HasMaxLength(32).IsRequired();
+        b.HasIndex(x => x.RequestNumber).IsUnique().HasDatabaseName("IX_TrainingRequests_Number");
+
+        b.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+        b.Property(x => x.Phone).HasMaxLength(32).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(200);
+        b.Property(x => x.Company).HasMaxLength(200);
+        b.Property(x => x.City).HasMaxLength(80);
+        b.Property(x => x.Topic).HasMaxLength(160).IsRequired();
+        b.Property(x => x.Notes).HasMaxLength(1500);
+        b.Property(x => x.TrainerName).HasMaxLength(120);
+        b.Property(x => x.AdminNote).HasMaxLength(1500);
+        b.Property(x => x.QuotedPriceToman).HasColumnType("decimal(18,2)");
+
+        b.Property(x => x.PreferredAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.ScheduledAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.ContactedAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.CompletedAt).HasColumnType("datetime2(3)");
+
+        b.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        b.HasOne(x => x.Product)
+            .WithMany()
+            .HasForeignKey(x => x.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        b.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("IX_TrainingRequests_Status_Date");
+        b.HasIndex(x => new { x.UserId, x.CreatedAt }).HasDatabaseName("IX_TrainingRequests_User_Date");
+    }
+}

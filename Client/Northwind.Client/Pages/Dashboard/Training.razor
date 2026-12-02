@@ -1,0 +1,215 @@
+@page "/dashboard/training"
+@layout Components.Layout.DashboardLayout
+@implements IDisposable
+@inject Services.RealtimeService Realtime
+@inject Services.IStoreApi Api
+@inject Services.ToastService Toast
+@inject Services.AuthState Auth
+@using Northwind.Client.Services
+@using Northwind.Client.Services.V1
+
+<PageTitle>درخواست‌هایِ آموزشِ من — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">درخواست‌هایِ آموزشِ من</h1>
+        <p class="page-sub">
+            هر درخواستی که از صفحهٔ «آموزش» فرستاده‌اید این‌جاست: وضعیت، زمانِ قطعی، مدرس و مبلغِ اعلامی.
+            درخواستِ تازه هم از همین صفحه ثبت می‌شود.
+        </p>
+    </div>
+    <a class="btn btn--primary btn--sm" href="/training/request">
+        <Icon Name="plus" Size="14" /> درخواستِ آموزشِ تازه
+    </a>
+</div>
+
+@if (summary is not null)
+{
+    <div class="card card--pad" style="margin-bottom:var(--sp-4);background:var(--surface-sunk)">
+        <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-4)">
+            <span class="flag flag--warn"><Icon Name="clock" Size="12" /> @Helpers.Fa.Num(summary.New) در انتظارِ تماس</span>
+            <span class="flag flag--brand"><Icon Name="phone" Size="12" /> @Helpers.Fa.Num(summary.Contacted) تماس گرفته‌شده</span>
+            <span class="flag flag--ok"><Icon Name="calendar" Size="12" /> @Helpers.Fa.Num(summary.Scheduled) زمان‌بندی‌شده</span>
+            <span class="flag"><Icon Name="check" Size="12" /> @Helpers.Fa.Num(summary.Completed) برگزارشده</span>
+        </div>
+    </div>
+}
+
+@if (loading)
+{
+    <div class="stack-3">@for (var i = 0; i < 3; i++) { <Skeleton Kind="card" /> }</div>
+}
+else if (requests.Count == 0)
+{
+    <div class="card">
+        <EmptyState Icon="calendar" Title="درخواستِ آموزشی ثبت نشده"
+                    Text="برایِ تیمِ خودتان دوره بخواهید؛ کارشناسِ آکادمی سرفصل و زمان را با شما نهایی می‌کند." />
+        <div style="display:flex;justify-content:center;padding-bottom:var(--sp-6)">
+            <a class="btn btn--primary" href="/training/request"><Icon Name="calendar" Size="15" /> درخواستِ آموزش</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="stack-4">
+        @foreach (var r in requests)
+        {
+            <article class="card card--pad tr-item">
+                <div class="between tr-item__head">
+                    <div class="tr-item__title">
+                        <b class="tr-item__topic">@r.Topic</b>
+                        <div class="row-2 tiny muted" style="flex-wrap:wrap;gap:10px;margin-top:4px">
+                            <span class="num--lat">@r.RequestNumber</span>
+                            <span><Icon Name="@ModeIcon(r.Mode)" Size="11" /> @TrainingCatalog.ModeText(r.Mode)</span>
+                            <span><Icon Name="users" Size="11" /> @Helpers.Fa.Num(r.Participants) نفر</span>
+                            <span>ثبت: @Helpers.Fa.Date(r.CreatedAt)</span>
+                        </div>
+                    </div>
+
+                    <div class="row-2" style="flex-wrap:wrap;align-items:center">
+                        <StatusBadge Status="@r.Status.ToString()" Kind="training" Small="true" />
+                        @if (r.CanCancel)
+                        {
+                            <button class="btn btn--ghost btn--sm" @onclick="() => Cancel(r)" disabled="@busy">
+                                <Icon Name="x" Size="13" /> لغو
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <div class="grid-2 tr-item__grid">
+                    <div class="kv tiny">
+                        <span class="muted">تاریخِ دلخواهِ من</span>
+                        <b class="num">@(r.PreferredAt is null ? "—" : Helpers.Fa.Date(r.PreferredAt)) · @TrainingCatalog.SlotText(r.TimeSlot)</b>
+                    </div>
+                    <div class="kv tiny">
+                        <span class="muted">زمانِ قطعی</span>
+                        <b class="num">@(r.ScheduledAt is null ? "در انتظارِ هماهنگی" : Helpers.Fa.DateTime(r.ScheduledAt))</b>
+                    </div>
+                    <div class="kv tiny">
+                        <span class="muted">سطح</span>
+                        <b>@TrainingCatalog.LevelText(r.Level)</b>
+                    </div>
+                    <div class="kv tiny">
+                        <span class="muted">مدرس</span>
+                        <b>@(string.IsNullOrWhiteSpace(r.TrainerName) ? "تعیین نشده" : r.TrainerName)</b>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(r.ProductName))
+                    {
+                        <div class="kv tiny">
+                            <span class="muted">ماژول</span>
+                            <b>@r.ProductName</b>
+                        </div>
+                    }
+                    <div class="kv tiny">
+                        <span class="muted">مبلغِ اعلامی</span>
+                        <b class="num">@(r.QuotedPriceToman is null ? "هنوز اعلام نشده" : $"{Helpers.Fa.Money(r.QuotedPriceToman.Value)} تومان")</b>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(r.Notes))
+                {
+                    <p class="small muted tr-item__note"><b>توضیحاتِ من:</b> @r.Notes</p>
+                }
+
+                @if (r.Status == TrainingStatus.Completed && r.CompletedAt is not null)
+                {
+                    <p class="small tr-item__done">
+                        <Icon Name="check" Size="13" /> دوره در @Helpers.Fa.DateTime(r.CompletedAt) برگزار شد.
+                    </p>
+                }
+                else if (r.Status == TrainingStatus.Canceled)
+                {
+                    <p class="small muted tr-item__note">
+                        <Icon Name="x" Size="13" /> این درخواست لغو شده است.
+                        @if (r.CanceledByCustomer) { <text> (به درخواستِ شما)</text> }
+                    </p>
+                }
+                else if (r.Status == TrainingStatus.Scheduled)
+                {
+                    <p class="small tr-item__done">
+                        <Icon Name="calendar" Size="13" /> زمان‌بندی شد؛ برایِ جابه‌جایی یا لغو با آکادمی تماس بگیرید.
+                    </p>
+                }
+            </article>
+        }
+    </div>
+}
+
+<div class="card card--pad tr-help">
+    <div class="tr-help__text">
+        <span class="stat__icon" style="background:#eff6ff;color:#2563eb"><Icon Name="headphones" Size="19" /></span>
+        <div>
+            <b>دورهٔ آماده پیدا نکردید؟</b>
+            <div class="tiny muted">سرفصلِ اختصاصی برایِ تیمِ شما تنظیم می‌شود؛ در فرم «دورهٔ اختصاصی» را انتخاب کنید.</div>
+        </div>
+    </div>
+    <div class="row-2" style="flex-wrap:wrap">
+        <a class="btn btn--secondary btn--sm" href="/training"><Icon Name="book" Size="14" /> سرفصل‌ها</a>
+        <a class="btn btn--primary btn--sm" href="/training/request"><Icon Name="plus" Size="14" /> درخواستِ تازه</a>
+    </div>
+</div>
+
+@code {
+    private bool loading = true;
+    private bool busy;
+
+    private IReadOnlyList<TrainingRequestDto> requests = Array.Empty<TrainingRequestDto>();
+    private TrainingSummaryDto? summary;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.Ready;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        var listTask = Api.GetMyTrainingRequestsAsync();
+        var summaryTask = Api.GetTrainingSummaryAsync();
+
+        requests = await listTask;
+        summary = await summaryTask;
+
+        loading = false;
+    }
+
+    private async Task Cancel(TrainingRequestDto r)
+    {
+        busy = true;
+        try
+        {
+            await Api.CancelTrainingRequestAsync(r.Id);
+            Toast.Push("درخواست لغو شد", r.Topic, ToastTone.Info);
+            await Reload();
+        }
+        catch (V1ApiException ex)
+        {
+            Toast.Push("لغو نشد", ex.Message, ToastTone.Bad);
+        }
+        catch (Exception)
+        {
+            Toast.Push("لغو نشد", Api.LastError ?? "دوباره تلاش کنید.", ToastTone.Bad);
+        }
+        finally { busy = false; }
+    }
+
+    private static string ModeIcon(TrainingMode mode) => mode switch
+    {
+        TrainingMode.InPerson => "building",
+        TrainingMode.Recorded => "play",
+        _ => "monitor"
+    };
+
+    /* ------------------- تازه‌سازیِ خودکار از کانالِ بی‌درنگ ------------------- */
+    private IDisposable? realtimeSubscription;
+
+    protected override void OnInitialized()
+    {
+        realtimeSubscription = Realtime.OnDataChangedMany(
+            new[] { RealtimeScopes.Training },
+            () => InvokeAsync(async () => { await Reload(); StateHasChanged(); }));
+    }
+
+    public void Dispose() => realtimeSubscription?.Dispose();
+}

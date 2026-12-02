@@ -84,4 +84,58 @@ public static class RealtimeText
         TestimonialStatus.Rejected => "danger",
         _ => "info"
     };
+
+    /* ------------------------- آموزش (دورِ ۶۴) ------------------------- */
+
+    public static string Training(TrainingStatus status) => status switch
+    {
+        TrainingStatus.New => "در انتظارِ تماس",
+        TrainingStatus.Contacted => "تماس گرفته شد",
+        TrainingStatus.Scheduled => "زمان‌بندی‌شده",
+        TrainingStatus.Completed => "برگزار شد",
+        TrainingStatus.Canceled => "لغوشده",
+        _ => "به‌روزشده"
+    };
+
+    public static string Tone(TrainingStatus status) => status switch
+    {
+        TrainingStatus.Completed => "success",
+        TrainingStatus.Canceled => "danger",
+        TrainingStatus.Scheduled => "success",
+        _ => "info"
+    };
+
+    public static string Mode(TrainingMode mode) => mode switch
+    {
+        TrainingMode.Online => "آنلاینِ زنده",
+        TrainingMode.InPerson => "حضوری در محل",
+        TrainingMode.Recorded => "ویدیویِ ضبط‌شده",
+        _ => "دوره"
+    };
+
+    public static string Level(TrainingLevel level) => level switch
+    {
+        TrainingLevel.Beginner => "مبتدی",
+        TrainingLevel.Intermediate => "متوسط",
+        TrainingLevel.Advanced => "پیشرفته",
+        TrainingLevel.Manager => "مدیریتی",
+        _ => "عمومی"
+    };
+
+    public static string Slot(TrainingTimeSlot slot) => slot switch
+    {
+        TrainingTimeSlot.Morning => "صبح (۹ تا ۱۲)",
+        TrainingTimeSlot.Afternoon => "بعدازظهر (۱۳ تا ۱۶)",
+        TrainingTimeSlot.Evening => "عصر (۱۷ تا ۲۰)",
+        _ => "هر ساعت"
+    };
+
+    /// <summary>تاریخِ شمسی برایِ متنِ اعلان (بدونِ وابستگی به لایهٔ کلاینت).</summary>
+    public static string Date(DateTime utc, string format = "yyyy/MM/dd")
+    {
+        var local = utc.Kind == DateTimeKind.Utc ? utc : DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+        var pc = new System.Globalization.PersianCalendar();
+        var t = local.AddMinutes(210); // Iran (+03:30)
+        return $"{pc.GetYear(t):0000}/{pc.GetMonth(t):00}/{pc.GetDayOfMonth(t):00}";
+    }
 }

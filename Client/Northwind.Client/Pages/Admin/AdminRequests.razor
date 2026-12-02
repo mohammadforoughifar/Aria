@@ -1,12 +1,14 @@
 @page "/dashboard/admin/requests"
 @page "/dashboard/admin/requests/installations"
 @page "/dashboard/admin/requests/demo"
+@page "/dashboard/admin/requests/training"
 @layout Components.Layout.DashboardLayout
 @implements IDisposable
 @inject Services.RealtimeService Realtime
 @inject Services.IStoreApi Api
 @inject Services.ToastService Toast
 @inject NavigationManager Nav
+@using Northwind.Client.Services
 @using Northwind.Client.Services.V1
 
 <PageTitle>درخواست‌ها — مدیریت</PageTitle>
@@ -21,8 +23,9 @@
     <div>
         <h1 class="page-title">درخواست‌ها</h1>
         <p class="page-sub">
-            همهٔ درخواست‌هایِ مشتریان در یک صفحه: نصب و راه‌اندازی (حضوری/آنلاین) و
-            دمو و مشاوره. زمان‌بندی، کارشناس، یادداشت و وضعیت از همین‌جا.
+            همهٔ درخواست‌هایِ مشتریان در یک صفحه: نصب و راه‌اندازی (حضوری/آنلاین)،
+            دمو و مشاوره و درخواست‌هایِ آموزش. زمان‌بندی، کارشناس/مدرس، یادداشت و
+            وضعیت از همین‌جا.
         </p>
     </div>
 </div>
@@ -111,7 +114,7 @@
         }
     </div>
 }
-else
+else if (tab == "demo")
 {
     @* =========================== تبِ دمو =========================== *@
     <div class="toolbar">
@@ -170,6 +173,111 @@ else
                                             <option value="2" selected="@(d.Status == DemoRequestStatus.Qualified)">واجدِ شرایط</option>
                                             <option value="3" selected="@(d.Status == DemoRequestStatus.Closed)">بسته‌شده</option>
                                         </select>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+else
+{
+    @* =========================== تبِ آموزش =========================== *@
+    <div class="toolbar" style="flex-wrap:wrap">
+        <div class="seg seg--sm">
+            <button class="seg__btn @(trainingStatus is null ? "is-active" : "")" @onclick="() => PickTrainingStatus(null)">همه</button>
+            <button class="seg__btn @(trainingStatus == TrainingStatus.New ? "is-active" : "")" @onclick="() => PickTrainingStatus(TrainingStatus.New)">در انتظارِ تماس</button>
+            <button class="seg__btn @(trainingStatus == TrainingStatus.Contacted ? "is-active" : "")" @onclick="() => PickTrainingStatus(TrainingStatus.Contacted)">تماس گرفته شد</button>
+            <button class="seg__btn @(trainingStatus == TrainingStatus.Scheduled ? "is-active" : "")" @onclick="() => PickTrainingStatus(TrainingStatus.Scheduled)">زمان‌بندی‌شده</button>
+            <button class="seg__btn @(trainingStatus == TrainingStatus.Completed ? "is-active" : "")" @onclick="() => PickTrainingStatus(TrainingStatus.Completed)">برگزارشده</button>
+            <button class="seg__btn @(trainingStatus == TrainingStatus.Canceled ? "is-active" : "")" @onclick="() => PickTrainingStatus(TrainingStatus.Canceled)">لغوشده</button>
+        </div>
+
+        <div class="seg seg--sm">
+            <button class="seg__btn @(trainingMode is null ? "is-active" : "")" @onclick="() => PickTrainingMode(null)">هر شیوه‌ای</button>
+            <button class="seg__btn @(trainingMode == TrainingMode.Online ? "is-active" : "")" @onclick="() => PickTrainingMode(TrainingMode.Online)">آنلاین</button>
+            <button class="seg__btn @(trainingMode == TrainingMode.InPerson ? "is-active" : "")" @onclick="() => PickTrainingMode(TrainingMode.InPerson)">حضوری</button>
+            <button class="seg__btn @(trainingMode == TrainingMode.Recorded ? "is-active" : "")" @onclick="() => PickTrainingMode(TrainingMode.Recorded)">ویدیویی</button>
+        </div>
+
+        <div class="grow"></div>
+
+        <div class="tr-search">
+            <span class="tr-search__icon"><Icon Name="search" Size="15" /></span>
+            <input class="input tr-search__input" @bind="trainingSearch" @bind:event="oninput"
+                   @bind:after="ReloadTraining" placeholder="شمارهٔ پیگیری، نام، موبایل یا موضوع…" />
+        </div>
+    </div>
+
+    <div class="card table-wrap">
+        @if (trainingItems is null)
+        {
+            <div style="padding:var(--sp-4)">@for (var i = 0; i < 5; i++) { <Skeleton Kind="row" /> }</div>
+        }
+        else if (trainingItems.Count == 0)
+        {
+            <EmptyState Icon="calendar" Title="درخواستی نیست"
+                        Text="هر درخواستِ آموزشی که مشتری از صفحهٔ «آموزش» بفرستد، همین‌جا می‌آید." />
+        }
+        else
+        {
+            <div class="table-scroll">
+                @* ستون‌ها عمداً کم‌اند: شیوه/سطح/نفرات/شمارهٔ پیگیری زیرِ «دوره» می‌آیند
+                   تا در ۱۴۰۰ پیکسل هم ستونِ «مدیریت» بریده نشود. *@
+                <table class="table table--training">
+                    <thead>
+                        <tr>
+                            <th>متقاضی</th><th>دوره و شیوه</th>
+                            <th>زمانِ دلخواه</th><th>زمانِ قطعی و مدرس</th><th>وضعیت</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in trainingItems)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="cell-user">
+                                        <UserAvatar Name="@t.FullName" Size="34" />
+                                        <span class="cell-user__meta">
+                                            <span class="cell-user__name">@t.FullName</span>
+                                            <span class="tiny muted num--lat">@t.Phone</span>
+                                        </span>
+                                    </div>
+                                    @if (t.UserId is null)
+                                    {
+                                        <span class="flag flag--warn" style="margin-top:6px">مهمان</span>
+                                    }
+                                </td>
+                                <td class="small tr-cell-topic">
+                                    <b>@t.Topic</b>
+                                    <div class="tiny muted tr-cell-topic__meta">
+                                        <span class="num--lat">@t.RequestNumber</span>
+                                        <span>@TrainingCatalog.LevelText(t.Level)</span>
+                                        <span class="num">@Helpers.Fa.Num(t.Participants) نفر</span>
+                                        <span>@TrainingCatalog.ModeText(t.Mode)</span>
+                                    </div>
+                                </td>
+                                <td class="small muted num">
+                                    @(t.PreferredAt is null ? "—" : Helpers.Fa.Date(t.PreferredAt))
+                                    <div class="tiny">@TrainingCatalog.SlotText(t.TimeSlot)</div>
+                                </td>
+                                <td class="small">
+                                    <span class="num">@(t.ScheduledAt is null ? "—" : Helpers.Fa.DateTime(t.ScheduledAt))</span>
+                                    @if (!string.IsNullOrWhiteSpace(t.TrainerName))
+                                    {
+                                        <div class="tiny muted">@t.TrainerName</div>
+                                    }
+                                </td>
+                                <td><StatusBadge Status="@t.Status.ToString()" Kind="training" Small="true" /></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--secondary btn--sm" @onclick="() => EditTraining(t)">
+                                            <Icon Name="edit" Size="13" /> مدیریت
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -253,6 +361,114 @@ else
     </Footer>
 </Modal>
 
+<!-- ══════════════════ پنجرهٔ مدیریتِ درخواستِ آموزش ══════════════════ -->
+<Modal IsOpen="currentTraining is not null" Title="مدیریتِ درخواستِ آموزش"
+       Subtitle="@(currentTraining is null ? "" : $"{currentTraining.RequestNumber} — {currentTraining.FullName}")"
+       Wide="true" OnClose="CloseTraining">
+    <ChildContent>
+        @if (currentTraining is not null)
+        {
+            <div class="stack-3">
+                <div class="card card--pad" style="background:var(--surface-sunk)">
+                    <div class="grid-2" style="gap:var(--sp-3)">
+                        <div class="kv tiny">
+                            <span class="muted">دوره</span><b>@currentTraining.Topic</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">تماس</span><b class="num--lat">@currentTraining.Phone</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">شیوه / سطح</span>
+                            <b>@TrainingCatalog.ModeText(currentTraining.Mode) · @TrainingCatalog.LevelText(currentTraining.Level)</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">شرکت‌کنندگان</span><b class="num">@Helpers.Fa.Num(currentTraining.Participants) نفر</b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">زمانِ دلخواه</span>
+                            <b class="num">
+                                @(currentTraining.PreferredAt is null ? "—" : Helpers.Fa.Date(currentTraining.PreferredAt))
+                                · @TrainingCatalog.SlotText(currentTraining.TimeSlot)
+                            </b>
+                        </div>
+                        <div class="kv tiny">
+                            <span class="muted">ثبت</span>
+                            <b class="num">@Helpers.Fa.DateTime(currentTraining.CreatedAt)</b>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(currentTraining.Company) || !string.IsNullOrWhiteSpace(currentTraining.City))
+                        {
+                            <div class="kv tiny">
+                                <span class="muted">سازمان / شهر</span>
+                                <b>@(currentTraining.Company ?? "—") — @(currentTraining.City ?? "—")</b>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(currentTraining.Email))
+                        {
+                            <div class="kv tiny">
+                                <span class="muted">رایانامه</span><b class="num--lat">@currentTraining.Email</b>
+                            </div>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(currentTraining.Notes))
+                    {
+                        <p class="small muted" style="margin-top:var(--sp-3)"><b>توضیحِ متقاضی:</b> @currentTraining.Notes</p>
+                    }
+                    @if (currentTraining.ContactedAt is not null)
+                    {
+                        <p class="tiny muted" style="margin-top:var(--sp-2)">
+                            نخستین تماس: @Helpers.Fa.DateTime(currentTraining.ContactedAt)
+                        </p>
+                    }
+                </div>
+
+                <div class="grid-2" style="gap:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">وضعیت</span>
+                        <select class="select" @bind="tStatus">
+                            <option value="@TrainingStatus.New">در انتظارِ تماس</option>
+                            <option value="@TrainingStatus.Contacted">تماس گرفته شد</option>
+                            <option value="@TrainingStatus.Scheduled">زمان‌بندی‌شده</option>
+                            <option value="@TrainingStatus.Completed">برگزار شد</option>
+                            <option value="@TrainingStatus.Canceled">لغوشده</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">مدرس</span>
+                        <input class="input" @bind="tTrainer" placeholder="نامِ مدرس" />
+                    </label>
+                </div>
+
+                <label class="field">
+                    <span class="field__label">زمانِ قطعیِ برگزاری</span>
+                    <JalaliDatePicker Value="tScheduledAt" ValueChanged="v => tScheduledAt = v" IncludeTime="true" />
+                    <span class="field__hint">برایِ وضعیتِ «زمان‌بندی‌شده» تاریخ و ساعت لازم است.</span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">مبلغِ اعلامی به مشتری (تومان)</span>
+                    <input class="input input--ltr" @bind="tPrice" inputmode="numeric" dir="ltr" placeholder="18000000" />
+                    <span class="field__hint">خالی = هنوز قیمتی اعلام نشده است.</span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">یادداشتِ آکادمی (مشتری نمی‌بیند)</span>
+                    <textarea class="input" rows="3" @bind="tNote"
+                              placeholder="مثلاً: با شمارهٔ … هماهنگ شد؛ سالن و پروژکتور رزرو شود"></textarea>
+                </label>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--secondary" @onclick="CloseTraining">انصراف</button>
+        <button class="btn btn--ghost" @onclick="() => SaveTraining(true)" disabled="@busyTraining">
+            <Icon Name="x" Size="14" /> لغوِ درخواست
+        </button>
+        <button class="btn btn--primary" @onclick="() => SaveTraining(false)" disabled="@busyTraining">
+            @if (busyTraining) { <span class="btn--spinner"></span> } else { <Icon Name="check" Size="14" /> <text>ذخیره</text> }
+        </button>
+    </Footer>
+</Modal>
+
 @code {
     /* ------------------------------ تب‌ها ------------------------------ */
 
@@ -265,6 +481,7 @@ else
     {
         new SegItem<string>("نصب و راه‌اندازی" + Suffix(installPending), "installations"),
         new SegItem<string>("دمو و مشاوره" + Suffix(demoNew), "demo"),
+        new SegItem<string>("آموزش" + Suffix(trainingNew), "training"),
     };
 
     /// <summary>درخواست‌هایِ نصبِ «در انتظار» — از کلِ درخواست‌ها، نه فهرستِ صافی‌شده.</summary>
@@ -272,6 +489,9 @@ else
 
     /// <summary>درخواست‌هایِ دمویِ «جدید».</summary>
     private int demoNew;
+
+    /// <summary>درخواست‌هایِ آموزشِ «در انتظارِ تماس» — کارِ بازِ آکادمی.</summary>
+    private int trainingNew;
 
     /* --------------------------- نصب و راه‌اندازی --------------------------- */
 
@@ -291,13 +511,30 @@ else
     private IReadOnlyList<DemoRequestDto>? demoItems;
     private DemoRequestStatus? demoStatus;
 
+    /* ------------------------------- آموزش ------------------------------- */
+
+    private IReadOnlyList<TrainingRequestDto>? trainingItems;
+    private TrainingStatus? trainingStatus;
+    private TrainingMode? trainingMode;
+    private string? trainingSearch;
+
+    private TrainingRequestDto? currentTraining;
+    private TrainingStatus tStatus;
+    private DateTime? tScheduledAt;
+    private string? tTrainer;
+    private string? tPrice;
+    private string? tNote;
+    private bool busyTraining;
+
     protected override async Task OnInitializedAsync()
     {
-        // مسیر تعیین می‌کند کدام تب باز شود: …/requests/demo یا …/requests/installations
+        // مسیر تعیین می‌کند کدام تب باز شود: …/requests/demo، …/requests/training یا …/requests/installations
         var path = new Uri(Nav.Uri).AbsolutePath.TrimEnd('/');
-        tab = path.EndsWith("/demo", StringComparison.OrdinalIgnoreCase) ? "demo" : "installations";
+        tab = path.EndsWith("/demo", StringComparison.OrdinalIgnoreCase) ? "demo"
+            : path.EndsWith("/training", StringComparison.OrdinalIgnoreCase) ? "training"
+            : "installations";
 
-        await Task.WhenAll(Reload(), ReloadDemo());
+        await Task.WhenAll(Reload(), ReloadDemo(), ReloadTraining());
     }
 
     private async Task Reload()
@@ -320,7 +557,7 @@ else
     /// <summary>تغییرِ تب = رفتن به مسیرِ همان تب (نشانیِ هر تب مستقل و قابلِ نشانه‌گذاری است).</summary>
     private void OnTabChanged(string? v)
     {
-        var next = v == "demo" ? "demo" : "installations";
+        var next = v is "demo" or "training" ? v : "installations";
         if (next == tab) return;
 
         tab = next;
@@ -382,6 +619,88 @@ else
         await ReloadDemo();
     }
 
+    /* ----------------------------- کارهایِ آموزش ----------------------------- */
+
+    private async Task ReloadTraining()
+    {
+        var page = await Api.GetTrainingRequestsAsync(1, 100, trainingStatus, trainingMode, trainingSearch);
+        trainingItems = page.Items;
+
+        // شمارشِ «در انتظار» مستقل از صافیِ فعلی تا عددِ تب همیشه معنادار بماند.
+        var fresh = await Api.GetTrainingRequestsAsync(1, 1, TrainingStatus.New, null, null);
+        trainingNew = fresh.Meta.TotalCount;
+    }
+
+    private async Task PickTrainingStatus(TrainingStatus? s) { trainingStatus = s; await ReloadTraining(); }
+
+    private async Task PickTrainingMode(TrainingMode? m) { trainingMode = m; await ReloadTraining(); }
+
+    private void EditTraining(TrainingRequestDto t)
+    {
+        currentTraining = t;
+        tStatus = t.Status;
+        tScheduledAt = t.ScheduledAt?.ToLocalTime();
+        tTrainer = t.TrainerName;
+        tPrice = t.QuotedPriceToman is null ? null : ((long)t.QuotedPriceToman.Value).ToString();
+        tNote = t.AdminNote;
+    }
+
+    private void CloseTraining() => currentTraining = null;
+
+    private async Task SaveTraining(bool cancel)
+    {
+        if (currentTraining is null) return;
+
+        if (!cancel && tStatus == TrainingStatus.Scheduled && tScheduledAt is null)
+        {
+            Toast.Push("زمان لازم است", "برایِ وضعیتِ «زمان‌بندی‌شده» تاریخ و ساعتِ برگزاری را وارد کنید.", ToastTone.Bad);
+            return;
+        }
+
+        busyTraining = true;
+        try
+        {
+            await Api.UpdateTrainingRequestAsync(currentTraining.Id, new UpdateTrainingRequestDto
+            {
+                Status = tStatus,
+                ScheduledAt = tScheduledAt?.ToUniversalTime(),
+                TrainerName = tTrainer,
+                QuotedPriceToman = ParseToman(tPrice),
+                AdminNote = tNote,
+                Cancel = cancel
+            });
+
+            Toast.Push(cancel ? "درخواست لغو شد" : "ذخیره شد", currentTraining.Topic, ToastTone.Ok);
+            currentTraining = null;
+            await ReloadTraining();
+        }
+        catch (V1ApiException ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Bad);
+        }
+        catch (Exception)
+        {
+            Toast.Push("ذخیره نشد", Api.LastError ?? "دوباره تلاش کنید.", ToastTone.Bad);
+        }
+        finally { busyTraining = false; }
+    }
+
+    /// <summary>«۱۸٬۰۰۰٬۰۰۰» یا «۱۸۰۰۰۰۰۰» → مبلغِ تومان؛ خالی/نامعتبر ⇒ تهی.</summary>
+    private static decimal? ParseToman(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var sb = new System.Text.StringBuilder(raw.Length);
+        foreach (var ch in raw)
+        {
+            if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
+            else if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
+            else if (ch is >= '0' and <= '9') sb.Append(ch);
+        }
+
+        return decimal.TryParse(sb.ToString(), out var value) ? value : null;
+    }
+
     /* ------------------- تازه‌سازیِ خودکار از کانالِ بی‌درنگ -------------------
        اتصال را این صفحه نمی‌سازد (یک اتصال برایِ کلِ برنامه)؛ فقط به حوزه‌هایِ
        مربوط گوش می‌دهد و با هر تغییر خودش را دوباره از API پر می‌کند. */
@@ -390,8 +709,12 @@ else
     protected override void OnInitialized()
     {
         realtimeSubscription = Realtime.OnDataChangedMany(
-            new[] { RealtimeScopes.Installations, RealtimeScopes.DemoRequests },
-            () => InvokeAsync(async () => { await Task.WhenAll(Reload(), ReloadDemo()); StateHasChanged(); }));
+            new[] { RealtimeScopes.Installations, RealtimeScopes.DemoRequests, RealtimeScopes.Training },
+            () => InvokeAsync(async () =>
+            {
+                await Task.WhenAll(Reload(), ReloadDemo(), ReloadTraining());
+                StateHasChanged();
+            }));
     }
 
     public void Dispose() => realtimeSubscription?.Dispose();

@@ -46,6 +46,9 @@
                     <NavLink class="side__link" href="/dashboard/installations">
                         <span class="side__icon"><Icon Name="wrench" Size="17" /></span> نصب و راه‌اندازی
                     </NavLink>
+                    <NavLink class="side__link" href="/dashboard/training">
+                        <span class="side__icon"><Icon Name="book" Size="17" /></span> آموزش‌هایِ من
+                    </NavLink>
                     <NavLink class="side__link" href="/dashboard/tickets">
                         <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
                         @if (ticketCount > 0) { <span class="side__count">@Helpers.Fa.Num(ticketCount)</span> }
@@ -124,6 +127,9 @@
                         </NavLink>
                         <NavLink class="side__link" href="/dashboard/admin/requests/demo">
                             <span class="side__icon"><Icon Name="monitor" Size="17" /></span> دمو و مشاوره
+                        </NavLink>
+                        <NavLink class="side__link" href="/dashboard/admin/requests/training">
+                            <span class="side__icon"><Icon Name="book" Size="17" /></span> آموزش
                         </NavLink>
                     </div>
                 }

@@ -1,5 +1,7 @@
 @page "/training"
 @inject Services.IStoreApi Api
+@inject Services.AuthState Auth
+@using Northwind.Client.Services
 
 <PageTitle>آموزش — فروغ آریا پارسیان</PageTitle>
 <SeoHead Title="آموزش — فروغ آریا پارسیان"
@@ -12,45 +14,84 @@
         <h1 class="hero__title">یاد بگیرید، <span>به‌کار ببندید</span></h1>
         <p class="hero__sub">
             دوره‌های آموزشی برای کاربران، مدیران و پرسنلِ مالی — حضوری در محل،
-            آنلاین یا از طریقِ ویدیوهای ضبط‌شده.
+            آنلاین یا از طریقِ ویدیوهای ضبط‌شده. فرمِ درخواست سه دقیقه است؛
+            کارشناسِ آکادمی برایِ هماهنگیِ زمان و سرفصل تماس می‌گیرد.
         </p>
         <div class="hero__cta">
-            <a class="btn btn--buy btn--lg" href="/contact"><Icon Name="calendar" Size="18" /> رزروِ دوره</a>
+            <a class="btn btn--buy btn--lg" href="/training/request"><Icon Name="calendar" Size="18" /> درخواستِ آموزش</a>
             <a class="btn btn--outline-light btn--lg" href="#courses"><Icon Name="play" Size="18" /> دیدنِ دوره‌ها</a>
         </div>
     </div>
 </section>
+
+@* پیگیری برایِ کاربرِ واردشده: میان‌بُری به «درخواست‌هایِ من» با شمارندهٔ باز. *@
+@if (Auth.IsAuthenticated)
+{
+    <section class="section section--tight" style="padding-bottom:0">
+        <div class="wrap">
+            <div class="card card--pad tr-followup">
+                <div class="tr-followup__text">
+                    <span class="stat__icon" style="background:#eff6ff;color:#2563eb"><Icon Name="inbox" Size="19" /></span>
+                    <div>
+                        <b>درخواستی فرستاده‌اید؟</b>
+                        <div class="tiny muted">
+                            وضعیتِ درخواست‌هایِ آموزشِ خود را ببینید، زمانِ قطعی و مدرس را چک کنید یا درخواست را لغو کنید.
+                        </div>
+                    </div>
+                </div>
+                <a class="btn btn--secondary btn--sm" href="/dashboard/training">
+                    <Icon Name="inbox" Size="14" /> درخواست‌هایِ آموزشِ من
+                    @if (summary is not null && summary.Mine > 0)
+                    {
+                        <span class="flag flag--brand" style="margin-inline-start:6px">@Helpers.Fa.Num(summary.Mine)</span>
+                    }
+                </a>
+            </div>
+        </div>
+    </section>
+}
 
 <section class="section section--tight" id="courses">
     <div class="wrap">
         <div class="section__head">
             <div class="section__eyebrow">دوره‌ها</div>
             <h2 class="section__title">مسیرهای آموزشی</h2>
+            <p class="section-sub">
+                هر مسیر رویِ دادهٔ واقعیِ نرم‌افزار تمرین می‌شود. اگر ترکیبی از چند مسیر را
+                می‌خواهید، در فرمِ درخواست بنویسید تا سرفصلِ اختصاصی تنظیم کنیم.
+            </p>
         </div>
 
         <div class="grid-3">
-            @foreach (var c in courses)
+            @foreach (var c in TrainingCatalog.All)
             {
-                <div class="card card--pad card--hover" style="display:flex;flex-direction:column;gap:var(--sp-3)">
-                    <div class="row-2" style="align-items:center;gap:var(--sp-3)">
+                <article class="card card--pad card--hover training-card">
+                    <div class="training-card__head">
                         <span class="stat__icon" style="background:#eff6ff;color:#2563eb"><Icon Name="@c.Icon" Size="19" /></span>
                         <div>
-                            <b>@c.Title</b>
-                            <div class="tiny muted">@c.Level</div>
+                            <h3 class="training-card__title">@c.Title</h3>
+                            <div class="tiny muted">@TrainingCatalog.LevelText(c.Level) · @c.Audience</div>
                         </div>
                     </div>
-                    <p class="small muted" style="margin:0;line-height:1.85">@c.Desc</p>
-                    <div class="feat-list" style="margin-top:var(--sp-2)">
+
+                    <p class="small muted training-card__desc">@c.Desc</p>
+
+                    <div class="feat-list">
                         @foreach (var t in c.Topics)
                         {
                             <div class="feat"><span class="feat__check"><Icon Name="check" Size="12" /></span>@t</div>
                         }
                     </div>
-                    <div class="row-2 tiny muted" style="margin-top:auto;gap:var(--sp-3);border-top:1px solid var(--line);padding-top:var(--sp-3)">
+
+                    <div class="training-card__meta tiny muted">
                         <span><Icon Name="clock" Size="13" /> @Helpers.Fa.Num(c.Hours) ساعت</span>
                         <span><Icon Name="users" Size="13" /> @c.Mode</span>
                     </div>
-                </div>
+
+                    <a class="btn btn--primary btn--block training-card__cta" href="@($"/training/request?course={c.Key}")">
+                        <Icon Name="calendar" Size="15" /> درخواستِ این دوره
+                    </a>
+                </article>
             }
         </div>
     </div>
@@ -61,22 +102,23 @@
         <div class="section__head">
             <div class="section__eyebrow">شیوهٔ برگزاری</div>
             <h2 class="section__title">هر شکلی که برای تیمِ شما بهتر است</h2>
+            <p class="section-sub">شیوه را در فرمِ درخواست انتخاب می‌کنید؛ اگر مطمئن نیستید «آنلاین» را بزنید و با کارشناس هماهنگ کنید.</p>
         </div>
         <div class="grid-3">
             <div class="card card--pad">
                 <span class="stat__icon" style="background:#ecfdf5;color:#059669"><Icon Name="monitor" Size="19" /></span>
-                <b style="display:block;margin:var(--sp-3) 0 var(--sp-2)">آنلاینِ زنده</b>
-                <p class="small muted" style="margin:0;line-height:1.85">کلاسِ تعاملی با امکانِ پرسش و پاسخ و تمرینِ هم‌زمان.</p>
+                <b class="training-mode__title">آنلاینِ زنده</b>
+                <p class="small muted training-mode__desc">کلاسِ تعاملی با امکانِ پرسش و پاسخ و تمرینِ هم‌زمان؛ فقط مرورگر و اینترنت لازم است.</p>
             </div>
             <div class="card card--pad">
                 <span class="stat__icon" style="background:#fff7ed;color:#ea580c"><Icon Name="users" Size="19" /></span>
-                <b style="display:block;margin:var(--sp-3) 0 var(--sp-2)">حضوری در محل</b>
-                <p class="small muted" style="margin:0;line-height:1.85">آموزش روی دادهٔ واقعیِ شما، در محلِ شرکت.</p>
+                <b class="training-mode__title">حضوری در محل</b>
+                <p class="small muted training-mode__desc">آموزش روی دادهٔ واقعیِ شما، در محلِ شرکت — برایِ تیم‌هایی که با هم یاد می‌گیرند.</p>
             </div>
             <div class="card card--pad">
                 <span class="stat__icon" style="background:#f5f3ff;color:#7c3aed"><Icon Name="play" Size="19" /></span>
-                <b style="display:block;margin:var(--sp-3) 0 var(--sp-2)">ویدیوهای ضبط‌شده</b>
-                <p class="small muted" style="margin:0;line-height:1.85">دسترسیِ همیشگی برای استخدامِ نیروی جدید و مرورِ مطالب.</p>
+                <b class="training-mode__title">ویدیوهای ضبط‌شده</b>
+                <p class="small muted training-mode__desc">دسترسیِ همیشگی برای استخدامِ نیروی جدید و مرورِ مطالب در هر ساعت از شبانه‌روز.</p>
             </div>
         </div>
     </div>
@@ -84,13 +126,59 @@
 
 <section class="section">
     <div class="wrap">
-        <div class="card card--pad-lg" style="background:linear-gradient(135deg,var(--navy-900),var(--navy-700));border:0;color:#fff;text-align:center">
-            <h2 style="color:#fff;font-size:var(--fs-3xl)">یک دورهٔ اختصاصی برای تیمِ خود می‌خواهید؟</h2>
-            <p style="color:rgba(255,255,255,.82);margin-top:12px;max-width:60ch;margin-inline:auto;line-height:var(--lh-relax)">
-                سرفصل‌ها را با نیازِ شما تنظیم می‌کنیم.
+        <div class="section__head">
+            <div class="section__eyebrow">مسیرِ درخواست</div>
+            <h2 class="section__title">از درخواست تا برگزاری، چهار قدم</h2>
+        </div>
+
+        <div class="tr-steps">
+            @foreach (var s in steps)
+            {
+                <div class="card card--pad tr-step">
+                    <span class="tr-step__num">@Helpers.Fa.Num(s.No)</span>
+                    <b>@s.Title</b>
+                    <p class="small muted">@s.Text</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--sunk">
+    <div class="wrap">
+        <div class="section__head">
+            <div class="section__eyebrow">پرسش‌هایِ متداول</div>
+            <h2 class="section__title">چیزهایی که بیشتر پرسیده می‌شود</h2>
+        </div>
+
+        <div class="faq">
+            @foreach (var q in faq)
+            {
+                <div class="faq__item @(openFaq == q.Question ? "is-open" : "")">
+                    <button class="faq__q" @onclick="() => openFaq = openFaq == q.Question ? null : q.Question">
+                        <span>@q.Question</span>
+                        <span class="faq__chev"><Icon Name="chevron-down" Size="18" /></span>
+                    </button>
+                    @if (openFaq == q.Question)
+                    {
+                        <div class="faq__a animate-in">@q.Answer</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="card card--pad-lg tr-cta">
+            <h2 class="tr-cta__title">یک دورهٔ اختصاصی برای تیمِ خود می‌خواهید؟</h2>
+            <p class="tr-cta__sub">
+                سرفصل‌ها را با نیازِ شما تنظیم می‌کنیم؛ در فرم، عنوانِ دوره را بنویسید و
+                شرحِ کوتاهی از کارِ روزمره‌یِ تیم بدهید. مشاورهٔ پیش از برگزاری رایگان است.
             </p>
-            <div class="row-3" style="justify-content:center;margin-top:24px;flex-wrap:wrap">
-                <a class="btn btn--buy btn--lg" href="/contact"><Icon Name="mail" Size="18" /> درخواستِ دوره</a>
+            <div class="tr-cta__actions">
+                <a class="btn btn--buy btn--lg" href="/training/request"><Icon Name="mail" Size="18" /> درخواستِ دوره</a>
                 <a class="btn btn--outline-light btn--lg" href="/support">مرکز پشتیبانی</a>
             </div>
         </div>
@@ -98,28 +186,40 @@
 </section>
 
 @code {
-    private static readonly Course[] courses =
+    private TrainingSummaryDto? summary;
+
+    /// <summary>پرسشِ بازِ بخشِ متداول (یکی در هر لحظه).</summary>
+    private string? openFaq;
+
+    protected override async Task OnInitializedAsync()
     {
-        new("آموزشِ مقدماتیِ کاربران", "مبتدی", "calculator",
-            "ورودِ اطلاعاتِ پایه، صدورِ فاکتور و کار با کارتابلِ روزانه.",
-            new[] { "آشنایی با محیط", "تعریفِ اشخاص و کالا", "صدورِ فاکتور", "گزارش‌های روزانه" }, 8, "حضوری / آنلاین"),
-        new("آموزشِ حسابداری و مالی", "متوسط", "receipt",
-            "ثبتِ اسناد، سرفصل‌ها و تهیهٔ گزارش‌های مالی و مالیاتی.",
-            new[] { "کدینگ و سرفصل‌ها", "اسنادِ حسابداری", "گزارشِ سود و زیان", "اعلامیه‌های مالیاتی" }, 16, "حضوری / آنلاین"),
-        new("مدیریتِ انبار و بازرگانی", "متوسط", "boxes",
-            "کنترلِ موجودی، رسید و حواله و گردشِ کالا در چند انبار.",
-            new[] { "تعریفِ انبار", "رسید و حواله", "انبارگردانی", "گزارشِ گردشِ کالا" }, 12, "حضوری / آنلاین"),
-        new("گزارش‌سازی و تحلیل", "پیشرفته", "chart",
-            "ساختِ گزارش‌های مدیریتی و داشبورد برای تصمیم‌گیری.",
-            new[] { "گزارش‌ساز", "داشبوردِ مدیریتی", "خروجیِ اکسل", "اتصال به هوشِ تجاری" }, 10, "آنلاین"),
-        new("مدیریتِ تولید", "پیشرفته", "server",
-            "فرمولِ تولید، برنامه‌ریزی و محاسبهٔ بهای تمام‌شده.",
-            new[] { "BOM و فرمول", "برنامه‌ریزیِ تولید", "بهای تمام‌شده", "کنترلِ ضایعات" }, 14, "حضوری"),
-        new("آموزشِ مدیران", "مدیریتی", "award",
-            "آنچه یک مدیر باید از سیستم بخواهد: شاخص‌ها و کنترل‌ها.",
-            new[] { "شاخص‌های کلیدی", "کنترل‌های داخلی", "تفکیکِ وظایف", "خلاصهٔ مدیریتی" }, 6, "آنلاین"),
+        if (!Auth.IsAuthenticated) return;
+
+        // شمارندهٔ «مالِ من» شکستنِ صفحه را توجیه نمی‌کند؛ خطا نادیده گرفته می‌شود.
+        try { summary = await Api.GetTrainingSummaryAsync(); }
+        catch { summary = null; }
+    }
+
+    private static readonly (int No, string Title, string Text)[] steps =
+    {
+        (1, "فرمِ درخواست", "دوره، شیوهٔ برگزاری، سطح، تعدادِ شرکت‌کنندگان و زمانِ دلخواه را می‌نویسید — بدونِ ورود هم ممکن است."),
+        (2, "تماسِ کارشناس", "در روزِ کاری بعد، کارشناسِ آکادمی برایِ تأییدِ سرفصل و زمان با شما تماس می‌گیرد."),
+        (3, "زمان‌بندیِ قطعی", "تاریخ و مدرس در پنلِ شما ثبت می‌شود و پیامکِ تأیید می‌آید."),
+        (4, "برگزاری و مرور", "پس از کلاس، فایلِ تمرین و ویدیویِ جلسه در اختیارِ تیمِ شما قرار می‌گیرد.")
     };
 
-    private sealed record Course(string Title, string Level, string Icon, string Desc,
-                                 string[] Topics, int Hours, string Mode);
+    private static readonly (string Question, string Answer)[] faq =
+    {
+        ("آموزش برایِ مشتریانِ ما هزینه دارد؟",
+         "برگزاریِ دوره هزینهٔ جداگانه دارد و مبلغ پیش از زمان‌بندی به شما اعلام می‌شود؛ تا زمانی که مبلغ را تأیید نکنید، دوره قطعی نمی‌شود. برایِ مشتریانی که لایسنسِ فعال دارند، جلسهٔ آشناییِ کوتاه رایگان است."),
+
+        ("چند نفر می‌توانند در یک دوره شرکت کنند؟",
+         "تا ۲۰۰ نفر را در فرم ثبت می‌کنید؛ برایِ گروه‌هایِ بیش از ۱۵ نفر، کلاسِ حضوری در محلِ شما یا چند جلسهٔ آنلاین پیشنهاد می‌شود."),
+
+        ("اگر بعد از ثبتِ درخواست نظرمان عوض شود؟",
+         "تا پیش از زمان‌بندی، از بخشِ «درخواست‌هایِ آموزشِ من» با یک کلیک لغو می‌کنید. بعد از زمان‌بندی، برایِ جابه‌جایی با آکادمی تماس بگیرید تا مدرس و سالن هماهنگ شوند."),
+
+        ("برایِ دورهٔ آنلاین چه چیزی لازم است؟",
+         "یک مرورگرِ به‌روز و اینترنتِ پایدار. لینکِ کلاس پیش از برگزاری پیامک می‌شود و ضبطِ جلسه هم در اختیارِ شما قرار می‌گیرد.")
+    };
 }

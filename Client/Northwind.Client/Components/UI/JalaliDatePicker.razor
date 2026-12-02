@@ -9,7 +9,7 @@
     · مقدارها همیشه DateTime محلی‌اند؛ تبدیل به UTC کارِ صفحه‌ای است که ذخیره می‌کند.
 *@
 
-<div class="jdp @(Disabled ? "is-disabled" : "")">
+<div class="jdp @(Disabled ? "is-disabled" : "")" @ref="boxRef">
     <div class="jdp__field @(open ? "is-open" : "")">
         <button type="button" class="jdp__trigger" @onclick="Toggle" disabled="@Disabled"
                 aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
@@ -22,6 +22,11 @@
                @oninput="OnType" @onfocus="OnFocus" @onkeydown="OnKeyDown"
                aria-label="تاریخِ شمسی" />
 
+        @if (IncludeTime && Value is not null && !open)
+        {
+            <span class="jdp__time-chip" aria-hidden="true">@Helpers.Fa.DigitsOf($"{Value.Value.Hour:00}:{Value.Value.Minute:00}")</span>
+        }
+
         @if (ShowClear && Value is not null && !Disabled)
         {
             <button type="button" class="jdp__clear" @onclick="Clear" aria-label="پاک کردنِ تاریخ">
@@ -32,9 +37,10 @@
 
     @if (open)
     {
-        <div class="jdp__scrim" @onclick="Close" aria-hidden="true"></div>
+        <div class="jdp__scrim" @onclick="() => Close()" aria-hidden="true"></div>
 
-        <div class="jdp__pop" role="dialog" aria-label="تقویمِ شمسی" @onkeydown="OnKeyDown" tabindex="-1">
+        <div class="jdp__pop @(openUp ? "jdp__pop--up" : "")" style="@popStyle"
+             role="dialog" aria-label="تقویمِ شمسی" @onkeydown="OnKeyDown" tabindex="-1">
             <div class="jdp__head">
                 <button type="button" class="jdp__nav" @onclick="() => ShiftMonth(-1)" aria-label="ماهِ قبل">
                     <Icon Name="chevron-right" Size="15" />
@@ -122,11 +128,13 @@
 
             <div class="jdp__foot">
                 <span class="jdp__preview">@Jalali.FormatLongWithTime(Value)</span>
-                <button type="button" class="btn btn--primary btn--sm" @onclick="Close">تأیید</button>
+                <button type="button" class="btn btn--primary btn--sm" @onclick="() => Close()">تأیید</button>
             </div>
         </div>
     }
 </div>
+
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 @code {
     /// <summary>مقدارِ انتخاب‌شده (به وقتِ محلی).</summary>
@@ -144,6 +152,24 @@
     [Parameter] public bool ShowClear { get; set; } = true;
 
     private bool open;
+
+    /// <summary>
+    /// یک کلیک رویِ خانهٔ تقویم، در بعضی چیدمان‌ها (داخلِ modal) هم PickDay و هم
+    /// Toggle را فرا می‌خوانَد؛ نتیجه این بود که تقویم بلافاصله دوباره باز می‌شد.
+    /// این مُهرِ زمانی، باز شدنِ ناخواسته در همان لحظه را نادیده می‌گیرد.
+    /// </summary>
+    private long justPickedAt;
+
+    /// <summary>تقویم به سمتِ بالا باز شود؟ (نبودِ جا در پایین، مثلِ داخلِ modal)</summary>
+    private bool openUp;
+
+    /// <summary>سقفِ ارتفاعِ تقویم = فضایِ واقعیِ همان سمت، تا هیچ دکمه‌ای بیرون نمانَد.</summary>
+    private double popMaxHeight = 420;
+
+    private ElementReference boxRef;
+
+    private string popStyle => $"max-height:{(int)popMaxHeight}px";
+
     private string text = "";
     private string? lastFormatted;
 
@@ -173,6 +199,9 @@
 
     private void Toggle()
     {
+        // باز شدنِ ناخواستهٔ همان کلیکِ انتخابِ روز (نگاه کنید به justPickedAt)
+        if (Environment.TickCount64 - justPickedAt < 300) return;
+
         if (open) { Close(); return; }
 
         open = true;
@@ -182,9 +211,48 @@
         viewMonth = Jalali.ToJalali(basis).Month;
         hour = basis.Hour;
         minute = basis.Minute;
+
+        _ = FitPopupAsync();
     }
 
-    private void Close() => open = false;
+    /// <summary>
+    /// اندازه‌گیریِ کادر تا تقویم در جایِ درست باز شود: اگر زیرِ کادر کمتر از
+    /// ارتفاعِ تقویم جا باشد و بالای آن جایِ بیشتری باشد، رو به بالا باز می‌شود و
+    /// ارتفاعش به همان فضایِ موجود محدود می‌مانَد (داخلِ modalها حیاتی است).
+    /// خطای JS هرگز مسیرِ کاری را نمی‌شکند؛ در بدترین حالت رفتارِ پیش‌فرض می‌مانَد.
+    /// </summary>
+    private async Task FitPopupAsync()
+    {
+        const double needed = 392;  // ارتفاعِ تقویم با ساعت و پاصفحه
+        const double margin = 12;
+
+        try
+        {
+            var rect = await JS.InvokeAsync<BoxRect?>("nw.rect", boxRef);
+            if (rect is null) return;
+
+            var below = rect.Value.Vh - rect.Value.Bottom - margin;
+            var above = rect.Value.Top - margin;
+
+            openUp = below < needed && above > below;
+            popMaxHeight = Math.Max(220, Math.Min(needed + 40, openUp ? above : below));
+
+            StateHasChanged();
+        }
+        catch
+        {
+            openUp = false;
+            popMaxHeight = 420;
+        }
+    }
+
+    private readonly record struct BoxRect(double Top, double Bottom, double Height, double Vh);
+
+    private void Close()
+    {
+        open = false;
+        openUp = false;
+    }
 
     private void OnFocus()
     {
@@ -208,21 +276,21 @@
         if (int.TryParse(e.Value?.ToString(), out var y) && y is > 1200 and < 1700) viewYear = y;
     }
 
-    private async Task OnHourPicked(ChangeEventArgs e)
+    private void OnHourPicked(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var h) && h is >= 0 and <= 23)
         {
             hour = h;
-            await ApplyTime();
+            ApplyTime();
         }
     }
 
-    private async Task OnMinutePicked(ChangeEventArgs e)
+    private void OnMinutePicked(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var m) && m is >= 0 and <= 59)
         {
             minute = m;
-            await ApplyTime();
+            ApplyTime();
         }
     }
 
@@ -237,18 +305,54 @@
         viewMonth = m;
     }
 
-    private async Task PickDay(int day)
+    /// <summary>
+    /// انتخابِ روز، تقویم را می‌بندد — حتی وقتی ساعت هم انتخاب می‌شود. ساعت و
+    /// دقیقه همان لحظه ثبت شده‌اند و دکمهٔ آیکونِ تقویم برایِ تغییرشان دوباره
+    /// باز می‌شود. (داخلِ modal، تکیه بر دکمهٔ «تأیید» شکننده بود؛ این‌طور با
+    /// یک کلیک هم انتخاب می‌شود و هم بسته.)
+    /// </summary>
+    /// <summary>
+    /// انتخابِ روز: تقویم همان‌جا بسته می‌شود و تاریخ در کادر می‌نشیند. همه‌چیز
+    /// هم‌زمان (sync) مگر اعلان به والد — وگرنه داخلِ modal تقویم باز می‌ماند.
+    /// </summary>
+    private void PickDay(int day)
     {
-        var date = Jalali.ToGregorian(viewYear, viewMonth, day, hour, minute);
-        await SetAsync(date);
+        justPickedAt = Environment.TickCount64;
+        open = false;
+        openUp = false;
 
-        if (!IncludeTime) open = false;
+        Set(Jalali.ToGregorian(viewYear, viewMonth, day, hour, minute));
     }
 
-    private async Task ApplyTime()
+    private void Set(DateTime date)
+    {
+        text = Jalali.Format(date);
+        lastFormatted = text;
+
+        if (IncludeTime)
+        {
+            hour = date.Hour;
+            minute = date.Minute;
+        }
+
+        _ = NotifyParentAsync(date);
+    }
+
+    private async Task NotifyParentAsync(DateTime date)
+    {
+        try { await ValueChanged.InvokeAsync(date); }
+        catch { /* والد خطا داد؛ مقدارِ نمایشی همان می‌مانَد */ }
+    }
+
+    /// <summary>
+    /// ساعت/دقیقه را رویِ همان روز می‌نشاند. عمداً هم‌زمان (sync) است: تغییرِ
+    /// وضعیت پیش از هر await اعمال و رندر می‌شود، بعد اعلان به والد می‌رود.
+    /// (در modal دیده شد که تغییرِ وضعیت پس از await به رابط نمی‌رسید.)
+    /// </summary>
+    private void ApplyTime()
     {
         var basis = Value ?? Jalali.ToGregorian(viewYear, viewMonth, 1);
-        await SetAsync(new DateTime(basis.Year, basis.Month, basis.Day, hour, minute, 0, DateTimeKind.Unspecified));
+        Set(new DateTime(basis.Year, basis.Month, basis.Day, hour, minute, 0, DateTimeKind.Unspecified));
     }
 
     private async Task Clear()

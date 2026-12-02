@@ -283,6 +283,14 @@ window.nw = {
    تبِ فعال ممکن بود بیرون از کادر بمانَد (مثلاً «درخواستِ نمایندگی»). این
    تابع نوار را کمی می‌لغزاند تا تبِ فعال وسطِ کادر بیاید. محاسبه نسبی است،
    پس با RTL و مرورگرهایِ مختلف درست کار می‌کند. */
+/* فاصلهٔ کادر تا بالا/پایینِ پنجره — برایِ باز کردنِ تقویم به سمتِ بالا وقتی
+   جایِ کافی زیرِ کادر نیست (مثلاً داخلِ modal، دورِ ۶۴). */
+window.nw.rect = function (el) {
+  if (!el) return null;
+  var r = el.getBoundingClientRect();
+  return { top: r.top, bottom: r.bottom, height: r.height, vh: window.innerHeight };
+};
+
 window.ariaSegIntoView = function () {
   document.querySelectorAll('.seg').forEach(function (seg) {
     var active = seg.querySelector('.seg__btn.is-active');

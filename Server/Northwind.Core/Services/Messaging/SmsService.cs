@@ -35,6 +35,10 @@ public interface ISmsService
     Task NotifyConsultRequestAsync(string? mobile, string name, string topic, CancellationToken ct = default);
 
     Task NotifyDemoRequestAsync(string? mobile, string name, string topic, CancellationToken ct = default);
+
+    /// <summary>درخواستِ آموزش: تأییدِ ثبت برایِ مشتری + خبر برایِ مدیر.</summary>
+    Task NotifyTrainingRequestAsync(string? mobile, string name, string topic, string reference,
+        CancellationToken ct = default);
 }
 
 /// <summary>یک‌جا کردنِ شمارهٔ موبایل — همه‌جا یک شکل داشته باشیم.</summary>
@@ -288,6 +292,26 @@ public sealed class SmsService : ISmsService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "پیامکِ درخواستِ دمو ناموفق بود.");
+        }
+    }
+
+    public async Task NotifyTrainingRequestAsync(string? mobile, string name, string topic, string reference,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var settings = await ActiveSettingsAsync(ct);
+            if (settings is null) return;
+
+            var context = new SmsContext(name, reference, null, mobile, topic, settings.SiteName);
+
+            // تأییدِ ثبت برایِ خودِ متقاضی (کاربر یا مهمان) و خبر برایِ آکادمی.
+            await SendByKeyAsync(SmsTemplateCatalog.TrainingCustomer, settings, mobile, context, null, reference, ct);
+            await SendByKeyAsync(SmsTemplateCatalog.TrainingAdmin, settings, settings.SmsAdminNumber, context, null, reference, ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "پیامکِ درخواستِ آموزش {Reference} ناموفق بود.", reference);
         }
     }
 

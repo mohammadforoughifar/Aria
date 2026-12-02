@@ -701,6 +701,103 @@ public sealed class StoreApiRouter : IStoreApi
         i.CreatedAt, i.CustomerName, i.CustomerEmail, i.StatusText, i.MethodText,
         i.CategoryIcon, i.CategorySlug, i.CustomerAvatarUrl);
 
+    /* =========================== آموزش (دورِ ۶۴) ===========================
+       ثبتِ درخواست با <c>[AllowAnonymous]</c> باز است، پس نشستِ منقضی هم فرمِ
+       صفحهٔ «آموزش» را نمی‌شکند؛ فقط پیگیریِ «درخواست‌هایِ من» نشست می‌خواهد. */
+
+    public async Task<TrainingRequestDto> CreateTrainingRequestAsync(CreateTrainingRequestDto input)
+    {
+        var created = await _v1.SendAsync<V1TrainingRequest>("POST", "api/v1/training-requests", new
+        {
+            fullName = input.FullName,
+            phone = input.Phone,
+            email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email,
+            company = string.IsNullOrWhiteSpace(input.Company) ? null : input.Company,
+            city = string.IsNullOrWhiteSpace(input.City) ? null : input.City,
+            topic = input.Topic,
+            productId = Guid.TryParse(input.ProductId, out var pid) ? pid : (Guid?)null,
+            mode = (int)input.Mode,
+            level = (int)input.Level,
+            participants = input.Participants,
+            preferredAt = input.PreferredAt,
+            timeSlot = (int)input.TimeSlot,
+            notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes
+        });
+
+        return ToTraining(created);
+    }
+
+    public async Task<IReadOnlyList<TrainingRequestDto>> GetMyTrainingRequestsAsync()
+    {
+        var list = await _v1.GetAsync<List<V1TrainingRequest>>("api/v1/training-requests/mine");
+        if (list is null)
+        {
+            MarkUnauthorized("درخواست‌هایِ آموزش");
+            return Array.Empty<TrainingRequestDto>();
+        }
+
+        return list.Select(ToTraining).ToList();
+    }
+
+    public async Task<TrainingSummaryDto?> GetTrainingSummaryAsync()
+    {
+        var s = await _v1.GetAsync<V1TrainingSummary>("api/v1/training-requests/summary");
+        return s is null ? null : new TrainingSummaryDto(s.New, s.Contacted, s.Scheduled, s.Completed, s.Canceled, s.Open, s.Mine);
+    }
+
+    public async Task<TrainingRequestDto> CancelTrainingRequestAsync(string id)
+    {
+        if (!Guid.TryParse(id, out var gid))
+            throw new V1ApiException("درخواستِ نامعتبر.", "invalid_request", 400);
+
+        var updated = await _v1.SendAsync<V1TrainingRequest>("POST", $"api/v1/training-requests/{gid}/cancel");
+        return ToTraining(updated);
+    }
+
+    public async Task<Paged<TrainingRequestDto>> GetTrainingRequestsAsync(
+        int page = 1, int pageSize = 20, TrainingStatus? status = null, TrainingMode? mode = null, string? search = null)
+    {
+        var url = $"api/v1/admin/training-requests?page={page}&pageSize={pageSize}";
+        if (status is not null) url += $"&status={(int)status}";
+        if (mode is not null) url += $"&mode={(int)mode}";
+        if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
+
+        var result = await _v1.GetAsync<V1Paged<V1TrainingRequest>>(url);
+        if (result is null)
+        {
+            MarkUnauthorized("درخواست‌هایِ آموزش");
+            return Paged<TrainingRequestDto>.Empty(pageSize);
+        }
+
+        return new Paged<TrainingRequestDto>(result.Items.Select(ToTraining).ToList(), Meta(result.Meta));
+    }
+
+    public async Task<TrainingRequestDto> UpdateTrainingRequestAsync(string id, UpdateTrainingRequestDto input)
+    {
+        if (!Guid.TryParse(id, out var gid))
+            throw new V1ApiException("درخواستِ نامعتبر.", "invalid_request", 400);
+
+        var updated = await _v1.SendAsync<V1TrainingRequest>("PATCH", $"api/v1/admin/training-requests/{gid}", new
+        {
+            status = (int)(input.Cancel ? TrainingStatus.Canceled : input.Status),
+            scheduledAt = input.ScheduledAt,
+            trainerName = input.TrainerName,
+            quotedPriceToman = input.QuotedPriceToman,
+            adminNote = input.AdminNote,
+            cancel = input.Cancel
+        });
+
+        return ToTraining(updated);
+    }
+
+    private static TrainingRequestDto ToTraining(V1TrainingRequest t) => new(
+        t.Id.ToString(), t.RequestNumber, t.UserId?.ToString(), t.FullName, t.Phone,
+        t.Email, t.Company, t.City, t.Topic,
+        t.ProductId?.ToString(), t.ProductName, t.ProductSlug,
+        t.Mode, t.Level, t.Participants, t.PreferredAt, t.TimeSlot, t.Notes,
+        t.Status, t.ScheduledAt, t.TrainerName, t.QuotedPriceToman, t.AdminNote,
+        t.ContactedAt, t.CompletedAt, t.CanceledByCustomer, t.CreatedAt, t.StatusLabel);
+
     /* =============================== نظرات ============================== */
 
     public async Task<Paged<ReviewDto>> GetReviewsAsync(int page = 1, int pageSize = 10, string? productId = null, ReviewStatus? status = null)

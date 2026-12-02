@@ -1,0 +1,544 @@
+@page "/training/request"
+@inject Services.IStoreApi Api
+@inject Services.AuthState Auth
+@inject Services.ToastService Toast
+@inject NavigationManager Nav
+@inject Services.JsInterop Js
+@using Northwind.Client.Services
+@using Northwind.Client.Services.V1
+
+<PageTitle>درخواستِ آموزش — فروغ آریا پارسیان</PageTitle>
+
+<div class="wrap tr-request">
+
+    <!-- ============================ سرصفحه ============================ -->
+    <nav class="tr-crumb" aria-label="مسیر">
+        <a href="/training">آموزش</a>
+        <span>/</span>
+        <span>درخواستِ دوره</span>
+    </nav>
+
+    @if (created is null)
+    {
+        <header class="page-head tr-request__head">
+            <div>
+                <div class="section__eyebrow">فرمِ درخواست</div>
+                <h1 class="page-title">درخواستِ آموزش</h1>
+                <p class="page-sub">
+                    سرفصل و زمان را کارشناسِ آکادمی با شما نهایی می‌کند؛ این فرم فقط چند فیلد لازم دارد.
+                    @if (!Auth.IsAuthenticated)
+                    {
+                        <text>
+                            بدونِ ورود هم می‌توانید بفرستید — برایِ پیگیریِ بعدی، شمارهٔ پیگیری را نگه دارید یا
+                            <a href="/login" style="color:var(--brand-700);font-weight:var(--fw-semi)">وارد حساب</a>
+                            شوید تا درخواست‌ها در پنلِ شما بماند.
+                        </text>
+                    }
+                </p>
+            </div>
+        </header>
+
+        <div class="tr-request__grid">
+            <!-- ============================ فرم ============================ -->
+            <section class="card card--pad-lg tr-form" aria-label="فرمِ درخواستِ آموزش">
+
+                @if (topError is not null)
+                {
+                    <div class="alert alert--warn tr-form__alert" role="alert">
+                        <Icon Name="alert" Size="16" />
+                        <span>@topError</span>
+                    </div>
+                }
+
+                <!-- ---------- ۱. دوره ---------- -->
+                <div class="form-step">
+                    <span class="form-step__num">@Helpers.Fa.Num(1)</span>
+                    <span class="form-step__label">کدام دوره؟</span>
+                </div>
+
+                <div class="field">
+                    <span class="field__label">سرفصل‌هایِ پیشنهادی</span>
+                    <div class="tr-chips" role="group" aria-label="سرفصل‌هایِ پیشنهادی">
+                        @foreach (var c in TrainingCatalog.All)
+                        {
+                            <button type="button"
+                                    class="toggle-chip @(courseKey == c.Key ? "is-on" : "")"
+                                    aria-pressed="@(courseKey == c.Key ? "true" : "false")"
+                                    @onclick="() => PickCourse(c)">
+                                <Icon Name="@c.Icon" Size="13" /> @c.Title
+                            </button>
+                        }
+                        <button type="button"
+                                class="toggle-chip @(courseKey == CustomKey ? "is-on" : "")"
+                                aria-pressed="@(courseKey == CustomKey ? "true" : "false")"
+                                @onclick="PickCustom">
+                            <Icon Name="sparkles" Size="13" /> دورهٔ اختصاصی
+                        </button>
+                    </div>
+                    <span class="field__hint">اگر دورهٔ آمادهٔ ما را نمی‌خواهید، «دورهٔ اختصاصی» را بزنید و عنوان را بنویسید.</span>
+                </div>
+
+                <label class="field">
+                    <span class="field__label">عنوانِ دوره @(courseKey == CustomKey ? "" : "(قابلِ ویرایش)")</span>
+                    <input class="input" @bind="topic" @bind:event="oninput"
+                           aria-invalid="@(showErrors && TopicError is not null ? "true" : "false")"
+                           placeholder="مثلاً: آموزشِ کاربرانِ واحدِ فروش" />
+                    @if (showErrors && TopicError is not null)
+                    {
+                        <span class="field__error">@TopicError</span>
+                    }
+                </label>
+
+                <div class="tr-request__row">
+                    <label class="field">
+                        <span class="field__label">ماژولِ مرتبط (اختیاری)</span>
+                        <select class="select" @bind="productId">
+                            <option value="">— بدونِ ماژولِ مشخص —</option>
+                            @foreach (var p in products)
+                            {
+                                <option value="@p.Id">@p.Name</option>
+                            }
+                        </select>
+                        <span class="field__hint">اگر دوره رویِ یکی از ماژول‌هایِ خریداری‌شده است، همان را انتخاب کنید.</span>
+                    </label>
+
+                    <label class="field">
+                        <span class="field__label">سطح</span>
+                        <select class="select" @bind="level">
+                            <option value="@TrainingLevel.Beginner">مبتدی</option>
+                            <option value="@TrainingLevel.Intermediate">متوسط</option>
+                            <option value="@TrainingLevel.Advanced">پیشرفته</option>
+                            <option value="@TrainingLevel.Manager">مدیریتی</option>
+                        </select>
+                    </label>
+                </div>
+
+                <!-- ---------- ۲. شیوهٔ برگزاری ---------- -->
+                <div class="form-step">
+                    <span class="form-step__num">@Helpers.Fa.Num(2)</span>
+                    <span class="form-step__label">چطور برگزار شود؟</span>
+                </div>
+
+                <div class="field">
+                    <div class="tr-chips" role="group" aria-label="شیوهٔ برگزاری">
+                        @foreach (var m in modes)
+                        {
+                            <button type="button"
+                                    class="toggle-chip @(mode == m.Value ? "is-on" : "")"
+                                    aria-pressed="@(mode == m.Value ? "true" : "false")"
+                                    @onclick="() => mode = m.Value">
+                                <Icon Name="@m.Icon" Size="13" /> @m.Label
+                            </button>
+                        }
+                    </div>
+                    <span class="field__hint">@ModeHint</span>
+                </div>
+
+                <!-- ---------- ۳. زمان ---------- -->
+                <div class="form-step">
+                    <span class="form-step__num">@Helpers.Fa.Num(3)</span>
+                    <span class="form-step__label">چه زمانی؟</span>
+                </div>
+
+                <div class="tr-request__row">
+                    <label class="field">
+                        <span class="field__label">تاریخِ دلخواه (اختیاری)</span>
+                        <JalaliDatePicker Value="preferredAt" ValueChanged="v => preferredAt = v"
+                                          Placeholder="انتخابِ تاریخ" />
+                        <span class="field__hint">اگر خالی بگذارید، کارشناس برایِ تعیینِ تاریخ تماس می‌گیرد.</span>
+                    </label>
+
+                    <div class="field">
+                        <span class="field__label">بازهٔ ساعتی</span>
+                        <div class="tr-chips">
+                            @foreach (var s in slots)
+                            {
+                                <button type="button"
+                                        class="toggle-chip @(slot == s.Value ? "is-on" : "")"
+                                        aria-pressed="@(slot == s.Value ? "true" : "false")"
+                                        @onclick="() => slot = s.Value">
+                                    @s.Label
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <label class="field">
+                    <span class="field__label">تعدادِ شرکت‌کنندگان</span>
+                    <div class="tr-stepper">
+                        <button type="button" class="stepper__btn" aria-label="کاهش"
+                                disabled="@(participants <= 1)" @onclick="() => participants = Math.Max(1, participants - 1)">
+                            <Icon Name="minus" Size="14" />
+                        </button>
+                        <span class="tr-stepper__val num">@Helpers.Fa.Num(participants)</span>
+                        <button type="button" class="stepper__btn" aria-label="افزایش"
+                                disabled="@(participants >= 200)" @onclick="() => participants = Math.Min(200, participants + 1)">
+                            <Icon Name="plus" Size="14" />
+                        </button>
+                        <span class="tiny muted" style="margin-inline-start:10px">نفر</span>
+                    </div>
+                    @if (participants >= 15)
+                    {
+                        <span class="field__hint">برایِ گروه‌هایِ بیش از ۱۵ نفر، برگزاریِ حضوری یا چند جلسهٔ آنلاین پیشنهاد می‌شود.</span>
+                    }
+                </label>
+
+                <!-- ---------- ۴. مشخصاتِ تماس ---------- -->
+                <div class="form-step">
+                    <span class="form-step__num">@Helpers.Fa.Num(4)</span>
+                    <span class="form-step__label">با چه کسی تماس بگیریم؟</span>
+                </div>
+
+                <div class="tr-request__row">
+                    <label class="field">
+                        <span class="field__label">نام و نام خانوادگی</span>
+                        <input class="input" @bind="fullName" @bind:event="oninput"
+                               aria-invalid="@(showErrors && NameError is not null ? "true" : "false")"
+                               placeholder="مثلاً: مریم رضایی" />
+                        @if (showErrors && NameError is not null)
+                        {
+                            <span class="field__error">@NameError</span>
+                        }
+                    </label>
+
+                    <label class="field">
+                        <span class="field__label">شمارهٔ موبایل</span>
+                        <input class="input input--ltr" @bind="phone" @bind:event="oninput" inputmode="tel" dir="ltr"
+                               aria-invalid="@(showErrors && PhoneError is not null ? "true" : "false")"
+                               placeholder="09121234567" />
+                        @if (showErrors && PhoneError is not null)
+                        {
+                            <span class="field__error">@PhoneError</span>
+                        }
+                    </label>
+                </div>
+
+                <div class="tr-request__row">
+                    <label class="field">
+                        <span class="field__label">شرکت / سازمان (اختیاری)</span>
+                        <input class="input" @bind="company" placeholder="نامِ شرکت" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">شهر (اختیاری)</span>
+                        <input class="input" @bind="city" placeholder="برایِ دورهٔ حضوری" />
+                    </label>
+                </div>
+
+                <label class="field">
+                    <span class="field__label">رایانامه (اختیاری)</span>
+                    <input class="input input--ltr" @bind="email" dir="ltr" placeholder="name@company.com" />
+                    <span class="field__hint">برایِ فرستادنِ سرفصل و فایل‌هایِ تمرین.</span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">توضیحات (اختیاری)</span>
+                    <textarea class="input" rows="4" @bind="notes"
+                              placeholder="مثلاً: ۴ نفر از انبار و ۲ نفر از حسابداری؛ ترجیحاً رویِ دادهٔ خودمان تمرین شود"></textarea>
+                </label>
+
+                <div class="tr-form__foot">
+                    <span class="tiny muted">
+                        <Icon Name="lock" Size="12" /> شمارهٔ شما فقط برایِ هماهنگیِ همین دوره استفاده می‌شود.
+                    </span>
+                    <button class="btn btn--primary btn--lg" @onclick="Submit" disabled="@busy">
+                        @if (busy)
+                        {
+                            <span class="btn--spinner"></span> <text>در حالِ ارسال…</text>
+                        }
+                        else
+                        {
+                            <Icon Name="check" Size="16" /> <text>ثبتِ درخواستِ آموزش</text>
+                        }
+                    </button>
+                </div>
+            </section>
+
+            <!-- ============================ کنار ============================ -->
+            <aside class="tr-side">
+                <div class="card card--pad">
+                    <div class="tr-side__title"><Icon Name="calendar" Size="16" /> خلاصهٔ درخواست</div>
+                    <div class="kv tiny"><span class="muted">دوره</span><b>@(string.IsNullOrWhiteSpace(topic) ? "انتخاب نشده" : topic)</b></div>
+                    <div class="kv tiny"><span class="muted">شیوه</span><b>@TrainingCatalog.ModeText(mode)</b></div>
+                    <div class="kv tiny"><span class="muted">سطح</span><b>@TrainingCatalog.LevelText(level)</b></div>
+                    <div class="kv tiny"><span class="muted">شرکت‌کنندگان</span><b class="num">@Helpers.Fa.Num(participants) نفر</b></div>
+                    <div class="kv tiny">
+                        <span class="muted">تاریخِ دلخواه</span>
+                        <b class="num">@(preferredAt is null ? "هماهنگی با آکادمی" : Helpers.Fa.Date(preferredAt))</b>
+                    </div>
+                    <div class="kv tiny"><span class="muted">بازه</span><b>@TrainingCatalog.SlotText(slot)</b></div>
+                </div>
+
+                <div class="card card--pad tr-side__next">
+                    <div class="tr-side__title"><Icon Name="info" Size="16" /> بعد از ثبت چه می‌شود؟</div>
+                    <ol class="tr-side__steps">
+                        <li>شمارهٔ پیگیری همین‌جا و با پیامک به شما داده می‌شود.</li>
+                        <li>کارشناسِ آکادمی برایِ تأییدِ سرفصل و زمان تماس می‌گیرد.</li>
+                        <li>تاریخ و مدرس در پنلِ شما ثبت می‌شود؛ پیامکِ تأیید می‌آید.</li>
+                    </ol>
+                    @if (Auth.IsAuthenticated)
+                    {
+                        <a class="tr-side__link" href="/dashboard/training">
+                            <Icon Name="inbox" Size="14" /> پیگیری در «درخواست‌هایِ من»
+                        </a>
+                    }
+                </div>
+            </aside>
+        </div>
+    }
+    else
+    {
+        <!-- ========================== ثبت شد ========================== -->
+        <section class="card card--pad-lg tr-done">
+            <span class="tr-done__icon"><Icon Name="check" Size="26" /></span>
+            <h1 class="page-title">درخواستِ آموزش ثبت شد</h1>
+            <p class="page-sub">
+                شمارهٔ پیگیریِ شما
+                <b class="tr-done__code num--lat">@created.RequestNumber</b>
+                است. کارشناسِ آکادمی در روزِ کاریِ بعد برایِ هماهنگیِ سرفصل و زمان تماس می‌گیرد.
+            </p>
+
+            <div class="tr-done__recap">
+                <div class="kv tiny"><span class="muted">دوره</span><b>@created.Topic</b></div>
+                <div class="kv tiny"><span class="muted">شیوه</span><b>@TrainingCatalog.ModeText(created.Mode)</b></div>
+                <div class="kv tiny"><span class="muted">سطح</span><b>@TrainingCatalog.LevelText(created.Level)</b></div>
+                <div class="kv tiny"><span class="muted">شرکت‌کنندگان</span><b class="num">@Helpers.Fa.Num(created.Participants) نفر</b></div>
+                <div class="kv tiny">
+                    <span class="muted">تاریخِ دلخواه</span>
+                    <b class="num">@(created.PreferredAt is null ? "هماهنگی با آکادمی" : Helpers.Fa.Date(created.PreferredAt))</b>
+                </div>
+                <div class="kv tiny"><span class="muted">تماس</span><b class="num--lat">@created.Phone</b></div>
+            </div>
+
+            <div class="tr-done__actions">
+                @if (Auth.IsAuthenticated)
+                {
+                    <a class="btn btn--primary" href="/dashboard/training"><Icon Name="inbox" Size="15" /> درخواست‌هایِ آموزشِ من</a>
+                }
+                <button class="btn btn--secondary" @onclick="NewRequest"><Icon Name="plus" Size="15" /> درخواستِ دیگر</button>
+                <a class="btn btn--ghost" href="/training">بازگشت به آموزش</a>
+            </div>
+
+            @if (!Auth.IsAuthenticated)
+            {
+                <p class="tiny muted tr-done__note">
+                    شمارهٔ پیگیری را نگه دارید. برایِ دیدنِ وضعیت در پنل، با همین شمارهٔ موبایل حساب بسازید یا وارد شوید.
+                </p>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    /// <summary>کلیدِ «دورهٔ اختصاصی» — عنوان را کاربر آزاد می‌نویسد.</summary>
+    private const string CustomKey = "custom";
+
+    private bool busy;
+    private bool showErrors;
+    private string? topError;
+
+    private string courseKey = "";
+    private string topic = "";
+    private string? productId;
+
+    private TrainingMode mode = TrainingMode.Online;
+    private TrainingLevel level = TrainingLevel.Beginner;
+    private TrainingTimeSlot slot = TrainingTimeSlot.Morning;
+    private int participants = 3;
+    private DateTime? preferredAt;
+
+    private string fullName = "";
+    private string phone = "";
+    private string? email;
+    private string? company;
+    private string? city;
+    private string? notes;
+
+    private IReadOnlyList<ProductBrief> products = Array.Empty<ProductBrief>();
+    private TrainingRequestDto? created;
+
+    private string? _lastUri;
+
+    /* ---------------------------- گزینه‌ها ---------------------------- */
+
+    private static readonly (TrainingMode Value, string Label, string Icon)[] modes =
+    {
+        (TrainingMode.Online, "آنلاینِ زنده", "monitor"),
+        (TrainingMode.InPerson, "حضوری در محل", "building"),
+        (TrainingMode.Recorded, "ویدیویِ ضبط‌شده", "play")
+    };
+
+    private static readonly (TrainingTimeSlot Value, string Label)[] slots =
+    {
+        (TrainingTimeSlot.Morning, "صبح"),
+        (TrainingTimeSlot.Afternoon, "بعدازظهر"),
+        (TrainingTimeSlot.Evening, "عصر")
+    };
+
+    private string ModeHint => mode switch
+    {
+        TrainingMode.InPerson => "آموزش در محلِ شما برگزار می‌شود؛ شهر را هم پر کنید تا هزینهٔ سفر در پیشنهاد لحاظ شود.",
+        TrainingMode.Recorded => "دسترسیِ همیشگی به ویدیوها؛ مناسبِ استخدامِ نیرویِ جدید و مرورِ مطالب.",
+        _ => "کلاسِ زنده با امکانِ پرسش و پاسخ؛ لینک پیش از برگزاری پیامک می‌شود."
+    };
+
+    /* ---------------------------- اعتبارسنجی ---------------------------- */
+
+    private string? NameError =>
+        string.IsNullOrWhiteSpace(fullName) ? "نام و نام خانوادگی را وارد کنید."
+        : fullName.Trim().Length < 3 ? "نام باید دست‌کم ۳ نویسه باشد."
+        : null;
+
+    private string? PhoneError
+    {
+        get
+        {
+            var digits = DigitsOf(phone);
+            if (digits.Length == 0) return "شمارهٔ موبایل لازم است.";
+            return digits.Length < 10 ? "شمارهٔ موبایلِ معتبر نیست (دست‌کم ۱۰ رقم)." : null;
+        }
+    }
+
+    private string? TopicError =>
+        string.IsNullOrWhiteSpace(topic) ? "عنوانِ دوره را انتخاب یا بنویسید."
+        : topic.Trim().Length < 2 ? "عنوانِ دوره خیلی کوتاه است."
+        : null;
+
+    private static string DigitsOf(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+
+        var sb = new System.Text.StringBuilder(raw.Length);
+        foreach (var ch in raw)
+        {
+            if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
+            else if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
+            else if (ch is >= '0' and <= '9') sb.Append(ch);
+        }
+
+        return sb.ToString();
+    }
+
+    /* ---------------------------- چرخهٔ عمر ---------------------------- */
+
+    protected override async Task OnInitializedAsync()
+    {
+        ApplyFromUri();
+
+        // مشخصاتِ حساب، فرم را برایِ کاربرِ واردشده پیش‌پر می‌کند.
+        if (Auth.IsAuthenticated && Auth.User is { } u)
+        {
+            if (string.IsNullOrWhiteSpace(fullName)) fullName = u.FullName;
+            if (string.IsNullOrWhiteSpace(phone)) phone = u.Phone ?? "";
+            email ??= u.Email;
+            company ??= u.Company;
+        }
+
+        // فهرستِ کوتاهِ ماژول‌ها برایِ انتخابِ «ماژولِ مرتبط»؛ خطا مهم نیست.
+        try
+        {
+            var page = await Api.GetProductsAsync(new ProductQuery { PageSize = 100, SortBy = "popular" });
+            products = page.Items.Select(p => new ProductBrief(p.Id, p.Name)).ToList();
+        }
+        catch { products = Array.Empty<ProductBrief>(); }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.Equals(_lastUri, Nav.Uri, StringComparison.Ordinal)) ApplyFromUri();
+    }
+
+    /// <summary>?course=basics از کارت‌هایِ صفحهٔ «آموزش» می‌آید؛ انتخاب را پیش‌پر می‌کند.</summary>
+    private void ApplyFromUri()
+    {
+        _lastUri = Nav.Uri;
+
+        var requested = Helpers.QueryString.Get(Nav.Uri, "course");
+        var course = TrainingCatalog.Find(requested);
+        if (course is null) return;
+
+        courseKey = course.Key;
+        topic = course.Title;
+        level = course.Level;
+    }
+
+    private void PickCourse(TrainingCatalog.Course c)
+    {
+        courseKey = c.Key;
+        topic = c.Title;
+        level = c.Level;
+    }
+
+    private void PickCustom()
+    {
+        courseKey = CustomKey;
+        if (topic == "" || TrainingCatalog.All.Any(c => c.Title == topic)) topic = "";
+    }
+
+    /* ------------------------------ ارسال ------------------------------ */
+
+    private async Task Submit()
+    {
+        showErrors = true;
+        topError = null;
+
+        if (NameError is not null || PhoneError is not null || TopicError is not null) return;
+
+        busy = true;
+        try
+        {
+            created = await Api.CreateTrainingRequestAsync(new CreateTrainingRequestDto
+            {
+                FullName = fullName.Trim(),
+                Phone = DigitsOf(phone),
+                Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
+                Company = string.IsNullOrWhiteSpace(company) ? null : company.Trim(),
+                City = string.IsNullOrWhiteSpace(city) ? null : city.Trim(),
+                Topic = topic.Trim(),
+                ProductId = productId,
+                Mode = mode,
+                Level = level,
+                Participants = participants,
+                PreferredAt = preferredAt?.ToUniversalTime(),
+                TimeSlot = slot,
+                Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()
+            });
+
+            Toast.Push("درخواست ثبت شد", $"شمارهٔ پیگیری: {created.RequestNumber}", ToastTone.Ok);
+
+            // صفحه به بالا برمی‌گردد تا کارتِ «ثبت شد» و شمارهٔ پیگیری جلویِ چشم باشد.
+            await Js.ScrollTop();
+        }
+        catch (V1ApiException ex)
+        {
+            // پیامِ سرور همان چیزی است که کاربر باید ببیند (تکراری، نامعتبر، …).
+            topError = ex.Message;
+            Toast.Push("ثبت نشد", ex.Message, ToastTone.Bad);
+        }
+        catch (Exception)
+        {
+            topError = Api.LastError ?? "ارسال انجام نشد؛ اتصال را بررسی و دوباره تلاش کنید.";
+            Toast.Push("ثبت نشد", topError, ToastTone.Bad);
+        }
+        finally { busy = false; }
+    }
+
+    private void NewRequest()
+    {
+        created = null;
+        showErrors = false;
+        topError = null;
+        courseKey = "";
+        topic = "";
+        productId = null;
+        participants = 3;
+        preferredAt = null;
+        notes = null;
+        city = null;
+        slot = TrainingTimeSlot.Morning;
+        mode = TrainingMode.Online;
+    }
+
+    /// <summary>خلاصهٔ محصول برایِ فهرستِ «ماژولِ مرتبط» — فقط شناسه و نام لازم است.</summary>
+    private sealed record ProductBrief(string Id, string Name);
+}
