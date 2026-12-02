@@ -5,26 +5,42 @@
 
 @inject NavigationManager Nav
 
-<PageTitle>تماس و درخواست دمو — فروغ آریا پارسیان</PageTitle>
+<PageTitle>@(mode == "agency" ? "درخواستِ نمایندگی — فروغ آریا پارسیان"
+             : mode == "demo" ? "درخواست دمو — فروغ آریا پارسیان"
+             : "تماس — فروغ آریا پارسیان")</PageTitle>
 
 <div class="wrap" style="padding-block:var(--sp-8)">
 
     <!-- ==================== سرصفحه ==================== -->
     <div class="page-head" style="margin-bottom:var(--sp-5)">
         <div>
-            <div class="section__eyebrow" style="margin-bottom:6px">گفت‌وگو با تیمِ ما</div>
-            <h1 class="page-title">تماس و درخواست دمو</h1>
+            <div class="section__eyebrow" style="margin-bottom:6px">@(mode == "agency" ? "شبکهٔ نمایندگی" : "گفت‌وگو با تیمِ ما")</div>
+            <h1 class="page-title">@(mode == "agency" ? "درخواستِ نمایندگی"
+                                    : mode == "demo" ? "درخواستِ دمو"
+                                    : "تماس با ما")</h1>
             <p class="page-sub">
-                فرم را پر کنید؛ کارشناسِ موضوعِ شما در کمتر از یک روزِ کاری پاسخ می‌دهد —
-                بدونِ تعهد و بدونِ هزینه.
+                @(mode == "agency"
+                    ? "اگر در شهرِ خود دفتر، تیمِ فروش یا سابقهٔ استقرارِ نرم‌افزارِ سازمانی دارید، فرمِ زیر را پر کنید؛ کارشناسِ شبکهٔ نمایندگی در دو روزِ کاری شرایط و مدارکِ لازم را می‌گوید."
+                    : mode == "demo"
+                    ? "یک جلسهٔ آنلاینِ ۳۰ دقیقه‌ای با کارشناسِ حوزهٔ خودتان؛ فرم را پر کنید، در کمتر از یک روزِ کاری هماهنگ می‌شود — بدونِ تعهد و بدونِ هزینه."
+                    : "فرم را پر کنید؛ کارشناسِ موضوعِ شما در کمتر از یک روزِ کاری پاسخ می‌دهد — بدونِ تعهد و بدونِ هزینه.")
             </p>
         </div>
     </div>
 
     <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-5)">
-        <span class="chip"><Icon Name="clock" Size="13" /> پاسخ زیرِ یک روزِ کاری</span>
-        <span class="chip"><Icon Name="monitor" Size="13" /> دمویِ آنلاینِ ۳۰ دقیقه‌ای</span>
-        <span class="chip"><Icon Name="shield" Size="13" /> اطلاعاتِ شما محرمانه می‌مانَد</span>
+        @if (mode == "agency")
+        {
+            <span class="chip"><Icon Name="clock" Size="13" /> بررسی در دو روزِ کاری</span>
+            <span class="chip"><Icon Name="building" Size="13" /> نمایندگیِ رسمی و گواهی</span>
+            <span class="chip"><Icon Name="shield" Size="13" /> اطلاعاتِ شما محرمانه می‌مانَد</span>
+        }
+        else
+        {
+            <span class="chip"><Icon Name="clock" Size="13" /> پاسخ زیرِ یک روزِ کاری</span>
+            <span class="chip"><Icon Name="monitor" Size="13" /> دمویِ آنلاینِ ۳۰ دقیقه‌ای</span>
+            <span class="chip"><Icon Name="shield" Size="13" /> اطلاعاتِ شما محرمانه می‌مانَد</span>
+        }
     </div>
 
     <div class="contact-grid">
@@ -36,6 +52,8 @@
             <p class="small muted" style="margin:var(--sp-3) 0 0;line-height:var(--lh-relax)">
                 @(mode == "demo"
                     ? "یک جلسهٔ آنلاینِ ۳۰ دقیقه‌ای با کارشناسِ همان حوزه؛ روی دادهٔ نمونه یا سؤال‌هایِ خودتان."
+                    : mode == "agency"
+                    ? "درخواستِ نمایندگی به دستِ تیمِ شبکهٔ نمایندگی می‌رسد؛ نه به صفِ پشتیبانی و نه به فروش."
                     : "سؤال، پیشنهاد یا درخواستِ همکاری — به دستِ تیمِ مربوطه می‌رسد.")
             </p>
 
@@ -84,7 +102,7 @@
             <!-- ---------- ۲. موضوع ---------- -->
             <div class="form-step" style="margin-top:var(--sp-5)">
                 <span class="form-step__num">۲</span>
-                <span class="form-step__label">@(mode == "demo" ? "دربارهٔ دمو" : "موضوعِ پیام")</span>
+                <span class="form-step__label">@(mode == "demo" ? "دربارهٔ دمو" : mode == "agency" ? "دربارهٔ نمایندگی" : "موضوعِ پیام")</span>
             </div>
 
             <div class="grid-2" style="gap:var(--sp-4)">
@@ -99,26 +117,47 @@
                     <span class="field__hint">
                         @(mode == "demo"
                             ? "جلسه با کارشناسِ همین حوزه برگزار می‌شود."
+                            : mode == "agency"
+                            ? "نوعِ همکاری را انتخاب کنید؛ درخواست به همان کارشناس می‌رسد."
                             : "پیام به همان تیم می‌رسد و سریع‌تر جواب می‌گیرید.")
                     </span>
                 </label>
 
-                <label class="field">
-                    <span class="field__label">اندازهٔ سازمان</span>
-                    <select class="select" @bind="companySize">
-                        @foreach (var s in sizes)
+                @if (mode == "agency")
+                {
+                    <label class="field">
+                        <span class="field__label">شهر / استانِ محلِ فعالیت <span class="field__req">*</span></span>
+                        <input class="input" placeholder="مثلاً اصفهان"
+                               aria-invalid="@(errorCity is not null)" @bind="city" @bind:event="oninput" />
+                        @if (errorCity is not null)
                         {
-                            <option value="@s">@s</option>
+                            <span class="field__error">@errorCity</span>
                         }
-                    </select>
-                    <span class="field__hint">برایِ تنظیمِ سطحِ جلسه و تعدادِ کاربرانِ نمونه.</span>
-                </label>
+                        else
+                        {
+                            <span class="field__hint">نمایندگی بر اساسِ استان واگذار می‌شود.</span>
+                        }
+                    </label>
+                }
+                else
+                {
+                    <label class="field">
+                        <span class="field__label">اندازهٔ سازمان</span>
+                        <select class="select" @bind="companySize">
+                            @foreach (var s in sizes)
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        </select>
+                        <span class="field__hint">برایِ تنظیمِ سطحِ جلسه و تعدادِ کاربرانِ نمونه.</span>
+                    </label>
+                }
             </div>
 
             <!-- ---------- ۳. پیام ---------- -->
             <div class="form-step" style="margin-top:var(--sp-5)">
                 <span class="form-step__num">۳</span>
-                <span class="form-step__label">@(mode == "demo" ? "چه چیزی می‌خواهید ببینید؟" : "متنِ پیام")</span>
+                <span class="form-step__label">@(mode == "demo" ? "چه چیزی می‌خواهید ببینید؟" : mode == "agency" ? "دربارهٔ کسب‌وکارِ شما" : "متنِ پیام")</span>
             </div>
 
             <label class="field">
@@ -127,6 +166,8 @@
                           aria-invalid="@(errorMessage is not null)"
                           placeholder="@(mode == "demo"
                               ? "مثلاً: بستنِ ماهانه با دو شرکتِ تابعه، و مهاجرت از نرم‌افزارِ فعلی."
+                              : mode == "agency"
+                              ? "مثلاً: ۸ سال فروشِ نرم‌افزارِ حسابداری در اصفهان، تیمِ ۴ نفرهٔ فروش و استقرار."
                               : "سؤال یا درخواستِ خود را بنویسید…")"></textarea>
                 <span class="field__hint">
                     @(message.Trim().Length < MinMessage
@@ -154,7 +195,7 @@
                     }
                     else
                     {
-                        <span>@(mode == "demo" ? "ثبتِ درخواستِ دمو" : "ارسالِ پیام")</span>
+                        <span>@(mode == "demo" ? "ثبتِ درخواستِ دمو" : mode == "agency" ? "ثبتِ درخواستِ نمایندگی" : "ارسالِ پیام")</span>
                         <Icon Name="arrow-left" Size="16" />
                     }
                 </button>
@@ -169,7 +210,7 @@
                 <div class="alert alert--ok" role="status" style="margin-top:var(--sp-4)">
                     <Icon Name="check" Size="16" />
                     <span>
-                        ثبت شد. @(mode == "demo" ? "درخواستِ دمو" : "پیامِ شما") به دستِ تیم رسید؛
+                        ثبت شد. @(mode == "demo" ? "درخواستِ دمو" : mode == "agency" ? "درخواستِ نمایندگی" : "پیامِ شما") به دستِ تیم رسید؛
                         در اولین ساعتِ کاری تماس می‌گیریم.
                     </span>
                 </div>
@@ -208,27 +249,78 @@
                 </div>
 
                 <div class="timeline">
-                    <div class="timeline__item">
-                        <span class="timeline__dot timeline__dot--brand">۱</span>
-                        <div class="timeline__body">
-                            <div class="small heavy">تماسِ هماهنگی</div>
-                            <div class="tiny muted">در اولین ساعتِ کاری، برایِ انتخابِ زمان.</div>
+                    @if (mode == "agency")
+                    {
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--brand">۱</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">بررسیِ درخواست</div>
+                                <div class="tiny muted">کارشناسِ شبکهٔ نمایندگی در دو روزِ کاری درخواست را بررسی می‌کند.</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="timeline__item">
-                        <span class="timeline__dot timeline__dot--brand">۲</span>
-                        <div class="timeline__body">
-                            <div class="small heavy">جلسهٔ دموی ۳۰ دقیقه‌ای</div>
-                            <div class="tiny muted">آنلاین یا حضوری — با دادهٔ نمونه یا سؤالِ خودتان.</div>
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--brand">۲</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">گفت‌وگو دربارهٔ شرایط</div>
+                                <div class="tiny muted">تلفنی یا آنلاین: محدودهٔ استان، حاشیهٔ سود و تعهدهایِ دو طرف.</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="timeline__item">
-                        <span class="timeline__dot timeline__dot--ok">۳</span>
-                        <div class="timeline__body">
-                            <div class="small heavy">پیشنهادِ مکتوب</div>
-                            <div class="tiny muted">طرحِ پیشنهادی، هزینه و مسیرِ راه‌اندازی — بدونِ تعهد.</div>
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--ok">۳</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">قرارداد و گواهیِ نمایندگی</div>
+                                <div class="tiny muted">پس از توافق، آموزشِ تیمِ شما و صدورِ گواهیِ رسمی آغاز می‌شود.</div>
+                            </div>
                         </div>
-                    </div>
+                    }
+                    else if (mode == "demo")
+                    {
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--brand">۱</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">تماسِ هماهنگی</div>
+                                <div class="tiny muted">در اولین ساعتِ کاری، برایِ انتخابِ زمان.</div>
+                            </div>
+                        </div>
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--brand">۲</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">جلسهٔ دموی ۳۰ دقیقه‌ای</div>
+                                <div class="tiny muted">آنلاین یا حضوری — با دادهٔ نمونه یا سؤالِ خودتان.</div>
+                            </div>
+                        </div>
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--ok">۳</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">پیشنهادِ مکتوب</div>
+                                <div class="tiny muted">طرحِ پیشنهادی، هزینه و مسیرِ راه‌اندازی — بدونِ تعهد.</div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--brand">۱</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">رسیدن به تیمِ مربوطه</div>
+                                <div class="tiny muted">پیام بر اساسِ موضوع به همان تیم می‌رسد، نه به یک صندوقِ مشترک.</div>
+                            </div>
+                        </div>
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--brand">۲</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">پاسخِ کارشناس</div>
+                                <div class="tiny muted">زیرِ یک روزِ کاری، با جوابِ دقیق یا چند سؤالِ تکمیلی.</div>
+                            </div>
+                        </div>
+                        <div class="timeline__item">
+                            <span class="timeline__dot timeline__dot--ok">۳</span>
+                            <div class="timeline__body">
+                                <div class="small heavy">قدمِ بعدی</div>
+                                <div class="tiny muted">اگر نیاز به دمو یا پیش‌فاکتور بود، همان‌جا هماهنگ می‌شود.</div>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
 
@@ -277,14 +369,17 @@
 
     private SiteSettingsDto settings = new SiteSettingsDto("فروغ آریا پارسیان", "", "", "", "", "", 900, 14, false, "");
 
-    private string mode = "message";
+    private string mode = "message";          // message | demo | agency
     private string name = "", email = "", company = "", phone = "", message = "";
     private string topic = DefaultDemoTopic;
     private string companySize = "";
     private bool busy, sent;
 
     // خطاهایِ هر فیلد، جداگانه تا کاربر بداند کدام را اصلاح کند.
-    private string? errorName, errorEmail, errorMessage, formError;
+    private string? errorName, errorEmail, errorMessage, errorCity, formError;
+
+    /// <summary>شهر/استان — فقط در حالتِ «درخواستِ نمایندگی» پرسیده می‌شود.</summary>
+    private string city = "";
 
     private const string DefaultDemoTopic = "حسابداری و مالی";
 
@@ -313,6 +408,17 @@
         "پیگیریِ سفارش و فاکتور"
     };
 
+    /// <summary>موضوع‌هایِ درخواستِ نمایندگی — بر اساسِ نوعِ همکاری، نه فهرستِ محصول.</summary>
+    private static readonly string[] agencyTopicList =
+    {
+        "نمایندگیِ فروش",
+        "نمایندگیِ فروش، استقرار و پشتیبانی",
+        "استقرار و آموزش (بدونِ فروش)",
+        "پشتیبانیِ محلی",
+        "همکاریِ بازاریابی و رسانه",
+        "موضوعِ دیگر"
+    };
+
     private static readonly string[] sizes =
     {
         "انتخاب کنید",
@@ -323,12 +429,16 @@
         "بیش از ۱۰۰۰ نفر"
     };
 
-    private IReadOnlyList<string> topics => mode == "demo" ? demoTopicList : messageTopicList;
+    private IReadOnlyList<string> topics =>
+        mode == "demo" ? demoTopicList
+        : mode == "agency" ? agencyTopicList
+        : messageTopicList;
 
     private IReadOnlyList<SegItem<string>> tabs => new[]
     {
         new SegItem<string>("ارسالِ پیام", "message"),
         new SegItem<string>("درخواست دمو", "demo"),
+        new SegItem<string>("درخواستِ نمایندگی", "agency"),
     };
 
     /// <summary>ساعت‌هایِ پاسخ‌گویی از تنظیماتِ فروشگاه؛ هر خط «عنوان: ساعت».</summary>
@@ -376,7 +486,18 @@
     {
         settings = await Api.GetSettingsAsync();
 
-        if (Helpers.QueryString.Get(Nav.Uri, "topic") == "demo") SetMode("demo");
+        /* حالت از نشانی خوانده می‌شود تا دکمهٔ «درخواستِ نمایندگی» در صفحهٔ
+           نمایندگی‌ها دقیقاً همان فرم را باز کند، نه فرمِ پیش‌فرضِ پیام/دمو.
+           ?mode=agency | ?mode=demo | ?mode=message
+           سازگاریِ عقب‌رو: ?topic=demo (پیوندهایِ قدیمی) هم پذیرفته می‌شود. */
+        var requested = Helpers.QueryString.Get(Nav.Uri, "mode");
+
+        if (string.IsNullOrWhiteSpace(requested) &&
+            Helpers.QueryString.Get(Nav.Uri, "topic") == "demo")
+            requested = "demo";
+
+        if (requested is "demo" or "agency" or "message")
+            SetMode(requested);
 
         if (Auth.User is { } u)
         {
@@ -396,13 +517,16 @@
         mode = value;
 
         // موضوع با حالت هم‌خوان می‌شود تا مقدارِ انگلیسی/بی‌ربط نمانَد.
-        topic = value == "demo" ? DefaultDemoTopic : messageTopicList[0];
+        topic = value == "demo" ? DefaultDemoTopic
+              : value == "agency" ? agencyTopicList[0]
+              : messageTopicList[0];
+
         ClearErrors();
     }
 
     private void ClearErrors()
     {
-        errorName = errorEmail = errorMessage = formError = null;
+        errorName = errorEmail = errorMessage = errorCity = formError = null;
         sent = false;
     }
 
@@ -418,7 +542,10 @@
         if (message.Trim().Length < MinMessage)
             errorMessage = $"توضیح را کمی کامل‌تر بنویسید (حداقل {Helpers.Fa.Num(MinMessage)} نویسه).";
 
-        var ok = errorName is null && errorEmail is null && errorMessage is null;
+        if (mode == "agency" && city.Trim().Length < 2)
+            errorCity = "شهر یا استانِ محلِ فعالیت را بنویسید.";
+
+        var ok = errorName is null && errorEmail is null && errorMessage is null && errorCity is null;
 
         if (!ok) formError = "چند مورد نیاز به اصلاح دارد؛ فیلدهایِ علامت‌خورده را ببینید.";
 
@@ -437,6 +564,14 @@
             if (mode == "demo")
                 await Api.SubmitDemoRequestAsync(null, name.Trim(), email.Trim(), Blank(company),
                     sized, message.Trim(), topic);
+            else if (mode == "agency")
+                /* درخواستِ نمایندگی با همان مسیرِ پیام می‌رود، ولی موضوع و متن طوری
+                   علامت‌گذاری می‌شوند که در پنلِ مدیریت از پیام‌هایِ عمومی جدا باشد:
+                   موضوع با «درخواستِ نمایندگی — …» شروع می‌شود و شهر/استان در
+                   خطِ نخستِ متن می‌آید. (بدونِ جدولِ تازه، پس بدونِ مهاجرت.) */
+                await Api.SubmitContactAsync(name.Trim(), email.Trim(), Blank(company),
+                    $"درخواستِ نمایندگی — {topic}",
+                    $"شهر/استان: {city.Trim()}\n\n{message.Trim()}", Blank(phone));
             else
                 // شمارهٔ تماس هم می‌رود تا پیامکِ تأییدِ «درخواستِ مشاوره» برایِ
                 // خودِ مشتری فرستاده شود (دورِ ۴۱).
@@ -446,7 +581,9 @@
             sent = true;
             message = "";
 
-            Toast.Push(mode == "demo" ? "درخواستِ دمو ثبت شد" : "پیام شما ارسال شد",
+            Toast.Push(mode == "demo" ? "درخواستِ دمو ثبت شد"
+                     : mode == "agency" ? "درخواستِ نمایندگی ثبت شد"
+                     : "پیام شما ارسال شد",
                 "در اولین ساعتِ کاری با شما تماس می‌گیریم.", ToastTone.Ok);
         }
         catch (Exception ex)

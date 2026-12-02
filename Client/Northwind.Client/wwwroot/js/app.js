@@ -236,4 +236,21 @@ window.nw = {
     };
   }
 
+
+/* ------------------- سگمنت‌کنترل: تبِ فعال دیده شود -------------------
+   در موبایل، سه تب در یک ردیف جا نمی‌شوند و نوارِ .seg افقی می‌لغزد؛ اما
+   تبِ فعال ممکن بود بیرون از کادر بمانَد (مثلاً «درخواستِ نمایندگی»). این
+   تابع نوار را کمی می‌لغزاند تا تبِ فعال وسطِ کادر بیاید. محاسبه نسبی است،
+   پس با RTL و مرورگرهایِ مختلف درست کار می‌کند. */
+window.ariaSegIntoView = function () {
+  document.querySelectorAll('.seg').forEach(function (seg) {
+    var active = seg.querySelector('.seg__btn.is-active');
+    if (!active) return;
+    var box = seg.getBoundingClientRect();
+    var tab = active.getBoundingClientRect();
+    if (tab.left >= box.left && tab.right <= box.right) return;   // از قبل دیده می‌شود
+    seg.scrollLeft += (tab.left - box.left) - (box.width - tab.width) / 2;
+  });
+};
+
 })();
