@@ -66,7 +66,8 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
   if (seedCards.length === 0) return null;
 
   const wantsAutoplay = !!options?.autoplay;
-  const autoplayDelay = Math.max(1200, Number(options?.autoplayDelayMs) || 3400);
+  const autoplayDelay = Math.max(600, Number(options?.autoplayDelayMs) || 1700);
+  const slideSpeed = Math.max(120, Number(options?.speedMs) || 310);
   const pauseOnHover = options?.pauseOnHover !== false;
   const pauseMediaOnSlideChange = options?.pauseMediaOnSlideChange !== false;
 
@@ -194,7 +195,7 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
       centeredSlides: true,
       loop: canLoop,
       loopAdditionalSlides: canLoop ? 2 : 0,
-      speed: reducedMotion ? 0 : 620,
+      speed: reducedMotion ? 0 : slideSpeed,
       grabCursor: true,
       watchSlidesProgress: true,
       simulateTouch: true,
@@ -285,13 +286,13 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
         const realAttr = slide.getAttribute('data-swiper-slide-index');
         const realIdx = realAttr !== null ? parseInt(realAttr, 10) : NaN;
         if (Number.isFinite(realIdx)) {
-          swiper.slideToLoop(realIdx, reducedMotion ? 0 : 620);
+          swiper.slideToLoop(realIdx, reducedMotion ? 0 : slideSpeed);
           return;
         }
       }
       const idx = swiper.slides ? Array.prototype.indexOf.call(swiper.slides, slide) : -1;
       if (idx >= 0) {
-        swiper.slideTo(idx, reducedMotion ? 0 : 620);
+        swiper.slideTo(idx, reducedMotion ? 0 : slideSpeed);
       }
       return;
     }
@@ -389,10 +390,10 @@ export function create(shellEl, swiperEl, wrapperEl, seedEl, dotNetRef, options 
 
   return {
     next() {
-      if (swiper && !destroyed) swiper.slideNext(reducedMotion ? 0 : 620);
+      if (swiper && !destroyed) swiper.slideNext(reducedMotion ? 0 : slideSpeed);
     },
     prev() {
-      if (swiper && !destroyed) swiper.slidePrev(reducedMotion ? 0 : 620);
+      if (swiper && !destroyed) swiper.slidePrev(reducedMotion ? 0 : slideSpeed);
     },
     syncCompare(ids, isFull) {
       if (destroyed) return;
