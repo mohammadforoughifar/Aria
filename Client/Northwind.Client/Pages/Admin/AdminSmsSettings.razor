@@ -1,0 +1,23 @@
+@page "/dashboard/admin/settings/sms"
+@layout Components.Layout.DashboardLayout
+
+@* تنظیماتِ پیامک (دورِ ۶۵) — از «تنظیماتِ فروشگاه» بیرون آمد و صفحهٔ خودش را
+   دارد؛ همان تکه‌ای که در فرمِ بلندِ تنظیمات گم می‌شد حالا یک فرمِ مستقل با
+   نشانیِ خودش است. محتوا همان مؤلفهٔ SmsSettingsPanel است تا منطقِ ذخیره و
+   بارگیری دوتا نشود. *@
+
+<PageTitle>تنظیماتِ پیامک — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">تنظیماتِ پیامک</h1>
+        <p class="page-sub">
+            کلیدِ سرویس، شمارهٔ مدیر و الگوهایِ سفارش، مشاوره، دمو و آموزش — همه در یک فرم.
+        </p>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings">
+        <Icon Name="arrow-right" Size="15" /> تنظیماتِ سایت
+    </a>
+</div>
+
+<SmsSettingsPanel />

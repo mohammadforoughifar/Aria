@@ -1,5 +1,6 @@
-@* پنلِ پیامک (دورِ ۴۱) — در «تنظیمات فروشگاه» می‌نشیند.
-   سه بخش: کلیدِ سرویس، الگوهایِ سه رویداد (سفارش/مشاوره/دمو)، و گزارشِ ارسال‌ها.
+@* پنلِ پیامک (دورِ ۴۱، صفحهٔ مستقل از دورِ ۶۵) — در «تنظیماتِ پیامک»
+   زیرِ گروهِ «محتوا و تنظیمات» می‌نشیند.
+   سه بخش: کلیدِ سرویس، الگوهایِ رویدادها، و گزارشِ ارسال‌ها.
    کلیدِ API هرگز به‌صورتِ کامل برنمی‌گردد؛ اگر تهی بمانَد یعنی «همان قبلی». *@
 
 @inject Services.IStoreApi Api
@@ -8,9 +9,9 @@
 <section class="card card--pad">
     <div class="row-3" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3)">
         <div>
-            <div class="section-label" style="margin:0">پیامک</div>
+            <div class="section-label" style="margin:0">سرویس و فرستنده</div>
             <p class="tiny muted" style="margin:4px 0 0">
-                سفارش، درخواستِ مشاوره و درخواستِ دمو — هم برایِ مشتری، هم برایِ مدیر.
+                تا وقتی سرویس روشن باشد، رویدادهایِ سفارش و درخواست‌ها پیامک می‌شوند.
             </p>
         </div>
         <div class="row-2" style="align-items:center;gap:var(--sp-3)">
