@@ -30,9 +30,12 @@
             @if (IsOpen("account"))
             {
                 <div id="side-account">
-                    <NavLink class="side__link" href="/dashboard" Match="NavLinkMatch.All">
-                        <span class="side__icon"><Icon Name="grid" Size="17" /></span> پیشخوان
-                    </NavLink>
+                    @if (!Auth.IsAdmin)
+                    {
+                        <NavLink class="side__link" href="/dashboard" Match="NavLinkMatch.All">
+                            <span class="side__icon"><Icon Name="grid" Size="17" /></span> پیشخوان
+                        </NavLink>
+                    }
                     <NavLink class="side__link" href="/dashboard/orders">
                         <span class="side__icon"><Icon Name="file" Size="17" /></span> سفارش‌ها
                         @if (Auth.IsAdmin) { <span class="side__count">@Helpers.Fa.Num(orderCount)</span> }

@@ -2,163 +2,277 @@
 @layout Components.Layout.DashboardLayout
 @inject Services.IStoreApi Api
 
-<PageTitle>نمای کلی مدیریت — فروغ آریا پارسیان</PageTitle>
+<PageTitle>مرکز مدیریت — فروغ آریا پارسیان</PageTitle>
 
-<div class="page-head">
-    <div>
-        <h1 class="page-title">نمای کلی</h1>
-        <p class="page-sub">شاخص‌های کلیدیِ فروش، لایسنس و پشتیبانی در یک نگاه.</p>
-    </div>
-    <div class="row-2">
-        <a class="btn btn--secondary btn--sm" href="/dashboard/admin/products"><Icon Name="package" Size="15" /> محصولات</a>
-        <a class="btn btn--primary btn--sm" href="/dashboard/admin/orders"><Icon Name="truck" Size="15" /> سفارش‌ها</a>
-    </div>
-</div>
-
-@* اگر اتصال به SQL Server برقرار نباشد، هیچ چیز ذخیره نمی‌شود؛ همین بالایِ
-   پنل با صدایِ بلند گفته می‌شود تا کسی فکر نکند «ثبت شد». *@
-@if (db is not null && !db.Reachable)
-{
-    <div class="db-warn">
-        <span class="db-warn__ico"><Icon Name="database" Size="18" /></span>
-        <div class="grow">
-            <b>اتصال به SQL Server برقرار نیست — هیچ تغییری ذخیره نمی‌شود.</b>
-            <div class="tiny" style="margin-top:2px;line-height:1.9">
-                هدف: <span class="num--lat" dir="ltr" style="unicode-bidi:embed">@db.Location</span>
-                <br />
-                سرویسِ SQL Server را بالا بیاورید و رشتهٔ اتصال را در
-                <span class="num--lat" dir="ltr">Server/Northwind.Api/appsettings.json</span> بررسی کنید.
+<div class="admin-home">
+    <header class="admin-home__hero">
+        <div class="admin-home__hero-grid" aria-hidden="true"></div>
+        <div class="admin-home__hero-copy">
+            <div class="admin-home__eyebrow"><Icon Name="chart" Size="14" /> مرکزِ عملیات</div>
+            <h1>داشبوردِ مدیریت</h1>
+            <p>وضعیتِ فروش، مشتریان و کارهایِ نیازمندِ پیگیری؛ همه در یک نگاه.</p>
+            <div class="admin-home__hero-actions">
+                <a class="btn btn--sm admin-home__hero-primary" href="/dashboard/admin/orders">
+                    <Icon Name="truck" Size="15" /> مدیریتِ سفارش‌ها
+                </a>
+                <a class="btn btn--sm admin-home__hero-secondary" href="/dashboard/admin/settings">
+                    <Icon Name="settings" Size="15" /> تنظیماتِ سامانه
+                </a>
             </div>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings">جزئیاتِ پایگاه‌داده</a>
-    </div>
-}
-
-@if (data is null && !string.IsNullOrEmpty(error))
-{
-    <DataErrorState Title="نمایِ کلی بارگیری نشد" Message="@error" OnRetry="Reload" />
-}
-else if (data is null)
-{
-    <div class="stack-5">
-        <div class="stat-grid">@for (var i = 0; i < 4; i++) { <Skeleton Kind="stat" /> }</div>
-        <Skeleton Kind="card" />
-    </div>
-}
-else
-{
-    <!-- ===== KPIs ===== -->
-    <div class="stat-grid" style="margin-bottom:var(--sp-5)">
-        <StatCard Label="درآمدِ این ماه" Value="@Helpers.Fa.Money(data.RevenueThisMonthToman)" Icon="trending-up"
-                  Tone="ok" Delta="@RevenueDelta" Hint="نسبت به ماه قبل" />
-        <StatCard Label="مشتریان" Value="@Helpers.Fa.Num(data.TotalCustomers)" Icon="users" Tone="violet"
-                  Hint="حسابِ ثبت‌شده" />
-        <StatCard Label="تیکت‌های باز" Value="@Helpers.Fa.Num(data.OpenTickets)" Icon="ticket" Tone="warn" Hint="نیازمند رسیدگی" />
-        <StatCard Label="نقدهای در صف" Value="@Helpers.Fa.Num(data.PendingReviews)" Icon="message" Tone="bad" Hint="منتظر تأیید" />
-    </div>
-
-    <div class="grid-2-1">
-        <div class="stack-4">
-            <!-- ===== Revenue chart ===== -->
-            <div class="card card--pad">
-                <div class="between" style="margin-bottom:var(--sp-4)">
-                    <div>
-                        <span class="card__title" style="display:block">درآمدِ ۱۲ ماه گذشته</span>
-                        <span class="tiny muted">سفارش‌های غیرِمرجوعی</span>
-                    </div>
-                    <span class="badge badge--ok"><Icon Name="trending-up" Size="11" /> @Helpers.Fa.SignedPercent(RevenueDelta)</span>
-                </div>
-                <BarChart Data="@Chart" Height="200" Formatter="@(v => Helpers.Fa.Money(v))" />
-            </div>
-
-            <!-- ===== Recent orders ===== -->
-            <div class="card">
-                <div class="card__head">
-                    <span class="card__title">آخرین سفارش‌ها</span>
-                    <a class="small" href="/dashboard/admin/orders">مشاهدهٔ همه</a>
-                </div>
-                <div class="table-scroll">
-                    <table class="table">
-                        <thead>
-                            <tr><th>شماره</th><th>مشتری</th><th>مبلغ</th><th style="text-align:left">وضعیت</th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var o in data.RecentOrders)
-                            {
-                                <tr>
-                                    <td class="small num--lat">@o.OrderNumber</td>
-                                    <td>
-                                        <div class="small heavy">@o.CustomerName</div>
-                                        <div class="tiny muted">@o.CustomerCompany</div>
-                                    </td>
-                                    <td class="num heavy">@Helpers.Fa.Money(o.TotalToman)</td>
-                                    <td style="text-align:left"><StatusBadge Status="@o.Status.ToString()" Kind="order" Small="true" /></td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+        <div class="admin-home__hero-mark" aria-hidden="true">
+            <span class="admin-home__hero-orbit admin-home__hero-orbit--one"></span>
+            <span class="admin-home__hero-orbit admin-home__hero-orbit--two"></span>
+            <span class="admin-home__hero-icon"><Icon Name="chart" Size="32" /></span>
         </div>
+    </header>
 
-        <div class="stack-4">
-            <!-- ===== Top products ===== -->
-            <div class="card card--pad">
-                <span class="card__title" style="display:block;margin-bottom:var(--sp-4)">پرفروش‌ترین محصولات</span>
-                <DonutChart Data="@Donut" Size="128"
-                            CenterValue="@Helpers.Fa.Num(data.TopProducts.Sum(p => p.UnitsSold))"
-                            CenterLabel="واحد فروش" />
-            </div>
-
-            <!-- ===== Quick stats ===== -->
-            <div class="card card--pad">
-                <span class="card__title" style="display:block;margin-bottom:var(--sp-4)">وضعیتِ سیستم</span>
-                <div class="stack-4">
-                    <div class="between">
-                        <span class="row-2 small"><Icon Name="package" Size="15" /> محصولات</span>
-                        <span class="heavy num">@Helpers.Fa.Num(data.TotalProducts)</span>
-                    </div>
-                    <div class="between">
-                        <span class="row-2 small"><Icon Name="users" Size="15" /> مشتریان</span>
-                        <span class="heavy num">@Helpers.Fa.Num(data.TotalCustomers)</span>
-                    </div>
+    @* اگر اتصالِ SQL Server برقرار نباشد، پیش ازِ نمایشِ آمار هشدار می‌دهیم. *@
+    @if (db is not null && !db.Reachable)
+    {
+        <div class="db-warn">
+            <span class="db-warn__ico"><Icon Name="database" Size="18" /></span>
+            <div class="grow">
+                <b>اتصال به SQL Server برقرار نیست؛ تغییرات ذخیره نمی‌شوند.</b>
+                <div class="tiny" style="margin-top:2px;line-height:1.9">
+                    هدف: <span class="num--lat" dir="ltr" style="unicode-bidi:embed">@db.Location</span>
+                    <br />
+                    سرویسِ SQL Server و رشتهٔ اتصال را در
+                    <span class="num--lat" dir="ltr">Server/Northwind.Api/appsettings.json</span> بررسی کنید.
                 </div>
             </div>
+            <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings">وضعیتِ پایگاه‌داده</a>
+        </div>
+    }
 
-            <!-- ===== Recent tickets ===== -->
-            <div class="card">
-                <div class="card__head"><span class="card__title">آخرین تیکت‌ها</span></div>
-                <div class="stack-3 card__body">
-                    @foreach (var t in data.RecentTickets)
-                    {
+    @if (data is null && !string.IsNullOrEmpty(error))
+    {
+        <DataErrorState Title="نمایِ مدیریت بارگیری نشد" Message="@error" OnRetry="Reload" />
+    }
+    else if (data is null)
+    {
+        <div class="stack-5">
+            <div class="stat-grid">@for (var i = 0; i < 4; i++) { <Skeleton Kind="stat" /> }</div>
+            <div class="admin-home__skeleton-grid"><Skeleton Kind="card" /><Skeleton Kind="card" /></div>
+        </div>
+    }
+    else
+    {
+        <section class="stat-grid admin-home__kpis" aria-label="شاخص‌های کلیدی">
+            <StatCard Label="درآمدِ این ماه" Value="@Helpers.Fa.Money(data.RevenueThisMonthToman)" Icon="trending-up"
+                      Tone="ok" Delta="@(data.RevenueLastMonthToman == 0 ? (decimal?)null : RevenueDelta)"
+                      Hint="@(data.RevenueLastMonthToman == 0 ? "ماهِ قبل مبنایِ فروش ندارد" : "در مقایسه با ماهِ قبل")" />
+            <StatCard Label="مشتریان" Value="@Helpers.Fa.Num(data.TotalCustomers)" Icon="users" Tone="violet"
+                      Hint="حساب‌های ثبت‌شده" />
+            <StatCard Label="تیکت‌هایِ باز" Value="@Helpers.Fa.Num(data.OpenTickets)" Icon="ticket"
+                      Tone="@(data.OpenTickets > 0 ? "warn" : "ok")"
+                      Hint="@(data.OpenTickets > 0 ? "نیازمندِ رسیدگی" : "همه رسیدگی شده‌اند")" />
+            <StatCard Label="نقدهایِ در صف" Value="@Helpers.Fa.Num(data.PendingReviews)" Icon="message"
+                      Tone="@(data.PendingReviews > 0 ? "warn" : "ok")"
+                      Hint="@(data.PendingReviews > 0 ? "منتظرِ بررسی و تأیید" : "صفِ بررسی خالی است")" />
+        </section>
+
+        <section class="admin-home__followup" aria-labelledby="admin-followup-title">
+            <div class="admin-home__section-head">
+                <div>
+                    <h2 id="admin-followup-title">مواردِ نیازمندِ پیگیری</h2>
+                    <p>کارهایی که بهتر است در اولویتِ بعدی باشند.</p>
+                </div>
+                <span class="admin-home__section-mark"><Icon Name="check" Size="14" /> نمایِ عملیاتی</span>
+            </div>
+            <div class="admin-home__followup-grid">
+                <a class="admin-home__followup-card @(data.OpenTickets > 0 ? "is-attention" : "is-clear")"
+                   href="/dashboard/admin/tickets">
+                    <span class="admin-home__followup-icon"><Icon Name="ticket" Size="18" /></span>
+                    <span class="admin-home__followup-copy">
+                        <small>پشتیبانی</small>
+                        <strong>تیکت‌هایِ باز</strong>
+                        <span>@(data.OpenTickets > 0 ? "مشتریان در انتظارِ پاسخ‌اند." : "تیکتِ بازی برای رسیدگی نیست.")</span>
+                    </span>
+                    <b class="admin-home__followup-count">@Helpers.Fa.Num(data.OpenTickets)</b>
+                    <span class="admin-home__followup-arrow"><Icon Name="arrow-left" Size="15" /></span>
+                </a>
+
+                <a class="admin-home__followup-card @(data.PendingReviews > 0 ? "is-attention" : "is-clear")"
+                   href="/dashboard/admin/reviews">
+                    <span class="admin-home__followup-icon"><Icon Name="message" Size="18" /></span>
+                    <span class="admin-home__followup-copy">
+                        <small>اعتبارِ محتوا</small>
+                        <strong>نقدهایِ منتظر</strong>
+                        <span>@(data.PendingReviews > 0 ? "برایِ انتشار بررسی و تأیید کنید." : "موردی در صفِ تأیید نیست.")</span>
+                    </span>
+                    <b class="admin-home__followup-count">@Helpers.Fa.Num(data.PendingReviews)</b>
+                    <span class="admin-home__followup-arrow"><Icon Name="arrow-left" Size="15" /></span>
+                </a>
+
+                <a class="admin-home__followup-card @(data.ExpiringLicenses > 0 ? "is-watch" : "is-clear")"
+                   href="/dashboard/admin/customers">
+                    <span class="admin-home__followup-icon"><Icon Name="clock" Size="18" /></span>
+                    <span class="admin-home__followup-copy">
+                        <small>حفظِ مشتری</small>
+                        <strong>لایسنس‌هایِ رو به پایان</strong>
+                        <span>@(data.ExpiringLicenses > 0 ? "برایِ تمدید، وضعیتِ مشتریان را بررسی کنید." : "لایسنسی در آستانهٔ پایان نیست.")</span>
+                    </span>
+                    <b class="admin-home__followup-count">@Helpers.Fa.Num(data.ExpiringLicenses)</b>
+                    <span class="admin-home__followup-arrow"><Icon Name="arrow-left" Size="15" /></span>
+                </a>
+            </div>
+        </section>
+
+        <div class="admin-home__content-grid">
+            <div class="admin-home__main-column">
+                <section class="card card--pad admin-home__panel" aria-labelledby="admin-revenue-title">
+                    <div class="admin-home__panel-head">
                         <div>
-                            <div class="between" style="align-items:flex-start;gap:8px">
-                                <a class="small heavy clamp-2" href="/dashboard/tickets/@t.Id" style="color:var(--ink-800)">@t.Subject</a>
-                                <StatusBadge Status="@t.Status.ToString()" Kind="ticket" Small="true" />
-                            </div>
-                            <div class="tiny muted" style="margin-top:2px">@t.UserName · @Helpers.Fa.TimeAgo(t.UpdatedAt)</div>
+                            <h2 id="admin-revenue-title">روندِ درآمد</h2>
+                            <p>جمعِ سفارش‌هایِ غیرِمرجوعی در ۱۲ ماهِ گذشته</p>
+                        </div>
+                        <span class="admin-home__revenue-badge @(data.RevenueLastMonthToman == 0 ? "is-neutral" : RevenueDelta >= 0 ? "is-up" : "is-down")">
+                            @if (data.RevenueLastMonthToman == 0)
+                            {
+                                <Icon Name="chart" Size="13" />
+                                <span>بدونِ مبنا</span>
+                                <small>ماه قبل فروشی ثبت نشده</small>
+                            }
+                            else
+                            {
+                                <Icon Name="@(RevenueDelta >= 0 ? "trending-up" : "trending-down")" Size="13" />
+                                @Helpers.Fa.SignedPercent(RevenueDelta)
+                                <small>نسبت به ماهِ قبل</small>
+                            }
+                        </span>
+                    </div>
+                    <div class="admin-home__chart">
+                        <BarChart Data="@Chart" Height="210" Formatter="@(v => Helpers.Fa.Money(v))"
+                                  ColorTop="#3b82f6" ColorBottom="#1e3a8a" />
+                    </div>
+                </section>
+
+                <section class="card admin-home__orders" aria-labelledby="admin-orders-title">
+                    <div class="card__head admin-home__list-head">
+                        <div>
+                            <h2 class="card__title" id="admin-orders-title">آخرین سفارش‌ها</h2>
+                            <p class="tiny muted">برایِ دسترسی به همهٔ سفارش‌ها، فهرست را باز کنید.</p>
+                        </div>
+                        <a class="btn btn--ghost btn--sm" href="/dashboard/admin/orders">همهٔ سفارش‌ها <Icon Name="arrow-left" Size="14" /></a>
+                    </div>
+                    @if (data.RecentOrders.Count == 0)
+                    {
+                        <EmptyState Icon="file" Title="سفارشی برای نمایش نیست" Text="با ثبتِ سفارش‌های تازه، آخرین موارد اینجا دیده می‌شوند." />
+                    }
+                    else
+                    {
+                        <div class="table-scroll">
+                            <table class="table">
+                                <thead>
+                                    <tr><th>شماره</th><th>مشتری</th><th>مبلغ</th><th style="text-align:left">وضعیت</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var order in data.RecentOrders.Take(6))
+                                    {
+                                        <tr>
+                                            <td><a class="small heavy num--lat" href="/dashboard/admin/orders">@order.OrderNumber</a></td>
+                                            <td>
+                                                <div class="small heavy">@order.CustomerName</div>
+                                                <div class="tiny muted">@order.CustomerCompany</div>
+                                            </td>
+                                            <td class="num heavy">@Helpers.Fa.Money(order.TotalToman)</td>
+                                            <td style="text-align:left"><StatusBadge Status="@order.Status.ToString()" Kind="order" Small="true" /></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
                         </div>
                     }
-                </div>
-                <div class="card__foot"><a class="small" href="/dashboard/admin/reviews">نقدهای در انتظار</a></div>
+                </section>
             </div>
+
+            <aside class="admin-home__side-column">
+                <section class="card card--pad admin-home__panel" aria-labelledby="admin-products-title">
+                    <div class="admin-home__panel-head admin-home__panel-head--compact">
+                        <div>
+                            <h2 id="admin-products-title">محصولاتِ پرفروش</h2>
+                            <p>بر اساسِ تعدادِ فروش</p>
+                        </div>
+                        <a class="icon-btn" href="/dashboard/admin/products" aria-label="مدیریتِ محصولات" title="مدیریتِ محصولات">
+                            <Icon Name="arrow-left" Size="15" />
+                        </a>
+                    </div>
+                    @if (data.TopProducts.Count == 0)
+                    {
+                        <EmptyState Icon="package" Title="دادهٔ فروشی موجود نیست" Text="پس از ثبتِ سفارش، ترکیبِ محصولات اینجا نمایش داده می‌شود." />
+                    }
+                    else
+                    {
+                        <div class="admin-home__donut">
+                            <DonutChart Data="@Donut" Size="126"
+                                        CenterValue="@Helpers.Fa.Num(data.TopProducts.Sum(product => product.UnitsSold))"
+                                        CenterLabel="واحدِ فروش" />
+                        </div>
+                    }
+                </section>
+
+                <section class="card card--pad admin-home__portfolio" aria-labelledby="admin-portfolio-title">
+                    <div class="admin-home__panel-head admin-home__panel-head--compact">
+                        <div>
+                            <h2 id="admin-portfolio-title">وضعیتِ کسب‌وکار</h2>
+                            <p>اندازهٔ سبدِ فعلیِ سامانه</p>
+                        </div>
+                        <span class="admin-home__portfolio-icon"><Icon Name="layers" Size="16" /></span>
+                    </div>
+                    <div class="admin-home__portfolio-list">
+                        <div><span><Icon Name="package" Size="15" /> محصولات</span><strong>@Helpers.Fa.Num(data.TotalProducts)</strong></div>
+                        <div><span><Icon Name="shield" Size="15" /> لایسنس‌هایِ فعال</span><strong>@Helpers.Fa.Num(data.ActiveLicenses)</strong></div>
+                        <div><span><Icon Name="users" Size="15" /> مشتریان</span><strong>@Helpers.Fa.Num(data.TotalCustomers)</strong></div>
+                    </div>
+                    <a class="admin-home__text-link" href="/dashboard/admin/products">رفتن به مدیریتِ محصولات <Icon Name="arrow-left" Size="13" /></a>
+                </section>
+
+                <section class="card admin-home__tickets" aria-labelledby="admin-tickets-title">
+                    <div class="card__head admin-home__list-head">
+                        <div>
+                            <h2 class="card__title" id="admin-tickets-title">آخرین تیکت‌ها</h2>
+                            <p class="tiny muted">گفت‌وگوهایِ اخیر با مشتریان</p>
+                        </div>
+                        <a class="icon-btn" href="/dashboard/admin/tickets" aria-label="همهٔ تیکت‌ها" title="همهٔ تیکت‌ها">
+                            <Icon Name="arrow-left" Size="15" />
+                        </a>
+                    </div>
+                    @if (data.RecentTickets.Count == 0)
+                    {
+                        <div class="card__body"><EmptyState Icon="ticket" Title="تیکتی برای نمایش نیست" /></div>
+                    }
+                    else
+                    {
+                        <div class="admin-home__ticket-list">
+                            @foreach (var ticket in data.RecentTickets.Take(4))
+                            {
+                                <a class="admin-home__ticket" href="/dashboard/admin/tickets">
+                                    <span class="admin-home__ticket-icon"><Icon Name="message" Size="15" /></span>
+                                    <span class="admin-home__ticket-copy">
+                                        <strong class="clamp-2">@ticket.Subject</strong>
+                                        <small>@ticket.UserName · @Helpers.Fa.TimeAgo(ticket.UpdatedAt)</small>
+                                    </span>
+                                    <StatusBadge Status="@ticket.Status.ToString()" Kind="ticket" Small="true" />
+                                </a>
+                            }
+                        </div>
+                    }
+                </section>
+            </aside>
         </div>
-    </div>
-}
+    }
+</div>
 
 @code {
     private AdminOverviewDto? data;
-
     private DatabaseStatusDto? db;
-
     private string? error;
 
     protected override async Task OnInitializedAsync()
     {
         data = await Api.GetAdminOverviewAsync();
         if (!string.IsNullOrEmpty(Api.LastError)) error = Api.LastError;
-
-        // وضعیتِ پایگاه‌داده برایِ هشدارِ بالایِ صفحه (اگر اتصال قطع بود)
         db = await Api.GetDatabaseStatusAsync();
     }
 
@@ -178,9 +292,10 @@ else
         ?? Array.Empty<ChartPoint>();
 
     private IReadOnlyList<DonutSegment> Donut =>
-        (IReadOnlyList<DonutSegment>?)(data?.TopProducts.Select((p, i) => new DonutSegment(p.Name, p.UnitsSold, Palette[i % Palette.Length])).ToList())
+        (IReadOnlyList<DonutSegment>?)(data?.TopProducts.Select((product, index) =>
+            new DonutSegment(product.Name, product.UnitsSold, Palette[index % Palette.Length])).ToList())
         ?? Array.Empty<DonutSegment>();
 
     private static readonly string[] Palette =
-        { "#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6" };
+        { "#1e3a8a", "#2563eb", "#0d9488", "#d97706", "#6366f1", "#475569" };
 }
