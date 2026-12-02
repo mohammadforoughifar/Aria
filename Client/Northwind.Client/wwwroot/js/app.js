@@ -295,3 +295,52 @@ window.ariaSegIntoView = function () {
 };
 
 })();
+
+/* جست‌وجوی متنِ قابل‌دیدنِ صفحهٔ فعلی؛ مقدارِ فرم‌ها هرگز خوانده یا ارسال نمی‌شود. */
+window.nw.pageSearch = (() => {
+  let targets = [];
+  function norm(s) {
+    return (s || '').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g, '')
+      .replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/[أإآ]/g, 'ا')
+      .replace(/ؤ/g, 'و').replace(/ة/g, 'ه')
+      .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776))
+      .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632))
+      .replace(/[\s\u200c\u200d]+/g, ' ').trim();
+  }
+  return {
+    find(query) {
+      targets = [];
+      const root = document.querySelector('main');
+      const q = norm(query);
+      if (!root || q.length < 2) return [];
+      const words = q.split(' ').filter(Boolean), results = [], seen = new Set();
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node, count = 0;
+      while ((node = walker.nextNode()) && count++ < 6000 && results.length < 8) {
+        const el = node.parentElement;
+        if (!el || el.closest('script,style,noscript,textarea,select,option,[hidden],[aria-hidden="true"]')) continue;
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || !el.getClientRects().length) continue;
+        const ownText = (node.nodeValue || '').replace(/\s+/g, ' ').trim();
+        if (!ownText) continue;
+        const block = el.closest('h1,h2,h3,h4,p,li,td,th,dt,dd,label');
+        const target = block || el;
+        // Combine inline spans inside a heading/paragraph so phrases spanning markup also match.
+        const text = (block ? block.innerText : ownText).replace(/\s+/g, ' ').trim();
+        const normalized = norm(text);
+        if (!normalized || !(normalized.includes(q) || words.every(w => normalized.includes(w)))) continue;
+        if (seen.has(normalized)) continue;
+        seen.add(normalized);
+        targets.push(target);
+        results.push({ index: targets.length - 1, text: text.length > 180 ? text.slice(0, 180) + '…' : text });
+      }
+      return results;
+    },
+    go(index) {
+      const el = targets[index];
+      if (!el || !el.isConnected) return false;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return true;
+    }
+  };
+})();

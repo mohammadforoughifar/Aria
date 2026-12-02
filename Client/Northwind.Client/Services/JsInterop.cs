@@ -8,6 +8,8 @@ using Northwind.Client.Contracts;
 
 namespace Northwind.Client.Services;
 
+public sealed record PageTextMatch(int Index, string Text);
+
 public sealed class JsInterop
 {
     private readonly IJSRuntime _js;
@@ -30,6 +32,18 @@ public sealed class JsInterop
     {
         try { await _js.InvokeVoidAsync("nw.remove", key); }
         catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task<PageTextMatch[]> SearchVisiblePageAsync(string query)
+    {
+        try { return await _js.InvokeAsync<PageTextMatch[]>("nw.pageSearch.find", query) ?? Array.Empty<PageTextMatch>(); }
+        catch { return Array.Empty<PageTextMatch>(); }
+    }
+
+    public async Task ScrollToPageMatchAsync(int index)
+    {
+        try { await _js.InvokeVoidAsync("nw.pageSearch.go", index); }
+        catch { /* The page may have changed. */ }
     }
 
     /* ------- حافظهٔ نشست (sessionStorage) — با بستنِ مرورگر پاک می‌شود ------- */

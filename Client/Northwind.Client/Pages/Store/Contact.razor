@@ -390,7 +390,7 @@
 
     private string mode = "message";          // message | demo | agency
     private string name = "", email = "", company = "", phone = "", message = "";
-    private string topic = DefaultDemoTopic;
+    private string topic = "عمومی";
     private string companySize = "";
     private bool busy, sent;
     private string? _lastUri;
@@ -506,8 +506,6 @@
     {
         settings = await Api.GetSettingsAsync();
 
-        ApplyModeFromUri();
-
         if (Auth.User is { } u)
         {
             name = u.FullName;
@@ -531,16 +529,20 @@
 
         /* حالت از نشانی خوانده می‌شود تا دکمهٔ «درخواستِ نمایندگی» در صفحهٔ
            نمایندگی‌ها دقیقاً همان فرم را باز کند، نه فرمِ پیش‌فرضِ پیام/دمو.
-           ?mode=agency | ?mode=demo | ?mode=message
+           ?mode=agency | ?mode=demo | ?mode=message&topic=sales
            سازگاریِ عقب‌رو: ?topic=demo (پیوندهایِ قدیمی) هم پذیرفته می‌شود. */
         var requested = Helpers.QueryString.Get(Nav.Uri, "mode");
+        var requestedTopic = Helpers.QueryString.Get(Nav.Uri, "topic");
 
-        if (string.IsNullOrWhiteSpace(requested) &&
-            Helpers.QueryString.Get(Nav.Uri, "topic") == "demo")
+        if (string.IsNullOrWhiteSpace(requested) && requestedTopic == "demo")
             requested = "demo";
 
         var targetMode = requested is "demo" or "agency" or "message" ? requested : "message";
         SetMode(targetMode);
+        if (targetMode == "message")
+            topic = string.Equals(requestedTopic, "sales", StringComparison.OrdinalIgnoreCase)
+                ? messageTopicList[1]
+                : messageTopicList[0];
     }
 
     private void OnModeChanged(string? value) => SetMode(value ?? "message");

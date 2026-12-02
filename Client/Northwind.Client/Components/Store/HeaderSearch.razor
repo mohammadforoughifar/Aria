@@ -1,6 +1,7 @@
 @* جستجوی سراسریِ نوبارِ اصلی سایت با نمایشِ پیشنهادهایِ فوری و انتخاب با کیبورد/موس *@
 @implements IAsyncDisposable
 @inject Services.IStoreApi Api
+@inject Services.V1.IV1Api V1
 @inject Services.ApiCache Cache
 @inject Services.JsInterop Js
 @inject NavigationManager Nav
@@ -9,7 +10,7 @@
     <SearchBox @ref="searchBox"
                Size="sm"
                Placeholder="@Placeholder"
-               AriaLabel="جستجو در محصولات، دسته‌بندی‌ها و راهنماها"
+               AriaLabel="جستجو در صفحه و سراسر سایت"
                Role="combobox"
                AriaExpanded="@(isOpen ? "true" : "false")"
                AriaControls="@listboxId"
@@ -141,7 +142,7 @@
     [Parameter] public bool FullWidthPanel { get; set; }
     [Parameter] public EventCallback OnNavigated { get; set; }
 
-    private enum SuggestionKind { Product, Category, Article, Faq, Page }
+    private enum SuggestionKind { Product, Category, Article, Faq, Page, CurrentPage }
 
     private sealed record SuggestionItem(
         string Id,
@@ -156,6 +157,7 @@
         string? BadgeText = null,
         int Score = 0);
 
+    private sealed record ServerPageMatch(string Title, string Snippet, string Href);
     private sealed record IndexedEntry(SuggestionItem Item, int FlatIndex);
     private sealed record SuggestionGroup(string Title, List<IndexedEntry> Entries, bool ShowLoadingSpinner = false);
     private sealed record SitePageEntry(string Title, string Subtitle, string Href, string Icon, string Keywords);
@@ -188,6 +190,9 @@
     private List<SuggestionGroup> groupedItems = new();
 
     private CancellationTokenSource? remoteCts;
+    private CancellationTokenSource? pageCts;
+    private IReadOnlyList<Services.PageTextMatch> pageTextMatches = Array.Empty<Services.PageTextMatch>();
+    private IReadOnlyList<ServerPageMatch> serverPageMatches = Array.Empty<ServerPageMatch>();
 
     private string? ActiveOptionId =>
         isOpen && activeIndex >= 0 && activeIndex < flatItems.Count
@@ -233,6 +238,9 @@
 
     private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
+        pageCts?.Cancel();
+        pageTextMatches = Array.Empty<Services.PageTextMatch>();
+        serverPageMatches = Array.Empty<ServerPageMatch>();
         if (!isOpen) return;
         isOpen = false;
         activeIndex = -1;
@@ -259,6 +267,8 @@
         isOpen = true;
         await EnsureCatalogDataAsync();
         RebuildSuggestions();
+        if (query.Trim().Length >= 2)
+            _ = SearchCurrentPageAsync(query.Trim(), new Uri(Nav.Uri).AbsolutePath);
     }
 
     private async Task OnQueryChangedAsync(string? next)
@@ -266,9 +276,14 @@
         query = next ?? "";
         isOpen = true;
         activeIndex = -1;
+        pageCts?.Cancel();
+        pageTextMatches = Array.Empty<Services.PageTextMatch>();
+        serverPageMatches = Array.Empty<ServerPageMatch>();
 
         await EnsureCatalogDataAsync();
         RebuildSuggestions();
+        if (query.Trim().Length >= 2)
+            _ = SearchCurrentPageAsync(query.Trim(), new Uri(Nav.Uri).AbsolutePath);
 
         if (serverMayHaveMoreProducts && !string.IsNullOrWhiteSpace(query))
         {
@@ -347,7 +362,36 @@
         {
             await OnNavigated.InvokeAsync();
         }
-        Nav.NavigateTo(href);
+        if (href.StartsWith("#page-search:", StringComparison.Ordinal) && int.TryParse(href[13..], out var index))
+            await Js.ScrollToPageMatchAsync(index);
+        else
+            Nav.NavigateTo(href);
+    }
+
+    private async Task SearchCurrentPageAsync(string term, string path)
+    {
+        pageCts?.Cancel();
+        var cts = pageCts = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(220, cts.Token);
+            var local = await Js.SearchVisiblePageAsync(term);
+            if (cts.IsCancellationRequested) return;
+            pageTextMatches = local;
+            RebuildSuggestions();
+            await InvokeAsync(StateHasChanged);
+
+            // Only public store paths are sent to the server; no page text or form values leave the browser.
+            if (path is "/cart" or "/checkout") return;
+            var url = $"api/v1/page-search?path={Uri.EscapeDataString(path)}&q={Uri.EscapeDataString(term)}";
+            var remote = await V1.GetAsync<List<ServerPageMatch>>(url, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            serverPageMatches = remote ?? new List<ServerPageMatch>();
+            RebuildSuggestions();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+        catch { /* Local and existing global search remain available offline. */ }
     }
 
     private async Task EnsureCatalogDataAsync()
@@ -569,6 +613,15 @@
                 Score: x.Score))
             .ToList();
 
+        var localMatches = pageTextMatches.Select(m => new SuggestionItem(
+            Id: $"current:{m.Index}", Kind: SuggestionKind.CurrentPage,
+            Title: m.Text, Subtitle: "رفتن به این متن در صفحهٔ فعلی",
+            Href: $"#page-search:{m.Index}", IconName: "search", BadgeText: "این صفحه")).ToList();
+        AddGroup("نتایج این صفحه", localMatches);
+        var databaseMatches = serverPageMatches.Select((m, i) => new SuggestionItem(
+            Id: $"page-db:{i}", Kind: SuggestionKind.Page, Title: m.Title,
+            Subtitle: m.Snippet, Href: m.Href, IconName: "search", BadgeText: "دادهٔ سایت")).ToList();
+        AddGroup("داده‌های مرتبط با این صفحه", databaseMatches);
         AddGroup("نرم‌افزارها و ماژول‌ها", productMatches, loadingRemote);
         AddGroup("دسته‌بندی‌ها", categoryMatches);
         AddGroup("مقالات و راهنماها", articleMatches);
@@ -785,6 +838,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        pageCts?.Cancel();
+        pageCts?.Dispose();
         remoteCts?.Cancel();
         remoteCts?.Dispose();
         if (subscribedLocation) Nav.LocationChanged -= HandleLocationChanged;
