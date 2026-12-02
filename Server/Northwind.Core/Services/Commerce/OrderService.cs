@@ -244,7 +244,8 @@ public sealed class OrderService : IOrderService
                     LineTotalToman = line.LineTotal,
                     Users = line.Item.Users,
                     ExtraCompanies = line.Item.ExtraCompanies,
-                    IncludeMobile = line.Item.IncludeMobile,
+                    IncludeAndroid = line.Item.IncludeAndroid,
+                    IncludeIos = line.Item.IncludeIos,
                     // عکسِ لحظه‌ایِ تخفیف — تاریخچهٔ «با چند درصد خریداری شد»
                     UnitPriceBeforeDiscountToman = line.BaseUnitPrice,
                     DiscountPercent = line.Quote.PercentOff,
@@ -518,7 +519,7 @@ public sealed class OrderService : IOrderService
                 // مبلغِ توافقیِ مدیر — همان ملاک است.
                 unit = Math.Max(0, manualPrice);
             }
-            else if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeMobile)
+            else if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeAndroid && !line.IncludeIos)
             {
                 // پیکربندیِ پایه: قیمتِ طرح (و اگر طرحی نبود، پایهٔ ماژول).
                 unit = plan?.PriceToman ?? product.BasePriceToman;
@@ -536,7 +537,8 @@ public sealed class OrderService : IOrderService
                     ProductId = product.Id,
                     Users = line.Users,
                     ExtraCompanies = line.ExtraCompanies,
-                    IncludeMobile = line.IncludeMobile
+                    IncludeAndroid = line.IncludeAndroid,
+                    IncludeIos = line.IncludeIos
                 });
 
                 unit = price.TotalToman;
@@ -645,7 +647,8 @@ public sealed class OrderService : IOrderService
                     LineTotalToman = quote.UnitPriceToman * qty,
                     Users = line.Input.Users,
                     ExtraCompanies = line.Input.ExtraCompanies,
-                    IncludeMobile = line.Input.IncludeMobile,
+                    IncludeAndroid = line.Input.IncludeAndroid,
+                    IncludeIos = line.Input.IncludeIos,
                     UnitPriceBeforeDiscountToman = line.UnitPrice,
                     DiscountPercent = quote.PercentOff,
                     DiscountToman = quote.DiscountPerUnitToman * qty,

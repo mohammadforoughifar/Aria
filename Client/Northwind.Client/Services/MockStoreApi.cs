@@ -247,7 +247,8 @@ public sealed class MockStoreApi : IStoreApi
                 CategoryName: cat?.Name ?? product.CategoryName,
                 Users: line.Users,
                 ExtraCompanies: line.ExtraCompanies,
-                IncludeMobile: line.IncludeMobile,
+                IncludeAndroid: line.IncludeAndroid,
+                IncludeIos: line.IncludeIos,
                 ConfigurationSummary: line.CloudMonths != 0 ? null : MockSummary(line),
                 CloudMonths: line.CloudMonths,
                 CloudLabel: line.CloudMonths == 1 ? "اشتراکِ ابری — ماهانه"
@@ -323,14 +324,15 @@ public sealed class MockStoreApi : IStoreApi
     /// <summary>خلاصهٔ خوانایِ پیکربندی، هم‌شکلِ سرور (حالتِ نمایشی).</summary>
     private static string? MockSummary(CartLine line)
     {
-        if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeMobile) return null;
+        if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeAndroid && !line.IncludeIos) return null;
 
         var parts = new List<string> { $"نسخهٔ دسکتاپ، {Helpers.Fa.Num(line.Users)} کاربر" };
 
         if (line.ExtraCompanies > 0)
             parts.Add($"{Helpers.Fa.Num(line.ExtraCompanies)} شرکتِ اضافه (هر شرکت {Helpers.Fa.Num(line.Users)} کاربر)");
 
-        if (line.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+        if (line.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+        if (line.IncludeIos) parts.Add("نسخهٔ iOS");
 
         return string.Join(" • ", parts);
     }
@@ -399,7 +401,8 @@ public sealed class MockStoreApi : IStoreApi
         {
             line.Users = Math.Clamp(selection.Users, 1, 1000);
             line.ExtraCompanies = Math.Clamp(selection.ExtraCompanies, 0, 100);
-            line.IncludeMobile = selection.IncludeMobile;
+            line.IncludeAndroid = selection.IncludeAndroid;
+            line.IncludeIos = selection.IncludeIos;
         }
 
         return Task.FromResult(BuildCart(sessionKey, null));

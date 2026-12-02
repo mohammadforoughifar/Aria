@@ -17,10 +17,11 @@ public sealed class CartLine
     /// <summary>دورهٔ ابری: ۰ لوکال، ۱ ماهانه، ۱۲ سالانه (حالتِ نمایشی).</summary>
     public int CloudMonths { get; set; }
 
-    /* پیکربندیِ ردیف در حالتِ نمایشی (کاربر، شرکتِ اضافه، موبایل) */
+    /* پیکربندیِ ردیف در حالتِ نمایشی (کاربر، شرکتِ اضافه، اندروید، iOS) */
     public int Users { get; set; } = 1;
     public int ExtraCompanies { get; set; }
-    public bool IncludeMobile { get; set; }
+    public bool IncludeAndroid { get; set; }
+    public bool IncludeIos { get; set; }
 
     public DateTime CreatedAt { get; set; } = System.DateTime.UtcNow;
 }

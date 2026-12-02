@@ -349,22 +349,34 @@
                                ایمیل‌گونه می‌بیند و کد را عیناً چاپ می‌کند. *@
                             <div class="tiny muted">
                                 نسخهٔ دسکتاپ همیشه شامل است.
-                                @if (editPricing.AllowMobileAddons)
-                                {
-                                    <span>
-                                        نسخهٔ موبایل (اندروید و iOS) با یک قیمت،
-                                        <span class="num">@Helpers.Fa.Money(editPricing.PriceMobileToman)</span>.
-                                    </span>
-                                }
-                                else
+                                @if (!editPricing.AllowMobileAddons)
                                 {
                                     <span>نسخهٔ موبایل برایِ این دسته فروخته نمی‌شود.</span>
                                 }
+                                else if (!MobileAvailable("Android") && !MobileAvailable("Ios"))
+                                {
+                                    <span>این محصول نسخهٔ موبایل ندارد.</span>
+                                }
+                                else
+                                {
+                                    <span>اندروید و iOS هر کدام افزونهٔ جدا با قیمتِ خودشان هستند.</span>
+                                }
                             </div>
                         </div>
-                        <Switch Value="editMobile" ValueChanged="ToggleMobile"
-                                Text="نسخهٔ موبایل"
-                                Disabled="@(!editPricing.AllowMobileAddons || editBusy)" />
+                        <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap;justify-content:flex-end">
+                            @if (MobileAvailable("Android"))
+                            {
+                                <Switch Value="editAndroid" ValueChanged="ToggleAndroid"
+                                        Text="@MobileText("Android")"
+                                        Disabled="@(editBusy || !editPricing.AllowMobileAddons)" />
+                            }
+                            @if (MobileAvailable("Ios"))
+                            {
+                                <Switch Value="editIos" ValueChanged="ToggleIos"
+                                        Text="@MobileText("Ios")"
+                                        Disabled="@(editBusy || !editPricing.AllowMobileAddons)" />
+                            }
+                        </div>
                     </div>
                 </div>
 
@@ -407,7 +419,8 @@
     private CartItemDto? editing;
     private int editUsers = 1;
     private int editCompanies;
-    private bool editMobile;
+    private bool editAndroid;
+    private bool editIos;
     private CategoryPricingDto editPricing = CategoryPricingDto.Free;
     private decimal editUnitPrice;
     private string? editSummary;
@@ -441,7 +454,8 @@
         editing = item;
         editUsers = Math.Max(1, item.Users);
         editCompanies = Math.Max(0, item.ExtraCompanies);
-        editMobile = item.IncludeMobile;
+        editAndroid = item.IncludeAndroid;
+        editIos = item.IncludeIos;
         editUnitPrice = item.UnitPriceToman;
         editSummary = item.ConfigurationSummary;
         editError = null;
@@ -451,7 +465,14 @@
 
         editUsers = Math.Clamp(editUsers, MinUsers, MaxUsers);
         editCompanies = Math.Clamp(editCompanies, 0, MaxCompanies);
-        if (!editPricing.AllowMobileAddons) editMobile = false;
+        if (!editPricing.AllowMobileAddons)
+        {
+            editAndroid = false;
+            editIos = false;
+        }
+
+        if (!MobileAvailable("Android")) editAndroid = false;
+        if (!MobileAvailable("Ios")) editIos = false;
 
         await RefreshEditQuoteAsync();
     }
@@ -476,11 +497,34 @@
         _ = RefreshEditQuoteAsync();
     }
 
-    private void ToggleMobile(bool value)
+    private void ToggleAndroid(bool value)
     {
-        editMobile = value && editPricing.AllowMobileAddons;
+        editAndroid = value && editPricing.AllowMobileAddons;
         _ = RefreshEditQuoteAsync();
     }
+
+    private void ToggleIos(bool value)
+    {
+        editIos = value && editPricing.AllowMobileAddons;
+        _ = RefreshEditQuoteAsync();
+    }
+
+    /// <summary>
+    /// آیا این سکو برایِ همین ردیف قابلِ انتخاب است؟ (دورِ ۶۲)
+    /// اگر سکوهایِ محصول نامعلوم باشد — کلاینتِ قدیمی یا دادهٔ نمایشی — هر دو
+    /// گزینه باز می‌مانند تا چیزی پنهان نشود.
+    /// </summary>
+    private bool MobileAvailable(string platform)
+    {
+        if (!editPricing.AllowMobileAddons) return false;
+
+        var platforms = editing?.Platforms;
+        return platforms is not { Count: > 0 } || platforms.Contains(platform);
+    }
+
+    private string MobileText(string platform) => platform == "Android"
+        ? $"اندروید · {Helpers.Fa.Money(editPricing.PriceAndroidToman)}"
+        : $"iOS · {Helpers.Fa.Money(editPricing.PriceIosToman)}";
 
     /// <summary>
     /// قیمتِ زندهٔ همین پیکربندی را از سرور می‌گیرد (همان مسیرِ صفحهٔ
@@ -505,7 +549,8 @@
                     ProductId = line.ProductId,
                     Users = editUsers,
                     ExtraCompanies = editCompanies,
-                    IncludeMobile = editMobile
+                    IncludeAndroid = editAndroid,
+                    IncludeIos = editIos
                 }
             });
 
@@ -544,7 +589,8 @@
             ProductId = line.ProductId,
             Users = editUsers,
             ExtraCompanies = editCompanies,
-            IncludeMobile = editMobile
+            IncludeAndroid = editAndroid,
+            IncludeIos = editIos
         });
 
         editBusy = false;

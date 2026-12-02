@@ -678,15 +678,28 @@ else
                                         </div>
                                     }
 
-                                    @if (estPricing.AllowMobileAddons && estPricing.PriceMobileToman > 0)
+                                    @* دورِ ۶۲: اندروید و iOS دو افزونهٔ مستقل با قیمتِ جدا *@
+                                    @if (estPricing.AllowMobileAddons && (estPricing.PriceAndroidToman > 0 || estPricing.PriceIosToman > 0))
                                     {
                                         <div class="estimator-chips">
-                                            <button type="button"
-                                                    class="estimator-chip @(estMobile ? "is-active" : "")"
-                                                    aria-pressed="@(estMobile ? "true" : "false")"
-                                                    @onclick="ToggleEstimatorMobile">
-                                                + نسخهٔ موبایل (اندروید و iOS) · @Helpers.Fa.Money(estPricing.PriceMobileToman)
-                                            </button>
+                                            @if (estPricing.PriceAndroidToman > 0)
+                                            {
+                                                <button type="button"
+                                                        class="estimator-chip @(estAndroid ? "is-active" : "")"
+                                                        aria-pressed="@(estAndroid ? "true" : "false")"
+                                                        @onclick="() => estAndroid = !estAndroid">
+                                                    + اندروید · @Helpers.Fa.Money(estPricing.PriceAndroidToman)
+                                                </button>
+                                            }
+                                            @if (estPricing.PriceIosToman > 0)
+                                            {
+                                                <button type="button"
+                                                        class="estimator-chip @(estIos ? "is-active" : "")"
+                                                        aria-pressed="@(estIos ? "true" : "false")"
+                                                        @onclick="() => estIos = !estIos">
+                                                    + iOS · @Helpers.Fa.Money(estPricing.PriceIosToman)
+                                                </button>
+                                            }
                                         </div>
                                     }
                                 </div>
@@ -710,9 +723,13 @@ else
                                     {
                                         <span> · @Helpers.Fa.Num(estExtraCompanies) شرکتِ اضافه</span>
                                     }
-                                    @if (estMobile)
+                                    @if (estAndroid)
                                     {
-                                        <span> · نسخهٔ موبایل (اندروید و iOS)</span>
+                                        <span> · نسخهٔ اندروید</span>
+                                    }
+                                    @if (estIos)
+                                    {
+                                        <span> · نسخهٔ iOS</span>
                                     }
                                 </div>
                                 <a class="btn btn--buy btn--block" href="/catalog?cat=@EstimatorCategory.Slug">
@@ -1011,7 +1028,8 @@ else
     private string estCategorySlug = "finance";
     private int estUsers = 3;
     private int estExtraCompanies;
-    private bool estMobile;
+    private bool estAndroid;
+    private bool estIos;
     private PricingTier? selectedPricingTier;
 
     private string? SelectedPricingTierLabel => selectedPricingTier switch
@@ -1044,10 +1062,8 @@ else
         var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
         estExtraCompanies = Math.Clamp(estExtraCompanies, 0, maxCompanies);
 
-        if (!pricing.AllowMobileAddons || pricing.PriceMobileToman <= 0)
-        {
-            estMobile = false;
-        }
+        if (!pricing.AllowMobileAddons || pricing.PriceAndroidToman <= 0) estAndroid = false;
+        if (!pricing.AllowMobileAddons || pricing.PriceIosToman <= 0) estIos = false;
     }
 
     private async Task SelectEstimatorTierAsync(PricingTier tier)
@@ -1059,28 +1075,32 @@ else
         var minUsers = Math.Max(1, pricing.UsersIncluded);
         var maxUsers = Math.Max(minUsers, pricing.MaxUsers);
         var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
-        var supportsMobile = pricing.AllowMobileAddons && pricing.PriceMobileToman > 0;
+        var supportsAndroid = pricing.AllowMobileAddons && pricing.PriceAndroidToman > 0;
+        var supportsIos = pricing.AllowMobileAddons && pricing.PriceIosToman > 0;
 
         switch (tier)
         {
             case PricingTier.Basic:
                 estUsers = minUsers;
                 estExtraCompanies = 0;
-                estMobile = false;
+                estAndroid = false;
+                estIos = false;
                 break;
 
             case PricingTier.Professional:
                 var teamMax = Math.Max(minUsers, Math.Min(20, maxUsers));
                 estUsers = Math.Clamp(5, minUsers, teamMax);
                 estExtraCompanies = 0;
-                estMobile = supportsMobile;
+                estAndroid = supportsAndroid;
+                estIos = supportsIos;
                 break;
 
             case PricingTier.Enterprise:
                 estUsers = Math.Clamp(50, minUsers, maxUsers);
                 // یک شرکت پایه + حداکثر ۹ شرکت اضافه = حداکثر ۱۰ شرکت.
                 estExtraCompanies = Math.Min(9, maxCompanies);
-                estMobile = supportsMobile;
+                estAndroid = supportsAndroid;
+                estIos = supportsIos;
                 break;
         }
 
@@ -1117,10 +1137,9 @@ else
         estExtraCompanies = Math.Clamp(estExtraCompanies + delta, 0, max);
     }
 
-    private void ToggleEstimatorMobile()
-    {
-        estMobile = !estMobile;
-    }
+    private void ToggleEstimatorAndroid() => estAndroid = !estAndroid;
+
+    private void ToggleEstimatorIos() => estIos = !estIos;
 
     private decimal EstimatedTotalToman()
     {
@@ -1129,7 +1148,8 @@ else
         var included = Math.Max(1, pricing.UsersIncluded);
         var usersCost = Math.Max(0, estUsers - included) * Math.Max(0, pricing.PricePerUserToman);
         var compCost = Math.Max(0, estExtraCompanies) * Math.Max(0, pricing.PricePerExtraCompanyToman);
-        var mobCost = estMobile ? Math.Max(0, pricing.PriceMobileToman) : 0m;
+        var mobCost = (estAndroid ? Math.Max(0, pricing.PriceAndroidToman) : 0m)
+                    + (estIos ? Math.Max(0, pricing.PriceIosToman) : 0m);
         return basePrice + usersCost + compCost + mobCost;
     }
 

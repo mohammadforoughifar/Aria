@@ -257,10 +257,23 @@
 
                             <div class="between" style="margin-top:var(--sp-2);gap:var(--sp-3)">
                                 <label class="switch">
-                                    <input type="checkbox" @bind="line.IncludeMobile" />
+                                    <input type="checkbox" @bind="line.IncludeAndroid" />
                                     <span class="switch__track"></span>
                                 </label>
-                                <div style="flex:1;font-size:var(--fs-sm)">نسخهٔ موبایل (یک قیمت برای اندروید و iOS)</div>
+                                <div style="flex:1;font-size:var(--fs-sm)">نسخهٔ اندروید (قیمتِ دسته)</div>
+                                @if (manual.Items.Count > 1)
+                                {
+                                    <button class="btn btn--ghost btn--xs" style="color:var(--danger-600)"
+                                            @onclick="() => manual.Items.Remove(line)">حذف</button>
+                                }
+                            </div>
+
+                            <div class="between" style="margin-top:var(--sp-2);gap:var(--sp-3)">
+                                <label class="switch">
+                                    <input type="checkbox" @bind="line.IncludeIos" />
+                                    <span class="switch__track"></span>
+                                </label>
+                                <div style="flex:1;font-size:var(--fs-sm)">نسخهٔ iOS (قیمتِ دسته)</div>
                                 @if (manual.Items.Count > 1)
                                 {
                                     <button class="btn btn--ghost btn--xs" style="color:var(--danger-600)"

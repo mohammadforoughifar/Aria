@@ -10,7 +10,7 @@ public sealed record CartItemViewModel(
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     // پیکربندیِ ماژول (صفحهٔ نرم‌افزارها) — برایِ مسیرِ طرحِ قیمت، مقدارهایِ پایه
-    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? ConfigurationSummary = null,
     string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null,
     // تخفیفِ کمپین (مناسبتی). UnitPriceToman همان قیمتِ نهاییِ پرداختی است و
@@ -21,7 +21,9 @@ public sealed record CartItemViewModel(
     /// <summary>دورهٔ ابری: ۰ لوکال، ۱ ماهانه، ۱۲ سالانه (دورِ ۵۶).</summary>
     int CloudMonths = 0,
     /// <summary>برچسبِ آمادهٔ ابری؛ خالی یعنی نصبِ لوکال.</summary>
-    string? CloudLabel = null);
+    string? CloudLabel = null,
+    /// <summary>سکوهایِ همین محصول (دورِ ۶۲) — پنجرهٔ ویرایش فقط سکوهایِ موجود را نشان می‌دهد.</summary>
+    IReadOnlyList<string>? Platforms = null);
 
 /// <summary>
 /// سبدِ خرید. معنایِ اعداد عمداً صریح است تا هیچ‌جا دوباره‌شماری نشود:
@@ -76,8 +78,11 @@ public sealed class AddToCartInput
     [Range(0, 100, ErrorMessage = "تعدادِ شرکتِ اضافه بین ۰ و ۱۰۰ است.")]
     public int ExtraCompanies { get; set; }
 
-    /// <summary>نسخهٔ موبایل (اندروید + iOS) با یک قیمت.</summary>
-    public bool IncludeMobile { get; set; }
+    /// <summary>نسخهٔ اندروید (قیمتِ جدا).</summary>
+    public bool IncludeAndroid { get; set; }
+
+    /// <summary>نسخهٔ iOS (قیمتِ جدا).</summary>
+    public bool IncludeIos { get; set; }
 
     /// <summary>کلیدِ سبدِ مهمان؛ برایِ کاربرِ واردشده لازم نیست.</summary>
     [MaxLength(64)] public string? SessionKey { get; set; }
@@ -187,8 +192,11 @@ public sealed class CartLineConfigInput
     [Range(0, 100, ErrorMessage = "شرکتِ اضافه باید بین ۰ و ۱۰۰ باشد.")]
     public int ExtraCompanies { get; set; }
 
-    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
-    public bool IncludeMobile { get; set; }
+    /// <summary>نسخهٔ اندروید (قیمتِ جدا).</summary>
+    public bool IncludeAndroid { get; set; }
+
+    /// <summary>نسخهٔ iOS (قیمتِ جدا).</summary>
+    public bool IncludeIos { get; set; }
 }
 
 public sealed class ManualOrderLineInput
@@ -209,7 +217,9 @@ public sealed class ManualOrderLineInput
     [Range(0, 100, ErrorMessage = "شرکتِ اضافه بین ۰ و ۱۰۰ است.")]
     public int ExtraCompanies { get; set; }
 
-    public bool IncludeMobile { get; set; }
+    public bool IncludeAndroid { get; set; }
+
+    public bool IncludeIos { get; set; }
 
     /// <summary>
     /// دورهٔ ابریِ همین قلم در سفارشِ دستی: ۰ = لوکال، ۱ = ماهانه، ۱۲ = سالانه.
@@ -234,8 +244,8 @@ public sealed record CheckoutResultViewModel(
 public sealed record OrderItemViewModel(
     Guid Id, Guid ProductId, Guid PlanId, string ProductName, string PlanName,
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
-    // پیکربندیِ خریداری‌شده (کاربر، شرکتِ اضافه، نسخهٔ موبایل) + متنِ آمادهٔ نمایش
-    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    // پیکربندیِ خریداری‌شده (کاربر، شرکتِ اضافه، اندروید/iOS) + متنِ آمادهٔ نمایش
+    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? Configuration = null,
     // عکسِ لحظه‌ایِ تخفیفِ کمپین — تاریخچهٔ کارتابلِ مشتری و مدیر
     decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,

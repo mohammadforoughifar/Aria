@@ -533,14 +533,16 @@ public static class DemoSeeder
         {
             var untouched = category.PricePerUserToman == 0
                          && category.PricePerExtraCompanyToman == 0
-                         && category.PriceMobileToman == 0;
+                         && category.PriceAndroidToman == 0
+                         && category.PriceIosToman == 0;
 
             if (!untouched) continue;
 
             var d = defaults[category.Slug];
             category.PricePerUserToman = d.PerUser;
             category.PricePerExtraCompanyToman = d.PerCompany;
-            category.PriceMobileToman = d.Mobile;
+            category.PriceAndroidToman = d.Mobile;
+            category.PriceIosToman = d.Mobile;
             category.UsersIncluded = Math.Max(1, category.UsersIncluded);
             category.CompaniesIncluded = Math.Max(1, category.CompaniesIncluded);
             category.MaxUsers = category.MaxUsers <= 0 ? 50 : category.MaxUsers;
@@ -588,6 +590,8 @@ public static class DemoSeeder
     }
 
     /// <summary>دستهٔ نمایشی با قیمت‌هایِ پیش‌فرضِ امکاناتِ جانبی.</summary>
+    /* mobile: قیمتِ پیش‌فرضِ هر دو سکویِ موبایل (اندروید و iOS) — دورِ ۶۲ جدا شد،
+       ولی دادهٔ نمونه هر دو را برابر می‌گذارد تا مدیر خودش تفاوت بگذارد.        */
     private static Category SeedCategory(string name, string slug, string icon, int sortOrder,
         decimal perUser, decimal perCompany, decimal mobile) => new()
     {
@@ -597,7 +601,8 @@ public static class DemoSeeder
         SortOrder = sortOrder,
         PricePerUserToman = perUser,
         PricePerExtraCompanyToman = perCompany,
-        PriceMobileToman = mobile,
+        PriceAndroidToman = mobile,
+        PriceIosToman = mobile,
         UsersIncluded = 1,
         CompaniesIncluded = 1,
         MaxUsers = 50,

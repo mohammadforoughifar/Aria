@@ -28,8 +28,11 @@ public class CartItem : EntityBase
     /// <summary>تعدادِ شرکتِ اضافه بر شرکتِ اصلی.</summary>
     public int ExtraCompanies { get; set; }
 
-    /// <summary>نسخهٔ موبایل (اندروید + iOS) با یک قیمت.</summary>
-    public bool IncludeMobile { get; set; }
+    /// <summary>نسخهٔ اندروید در این قلم خریداری شده است؟ (قیمتِ جدا)</summary>
+    public bool IncludeAndroid { get; set; }
+
+    /// <summary>نسخهٔ iOS در این قلم خریداری شده است؟ (قیمتِ جدا)</summary>
+    public bool IncludeIos { get; set; }
 
     /// <summary>
     /// قیمتِ واحدِ محاسبه‌شده برایِ همین پیکربندی. اگر خالی باشد، ردیف از مسیرِ

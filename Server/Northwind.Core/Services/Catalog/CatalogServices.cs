@@ -136,7 +136,8 @@ public sealed class CategoryService : ICategoryService
     {
         category.PricePerUserToman = Math.Max(0, input.PricePerUserToman);
         category.PricePerExtraCompanyToman = Math.Max(0, input.PricePerExtraCompanyToman);
-        category.PriceMobileToman = Math.Max(0, input.PriceMobileToman);
+        category.PriceAndroidToman = Math.Max(0, input.PriceAndroidToman);
+        category.PriceIosToman = Math.Max(0, input.PriceIosToman);
         category.UsersIncluded = Math.Clamp(input.UsersIncluded, 1, 1000);
         category.CompaniesIncluded = Math.Clamp(input.CompaniesIncluded, 1, 100);
         category.MaxUsers = Math.Max(category.UsersIncluded, Math.Clamp(input.MaxUsers, 1, 1000));

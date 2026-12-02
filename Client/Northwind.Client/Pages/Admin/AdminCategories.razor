@@ -9,7 +9,7 @@
     <div>
         <h1 class="page-title">دسته‌بندی‌ها و ماژول‌ها</h1>
         <p class="page-sub">
-            هر دسته یک خانوادهٔ ماژول است. قیمتِ امکاناتِ جانبی (کاربر، شرکتِ اضافه، نسخهٔ موبایل)
+            هر دسته یک خانوادهٔ ماژول است. قیمتِ امکاناتِ جانبی (کاربر، شرکتِ اضافه، اندروید، iOS)
             همین‌جا برایِ همهٔ ماژول‌های همان دسته تعیین می‌شود.
         </p>
     </div>
@@ -57,8 +57,12 @@ else
                         <b class="num">@Short(p.PricePerExtraCompanyToman)</b>
                     </div>
                     <div class="between tiny">
-                        <span class="muted">نسخهٔ موبایل (اندروید + iOS)</span>
-                        <b class="num">@Short(p.PriceMobileToman)</b>
+                        <span class="muted">نسخهٔ اندروید</span>
+                        <b class="num">@Short(p.PriceAndroidToman)</b>
+                    </div>
+                    <div class="between tiny">
+                        <span class="muted">نسخهٔ iOS</span>
+                        <b class="num">@Short(p.PriceIosToman)</b>
                     </div>
                 </div>
 
@@ -211,9 +215,14 @@ else
                         <MoneyInput @bind-Value="form.PricePerExtraCompanyToman" Placeholder="۶٬۵۰۰٬۰۰۰" />
                     </label>
                     <label class="field">
-                        <span class="field__label">نسخهٔ موبایل (اندروید + iOS)</span>
-                        <MoneyInput @bind-Value="form.PriceMobileToman" Placeholder="۳٬۹۰۰٬۰۰۰" />
-                        <span class="field__hint">یک قیمت برایِ هر دو پلتفرم؛ خریدار با یک کلیک هر دو را می‌گیرد.</span>
+                        <span class="field__label">نسخهٔ اندروید</span>
+                        <MoneyInput @bind-Value="form.PriceAndroidToman" Placeholder="۳٬۵۰۰٬۰۰۰" />
+                        <span class="field__hint">افزونهٔ اندروید با قیمتِ خودش؛ صفر یعنی رایگان.</span>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">نسخهٔ iOS</span>
+                        <MoneyInput @bind-Value="form.PriceIosToman" Placeholder="۴٬۲۰۰٬۰۰۰" />
+                        <span class="field__hint">مستقل از اندروید؛ خریدار می‌تواند هر کدام یا هر دو را بخرد.</span>
                     </label>
                 </div>
 
@@ -242,11 +251,11 @@ else
 
                 <div class="stack-3" style="margin-top:var(--sp-3)">
                     <Switch @bind-Value="form.AllowMultiCompany" Text="فروشِ نسخهٔ چندشرکتی" />
-                    <Switch @bind-Value="form.AllowMobileAddons" Text="فروشِ نسخهٔ موبایل (اندروید + iOS)" />
+                    <Switch @bind-Value="form.AllowMobileAddons" Text="فروشِ نسخه‌هایِ موبایل (اندروید و iOS)" />
                 </div>
 
                 <p class="small muted" style="margin-top:var(--sp-3)">
-                    نمونه برایِ این دسته: ماژولِ ۲۰ میلیون تومانی با ۵ کاربر و ۲ شرکتِ اضافه و نسخهٔ موبایل
+                    نمونه برایِ این دسته: ماژولِ ۲۰ میلیون تومانی با ۵ کاربر و ۲ شرکتِ اضافه و هر دو نسخهٔ موبایل
                     می‌شود <b class="num">@Money(Preview())</b>.
                 </p>
             </section>
@@ -293,8 +302,9 @@ else
 
         public decimal PricePerUserToman { get; set; }
         public decimal PricePerExtraCompanyToman { get; set; }
-        /// <summary>یک قیمت برایِ نسخهٔ موبایل — اندروید و iOS با هم.</summary>
-        public decimal PriceMobileToman { get; set; }
+        public decimal PriceAndroidToman { get; set; }
+        /// <summary>قیمتِ نسخهٔ iOS؛ مستقل از اندروید.</summary>
+        public decimal PriceIosToman { get; set; }
         public int UsersIncluded { get; set; } = 1;
         public int CompaniesIncluded { get; set; } = 1;
         public int MaxUsers { get; set; } = 50;
@@ -329,7 +339,8 @@ else
             Icon = resolvedIcon,
             PricePerUserToman = p.PricePerUserToman,
             PricePerExtraCompanyToman = p.PricePerExtraCompanyToman,
-            PriceMobileToman = p.PriceMobileToman,
+            PriceAndroidToman = p.PriceAndroidToman,
+            PriceIosToman = p.PriceIosToman,
             UsersIncluded = p.UsersIncluded,
             CompaniesIncluded = p.CompaniesIncluded,
             MaxUsers = p.MaxUsers,
@@ -376,7 +387,8 @@ else
             new CategoryPricingDto(
                 Math.Max(0, form.PricePerUserToman),
                 Math.Max(0, form.PricePerExtraCompanyToman),
-                Math.Max(0, form.PriceMobileToman),
+                Math.Max(0, form.PriceAndroidToman),
+                Math.Max(0, form.PriceIosToman),
                 Math.Max(1, form.UsersIncluded),
                 Math.Max(1, form.CompaniesIncluded),
                 Math.Max(1, form.MaxUsers),
@@ -391,7 +403,7 @@ else
         await Reload();
     }
 
-    /// <summary>نمونهٔ قیمت: ماژولِ ۲۰ میلیونی، ۵ کاربر، ۲ شرکتِ اضافه، نسخهٔ موبایل.</summary>
+    /// <summary>نمونهٔ قیمت: ماژولِ ۲۰ میلیونی، ۵ کاربر، ۲ شرکتِ اضافه، هر دو نسخهٔ موبایل.</summary>
     private decimal Preview()
     {
         var users = Math.Max(form.UsersIncluded + 4, 5);
@@ -400,7 +412,8 @@ else
         return SampleBasePrice
              + Math.Max(0, users - Math.Max(1, form.UsersIncluded)) * Math.Max(0, form.PricePerUserToman)
              + extraCompanies * Math.Max(0, form.PricePerExtraCompanyToman)
-             + Math.Max(0, form.PriceMobileToman);
+             + Math.Max(0, form.PriceAndroidToman)
+             + Math.Max(0, form.PriceIosToman);
     }
 
     private static string Money(decimal toman) => Helpers.Fa.Money(toman);

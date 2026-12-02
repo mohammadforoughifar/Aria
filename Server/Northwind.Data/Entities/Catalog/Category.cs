@@ -23,10 +23,13 @@ public class Category : EntityBase
     public decimal PricePerExtraCompanyToman { get; set; }
 
     /// <summary>
-    /// قیمتِ افزودنِ «نسخهٔ موبایل» — یک قیمت برایِ هر دو پلتفرم (اندروید و
-    /// iOS با هم). پیش‌تر اندروید و iOS دو قیمتِ جدا داشتند؛ از دورِ ۱۶ یکی شد.
+    /// قیمتِ افزودنِ نسخهٔ <b>اندروید</b>. تا دورِ ۶۱ یک قیمتِ واحد «نسخهٔ
+    /// موبایل» برایِ هر دو پلتفرم بود؛ از دورِ ۶۲ اندروید و iOS قیمتِ جدا دارند.
     /// </summary>
-    public decimal PriceMobileToman { get; set; }
+    public decimal PriceAndroidToman { get; set; }
+
+    /// <summary>قیمتِ افزودنِ نسخهٔ <b>iOS</b> — مستقل از اندروید.</summary>
+    public decimal PriceIosToman { get; set; }
 
     /// <summary>چند کاربر در قیمتِ پایهٔ ماژول حساب شده است (پیش‌فرض: ۱).</summary>
     public int UsersIncluded { get; set; } = 1;
@@ -43,7 +46,10 @@ public class Category : EntityBase
     /// <summary>آیا خریدِ چندشرکتی برایِ این دسته فعال است؟</summary>
     public bool AllowMultiCompany { get; set; } = true;
 
-    /// <summary>آیا نسخهٔ موبایل (اندروید + iOS) به‌عنوانِ افزونه فروخته می‌شود؟</summary>
+    /// <summary>
+    /// کلیدِ اصلیِ فروشِ افزونهٔ موبایل: اگر خاموش باشد هیچ‌کدام از دو سکو
+    /// (اندروید/iOS) فروخته نمی‌شود؛ اگر روشن باشد قیمتِ هر کدام جداست.
+    /// </summary>
     public bool AllowMobileAddons { get; set; } = true;
 
     public ICollection<Product> Products { get; set; } = new List<Product>();

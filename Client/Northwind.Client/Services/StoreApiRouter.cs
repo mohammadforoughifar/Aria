@@ -140,7 +140,8 @@ public sealed class StoreApiRouter : IStoreApi
             icon = category.Icon,
             pricePerUserToman = p.PricePerUserToman,
             pricePerExtraCompanyToman = p.PricePerExtraCompanyToman,
-            priceMobileToman = p.PriceMobileToman,
+            priceAndroidToman = p.PriceAndroidToman,
+            priceIosToman = p.PriceIosToman,
             usersIncluded = p.UsersIncluded,
             companiesIncluded = p.CompaniesIncluded,
             maxUsers = p.MaxUsers,
@@ -323,7 +324,8 @@ public sealed class StoreApiRouter : IStoreApi
                     productId = i.ProductId,
                     users = i.Users,
                     extraCompanies = i.ExtraCompanies,
-                    includeMobile = i.IncludeMobile
+                    includeAndroid = i.IncludeAndroid,
+                    includeIos = i.IncludeIos
                 })
             });
 
@@ -333,9 +335,9 @@ public sealed class StoreApiRouter : IStoreApi
                 l.CategoryId, l.CategoryName, l.CategorySlug, l.AccentColor,
                 new ModulePriceDto(
                     l.Price.BaseToman, l.Price.UsersToman, l.Price.CompaniesToman,
-                    l.Price.MobileToman, l.Price.TotalToman,
+                    l.Price.AndroidToman, l.Price.IosToman, l.Price.TotalToman,
                     l.Price.Users, l.Price.ExtraCompanies,
-                    l.Price.IncludeMobile,
+                    l.Price.IncludeAndroid, l.Price.IncludeIos,
                     l.Price.IncludedUsers, l.Price.IncludedCompanies),
                 l.Summary)).ToList(),
             quote.ModuleCount, quote.TotalToman, quote.Currency);
@@ -355,7 +357,8 @@ public sealed class StoreApiRouter : IStoreApi
             quantity,
             users = selection.Users,
             extraCompanies = selection.ExtraCompanies,
-            includeMobile = selection.IncludeMobile,
+            includeAndroid = selection.IncludeAndroid,
+            includeIos = selection.IncludeIos,
             cloudMonths = selection.CloudMonths,
             sessionKey
         });
@@ -402,7 +405,8 @@ public sealed class StoreApiRouter : IStoreApi
             {
                 users = selection.Users,
                 extraCompanies = selection.ExtraCompanies,
-                includeMobile = selection.IncludeMobile
+                includeAndroid = selection.IncludeAndroid,
+                includeIos = selection.IncludeIos
             });
 
         return ToCart(cart);
@@ -1364,7 +1368,7 @@ public sealed class StoreApiRouter : IStoreApi
         c.Id.ToString(), c.Name, c.Slug, c.Description, c.Icon, c.ProductCount,
         c.Pricing is null ? null : new CategoryPricingDto(
             c.Pricing.PricePerUserToman, c.Pricing.PricePerExtraCompanyToman,
-            c.Pricing.PriceMobileToman,
+            c.Pricing.PriceAndroidToman, c.Pricing.PriceIosToman,
             c.Pricing.UsersIncluded, c.Pricing.CompaniesIncluded,
             c.Pricing.MaxUsers, c.Pricing.MaxExtraCompanies,
             c.Pricing.AllowMultiCompany, c.Pricing.AllowMobileAddons));
@@ -1395,7 +1399,8 @@ public sealed class StoreApiRouter : IStoreApi
         p.BasePriceToman, p.RatingAvg, p.RatingCount, p.Popularity, p.HeroImage, p.AccentColor,
         p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug, p.PlanCount,
         p.CategoryIcon,
-        p.DiscountPercent, p.FinalPriceToman, p.CampaignTitle, p.CampaignEndsAt);
+        p.DiscountPercent, p.FinalPriceToman, p.CampaignTitle, p.CampaignEndsAt,
+        p.Platforms);
 
     private static ProductDetailDto ToDetail(V1ProductDetail d) => new(
         d.Id.ToString(), d.Slug, d.Name, d.Tagline, d.Description, d.Type, d.Audience, d.Platform, d.Version,
@@ -1432,10 +1437,11 @@ public sealed class StoreApiRouter : IStoreApi
             i.Id.ToString(), i.PlanId.ToString(), i.Quantity, i.ProductId.ToString(),
             i.ProductName, i.ProductSlug, i.PlanName, i.Tier, i.BillingType,
             i.AccentColor, i.UnitPriceToman, i.LineTotalToman,
-            i.Users, i.ExtraCompanies, i.IncludeMobile,
+            i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos,
             i.ConfigurationSummary, i.CategoryIcon, i.CategorySlug, i.CategoryName,
             i.BaseUnitPriceToman, i.LineBaseTotalToman, i.DiscountPercent, i.LineDiscountToman,
-            i.CampaignTitle, i.CampaignEndsAt, i.CloudMonths, i.CloudLabel)).ToList(),
+            i.CampaignTitle, i.CampaignEndsAt, i.CloudMonths, i.CloudLabel,
+            i.Platforms)).ToList(),
         c.ItemCount, c.SubtotalToman, c.DiscountToman, c.TaxToman, c.TotalToman,
         c.DiscountCode, c.Currency, c.CampaignDiscountToman, c.CampaignTitle,
         c.InstallationFeeToman);
@@ -1502,7 +1508,8 @@ public sealed class StoreApiRouter : IStoreApi
                 quantity = i.Quantity,
                 users = i.Users,
                 extraCompanies = i.ExtraCompanies,
-                includeMobile = i.IncludeMobile,
+                includeAndroid = i.IncludeAndroid,
+                includeIos = i.IncludeIos,
                 unitPriceToman = i.UnitPriceToman
             }),
             discountCode = input.DiscountCode,
@@ -1527,7 +1534,7 @@ public sealed class StoreApiRouter : IStoreApi
         o.Items.Select(i => new OrderItemDto(
             i.Id.ToString(), i.ProductId.ToString(), i.PlanId.ToString(), i.ProductName,
             i.PlanName, i.BillingType, i.UnitPriceToman, i.Quantity, i.LineTotalToman,
-            i.Users, i.ExtraCompanies, i.IncludeMobile, i.Configuration,
+            i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, i.Configuration,
             i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle,
             i.CloudMonths)).ToList(),
         o.Payment is null ? null : new PaymentDto(

@@ -19,8 +19,10 @@ public sealed record CategoryViewModel(
 public sealed record CategoryPricingViewModel(
     decimal PricePerUserToman,
     decimal PricePerExtraCompanyToman,
-    /// <summary>یک قیمت برایِ نسخهٔ موبایل — اندروید و iOS با هم.</summary>
-    decimal PriceMobileToman,
+    /// <summary>قیمتِ نسخهٔ اندروید.</summary>
+    decimal PriceAndroidToman,
+    /// <summary>قیمتِ نسخهٔ iOS.</summary>
+    decimal PriceIosToman,
     int UsersIncluded,
     int CompaniesIncluded,
     int MaxUsers,
@@ -60,9 +62,13 @@ public sealed class CategoryInput
     [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ هر شرکتِ اضافه باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
     public decimal PricePerExtraCompanyToman { get; set; }
 
-    /// <summary>قیمتِ نسخهٔ موبایل — یک مقدار برایِ اندروید و iOS با هم.</summary>
-    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ موبایل باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
-    public decimal PriceMobileToman { get; set; }
+    /// <summary>قیمتِ نسخهٔ اندروید (دورِ ۶۲: جدا از iOS).</summary>
+    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ اندروید باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
+    public decimal PriceAndroidToman { get; set; }
+
+    /// <summary>قیمتِ نسخهٔ iOS (دورِ ۶۲: جدا از اندروید).</summary>
+    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ iOS باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
+    public decimal PriceIosToman { get; set; }
 
     [Range(1, 1000, ErrorMessage = "تعدادِ کاربرِ شاملِ قیمتِ پایه بین ۱ و ۱۰۰۰ است.")]
     public int UsersIncluded { get; set; } = 1;
@@ -91,7 +97,9 @@ public sealed record ProductListItemViewModel(
     string? CategoryIcon = null,
     // تخفیفِ کمپین رویِ قیمتِ پایه — صفر یعنی کمپینی رویِ این محصول نیست.
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    // سکوهایِ محصول (دورِ ۶۲) — صفحهٔ نرم‌افزارها فقط سکوهایِ موجود را نشان می‌دهد
+    IReadOnlyList<string>? Platforms = null);
 
 /// <summary>صفحهٔ جزئیات — همه‌چیز، بدونِ درخواستِ دوم.</summary>
 public sealed record ProductDetailViewModel(

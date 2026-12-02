@@ -42,7 +42,8 @@ public static class Mappers
             new CategoryPricingViewModel(
                 c.PricePerUserToman,
                 c.PricePerExtraCompanyToman,
-                c.PriceMobileToman,
+                c.PriceAndroidToman,
+                c.PriceIosToman,
                 c.UsersIncluded,
                 c.CompaniesIncluded,
                 c.MaxUsers,
@@ -66,7 +67,8 @@ public static class Mappers
     public static ProductListItemViewModel ToListItem(this Product p, decimal ratingAvg, int ratingCount, int planCount) =>
         new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, PlatformLabel(p), p.Version, p.BasePriceToman,
             ratingAvg, ratingCount, p.Popularity, p.HeroImage, p.AccentColor, p.IsFeatured, p.IsActive,
-            p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon);
+            p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon,
+            Platforms: Platforms.Names(p.Platforms));
 
     public static ProductDetailViewModel ToDetail(this Product p, decimal ratingAvg, int ratingCount,
         IEnumerable<Review> reviews) =>
@@ -103,18 +105,19 @@ public static class Mappers
     public static OrderItemViewModel ToViewModel(this OrderItem i)
     {
         string? configuration = null;
-        if (i.Users > 1 || i.ExtraCompanies > 0 || i.IncludeMobile)
+        if (i.Users > 1 || i.ExtraCompanies > 0 || i.IncludeAndroid || i.IncludeIos)
         {
             var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
             if (i.ExtraCompanies > 0)
                 parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
-            if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+            if (i.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+            if (i.IncludeIos) parts.Add("نسخهٔ iOS");
             configuration = string.Join(" • ", parts);
         }
 
         return new OrderItemViewModel(i.Id, i.ProductId, i.PlanId, i.ProductName, i.PlanName, i.BillingType,
             i.UnitPriceToman, i.Quantity, i.LineTotalToman,
-            i.Users, i.ExtraCompanies, i.IncludeMobile, configuration,
+            i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, configuration,
             i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle,
             i.CloudMonths);
     }

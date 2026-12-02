@@ -181,7 +181,8 @@ public sealed class CartService : ICartService
                 stored.Quantity = Math.Min(99, stored.Quantity + line.Quantity);
                 stored.Users = line.Users;
                 stored.ExtraCompanies = line.ExtraCompanies;
-                stored.IncludeMobile = line.IncludeMobile;
+                stored.IncludeAndroid = line.IncludeAndroid;
+                stored.IncludeIos = line.IncludeIos;
                 stored.ConfiguredUnitPriceToman = line.ConfiguredUnitPriceToman;
             }
 
@@ -245,7 +246,8 @@ public sealed class CartService : ICartService
             ProductId = product.Id,
             Users = input.Users,
             ExtraCompanies = input.ExtraCompanies,
-            IncludeMobile = input.IncludeMobile
+            IncludeAndroid = input.IncludeAndroid,
+            IncludeIos = input.IncludeIos
         };
 
         var price = _pricing.Calculate(product, category, selection);
@@ -272,7 +274,8 @@ public sealed class CartService : ICartService
             existing.Quantity = Math.Min(99, existing.Quantity + input.Quantity);
             existing.Users = price.Users;
             existing.ExtraCompanies = price.ExtraCompanies;
-            existing.IncludeMobile = price.IncludeMobile;
+            existing.IncludeAndroid = price.IncludeAndroid;
+            existing.IncludeIos = price.IncludeIos;
             existing.ConfiguredUnitPriceToman = unitPrice;   // اگر مدیر قیمت را عوض کرده باشد
         }
         else
@@ -285,7 +288,8 @@ public sealed class CartService : ICartService
                 Quantity = Math.Clamp(input.Quantity, 1, 99),
                 Users = price.Users,
                 ExtraCompanies = price.ExtraCompanies,
-                IncludeMobile = price.IncludeMobile,
+                IncludeAndroid = price.IncludeAndroid,
+                IncludeIos = price.IncludeIos,
                 ConfiguredUnitPriceToman = unitPrice,
                 CloudMonths = cloudMonths
             });
@@ -366,12 +370,14 @@ public sealed class CartService : ICartService
             ProductId = product.Id,
             Users = input.Users,
             ExtraCompanies = input.ExtraCompanies,
-            IncludeMobile = input.IncludeMobile
+            IncludeAndroid = input.IncludeAndroid,
+            IncludeIos = input.IncludeIos
         });
 
         item.Users = price.Users;
         item.ExtraCompanies = price.ExtraCompanies;
-        item.IncludeMobile = price.IncludeMobile;
+        item.IncludeAndroid = price.IncludeAndroid;
+        item.IncludeIos = price.IncludeIos;
         item.ConfiguredUnitPriceToman = price.TotalToman;
 
         await SaveCartAsync(sessionKey ?? item.SessionKey, userId, ct);
@@ -515,7 +521,8 @@ public sealed class CartService : ICartService
                 var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
                 if (i.ExtraCompanies > 0)
                     parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
-                if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+                if (i.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+                if (i.IncludeIos) parts.Add("نسخهٔ iOS");
                 summary = string.Join(" • ", parts);
             }
 
@@ -524,14 +531,15 @@ public sealed class CartService : ICartService
                 product.Name, product.Slug, i.Plan.Name,
                 i.Plan.Tier, i.Plan.BillingType, product.AccentColor,
                 quote.UnitPriceToman, quote.UnitPriceToman * i.Quantity,
-                i.Users, i.ExtraCompanies, i.IncludeMobile, summary,
+                i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, summary,
                 product.Category?.Icon,
                 product.Category?.Slug,
                 product.Category?.Name,
                 baseUnit, baseUnit * i.Quantity,
                 quote.PercentOff, quote.DiscountPerUnitToman * i.Quantity,
                 quote.Title, quote.EndsAt,
-                i.CloudMonths, CloudPricing.Label(i.CloudMonths)));
+                i.CloudMonths, CloudPricing.Label(i.CloudMonths),
+                Northwind.Core.Services.Catalog.Platforms.Names(product.Platforms)));
         }
 
         var subtotal = rows.Sum(r => r.LineBaseTotalToman);

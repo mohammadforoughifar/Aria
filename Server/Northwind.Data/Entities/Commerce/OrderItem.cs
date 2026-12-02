@@ -43,8 +43,11 @@ public class OrderItem : EntityBase
     /* پیکربندیِ خریداری‌شده — برایِ فاکتور، گزارش و پشتیبانی. */
     public int Users { get; set; } = 1;
     public int ExtraCompanies { get; set; }
-    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
-    public bool IncludeMobile { get; set; }
+    /// <summary>نسخهٔ اندروید خریداری شد؟ (قیمتش جدا از iOS بود)</summary>
+    public bool IncludeAndroid { get; set; }
+
+    /// <summary>نسخهٔ iOS خریداری شد؟ (قیمتش جدا از اندروید بود)</summary>
+    public bool IncludeIos { get; set; }
 
     /// <summary>دورهٔ ابری به ماه در لحظهٔ خرید: ۰ = لوکال، ۱ = ماهانه، ۱۲ = سالانه.</summary>
     public int CloudMonths { get; set; }
