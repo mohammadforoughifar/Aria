@@ -8,177 +8,272 @@
          CanonicalPath="/about"
          JsonLd="@Helpers.SeoJson.Organization(SiteName, Nav.BaseUri)" />
 
-<!-- ===== Hero ===== -->
-<section class="hero" style="padding-block:var(--sp-11) var(--sp-9)">
-    <div class="wrap hero__inner">
-        @if (!string.IsNullOrWhiteSpace(Content.HeroEyebrow))
-        {
-            var eyebrowAt = AccentIndex(Content.HeroEyebrow, Content.HeroEyebrowAccent);
-            <span class="hero__eyebrow">
-                @if (eyebrowAt >= 0)
+<main class="ab-page">
+    <!-- قهرمانِ صفحه: متن از محتوایِ صفحهٔ دربارهٔ ما در تنظیمات می‌آید. -->
+    <section class="ab-hero" aria-labelledby="ab-hero-title">
+        <div class="ab-hero__glow ab-hero__glow--blue" aria-hidden="true"></div>
+        <div class="ab-hero__glow ab-hero__glow--gold" aria-hidden="true"></div>
+        <div class="wrap ab-hero__inner">
+            <div class="ab-hero__copy">
+                @if (!string.IsNullOrWhiteSpace(Content.HeroEyebrow))
                 {
-                    @Content.HeroEyebrow[..eyebrowAt]<b>@Content.HeroEyebrowAccent</b>@Content.HeroEyebrow[(eyebrowAt + Content.HeroEyebrowAccent.Length)..]
+                    var eyebrowAt = AccentIndex(Content.HeroEyebrow, Content.HeroEyebrowAccent);
+                    <span class="ab-kicker"><i aria-hidden="true"></i>
+                        @if (eyebrowAt >= 0)
+                        {
+                            @Content.HeroEyebrow[..eyebrowAt]<b>@Content.HeroEyebrowAccent</b>@Content.HeroEyebrow[(eyebrowAt + Content.HeroEyebrowAccent.Length)..]
+                        }
+                        else
+                        {
+                            @Content.HeroEyebrow
+                        }
+                    </span>
                 }
-                else
-                {
-                    @Content.HeroEyebrow
-                }
-            </span>
-        }
-        <h1 class="hero__title">
-            @{ var titleAt = AccentIndex(Content.HeroTitle, Content.HeroTitleAccent); }
-            @if (titleAt >= 0)
-            {
-                @Content.HeroTitle[..titleAt]<span>@Content.HeroTitleAccent</span>@Content.HeroTitle[(titleAt + Content.HeroTitleAccent.Length)..]
-            }
-            else
-            {
-                @Content.HeroTitle
-            }
-        </h1>
-        @if (!string.IsNullOrWhiteSpace(Content.HeroSubtitle))
-        {
-            <p class="hero__sub">@Content.HeroSubtitle</p>
-        }
-    </div>
-</section>
 
-<!-- ===== Numbers ===== -->
-@if (Stats.Count > 0)
-{
-    <section class="section section--tight">
-        <div class="wrap">
-            <div class="stat-grid">
-                @foreach (var stat in Stats)
+                <h1 class="ab-title" id="ab-hero-title">
+                    @{ var titleAt = AccentIndex(Content.HeroTitle, Content.HeroTitleAccent); }
+                    @if (titleAt >= 0)
+                    {
+                        @Content.HeroTitle[..titleAt]<span>@Content.HeroTitleAccent</span>@Content.HeroTitle[(titleAt + Content.HeroTitleAccent.Length)..]
+                    }
+                    else
+                    {
+                        @Content.HeroTitle
+                    }
+                </h1>
+                @if (!string.IsNullOrWhiteSpace(Content.HeroSubtitle))
                 {
-                    <StatCard Label="@stat.Label" Value="@stat.Value" Icon="@stat.Icon"
-                              Tone="@stat.Tone" Hint="@stat.Hint" />
+                    <p class="ab-lead">@Content.HeroSubtitle</p>
                 }
+
+                <div class="ab-hero__actions">
+                    <a class="btn btn--buy btn--lg" href="/contact"><Icon Name="calendar" Size="17" /> گفت‌وگو با تیمِ ما</a>
+                    <a class="btn btn--secondary btn--lg" href="/catalog"><Icon Name="package" Size="17" /> دیدنِ محصولات</a>
+                </div>
+                <div class="ab-hero__trust">
+                    <span class="ab-hero__trust-icon"><Icon Name="shield" Size="16" /></span>
+                    <span>ساخته‌شده برایِ عملیاتِ واقعی؛ همراه با پشتیبانیِ مهندسان</span>
+                </div>
+            </div>
+
+            <div class="ab-hero__visual">
+                <div class="ab-hero__visual-aura" aria-hidden="true"></div>
+                <figure class="ab-hero-frame">
+                    <img src="images/foroogh-suite-showcase.jpg"
+                         alt="تصویرِ مفهومی از ماژول‌هایِ متصلِ مجموعهٔ نرم‌افزاریِ @SiteName"
+                         width="1536" height="1024" fetchpriority="high" />
+                    <figcaption class="ab-hero-frame__caption">
+                        <span class="ab-caption__icon"><Icon Name="layers" Size="16" /></span>
+                        <span><b>یک هستهٔ مشترک</b><small>چندین جریانِ کاریِ هماهنگ</small></span>
+                        <span class="ab-caption__live"><i aria-hidden="true"></i> یکپارچه</span>
+                    </figcaption>
+                </figure>
+                <div class="ab-float-card">
+                    <span class="ab-float-card__icon"><Icon Name="server" Size="17" /></span>
+                    <span><b>دادهٔ منسجم</b><small>در سراسرِ مجموعه</small></span>
+                </div>
             </div>
         </div>
     </section>
-}
 
-<!-- ===== Story ===== -->
-@if (!string.IsNullOrWhiteSpace(Content.StoryTitle) || !string.IsNullOrWhiteSpace(Content.StoryBody))
-{
-    <section class="section">
-        <div class="wrap grid-1-2">
-            <div>
-                @if (!string.IsNullOrWhiteSpace(Content.StoryEyebrow))
-                {
-                    <div class="section__eyebrow">@Content.StoryEyebrow</div>
-                }
-                @if (!string.IsNullOrWhiteSpace(Content.StoryTitle))
-                {
-                    <h2 class="section__title" style="margin-top:8px">@Content.StoryTitle</h2>
-                }
-            </div>
-            <div class="stack-4">
-                @foreach (var paragraph in Paragraphs(Content.StoryBody))
-                {
-                    <p style="color:var(--text-2);line-height:var(--lh-relax);white-space:pre-line;margin:0">
-                        @paragraph
-                    </p>
-                }
-            </div>
-        </div>
-    </section>
-}
-
-<!-- ===== Principles ===== -->
-@if (Principles.Count > 0)
-{
-    <section class="section section--sunk">
-        <div class="wrap">
-            <div class="section__head">
-                @if (!string.IsNullOrWhiteSpace(Content.PrinciplesEyebrow))
-                {
-                    <div class="section__eyebrow">@Content.PrinciplesEyebrow</div>
-                }
-                @if (!string.IsNullOrWhiteSpace(Content.PrinciplesTitle))
-                {
-                    <h2 class="section__title">@Content.PrinciplesTitle</h2>
-                }
-            </div>
-
-            <div class="grid-2">
-                @foreach (var p in Principles)
-                {
-                    <div class="card card--pad card--hover row-top" style="gap:var(--sp-4)">
-                        <span class="stat__icon" style="width:38px;height:38px"><Icon Name="@p.Icon" Size="18" /></span>
-                        <div>
-                            <h3 style="font-size:var(--fs-md)">@p.Title</h3>
-                            <p class="small muted-2" style="margin-top:6px;line-height:var(--lh-relax)">@p.Text</p>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    </section>
-}
-
-<!-- ===== Timeline ===== -->
-@if (Milestones.Count > 0)
-{
-    <section class="section">
-        <div class="wrap wrap-sm">
-            <div class="section__head" style="text-align:center;justify-items:center">
-                @if (!string.IsNullOrWhiteSpace(Content.TimelineEyebrow))
-                {
-                    <div class="section__eyebrow">@Content.TimelineEyebrow</div>
-                }
-                @if (!string.IsNullOrWhiteSpace(Content.TimelineTitle))
-                {
-                    <h2 class="section__title">@Content.TimelineTitle</h2>
-                }
-            </div>
-
-            <div class="timeline">
-                @foreach (var m in Milestones)
-                {
-                    <div class="timeline__item">
-                        <span class="timeline__dot timeline__dot--ok"><Icon Name="check" Size="12" /></span>
-                        <div class="timeline__body">
-                            <div class="between">
-                                <span class="timeline__title">@m.Title</span>
-                                <span class="tiny muted">@m.Year</span>
+    <!-- دستاوردها؛ آمار از تنظیماتِ سایت خوانده می‌شود. -->
+    @if (Stats.Count > 0)
+    {
+        <section class="ab-metrics" aria-label="@($"آمارِ {SiteName}")">
+            <div class="wrap">
+                <div class="ab-metrics__grid">
+                    @foreach (var stat in Stats)
+                    {
+                        <article class="ab-metric">
+                            <span class="ab-metric__icon @StatToneClass(stat.Tone)"><Icon Name="@stat.Icon" Size="18" /></span>
+                            <div>
+                                <strong>@stat.Value</strong>
+                                <span>@stat.Label</span>
+                                @if (!string.IsNullOrWhiteSpace(stat.Hint))
+                                {
+                                    <small>@stat.Hint</small>
+                                }
                             </div>
-                            <p class="small muted" style="margin-top:2px;line-height:var(--lh-snug)">@m.Text</p>
-                        </div>
-                    </div>
-                }
+                        </article>
+                    }
+                </div>
             </div>
-        </div>
-    </section>
-}
+        </section>
+    }
 
-<!-- ===== CTA ===== -->
-@if (!string.IsNullOrWhiteSpace(Content.CtaTitle) || !string.IsNullOrWhiteSpace(Content.CtaSubtitle))
-{
-    <section class="section section--sunk">
-        <div class="wrap wrap-sm" style="text-align:center">
-            @if (!string.IsNullOrWhiteSpace(Content.CtaTitle))
-            {
-                <h2 class="section__title">@Content.CtaTitle</h2>
-            }
-            @if (!string.IsNullOrWhiteSpace(Content.CtaSubtitle))
-            {
-                <p class="section__sub" style="margin-inline:auto">@Content.CtaSubtitle</p>
-            }
-            <div class="row-2" style="justify-content:center;margin-top:var(--sp-5);flex-wrap:wrap">
-                <a class="btn btn--primary btn--lg" href="/contact"><Icon Name="calendar" Size="17" /> رزرو گفت‌وگو</a>
-                <a class="btn btn--secondary btn--lg" href="/catalog">دیدنِ محصولات</a>
+    <!-- داستانِ شکل‌گیری؛ متنِ آن از تنظیماتِ صفحه مدیریت می‌شود. -->
+    @if (!string.IsNullOrWhiteSpace(Content.StoryTitle) || !string.IsNullOrWhiteSpace(Content.StoryBody))
+    {
+        <section class="ab-section ab-story" id="story" aria-labelledby="ab-story-title">
+            <div class="wrap ab-story__grid">
+                <figure class="ab-story-visual">
+                    <div class="ab-story-visual__aura" aria-hidden="true"></div>
+                    <img src="images/about-team-illustration.webp"
+                         alt="تصویرِ مفهومی از همکاریِ یک تیمِ مهندسی بر سرِ یک محصولِ نرم‌افزاری"
+                         width="1586" height="992" loading="lazy" />
+                    <figcaption><Icon Name="users" Size="15" /> مهندسیِ نزدیک به مسئله‌هایِ واقعی</figcaption>
+                </figure>
+
+                <div class="ab-story__copy">
+                    @if (!string.IsNullOrWhiteSpace(Content.StoryEyebrow))
+                    {
+                        <span class="ab-eyebrow"><Icon Name="sparkles" Size="14" /> @Content.StoryEyebrow</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Content.StoryTitle))
+                    {
+                        <h2 class="ab-heading" id="ab-story-title">@Content.StoryTitle</h2>
+                    }
+                    @foreach (var paragraph in Paragraphs(Content.StoryBody))
+                    {
+                        <p>@paragraph</p>
+                    }
+                </div>
             </div>
+        </section>
+    }
+
+    <!-- اصولِ کاری از تنظیماتِ صفحه می‌آیند. -->
+    @if (Principles.Count > 0)
+    {
+        <section class="ab-section ab-principles" id="principles" aria-labelledby="ab-principles-title">
+            <div class="wrap">
+                <div class="ab-section-head">
+                    @if (!string.IsNullOrWhiteSpace(Content.PrinciplesEyebrow))
+                    {
+                        <span class="ab-eyebrow"><Icon Name="sparkles" Size="14" /> @Content.PrinciplesEyebrow</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Content.PrinciplesTitle))
+                    {
+                        <h2 class="ab-heading" id="ab-principles-title">@Content.PrinciplesTitle</h2>
+                    }
+                </div>
+
+                <div class="ab-principles__grid">
+                    @for (var i = 0; i < Principles.Count; i++)
+                    {
+                        var principle = Principles[i];
+                        <article class="ab-principle" style="--ab-order:@i">
+                            <span class="ab-principle__number">@Helpers.Fa.Num(i + 1)</span>
+                            <span class="ab-principle__icon"><Icon Name="@principle.Icon" Size="20" /></span>
+                            <h3>@principle.Title</h3>
+                            <p>@principle.Text</p>
+                        </article>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <!-- مسیرِ زمانی از تنظیماتِ صفحه می‌آید. -->
+    @if (Milestones.Count > 0)
+    {
+        <section class="ab-section ab-history" id="milestones" aria-labelledby="ab-history-title">
+            <div class="wrap">
+                <div class="ab-section-head ab-section-head--center">
+                    @if (!string.IsNullOrWhiteSpace(Content.TimelineEyebrow))
+                    {
+                        <span class="ab-eyebrow"><Icon Name="clock" Size="14" /> @Content.TimelineEyebrow</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Content.TimelineTitle))
+                    {
+                        <h2 class="ab-heading" id="ab-history-title">@Content.TimelineTitle</h2>
+                    }
+                </div>
+                <div class="ab-timeline">
+                    @foreach (var milestone in Milestones)
+                    {
+                        <article class="ab-milestone">
+                            <span class="ab-milestone__year">@milestone.Year</span>
+                            <span class="ab-milestone__dot" aria-hidden="true"></span>
+                            <div class="ab-milestone__body">
+                                <h3>@milestone.Title</h3>
+                                <p>@milestone.Text</p>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <!-- نشانی و تصویرِ نقشه هر دو فقط از تنظیماتِ سایت خوانده می‌شوند. -->
+    <section class="ab-section ab-location" id="location" aria-labelledby="ab-location-title">
+        <div class="wrap">
+            <div class="ab-section-head">
+                <span class="ab-eyebrow"><Icon Name="building" Size="14" /> نشانی و دسترسی</span>
+                <h2 class="ab-heading" id="ab-location-title">برایِ دیدار، اینجاییم</h2>
+                <p class="ab-section-sub">نشانیِ دفتر و راهنمایِ مسیر؛ برایِ هماهنگیِ دیدار با ما در ارتباط باشید.</p>
+            </div>
+
+            <article class="ab-location-card">
+                <div class="ab-location-info">
+                    <span class="ab-location-badge"><Icon Name="globe" Size="14" /> دفترِ @SiteName</span>
+                    <h3>نشانیِ دفتر</h3>
+                    @if (!string.IsNullOrWhiteSpace(settings.OfficeAddress))
+                    {
+                        <address class="ab-address">@settings.OfficeAddress</address>
+                    }
+                    else
+                    {
+                        <p class="ab-location-empty">نشانیِ دفتر هنوز در تنظیماتِ سایت ثبت نشده است.</p>
+                    }
+                    <div class="ab-location-note"><Icon Name="clock" Size="14" /> برایِ هماهنگیِ دیدار، با تیمِ ما تماس بگیرید.</div>
+                    <a class="btn btn--buy btn--sm ab-contact-link" href="/contact"><Icon Name="phone" Size="14" /> راه‌هایِ تماس</a>
+                </div>
+                <div class="ab-map-frame">
+                    @if (!string.IsNullOrWhiteSpace(settings.OfficeMapUrl))
+                    {
+                        <img class="ab-map-image" src="@settings.OfficeMapUrl"
+                             alt="نقشهٔ دسترسی به دفترِ @SiteName"
+                             width="1200" height="760" loading="lazy" />
+                        <span class="ab-map-caption"><Icon Name="layers" Size="13" /> نقشهٔ دسترسی</span>
+                    }
+                    else
+                    {
+                        <div class="ab-map-placeholder" role="img" aria-label="نقشهٔ دسترسی هنوز در تنظیمات بارگذاری نشده است">
+                            <div class="ab-map-placeholder__grid" aria-hidden="true"></div>
+                            <span class="ab-map-placeholder__pin"><Icon Name="building" Size="24" /></span>
+                            <strong>نقشهٔ دسترسی</strong>
+                            <small>تصویرِ نقشه را می‌توانید از تنظیماتِ سایت بارگذاری کنید.</small>
+                        </div>
+                    }
+                </div>
+            </article>
         </div>
     </section>
-}
+
+    <!-- دعوت به گفت‌وگو از محتوایِ تنظیم‌شده خوانده می‌شود. -->
+    @if (!string.IsNullOrWhiteSpace(Content.CtaTitle) || !string.IsNullOrWhiteSpace(Content.CtaSubtitle))
+    {
+        <section class="ab-section ab-cta" aria-labelledby="ab-cta-title">
+            <div class="wrap">
+                <div class="ab-cta-card">
+                    <div class="ab-cta-card__glow" aria-hidden="true"></div>
+                    <div class="ab-cta-card__copy">
+                        <span class="ab-eyebrow"><Icon Name="message" Size="14" /> شروعِ گفت‌وگو</span>
+                        @if (!string.IsNullOrWhiteSpace(Content.CtaTitle))
+                        {
+                            <h2 id="ab-cta-title">@Content.CtaTitle</h2>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Content.CtaSubtitle))
+                        {
+                            <p>@Content.CtaSubtitle</p>
+                        }
+                    </div>
+                    <div class="ab-cta-card__actions">
+                        <a class="btn btn--buy btn--lg" href="/contact"><Icon Name="calendar" Size="17" /> رزروِ گفت‌وگو</a>
+                        <a class="btn btn--outline-light btn--lg" href="/catalog">دیدنِ محصولات <Icon Name="arrow-left" Size="16" /></a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+</main>
 
 @code {
     private static readonly AboutPageDto Fallback = AboutContentDefaults.Create();
 
-    // پیش از پاسخِ API هم همان محتوایِ پیش‌فرض دیده می‌شود؛ پس از پاسخ،
-    // همهٔ بخش‌ها با مقدارِ ذخیره‌شده در تنظیماتِ سایت جایگزین می‌شوند.
+    // تا رسیدنِ پاسخِ API هم ساختارِ صفحه کامل است؛ محتوا پس از دریافت از تنظیمات جایگزین می‌شود.
     private SiteSettingsDto settings = new(
         "فروغ آریا پارسیان", "", "", "", "", "", 900, 14, false, "",
         About: AboutContentDefaults.Create());
@@ -187,7 +282,6 @@
     private string SiteName => string.IsNullOrWhiteSpace(settings.SiteName)
         ? "فروغ آریا پارسیان"
         : settings.SiteName;
-
     private string PageHeading => string.IsNullOrWhiteSpace(Content.HeroTitle)
         ? "دربارهٔ ما"
         : Content.HeroTitle;
@@ -201,16 +295,22 @@
         settings = await Api.GetSettingsAsync();
     }
 
-    /// <summary>جایِ بخشِ تأکیدی؛ فقط وقتی پررنگ/رنگی می‌شود که واقعاً در متن باشد.</summary>
     private static int AccentIndex(string? text, string? accent)
         => string.IsNullOrEmpty(text) || string.IsNullOrEmpty(accent)
             ? -1
             : text.IndexOf(accent, StringComparison.Ordinal);
 
-    /// <summary>هر پاراگراف با یک خطِ خالی از بعدی جدا می‌شود.</summary>
     private static IReadOnlyList<string> Paragraphs(string? text)
         => (text ?? "")
             .Replace("\r\n", "\n")
             .Replace('\r', '\n')
             .Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static string StatToneClass(string? tone) => tone?.ToLowerInvariant() switch
+    {
+        "gold" or "amber" => "ab-metric__icon--gold",
+        "ok" or "green" => "ab-metric__icon--green",
+        "violet" => "ab-metric__icon--violet",
+        _ => ""
+    };
 }

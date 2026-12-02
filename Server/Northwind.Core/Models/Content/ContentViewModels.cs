@@ -165,6 +165,10 @@ public sealed record SiteSettingsViewModel(
     string SupportHours = "",
     bool InstallationFeeEnabled = false,
     decimal InstallationFeeToman = 0,
+    /// <summary>نشانیِ دفترِ شرکت؛ مستقل از داده‌هایِ نمونه و فهرستِ نمایندگی‌ها.</summary>
+    string OfficeAddress = "",
+    /// <summary>نشانیِ تصویرِ نقشهٔ دفتر (زیرِ /files).</summary>
+    string? OfficeMapUrl = null,
     /// <summary>محتوایِ کاملِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageViewModel? About = null,
     /// <summary>فهرستِ نمایندگی‌ها برای صفحهٔ «نمایندگی‌ها»؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
@@ -248,6 +252,12 @@ public sealed class SiteSettingsInput
     /// مقدارِ قبلی نباید پاک شود؛ فهرستِ خالیِ عمدی یعنی «نماینده‌ای نیست».
     /// </summary>
     public List<AgencyInput>? Agencies { get; set; }
+
+    /// <summary>نشانیِ دفترِ شرکت، همان‌طور که مدیر در تنظیماتِ سایت وارد می‌کند.</summary>
+    [MaxLength(600)] public string OfficeAddress { get; set; } = "";
+
+    /// <summary>نشانیِ تصویرِ نقشهٔ بارگذاری‌شده.</summary>
+    [MaxLength(400)] public string? OfficeMapUrl { get; set; }
 }
 
 /// <summary>ورودیِ محتوایِ صفحهٔ دربارهٔ ما؛ اعتبارسنجی رویِ خودِ بخش‌هاست.</summary>

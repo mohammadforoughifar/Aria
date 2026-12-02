@@ -20,6 +20,12 @@ public class SiteSettings
     /// </summary>
     public string? LogoUrl { get; set; }
 
+    /// <summary>نشانیِ دفترِ شرکت که در صفحهٔ «دربارهٔ ما» نمایش داده می‌شود.</summary>
+    public string OfficeAddress { get; set; } = "";
+
+    /// <summary>تصویرِ نقشهٔ بارگذاری‌شده از پنلِ تنظیماتِ سایت.</summary>
+    public string? OfficeMapUrl { get; set; }
+
     /// <summary>
     /// ساعت‌هایِ پاسخ‌گویی که مدیر در تنظیماتِ فروشگاه ثبت می‌کند. هر خط یک
     /// ردیف است با قالبِ «عنوان: ساعت» — مثلِ «شنبه تا چهارشنبه: ۹:۰۰ – ۱۸:۰۰».

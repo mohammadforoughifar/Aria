@@ -316,6 +316,10 @@ public sealed record SiteSettingsDto(
     string SupportHours = "",
     bool InstallationFeeEnabled = false,
     decimal InstallationFeeToman = 0,
+    /// <summary>نشانیِ دفترِ شرکت؛ از تنظیماتِ سایت می‌آید، نه از داده‌هایِ نمونه.</summary>
+    string OfficeAddress = "",
+    /// <summary>نشانیِ تصویرِ نقشهٔ بارگذاری‌شده (زیرِ /files).</summary>
+    string? OfficeMapUrl = null,
     /// <summary>محتوایِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageDto? About = null,
     /// <summary>فهرستِ نمایندگی‌ها؛ تهی یعنی فهرستِ پیش‌فرض.</summary>

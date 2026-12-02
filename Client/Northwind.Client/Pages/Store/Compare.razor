@@ -9,119 +9,148 @@
          Description="مقایسه رو‌به‌روی محصولات فروغ آریا پارسیان؛ قیمت شروع، طرح‌ها، امتیاز، امکانات و نسخه فعلی را کنار هم ببینید."
          CanonicalPath="/compare" />
 
-<div class="wrap" style="padding-block:var(--sp-9)">
-    <div class="page-head">
-        <div>
-            <h1 class="page-title">مقایسهٔ رو‌به‌رو</h1>
-            <p class="page-sub">تا ۴ محصول را کنار هم ببینید و تفاوت‌ها را دقیق مقایسه کنید.</p>
-        </div>
-        @if (items.Count > 0)
+<main class="cmp-page">
+    <div class="wrap cmp-page__inner">
+        <header class="cmp-page-head">
+            <div class="cmp-page-head__copy">
+                <span class="cmp-page-eyebrow"><Icon Name="layers" Size="14" /> مقایسهٔ محصولات</span>
+                <h1 class="cmp-page-title">مقایسهٔ رو‌به‌رو</h1>
+                <p class="cmp-page-sub">تا ۴ محصول را در ستون‌های جداگانه ببینید؛ از قیمت و پلتفرم تا امتیاز و امکاناتِ شاخص.</p>
+            </div>
+            <div class="cmp-page-head__actions">
+                @if (items.Count > 0)
+                {
+                    <span class="cmp-count"><Icon Name="grid" Size="14" /> @Helpers.Fa.Num(items.Count) از ۴ محصول</span>
+                    @if (items.Count < 4)
+                    {
+                        <a class="btn btn--secondary btn--sm cmp-add-product" href="/catalog">
+                            <Icon Name="plus" Size="14" /> افزودن محصول
+                        </a>
+                    }
+                    <button type="button" class="btn btn--ghost btn--sm cmp-clear" @onclick="() => CompareState.Clear()">
+                        <Icon Name="trash" Size="14" /> پاک کردن فهرست
+                    </button>
+                }
+            </div>
+        </header>
+
+        @if (items.Count == 0)
         {
-            <button class="btn btn--ghost btn--sm" @onclick="() => CompareState.Clear()">
-                <Icon Name="trash" Size="14" /> پاک کردن فهرست
-            </button>
+            <div class="cmp-empty-wrap">
+                <div class="cmp-empty-aura" aria-hidden="true"></div>
+                <div class="cmp-empty-card">
+                    <EmptyState Icon="sliders" Title="محصولی برای مقایسه انتخاب نشده"
+                                Text="از صفحهٔ محصولات، دکمهٔ «افزودن به مقایسه» را بزنید تا محصولات را اینجا کنار هم ببینید.">
+                        <a class="btn btn--buy btn--sm" href="/catalog"><Icon Name="package" Size="14" /> رفتن به محصولات</a>
+                    </EmptyState>
+                </div>
+            </div>
+        }
+        else
+        {
+            <section class="cmp-compare-wrap" aria-label="جدول مقایسهٔ محصولات">
+                <div class="cmp-compare-aura" aria-hidden="true"></div>
+                <div class="cmp-compare-surface">
+                    <div class="cmp-table-scroll" role="region" aria-label="مقایسهٔ رو‌به‌روی محصولات؛ برای مشاهدهٔ ستون‌های بیشتر افقی پیمایش کنید" tabindex="0">
+                        <table class="cmp-table">
+                            <caption class="cmp-sr-only">مقایسهٔ دسته‌بندی، نوع، امتیاز، قیمت، طرح‌ها، نسخه، سکو و امکانات شاخص محصولات انتخاب‌شده</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="cmp-feature-head">
+                                        <span class="cmp-feature-head__icon"><Icon Name="sliders" Size="17" /></span>
+                                        <span>شاخص مقایسه</span>
+                                        <small>ویژگی‌ها</small>
+                                    </th>
+                                    @foreach (var p in items)
+                                    {
+                                        <th scope="col" class="cmp-product-col" style="--cmp-accent:@p.AccentColor">
+                                            <article class="cmp-product-card">
+                                                <div class="cmp-product-card__top">
+                                                    <span class="cmp-product-icon" style="background:@(p.AccentColor)1a;color:@p.AccentColor">
+                                                        <CategoryIcon @key="@($"cmp:{p.Id}:{p.CategoryIcon}:{p.CategorySlug}")"
+                                                                      Icon="@p.CategoryIcon"
+                                                                      FallbackSlug="@p.CategorySlug"
+                                                                      Size="38"
+                                                                      LinearSize="18"
+                                                                      Alt="@p.CategoryName" />
+                                                    </span>
+                                                    <button type="button" class="cmp-remove" @onclick="() => CompareState.Remove(p.Id)"
+                                                            aria-label="حذف @p.Name از فهرست مقایسه" title="حذف از مقایسه">
+                                                        <Icon Name="x" Size="14" />
+                                                    </button>
+                                                </div>
+                                                <a class="cmp-product-name" href="/products/@p.Slug">@p.Name</a>
+                                                <span class="cmp-product-category">@p.CategoryName</span>
+                                            </article>
+                                        </th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="layers" Size="14" /></span><span>دسته‌بندی</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value">@p.CategoryName</span></td> }
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="grid" Size="14" /></span><span>نوع محصول</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value"><StatusBadge Status="@p.Type.ToString()" Kind="type" Small="true" /></span></td> }
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon cmp-row-icon--gold"><Icon Name="star" Size="14" /></span><span>امتیاز کاربران</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value cmp-rating"><Stars Value="@p.RatingAvg" Count="@p.RatingCount" Size="13" ShowValue="true" /></span></td> }
+                                </tr>
+                                <tr class="cmp-row--price">
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon cmp-row-icon--gold"><Icon Name="credit-card" Size="14" /></span><span>شروع قیمت</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-price num">@Helpers.Fa.Money(p.BasePriceToman)</span></td> }
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="package" Size="14" /></span><span>تعداد طرح‌ها</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value cmp-number num">@Helpers.Fa.Num(p.Plans.Count) طرح</span></td> }
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="refresh" Size="14" /></span><span>نسخهٔ فعلی</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value cmp-version num--lat">@p.Version</span></td> }
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="server" Size="14" /></span><span>سکو</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value cmp-platform">@p.Platform</span></td> }
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="trending-up" Size="14" /></span><span>محبوبیت</span></th>
+                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value cmp-number num">@Helpers.Fa.Num(p.Popularity) نصب</span></td> }
+                                </tr>
+                                <tr class="cmp-row--features">
+                                    <th scope="row" class="cmp-row-head cmp-row-head--top"><span class="cmp-row-icon"><Icon Name="sparkles" Size="14" /></span><span>امکاناتِ شاخص</span></th>
+                                    @foreach (var p in items)
+                                    {
+                                        <td class="cmp-product-col cmp-product-col--features">
+                                            <div class="cmp-feature-list">
+                                                @foreach (var f in p.Features.Take(4))
+                                                {
+                                                    <div class="cmp-feature-item"><span class="cmp-feature-check"><Icon Name="check" Size="11" /></span><span>@f</span></div>
+                                                }
+                                            </div>
+                                        </td>
+                                    }
+                                </tr>
+                                <tr class="cmp-row--action">
+                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="arrow-left" Size="14" /></span><span>جزئیات</span></th>
+                                    @foreach (var p in items)
+                                    {
+                                        <td class="cmp-product-col">
+                                            <a class="btn btn--buy btn--sm cmp-view-product" href="/products/@p.Slug"><Icon Name="external" Size="14" /> مشاهدهٔ محصول</a>
+                                        </td>
+                                    }
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <p class="cmp-scroll-hint"><Icon Name="arrow-left" Size="13" /> در صفحه‌های کوچک، جدول را برای دیدن محصولات دیگر افقی جابه‌جا کنید.</p>
         }
     </div>
-
-    @if (items.Count == 0)
-    {
-        <div class="card">
-            <EmptyState Icon="sliders" Title="محصولی برای مقایسه انتخاب نشده"
-                        Text="از صفحهٔ محصولات، دکمهٔ «افزودن به مقایسه» را بزنید تا اینجا کنار هم ببینیدشان.">
-                <a class="btn btn--primary btn--sm" href="/catalog">رفتن به محصولات</a>
-            </EmptyState>
-        </div>
-    }
-    else
-    {
-        <div class="compare-wrap">
-            <table class="compare">
-                <thead>
-                    <tr>
-                        <th style="width:168px">ویژگی</th>
-                        @foreach (var p in items)
-                        {
-                            <th>
-                                <div class="stack-2">
-                                    <span class="prod-card__icon" style="background:@(p.AccentColor)1a;color:@p.AccentColor">
-                                        <CategoryIcon @key="@($"cmp:{p.Id}:{p.CategoryIcon}:{p.CategorySlug}")"
-                                                      Icon="@p.CategoryIcon"
-                                                      FallbackSlug="@p.CategorySlug"
-                                                      Size="38"
-                                                      LinearSize="18"
-                                                      Alt="@p.CategoryName" />
-                                    </span>
-                                    <a class="heavy" href="/products/@p.Slug" style="color:var(--ink-900)">@p.Name</a>
-                                    <button class="btn btn--ghost btn--sm" @onclick="() => CompareState.Remove(p.Id)">
-                                        <Icon Name="x" Size="13" /> حذف
-                                    </button>
-                                </div>
-                            </th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <th>دسته‌بندی</th>
-                        @foreach (var p in items) { <td>@p.CategoryName</td> }
-                    </tr>
-                    <tr>
-                        <th>نوع</th>
-                        @foreach (var p in items) { <td><StatusBadge Status="@p.Type.ToString()" Kind="type" Small="true" /></td> }
-                    </tr>
-                    <tr>
-                        <th>امتیاز</th>
-                        @foreach (var p in items) { <td><Stars Value="@p.RatingAvg" Count="@p.RatingCount" Size="13" ShowValue="true" /></td> }
-                    </tr>
-                    <tr>
-                        <th>شروع قیمت</th>
-                        @foreach (var p in items) { <td class="num heavy">@Helpers.Fa.Money(p.BasePriceToman)</td> }
-                    </tr>
-                    <tr>
-                        <th>تعداد طرح‌ها</th>
-                        @foreach (var p in items) { <td class="num">@Helpers.Fa.Num(p.Plans.Count)</td> }
-                    </tr>
-                    <tr>
-                        <th>نسخهٔ فعلی</th>
-                        @foreach (var p in items) { <td class="num--lat">@p.Version</td> }
-                    </tr>
-                    <tr>
-                        <th>سکو</th>
-                        @foreach (var p in items) { <td style="font-size:var(--fs-sm)">@p.Platform</td> }
-                    </tr>
-                    <tr>
-                        <th>محبوبیت</th>
-                        @foreach (var p in items) { <td class="num">@Helpers.Fa.Num(p.Popularity) نصب</td> }
-                    </tr>
-                    <tr>
-                        <th>امکاناتِ شاخص</th>
-                        @foreach (var p in items)
-                        {
-                            <td>
-                                <div class="feat-list" style="gap:6px">
-                                    @foreach (var f in p.Features.Take(4))
-                                    {
-                                        <div class="feat" style="font-size:var(--fs-xs)">
-                                            <span class="feat__check"><Icon Name="check" Size="11" /></span>
-                                            <span>@f</span>
-                                        </div>
-                                    }
-                                </div>
-                            </td>
-                        }
-                    </tr>
-                    <tr>
-                        <th></th>
-                        @foreach (var p in items)
-                        {
-                            <td><a class="btn btn--primary btn--sm btn--block" href="/products/@p.Slug">مشاهدهٔ محصول</a></td>
-                        }
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    }
-</div>
+</main>
 
 @code {
     private IReadOnlyList<ProductDetailDto> items = Array.Empty<ProductDetailDto>();
