@@ -487,6 +487,51 @@ public static class DemoSeeder
                     SupportNote = "کارشناس هماهنگ شد — نصبِ نسخهٔ سازمانی با پایگاه‌داده."
                 });
 
+            /* ---------------------------- آموزش (دورِ ۶۴) ----------------------------
+               دو نمونه: یکی در انتظارِ تماس از مشتریِ واردشده و یکی زمان‌بندی‌شده؛
+               تا نمایِ آکادمی و «درخواست‌هایِ من» از روزِ اول داده داشته باشد. */
+            db.TrainingRequests.AddRange(
+                new TrainingRequest
+                {
+                    RequestNumber = "TR-2026-0001",
+                    UserId = customers[0].Id,
+                    ProductId = products[0].Id,
+                    FullName = "رضا محمدی",
+                    Phone = "09121111111",
+                    Email = "customer@northwindsoft.example",
+                    Company = "بازرگانیِ نمونه",
+                    City = "تهران",
+                    Topic = "مدیریتِ انبار و گزارش‌هایِ تحلیلی",
+                    Mode = TrainingMode.Online,
+                    Level = TrainingLevel.Intermediate,
+                    Participants = 4,
+                    PreferredAt = now.AddDays(4).Date.AddHours(10),
+                    TimeSlot = TrainingTimeSlot.Morning,
+                    Notes = "دو نفر از واحدِ انبار و دو نفر از حسابداری باید باشند.",
+                    Status = TrainingStatus.New
+                },
+                new TrainingRequest
+                {
+                    RequestNumber = "TR-2026-0002",
+                    UserId = customers[1].Id,
+                    ProductId = products[2].Id,
+                    FullName = "شرکتِ پخشِ آریا",
+                    Phone = "09122222222",
+                    Company = "پخشِ آریا",
+                    City = "اصفهان",
+                    Topic = "آموزشِ ویزیتورهایِ موبایل",
+                    Mode = TrainingMode.InPerson,
+                    Level = TrainingLevel.Beginner,
+                    Participants = 12,
+                    PreferredAt = now.AddDays(2).Date.AddHours(14),
+                    TimeSlot = TrainingTimeSlot.Afternoon,
+                    Status = TrainingStatus.Scheduled,
+                    ScheduledAt = now.AddDays(6).Date.AddHours(14),
+                    TrainerName = "سمیرا کاظمی",
+                    QuotedPriceToman = 18_000_000m,
+                    AdminNote = "سالنِ آموزشِ محلِ مشتری رزرو شد؛ پروژکتور هماهنگ شود."
+                });
+
             /* ------------------------------ اعلان‌ها ------------------------------ */
             db.Notifications.AddRange(
                 new Notification { UserId = customers[0].Id, Title = "لایسنسِ شما تمدید شد", Body = "اعتبار تا سالِ آینده تمدید شد.", Kind = "success", Link = "/dashboard/licenses" },

@@ -27,6 +27,7 @@ public static class RealtimeScopes
     public const string Installations = "installations";
     public const string Testimonials = "testimonials";
     public const string DemoRequests = "demo-requests";
+    public const string Training = "training";
     public const string Customers = "customers";
     public const string Catalog = "catalog";
     public const string Discounts = "discounts";
@@ -39,7 +40,7 @@ public static class RealtimeScopes
     public static readonly IReadOnlyList<string> All = new[]
     {
         Orders, Tickets, Installations, Testimonials, DemoRequests, Customers,
-        Catalog, Discounts, Settings, Notifications, Reviews, Articles
+        Catalog, Discounts, Settings, Notifications, Reviews, Articles, Training
     };
 }
 

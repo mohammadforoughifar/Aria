@@ -54,6 +54,9 @@ public class NorthwindDbContext : DbContext
     /// <summary>درخواست‌هایِ نصب و راه‌اندازی (جایِ دانلودِ مستقیم).</summary>
     public DbSet<InstallationRequest> InstallationRequests => Set<InstallationRequest>();
 
+    /// <summary>درخواست‌هایِ آموزشِ آکادمی (دورِ ۶۴).</summary>
+    public DbSet<TrainingRequest> TrainingRequests => Set<TrainingRequest>();
+
     /* ---- Support ---- */
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();

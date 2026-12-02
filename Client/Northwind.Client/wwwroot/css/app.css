@@ -1746,3 +1746,146 @@ button.side__label.is-open svg { transform: rotate(180deg); }
   color: #93C5FD;
 }
 
+
+/* ===================== آکادمی و درخواستِ آموزش (دورِ ۶۴) =====================
+   صفحهٔ «آموزش»، فرمِ درخواست، پنلِ مشتری و تبِ مدیریت همه از همین کلاس‌ها
+   استفاده می‌کنند تا ظاهرِ یک دست داشته باشند. هیچ رنگِ تازه‌ای تعریف نمی‌شود؛
+   همه از تُکن‌های موجود می‌آید تا تمِ تاریک هم بدونِ کارِ اضافه درست بمانَد. */
+
+/* ---------------- کارتِ دوره در صفحهٔ آموزش ---------------- */
+.training-card { display: flex; flex-direction: column; gap: var(--sp-3); }
+.training-card__head { display: flex; align-items: center; gap: var(--sp-3); }
+.training-card__title { font-size: var(--fs-md); font-weight: var(--fw-semi); color: var(--ink-900); margin: 0; }
+.training-card__desc { margin: 0; line-height: 1.85; }
+.training-card__meta {
+  display: flex; flex-wrap: wrap; gap: var(--sp-3);
+  margin-top: auto; padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.training-card__meta span { display: inline-flex; align-items: center; gap: 5px; }
+.training-card__cta { margin-top: var(--sp-1); }
+.training-mode__title { display: block; margin: var(--sp-3) 0 var(--sp-2); }
+.training-mode__desc { margin: 0; line-height: 1.85; }
+
+/* میان‌بُرِ «درخواست‌هایِ من» بالای صفحهٔ آموزش */
+.tr-followup { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+.tr-followup__text { display: flex; align-items: center; gap: var(--sp-3); }
+.tr-followup__text b { display: block; margin-bottom: 2px; }
+
+/* چهار قدمِ درخواست */
+.tr-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.tr-step { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.tr-step p { margin: 0; line-height: 1.8; }
+.tr-step__num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--brand-50); color: var(--brand-700);
+  font-size: 12px; font-weight: var(--fw-bold);
+}
+
+/* بخشِ پایانیِ تیره */
+.tr-cta { background: linear-gradient(135deg, var(--navy-900), var(--navy-700)); border: 0; text-align: center; }
+.tr-cta__title { color: #fff; font-size: var(--fs-3xl); }
+.tr-cta__sub { color: rgba(255, 255, 255, .82); margin-top: 12px; max-width: 60ch; margin-inline: auto; line-height: var(--lh-relax); }
+.tr-cta__actions { display: flex; justify-content: center; gap: var(--sp-3); margin-top: 24px; flex-wrap: wrap; }
+
+/* ---------------- فرمِ درخواست ---------------- */
+.tr-request { padding-block: var(--sp-6) var(--sp-10); }
+.tr-crumb { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-3); margin-bottom: var(--sp-4); }
+.tr-crumb a { color: var(--text-2); }
+.tr-crumb a:hover { color: var(--brand-700); }
+.tr-request__head { margin-bottom: var(--sp-5); }
+.tr-request__grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-5); align-items: start; }
+.tr-form { display: flex; flex-direction: column; gap: var(--sp-3); }
+.tr-form__alert { margin-bottom: var(--sp-1); }
+.tr-request__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.tr-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.tr-form__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  flex-wrap: wrap; margin-top: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--line);
+}
+.tr-form__foot .tiny { display: inline-flex; align-items: center; gap: 5px; }
+
+/* شمارندهٔ شرکت‌کنندگان */
+.tr-stepper { display: flex; align-items: center; gap: var(--sp-2); }
+
+/* ستونِ کنارِ فرم */
+.tr-side { display: flex; flex-direction: column; gap: var(--sp-3); position: sticky; top: var(--sp-5); }
+.tr-side .kv { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding-block: 6px; }
+.tr-side .kv b { text-align: left; }
+.tr-side__title { display: flex; align-items: center; gap: 7px; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--ink-900); margin-bottom: var(--sp-2); }
+.tr-side__next { background: var(--surface-sunk); }
+.tr-side__steps { margin: 0; padding-inline-start: 18px; display: grid; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.8; }
+.tr-side__link { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--sp-3); font-size: var(--fs-sm); font-weight: var(--fw-semi); color: var(--brand-700); }
+
+/* نتیجهٔ ثبت */
+.tr-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
+.tr-done__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--ok-50); color: var(--ok-700);
+}
+.tr-done__code { font-size: var(--fs-lg); color: var(--ink-900); }
+.tr-done__recap {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3);
+  width: 100%; text-align: start; margin-top: var(--sp-3);
+  padding: var(--sp-4); border: 1px solid var(--line-soft); border-radius: var(--r-md);
+  background: var(--surface-sunk);
+}
+.tr-done__recap .kv { display: flex; flex-direction: column; gap: 3px; }
+.tr-done__actions { display: flex; gap: var(--sp-3); flex-wrap: wrap; justify-content: center; margin-top: var(--sp-4); }
+.tr-done__note { max-width: 60ch; margin-top: var(--sp-3); }
+
+/* ---------------- پنلِ مشتری ---------------- */
+.tr-item__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.tr-item__topic { font-size: var(--fs-md); color: var(--ink-900); }
+.tr-item__grid { gap: var(--sp-3); margin-top: var(--sp-4); }
+.tr-item .kv { display: flex; flex-direction: column; gap: 3px; }
+.tr-item__note { margin-top: var(--sp-3); }
+.tr-item__done { margin-top: var(--sp-3); color: var(--ok-700); display: inline-flex; align-items: center; gap: 6px; }
+.tr-help {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  flex-wrap: wrap; margin-top: var(--sp-5);
+}
+.tr-help__text { display: flex; align-items: center; gap: var(--sp-3); }
+
+/* ---------------- پنلِ مدیر ---------------- */
+.tr-search { position: relative; min-width: 240px; flex: 1 1 240px; max-width: 340px; }
+.tr-search__icon { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.tr-search__input { padding-inline-start: 34px; height: 36px; }
+
+/* ---------------- باریک ---------------- */
+@media (max-width: 1024px) {
+  .tr-request__grid { grid-template-columns: minmax(0, 1fr); }
+  .tr-side { position: static; }
+  .tr-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .tr-request { padding-block: var(--sp-4); }
+  .tr-request__row { grid-template-columns: minmax(0, 1fr); }
+  .tr-steps { grid-template-columns: minmax(0, 1fr); }
+  .tr-done__recap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-form__foot { flex-direction: column-reverse; align-items: stretch; }
+  .tr-form__foot .btn { width: 100%; justify-content: center; }
+  .tr-followup, .tr-help { flex-direction: column; align-items: stretch; }
+  .tr-search { max-width: none; }
+}
+
+/* جدولِ درخواست‌هایِ آموزش: ستونِ دوره دو خطی است و شمارهٔ پیگیری نباید بشکند */
+.table--training .tr-cell-topic { min-width: 200px; }
+.table--training .tr-cell-topic__meta {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px;
+}
+.table--training .tr-cell-topic__meta > span { white-space: nowrap; }
+.table--training td, .table--training th { white-space: nowrap; }
+.table--training .tr-cell-topic b { white-space: normal; }
+
+/* ستونِ «مدیریت» در جدولِ درخواست‌هایِ آموزش همیشه در دسترس است، حتی وقتی
+   جدول در عرض‌هایِ کوچک‌تر افقی می‌لغزد (دورِ ۶۴). */
+.table--training th:last-child,
+.table--training td:last-child {
+  position: sticky; left: 0; z-index: 2; background: var(--surface);
+  box-shadow: -8px 0 12px -12px rgba(15, 23, 42, .45);
+}
+.table--training thead th:last-child { background: var(--surface-sunk, var(--surface)); }

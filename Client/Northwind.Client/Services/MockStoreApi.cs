@@ -745,6 +745,131 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(row);
     }
 
+    /* ------------------------ درخواستِ آموزش (دورِ ۶۴) ------------------------
+       در حالتِ نمایشی همه در حافظه می‌مانَد؛ «دمویِ» درخواست‌هایِ نمایشی هم
+       نشان داده می‌شود تا پنلِ مدیر از روزِ اول خالی نباشد.               */
+
+    private readonly List<TrainingRequestDto> _training = new()
+    {
+        new("trn-demo-1", "TR-2026-0001", null, "رضا محمدی", "09121111111",
+            "customer@northwindsoft.example", "بازرگانیِ نمونه", "تهران", "مدیریتِ انبار و گزارش‌هایِ تحلیلی",
+            null, null, null, TrainingMode.Online, TrainingLevel.Intermediate, 4,
+            DateTime.UtcNow.AddDays(4), TrainingTimeSlot.Morning,
+            "دو نفر از انبار و دو نفر از حسابداری.", TrainingStatus.New, null, null, null, null,
+            null, null, false, DateTime.UtcNow.AddDays(-1), "در انتظارِ تماس"),
+        new("trn-demo-2", "TR-2026-0002", null, "شرکتِ پخشِ آریا", "09122222222",
+            null, "پخشِ آریا", "اصفهان", "آموزشِ ویزیتورهایِ موبایل",
+            null, null, null, TrainingMode.InPerson, TrainingLevel.Beginner, 12,
+            DateTime.UtcNow.AddDays(2), TrainingTimeSlot.Afternoon,
+            null, TrainingStatus.Scheduled, DateTime.UtcNow.AddDays(6), "سمیرا کاظمی",
+            18_000_000m, "سالنِ آموزشِ محلِ مشتری رزرو شد.", null, null, false,
+            DateTime.UtcNow.AddDays(-3), "زمان‌بندی‌شده")
+    };
+
+    public Task<TrainingRequestDto> CreateTrainingRequestAsync(CreateTrainingRequestDto input)
+    {
+        var product = string.IsNullOrWhiteSpace(input.ProductId)
+            ? null
+            : _s.Products.FirstOrDefault(p => p.Id == input.ProductId);
+
+        var row = new TrainingRequestDto(
+            $"trn-{Guid.NewGuid().ToString("N")[..8]}",
+            $"TR-{DateTime.UtcNow.Year}-{(_training.Count + 1):D4}",
+            Me.Id, input.FullName, input.Phone, input.Email, input.Company, input.City,
+            input.Topic, product?.Id, product?.Name, product?.Slug,
+            input.Mode, input.Level, input.Participants, input.PreferredAt, input.TimeSlot, input.Notes,
+            TrainingStatus.New, null, null, null, null, null, null, false,
+            DateTime.UtcNow, "در انتظارِ تماس");
+
+        _training.Insert(0, row);
+        return Task.FromResult(row);
+    }
+
+    public Task<IReadOnlyList<TrainingRequestDto>> GetMyTrainingRequestsAsync()
+        => Task.FromResult<IReadOnlyList<TrainingRequestDto>>(
+            _training.Where(t => t.UserId == Me.Id).OrderByDescending(t => t.CreatedAt).ToList());
+
+    public Task<TrainingSummaryDto?> GetTrainingSummaryAsync()
+        => Task.FromResult<TrainingSummaryDto?>(new TrainingSummaryDto(
+            _training.Count(t => t.Status == TrainingStatus.New),
+            _training.Count(t => t.Status == TrainingStatus.Contacted),
+            _training.Count(t => t.Status == TrainingStatus.Scheduled),
+            _training.Count(t => t.Status == TrainingStatus.Completed),
+            _training.Count(t => t.Status == TrainingStatus.Canceled),
+            _training.Count(t => t.Status is TrainingStatus.New or TrainingStatus.Contacted or TrainingStatus.Scheduled),
+            _training.Count(t => t.UserId == Me.Id)));
+
+    public Task<TrainingRequestDto> CancelTrainingRequestAsync(string id)
+    {
+        var idx = _training.FindIndex(t => t.Id == id);
+        if (idx < 0) throw new V1ApiException("درخواست پیدا نشد.", "not_found", 404);
+        if (!_training[idx].CanCancel)
+            throw new V1ApiException("این دوره زمان‌بندی شده است؛ برایِ لغو با آکادمی تماس بگیرید.",
+                "training_scheduled_locked", 409);
+
+        _training[idx] = _training[idx] with
+        {
+            Status = TrainingStatus.Canceled,
+            StatusLabel = "لغوشده",
+            CanceledByCustomer = true
+        };
+
+        return Task.FromResult(_training[idx]);
+    }
+
+    public Task<Paged<TrainingRequestDto>> GetTrainingRequestsAsync(
+        int page = 1, int pageSize = 20, TrainingStatus? status = null, TrainingMode? mode = null, string? search = null)
+    {
+        IEnumerable<TrainingRequestDto> items = _training;
+        if (status is not null) items = items.Where(t => t.Status == status);
+        if (mode is not null) items = items.Where(t => t.Mode == mode);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            items = items.Where(t => t.RequestNumber.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                  || t.FullName.Contains(term)
+                                  || t.Phone.Contains(term)
+                                  || t.Topic.Contains(term));
+        }
+
+        return Task.FromResult(Page(items.OrderByDescending(t => t.CreatedAt).ToList(), page, pageSize));
+    }
+
+    public Task<TrainingRequestDto> UpdateTrainingRequestAsync(string id, UpdateTrainingRequestDto input)
+    {
+        var idx = _training.FindIndex(t => t.Id == id);
+        if (idx < 0) throw new V1ApiException("درخواست پیدا نشد.", "not_found", 404);
+
+        if (!input.Cancel && input.Status == TrainingStatus.Scheduled && input.ScheduledAt is null)
+            throw new V1ApiException("برایِ وضعیتِ «زمان‌بندی‌شده» تاریخ و ساعتِ برگزاری لازم است.",
+                "training_schedule_required", 400);
+
+        var status = input.Cancel ? TrainingStatus.Canceled : input.Status;
+
+        _training[idx] = _training[idx] with
+        {
+            Status = status,
+            ScheduledAt = input.ScheduledAt,
+            TrainerName = input.TrainerName,
+            QuotedPriceToman = input.QuotedPriceToman,
+            AdminNote = input.AdminNote,
+            ContactedAt = status is TrainingStatus.Contacted or TrainingStatus.Scheduled or TrainingStatus.Completed
+                ? (_training[idx].ContactedAt ?? DateTime.UtcNow) : _training[idx].ContactedAt,
+            CompletedAt = status == TrainingStatus.Completed ? DateTime.UtcNow : _training[idx].CompletedAt,
+            StatusLabel = status switch
+            {
+                TrainingStatus.New => "در انتظارِ تماس",
+                TrainingStatus.Contacted => "تماس گرفته شد",
+                TrainingStatus.Scheduled => "زمان‌بندی‌شده",
+                TrainingStatus.Completed => "برگزار شد",
+                _ => "لغوشده"
+            }
+        };
+
+        return Task.FromResult(_training[idx]);
+    }
+
     /* ------------------------------ Reviews ------------------------------ */
 
     public Task<Paged<ReviewDto>> GetReviewsAsync(int page = 1, int pageSize = 10, string? productId = null, ReviewStatus? status = null)

@@ -601,6 +601,8 @@ static string? CanonicalClientPath(string? rawPath)
     return IsKnownClientRoute(path) ? path : null;
 }
 
+/* هر `@page` تازهٔ کلاینت باید همین‌جا هم ثبت شود؛ وگرنه این فهرست، صفحه را
+   ناشناخته می‌داند و پیش از بالا آمدنِ Blazor، ۴۰۴ِ سرور را می‌فرستد. */
 static bool IsKnownClientRoute(string? rawPath)
 {
     if (string.IsNullOrWhiteSpace(rawPath)) return true;
@@ -615,18 +617,20 @@ static bool IsKnownClientRoute(string? rawPath)
     var exact = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "/catalog", "/systems", "/solutions", "/agencies", "/support", "/training",
+        "/training/request",
         "/about", "/blog", "/contact", "/api-docs", "/compare", "/pricing",
         "/cart", "/checkout", "/login", "/register", "/forgot-password",
         "/dashboard", "/dashboard/orders", "/dashboard/tickets", "/dashboard/installations",
         "/dashboard/notifications", "/dashboard/my-testimonials", "/dashboard/profile",
-        "/dashboard/downloads", "/dashboard/invoices",
+        "/dashboard/downloads", "/dashboard/invoices", "/dashboard/training",
         "/dashboard/admin", "/dashboard/admin/products", "/dashboard/admin/products/new",
         "/dashboard/admin/categories", "/dashboard/admin/customers", "/dashboard/admin/orders",
         "/dashboard/admin/discounts", "/dashboard/admin/campaigns", "/dashboard/admin/campaigns/report",
         "/dashboard/admin/testimonials", "/dashboard/admin/tickets", "/dashboard/admin/reviews",
         "/dashboard/admin/blog", "/dashboard/admin/demo-requests", "/dashboard/admin/installations",
         "/dashboard/admin/requests", "/dashboard/admin/requests/installations",
-        "/dashboard/admin/requests/demo", "/dashboard/admin/settings",
+        "/dashboard/admin/requests/demo", "/dashboard/admin/requests/training",
+        "/dashboard/admin/settings",
     };
     if (exact.Contains(path)) return true;
 

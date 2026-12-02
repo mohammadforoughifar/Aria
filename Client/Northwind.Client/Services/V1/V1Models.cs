@@ -370,6 +370,22 @@ public sealed record V1Installation(
 public sealed record V1InstallationSummary(
     int Pending, int Scheduled, int InProgress, int Completed, int Canceled);
 
+/* ----------------------- درخواستِ آموزش (دورِ ۶۴) ----------------------- */
+
+public sealed record V1TrainingRequest(
+    Guid Id, string RequestNumber, Guid? UserId, string FullName, string Phone,
+    string? Email, string? Company, string? City, string Topic,
+    Guid? ProductId, string? ProductName, string? ProductSlug,
+    TrainingMode Mode, TrainingLevel Level, int Participants,
+    DateTime? PreferredAt, TrainingTimeSlot TimeSlot, string? Notes,
+    TrainingStatus Status, DateTime? ScheduledAt, string? TrainerName,
+    decimal? QuotedPriceToman, string? AdminNote,
+    DateTime? ContactedAt, DateTime? CompletedAt, bool CanceledByCustomer,
+    DateTime CreatedAt, string StatusLabel);
+
+public sealed record V1TrainingSummary(
+    int New, int Contacted, int Scheduled, int Completed, int Canceled, int Open, int Mine);
+
 /* ============================ پیامک (دورِ ۴۱) ============================ */
 
 public sealed record V1SmsSettings(

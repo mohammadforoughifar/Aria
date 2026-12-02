@@ -82,3 +82,29 @@ public enum InstallationStatus
 /// (وزن‌دار بر پایهٔ قیمتِ هر ماژول) حساب و رویِ قیمتِ پک اعمال می‌شود.
 /// </summary>
 public enum BundleDiscountMode { WholePack, MemberModules }
+
+/// <summary>
+/// چرخهٔ کارِ یک درخواستِ آموزش: ثبت → تماس → زمان‌بندی → برگزاری/لغو.
+/// </summary>
+public enum TrainingStatus
+{
+    New,          // تازه ثبت شد، منتظرِ تماس
+    Contacted,    // با مشتری صحبت شد، منتظرِ قطعی‌شدنِ زمان/قیمت
+    Scheduled,    // زمان و مدرس قطعی شد
+    Completed,    // دوره برگزار شد
+    Canceled      // لغو شد (توسطِ مشتری یا آکادمی)
+}
+
+/// <summary>شکلِ برگزاریِ دوره.</summary>
+public enum TrainingMode
+{
+    Online,     // آنلاینِ زنده
+    InPerson,   // حضوری در محلِ مشتری
+    Recorded    // ویدیوهایِ ضبط‌شده
+}
+
+/// <summary>سطحِ دوره.</summary>
+public enum TrainingLevel { Beginner, Intermediate, Advanced, Manager }
+
+/// <summary>بازهٔ ساعتیِ دلخواه برایِ برگزاری.</summary>
+public enum TrainingTimeSlot { Morning, Afternoon, Evening }

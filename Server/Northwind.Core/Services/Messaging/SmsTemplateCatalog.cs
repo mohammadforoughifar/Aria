@@ -82,6 +82,13 @@ public static class SmsTemplateCatalog
     public const string DemoAdmin = "demo-admin";
 
     /// <summary>
+    /// آموزش (دورِ ۶۴) دو الگو دارد: تأییدِ ثبت برایِ مشتری و خبرِ درخواست برایِ
+    /// مدیر. نامِ الگو در پنلِ کاوه‌نگار باید کوتاه بماند (سقفِ ۳۰ نویسه).
+    /// </summary>
+    public const string TrainingCustomer = "training-customer";
+    public const string TrainingAdmin = "training-admin";
+
+    /// <summary>
     /// جای‌نگهدارهایِ داخلی — در متنِ ذخیره‌شده به شکلِ <c>{نام}</c> می‌آیند.
     /// اگر متنِ الگو را عیناً از پنلِ کاوه‌نگار کپی کنید، همان <c>%token%</c>ها هم
     /// پذیرفته و جای‌گذاری می‌شوند (برایِ ارسالِ متنی و گزارش).
@@ -110,6 +117,8 @@ public static class SmsTemplateCatalog
         public const string ConsultAdmin = "consult-admin";
         public const string DemoCustomer = "demo-received";
         public const string DemoAdmin = "demo-admin";
+        public const string TrainingCustomer = "training-received";
+        public const string TrainingAdmin = "training-admin";
     }
 
     public static readonly IReadOnlyList<SmsTemplateDefinition> All = new[]
@@ -166,7 +175,25 @@ public static class SmsTemplateCatalog
             PatternNames.DemoAdmin,
             "دموی تازه: %token% %token2% %token3%. " + Brand,
             new[] { Tokens.Name, Tokens.Phone, Tokens.Topic },
-            6)
+            6),
+
+        new SmsTemplateDefinition(
+            TrainingCustomer,
+            "درخواستِ آموزش — پیامکِ مشتری",
+            "customer",
+            PatternNames.TrainingCustomer,
+            "%token% عزیز، درخواست آموزش %token2% با کد %token3% ثبت شد. " + Brand,
+            new[] { Tokens.Name, Tokens.Topic, Tokens.Reference },
+            7),
+
+        new SmsTemplateDefinition(
+            TrainingAdmin,
+            "درخواستِ آموزش — پیامکِ مدیر",
+            "admin",
+            PatternNames.TrainingAdmin,
+            "آموزش تازه %token% از %token2% — موضوع %token3%. " + Brand,
+            new[] { Tokens.Reference, Tokens.Name, Tokens.Topic },
+            8)
     };
 
     public static SmsTemplateDefinition? Find(string key) =>

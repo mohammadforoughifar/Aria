@@ -562,6 +562,91 @@ public sealed class UpdateInstallationDto
     public bool Cancel { get; set; }
 }
 
+/* ===================== درخواستِ آموزش (دورِ ۶۴) =====================
+   آکادمی: مشتری از صفحهٔ «آموزش» برایِ یک دوره درخواست می‌دهد و آکادمی
+   تماس، زمان‌بندی و برگزاری را از پنلِ «درخواست‌ها» انجام می‌دهد. ترتیبِ
+   اعضا عیناً با <c>TrainingRequestViewModel</c> سمتِ سرور هم‌شمار است. */
+
+/// <summary>شیوهٔ برگزاری — هم‌شمار با <c>TrainingMode</c> سرور.</summary>
+public enum TrainingMode { Online, InPerson, Recorded }
+
+public enum TrainingLevel { Beginner, Intermediate, Advanced, Manager }
+
+public enum TrainingTimeSlot { Morning, Afternoon, Evening }
+
+public enum TrainingStatus { New, Contacted, Scheduled, Completed, Canceled }
+
+public sealed record TrainingRequestDto(
+    string Id,
+    string RequestNumber,
+    string? UserId,
+    string FullName,
+    string Phone,
+    string? Email,
+    string? Company,
+    string? City,
+    string Topic,
+    string? ProductId,
+    string? ProductName,
+    string? ProductSlug,
+    TrainingMode Mode,
+    TrainingLevel Level,
+    int Participants,
+    DateTime? PreferredAt,
+    TrainingTimeSlot TimeSlot,
+    string? Notes,
+    TrainingStatus Status,
+    DateTime? ScheduledAt,
+    string? TrainerName,
+    decimal? QuotedPriceToman,
+    /// <summary>یادداشتِ داخلیِ آکادمی — برایِ مشتری همیشه تهی است.</summary>
+    string? AdminNote,
+    DateTime? ContactedAt,
+    DateTime? CompletedAt,
+    bool CanceledByCustomer,
+    DateTime CreatedAt,
+    string StatusLabel)
+{
+    /// <summary>فقط تا پیش از زمان‌بندی، لغو از سمتِ مشتری ممکن است.</summary>
+    public bool CanCancel => Status is TrainingStatus.New or TrainingStatus.Contacted;
+}
+
+public sealed record TrainingSummaryDto(
+    int New, int Contacted, int Scheduled, int Completed, int Canceled, int Open, int Mine)
+{
+    /// <summary>کارِ بازِ آکادمی: جدید + تماس‌گرفته (زمان‌بندی‌شده دیگر کارِ اجرایی است).</summary>
+    public int NeedsAttention => New + Contacted;
+}
+
+/// <summary>بدنهٔ فرمِ «درخواستِ دوره» — از صفحهٔ آموزش، با یا بدونِ ورود.</summary>
+public sealed class CreateTrainingRequestDto
+{
+    public string FullName { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string? Email { get; set; }
+    public string? Company { get; set; }
+    public string? City { get; set; }
+    public string Topic { get; set; } = "";
+    public string? ProductId { get; set; }
+    public TrainingMode Mode { get; set; } = TrainingMode.Online;
+    public TrainingLevel Level { get; set; } = TrainingLevel.Beginner;
+    public int Participants { get; set; } = 1;
+    public DateTime? PreferredAt { get; set; }
+    public TrainingTimeSlot TimeSlot { get; set; } = TrainingTimeSlot.Morning;
+    public string? Notes { get; set; }
+}
+
+/// <summary>بدنهٔ مدیریتِ درخواست از پنلِ آکادمی.</summary>
+public sealed class UpdateTrainingRequestDto
+{
+    public TrainingStatus Status { get; set; } = TrainingStatus.New;
+    public DateTime? ScheduledAt { get; set; }
+    public string? TrainerName { get; set; }
+    public decimal? QuotedPriceToman { get; set; }
+    public string? AdminNote { get; set; }
+    public bool Cancel { get; set; }
+}
+
 /* ------------------ ثبتِ سفارشِ دستی توسطِ مدیر (دورِ ۱۸) ------------------ */
 
 public sealed class ManualOrderDto

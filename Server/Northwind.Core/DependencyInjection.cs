@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IDownloadService, DownloadService>();
         // نصب و راه‌اندازی توسطِ پشتیبانی (جایِ دانلودِ مستقیم برایِ مشتری)
         services.AddScoped<IInstallationService, InstallationService>();
+        services.AddScoped<ITrainingService, TrainingService>();
         services.AddScoped<IDiscountService, DiscountService>();
         // کمپین‌هایِ تخفیفِ مناسبتی (محصول / دسته / پک) + موتورِ محاسبهٔ تخفیف
         services.AddScoped<ICampaignService, CampaignService>();
