@@ -23,10 +23,14 @@ public class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
 
         b.HasIndex(x => x.SessionKey).HasDatabaseName("IX_CartItems_Session");
         b.HasIndex(x => x.UserId).HasDatabaseName("IX_CartItems_User");
-        // یک طرح نباید دو بار در یک سبد بیاید؛ کمّیت جدا شمرده می‌شود.
-        b.HasIndex(x => new { x.SessionKey, x.PlanId, x.UserId })
+        /* یک طرح نباید دو بار در یک سبد بیاید؛ کمّیت جدا شمرده می‌شود.
+           BUT: همان طرح می‌تواند دو «نوعِ خرید» داشته باشد — نصبِ لوکال و
+           اشتراکِ ابری — و این دو ردیفِ جدا هستند. پس CloudMonths هم باید در
+           کلید باشد، وگرنه خریدِ ابری رویِ ردیفِ لوکال می‌نشیند و SQL Server
+           با «کلیدِ تکراری» می‌شکند (دورِ ۵۸). */
+        b.HasIndex(x => new { x.SessionKey, x.PlanId, x.UserId, x.CloudMonths })
             .IsUnique()
-            .HasDatabaseName("UX_CartItems_Session_Plan_User");
+            .HasDatabaseName("UX_CartItems_Session_Plan_User_Cloud");
     }
 }
 

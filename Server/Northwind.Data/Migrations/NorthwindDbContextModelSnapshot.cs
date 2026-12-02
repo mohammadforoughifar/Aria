@@ -78,9 +78,9 @@ namespace Northwind.Data.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_CartItems_User");
 
-                    b.HasIndex("SessionKey", "PlanId", "UserId")
+                    b.HasIndex("SessionKey", "PlanId", "UserId", "CloudMonths")
                         .IsUnique()
-                        .HasDatabaseName("UX_CartItems_Session_Plan_User")
+                        .HasDatabaseName("UX_CartItems_Session_Plan_User_Cloud")
                         .HasFilter("[UserId] IS NOT NULL");
 
                     b.ToTable("CartItems", "dbo");

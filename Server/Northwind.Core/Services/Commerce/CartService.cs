@@ -61,13 +61,38 @@ public sealed class CartService : ICartService
         }
         else if (input.PlanId is { } planId)
         {
-            // مسیرِ قدیمی: طرحِ قیمت
-            _ = await _db.Plans.AsNoTracking().FirstOrDefaultAsync(p => p.Id == planId, ct)
+            // مسیرِ قدیمی: طرحِ قیمت (با امکانِ انتخابِ دورهٔ ابری برایِ همان طرح)
+            var plan = await _db.Plans
+                    .AsNoTracking()
+                    .Include(p => p.Product!)
+                    .FirstOrDefaultAsync(p => p.Id == planId, ct)
                 ?? throw new NotFoundException("طرح", planId);
 
-            var existing = await _db.CartItems.FirstOrDefaultAsync(c =>
-                c.PlanId == planId && c.SessionKey == sessionKey && c.UserId == userId
-                && c.ConfiguredUnitPriceToman == null, ct);
+            var cloudMonths = input.CloudMonths;
+
+            if (!CloudPricing.IsValid(cloudMonths))
+                throw new BadRequestException(
+                    "دورهٔ خریدِ ابری نامعتبر است؛ فقط «ماهانه»، «سالانه» یا «نصبِ لوکال» پذیرفته می‌شود.",
+                    "cloud_period_invalid");
+
+            decimal? unitPrice = null;
+
+            if (cloudMonths != 0)
+            {
+                if (plan.Product is not { } cloudProduct || !cloudProduct.CloudEnabled)
+                    throw new BusinessRuleException(
+                        "این محصول به‌صورتِ ابری ارائه نمی‌شود.", "cloud_not_available");
+
+                unitPrice = CloudPricing.UnitPrice(cloudProduct, cloudMonths);
+
+                if (unitPrice <= 0)
+                    throw new BusinessRuleException(
+                        "قیمتِ اشتراکِ ابریِ این محصول ثبت نشده است؛ با پشتیبانی تماس بگیرید.",
+                        "cloud_price_missing");
+            }
+
+            // ادغام بر پایهٔ همان کلیدی که در پایگاه‌داده یکتاست.
+            var existing = await FindLineAsync(sessionKey, planId, userId, cloudMonths, ct);
 
             if (existing is not null)
             {
@@ -80,7 +105,9 @@ public sealed class CartService : ICartService
                     SessionKey = sessionKey,
                     UserId = userId,
                     PlanId = planId,
-                    Quantity = Math.Clamp(input.Quantity, 1, 99)
+                    Quantity = Math.Clamp(input.Quantity, 1, 99),
+                    CloudMonths = cloudMonths,
+                    ConfiguredUnitPriceToman = unitPrice
                 });
             }
         }
@@ -90,9 +117,75 @@ public sealed class CartService : ICartService
                 "plan_or_product_required");
         }
 
-        await _db.SaveChangesAsync(ct);
+        await SaveCartAsync(sessionKey, userId, ct);
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         return await BuildAsync(sessionKey, userId, items, null, ct);
+    }
+
+    /// <summary>
+    /// ردیفِ سبد با همان کلیدِ یکتایِ پایگاه‌داده:
+    /// (نشست، طرح، کاربر، دورهٔ ابری). هر افزودنیِ دیگری به همین کلید «ادغام»
+    /// می‌شود؛ وگرنه پایگاه‌داده دو ردیفِ هم‌کلید را رد می‌کند.
+    /// </summary>
+    private Task<CartItem?> FindLineAsync(string sessionKey, Guid planId, Guid? userId,
+        int cloudMonths, CancellationToken ct)
+        => _db.CartItems.FirstOrDefaultAsync(c =>
+            c.SessionKey == sessionKey && c.PlanId == planId
+            && c.UserId == userId && c.CloudMonths == cloudMonths, ct);
+
+    /// <summary>
+    /// ذخیرهٔ سبد با یک تورِ ایمنی: اگر ردیفِ هم‌کلید هم‌زمان (مثلاً با دو کلیکِ
+    /// پشتِ‌سرِهم) ساخته شود، به‌جایِ ۵۰۰ یک‌بار ادغام می‌کنیم و دوباره ذخیره.
+    /// اگر باز هم نشد، پیامِ فارسیِ روشن برمی‌گردد، نه استثنایِ خام.
+    /// </summary>
+    private async Task SaveCartAsync(string sessionKey, Guid? userId, CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+            return;
+        }
+        catch (DbUpdateException)
+        {
+            // ردیف‌هایِ تازه را نگه می‌داریم تا همان‌ها را با نسخهٔ ذخیره‌شده ادغام کنیم.
+        }
+
+        var pending = _db.ChangeTracker.Entries<CartItem>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => e.Entity)
+            .ToList();
+
+        _db.ChangeTracker.Clear();
+
+        try
+        {
+            foreach (var line in pending)
+            {
+                var stored = await FindLineAsync(line.SessionKey, line.PlanId, line.UserId,
+                    line.CloudMonths, ct);
+
+                if (stored is null)
+                {
+                    _db.CartItems.Add(line);
+                    continue;
+                }
+
+                stored.Quantity = Math.Min(99, stored.Quantity + line.Quantity);
+                stored.Users = line.Users;
+                stored.ExtraCompanies = line.ExtraCompanies;
+                stored.IncludeMobile = line.IncludeMobile;
+                stored.ConfiguredUnitPriceToman = line.ConfiguredUnitPriceToman;
+            }
+
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+            throw new BusinessRuleException(
+                "این قلم همین حالا به سبد اضافه شد؛ سبد را تازه کنید و دوباره امتحان کنید.",
+                "cart_line_conflict");
+        }
     }
 
     /// <summary>
@@ -157,13 +250,11 @@ public sealed class CartService : ICartService
             .FirstOrDefault()
             ?? await EnsureDefaultPlanAsync(product, ct);
 
-        var existing = await _db.CartItems.FirstOrDefaultAsync(c =>
-            c.PlanId == plan.Id && c.SessionKey == sessionKey && c.UserId == userId
-            && c.ConfiguredUnitPriceToman != null
-            && c.Users == price.Users
-            && c.ExtraCompanies == price.ExtraCompanies
-            && c.IncludeMobile == price.IncludeMobile
-            && c.CloudMonths == cloudMonths, ct);
+        /* ادغام بر پایهٔ کلیدِ یکتایِ پایگاه‌داده است، نه پیکربندی: برایِ یک
+           (نشست، طرح، کاربر، دوره) تنها یک ردیف جا دارد. اگر کاربر همین طرح را
+           با پیکربندیِ تازه‌ای بفرستد، «آخرین انتخاب» ملاک است و تعداد جمع
+           می‌شود — این تنها رفتارِ ممکن است و ۵۰۰ نمی‌دهد.                  */
+        var existing = await FindLineAsync(sessionKey, plan.Id, userId, cloudMonths, ct);
 
         // قیمتِ ردیف: ابری = قیمتِ دوره؛ لوکال = همان قیمتِ پیکربندی.
         var unitPrice = cloudMonths != 0 ? cloudPrice : price.TotalToman;
@@ -171,6 +262,9 @@ public sealed class CartService : ICartService
         if (existing is not null)
         {
             existing.Quantity = Math.Min(99, existing.Quantity + input.Quantity);
+            existing.Users = price.Users;
+            existing.ExtraCompanies = price.ExtraCompanies;
+            existing.IncludeMobile = price.IncludeMobile;
             existing.ConfiguredUnitPriceToman = unitPrice;   // اگر مدیر قیمت را عوض کرده باشد
         }
         else
