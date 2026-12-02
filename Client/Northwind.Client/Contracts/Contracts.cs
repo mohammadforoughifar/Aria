@@ -253,6 +253,34 @@ public sealed record CustomerDto(
     /// <summary>تصویرِ پروفایل؛ تهی = تصویرِ پیش‌فرضِ سایت.</summary>
     string? AvatarUrl = null);
 
+/* ---------------------- محتوایِ صفحهٔ دربارهٔ ما ---------------------- */
+
+public sealed record AboutStatDto(
+    string Value, string Label, string Icon, string Hint, string Tone);
+
+public sealed record AboutPrincipleDto(string Icon, string Title, string Text);
+
+public sealed record AboutMilestoneDto(string Year, string Title, string Text);
+
+/// <summary>محتوایِ قابلِ مدیریتِ صفحهٔ «دربارهٔ ما» در تنظیماتِ سایت.</summary>
+public sealed record AboutPageDto(
+    string HeroEyebrow, string HeroEyebrowAccent,
+    string HeroTitle, string HeroTitleAccent, string HeroSubtitle,
+    string StoryEyebrow, string StoryTitle, string StoryBody,
+    IReadOnlyList<AboutStatDto> Stats,
+    string PrinciplesEyebrow, string PrinciplesTitle,
+    IReadOnlyList<AboutPrincipleDto> Principles,
+    string TimelineEyebrow, string TimelineTitle,
+    IReadOnlyList<AboutMilestoneDto> Milestones,
+    string CtaTitle, string CtaSubtitle);
+
+/* --------------------------- نمایندگی‌ها --------------------------- */
+
+/// <summary>یک نمایندگی در صفحهٔ «نمایندگی‌ها»؛ از تنظیماتِ سایت خوانده می‌شود.</summary>
+public sealed record AgencyDto(
+    string City, string Name, string Manager, string Phone, string Email,
+    string Address, IReadOnlyList<string> Services, bool IsActive = true);
+
 public sealed record SiteSettingsDto(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
@@ -260,7 +288,11 @@ public sealed record SiteSettingsDto(
     /// <summary>نشانیِ لوگویِ بارگذاری‌شده (مثلِ <c>/files/…</c>)؛ تهی = لوگویِ پیش‌فرض.</summary>
     string? LogoUrl = null,
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
-    string SupportHours = "");
+    string SupportHours = "",
+    /// <summary>محتوایِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
+    AboutPageDto? About = null,
+    /// <summary>فهرستِ نمایندگی‌ها؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
+    IReadOnlyList<AgencyDto>? Agencies = null);
 
 /// <summary>نوعِ تجربهٔ مشتری — همان مقادیرِ سمتِ سرور (رشته‌ای سریال می‌شود).</summary>
 public enum TestimonialKind { Text, Audio, Video }

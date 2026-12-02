@@ -475,7 +475,10 @@ public sealed class ContentService : IContentService
     public async Task<SiteSettingsViewModel> SettingsAsync(CancellationToken ct = default)
     {
         var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
-        return settings?.ToViewModel() ?? new SiteSettingsViewModel("", "", "", "", "", "", 900, 14, false, "");
+        return settings?.ToViewModel() ?? new SiteSettingsViewModel(
+            "", "", "", "", "", "", 900, 14, false, "",
+            About: AboutContentCodec.Defaults(),
+            Agencies: AgenciesContentCodec.Defaults());
     }
 
     public async Task<SiteSettingsViewModel> UpdateSettingsAsync(SiteSettingsInput input, CancellationToken ct = default)
@@ -508,6 +511,18 @@ public sealed class ContentService : IContentService
         settings.SupportHours = string.IsNullOrWhiteSpace(input.SupportHours)
             ? DefaultSupportHours
             : input.SupportHours.Trim();
+
+        // صفحهٔ «دربارهٔ ما» بخشی از همان تنظیماتِ تکی است. اگر کلاینتِ قدیمی
+        // این شیء را نفرستد، مقدارِ قبلی دست نمی‌خورد؛ در غیر این صورت کلِ
+        // محتوا با هم اعتبارسنجی و به‌صورتِ JSON ذخیره می‌شود.
+        if (input.About is not null)
+            settings.AboutJson = AboutContentCodec.Write(AboutContentCodec.Normalize(input.About));
+
+        // نمایندگی‌ها هم از همان تنظیماتِ تکی خوانده می‌شوند. اگر کلاینتِ قدیمی
+        // این فهرست را نفرستد، مقدارِ قبلی دست نمی‌خورد؛ در غیر این صورت کلِ
+        // فهرست با هم اعتبارسنجی و به‌صورتِ JSON ذخیره می‌شود.
+        if (input.Agencies is not null)
+            settings.AgenciesJson = AgenciesContentCodec.Write(AgenciesContentCodec.Normalize(input.Agencies));
 
         await _db.SaveChangesAsync(ct);
         return settings.ToViewModel();

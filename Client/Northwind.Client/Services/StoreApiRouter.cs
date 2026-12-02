@@ -11,6 +11,7 @@
 
 using Northwind.Client.Services.V1;
 using Northwind.Client.Contracts;
+using Northwind.Client.Models;
 
 namespace Northwind.Client.Services;
 
@@ -44,7 +45,9 @@ public sealed class StoreApiRouter : IStoreApi
             maintenanceMode = settings.MaintenanceMode,
             announcement = settings.Announcement,
             logoUrl = settings.LogoUrl,
-            supportHours = settings.SupportHours
+            supportHours = settings.SupportHours,
+            about = settings.About,
+            agencies = settings.Agencies
         });
         return ToSettings(saved);
     }
@@ -905,7 +908,8 @@ public sealed class StoreApiRouter : IStoreApi
         => new("فروغ آریا پارسیان", "", "", "",
                "مجموعهٔ نرم‌افزار یکپارچه برای کسب‌وکار شما",
                "ماژول‌های ERP، برنامه‌های دسکتاپ و افزونه‌ها — با پشتیبانی، بروزرسانی و نصبِ رایگان.",
-               900, 14, false, "");
+               900, 14, false, "", About: AboutContentDefaults.Create(),
+               Agencies: AgencyContentDefaults.Create());
 
     /// <summary>سبدِ خالیِ صادق — برایِ وقتی سرور پاسخ نمی‌دهد.</summary>
     private static CartDto EmptyCart
@@ -1332,7 +1336,7 @@ public sealed class StoreApiRouter : IStoreApi
     private static SiteSettingsDto ToSettings(V1Settings s) => new(
         s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone,
         s.HeroHeadline, s.HeroSubheading, s.TaxRateBps, s.TrialDays,
-        s.MaintenanceMode, s.Announcement, s.LogoUrl, s.SupportHours);
+        s.MaintenanceMode, s.Announcement, s.LogoUrl, s.SupportHours, s.About, s.Agencies);
 
     private static CategoryDto ToCategory(V1Category c) => new(
         c.Id.ToString(), c.Name, c.Slug, c.Description, c.Icon, c.ProductCount,

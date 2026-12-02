@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Northwind.Core.Services.Content;
 using Northwind.Core.Services.Security;
 using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Entities.Commerce;
@@ -54,7 +55,9 @@ public static class DemoSeeder
                 TrialDays = 14,
                 MaintenanceMode = false,
                 Announcement = "ارسال رایگانِ لایسنسِ آزمایشی تا پایانِ ماه",
-                SupportHours = "شنبه تا چهارشنبه: ۹:۰۰ – ۱۸:۰۰\nپنج‌شنبه: ۹:۰۰ – ۱۴:۰۰\nمواردِ بحرانی: همیشه"
+                SupportHours = "شنبه تا چهارشنبه: ۹:۰۰ – ۱۸:۰۰\nپنج‌شنبه: ۹:۰۰ – ۱۴:۰۰\nمواردِ بحرانی: همیشه",
+                AboutJson = AboutContentCodec.Write(AboutContentCodec.Defaults()),
+                AgenciesJson = AgenciesContentCodec.Write(AgenciesContentCodec.Defaults())
             });
 
             /* ------------------------------ دسته‌ها ------------------------------

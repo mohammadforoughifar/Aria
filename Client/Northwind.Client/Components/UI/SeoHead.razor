@@ -1,0 +1,64 @@
+@inject NavigationManager Nav
+
+@* متا/کاننیکال/OG و JSON-LD هر صفحه. عنوان با <PageTitle> ست می‌شود و
+   این کامپوننت بقیهٔ تگ‌های <head> را از طریق HeadOutlet به‌روز می‌کند. *@
+<HeadContent>
+    @if (!string.IsNullOrWhiteSpace(Description))
+    {
+        <meta name="description" content="@Description" />
+    }
+    @if (!string.IsNullOrWhiteSpace(Canonical))
+    {
+        <link rel="canonical" href="@Canonical" />
+    }
+    @if (!string.IsNullOrWhiteSpace(Title))
+    {
+        <meta property="og:title" content="@Title" />
+        <meta name="twitter:title" content="@Title" />
+    }
+    @if (!string.IsNullOrWhiteSpace(Description))
+    {
+        <meta property="og:description" content="@Description" />
+        <meta name="twitter:description" content="@Description" />
+    }
+    @if (!string.IsNullOrWhiteSpace(Canonical))
+    {
+        <meta property="og:url" content="@Canonical" />
+    }
+    <meta property="og:type" content="@OgType" />
+    <meta property="og:locale" content="fa_IR" />
+    @if (!string.IsNullOrWhiteSpace(OgImageAbsolute))
+    {
+        <meta property="og:image" content="@OgImageAbsolute" />
+        <meta name="twitter:image" content="@OgImageAbsolute" />
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    @if (NoIndex)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
+    @if (!string.IsNullOrWhiteSpace(JsonLd))
+    {
+        <script type="application/ld+json">@((MarkupString)JsonLd)</script>
+    }
+</HeadContent>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? CanonicalPath { get; set; }
+    [Parameter] public string OgType { get; set; } = "website";
+    [Parameter] public string? OgImage { get; set; }
+    [Parameter] public string? JsonLd { get; set; }
+    [Parameter] public bool NoIndex { get; set; }
+
+    private string? Canonical => string.IsNullOrWhiteSpace(CanonicalPath)
+        ? null
+        : new Uri(new Uri(Nav.BaseUri), CanonicalPath.TrimStart('/')).ToString();
+
+    private string? OgImageAbsolute => string.IsNullOrWhiteSpace(OgImage)
+        ? null
+        : OgImage.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            ? OgImage
+            : new Uri(new Uri(Nav.BaseUri), OgImage.TrimStart('/')).ToString();
+}

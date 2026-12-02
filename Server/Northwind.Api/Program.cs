@@ -21,8 +21,24 @@ using Northwind.Data.Persistence;
    شود، وگرنه ASP.NET Core خطایِ «web root changed» می‌دهد.)                 */
 (string? WebRoot, string? FrameworkRoot, string? ScopedCssRoot) ClientStaticRoots()
 {
-    if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_WEBROOT")))
-        return (null, null, null);   // اسکریپت‌هایِ انتشار خودشان ریشه را می‌دهند
+    var publishedWebRoot = Environment.GetEnvironmentVariable("ASPNETCORE_WEBROOT");
+    if (!string.IsNullOrWhiteSpace(publishedWebRoot))
+    {
+        // اسکریپتِ انتشار ریشهٔ آمادهٔ کلاینت را می‌دهد؛ اما پیش‌تر اینجا
+        // همه‌چیز null برمی‌گشت و MapFallback آن را «کلاینت بیلد نشده» می‌دید.
+        // حالا وجودِ boot.json و CSSِ ایزوله را در همان ریشه می‌سنجیم تا
+        // انتشارِ سالم، صفحهٔ ۵۰۳ِ اشتباه نگیرد.
+        var webRoot = Path.GetFullPath(publishedWebRoot);
+        if (!Directory.Exists(webRoot)) return (null, null, null);
+
+        var publishedFramework = Path.Combine(webRoot, "_framework");
+        var hasFramework = File.Exists(Path.Combine(publishedFramework, "blazor.boot.json"));
+        var hasScopedCss = File.Exists(Path.Combine(webRoot, "Northwind.Client.styles.css"));
+
+        return (webRoot,
+                hasFramework ? publishedFramework : null,
+                hasScopedCss ? webRoot : null);
+    }
 
     static string? FindClientProjectDir()
     {
@@ -274,6 +290,11 @@ static string CacheControlFor(string path)
             ? "public, max-age=31536000, immutable"
             : "no-cache";
 
+    // Images and fonts may be replaced under the same name: use a short, revalidatable cache.
+    if (new[] { ".woff2", ".woff", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico" }
+        .Any(ext => path.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
+        return "public, max-age=86400";
+
     if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
         || (!path.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase)
@@ -292,6 +313,17 @@ app.UseMiddleware<ApiExceptionMiddleware>();
 
 app.UseCors("client");
 app.UseResponseCompression();     // باید پیش از سروِ فایل‌های ایستا باشد
+
+// Allow crawlers to fetch private routes and see the directive, even without JavaScript.
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path;
+    if (path.StartsWithSegments("/dashboard") || path.StartsWithSegments("/cart") ||
+        path.StartsWithSegments("/checkout") || path.StartsWithSegments("/login") ||
+        path.StartsWithSegments("/register") || path.StartsWithSegments("/forgot-password"))
+        ctx.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+    await next();
+});
 
 // فریم‌ورکِ بیلدشدهٔ کلاینت (فقط در اجرایِ تک‌پروژه‌ای؛ در حالتِ انتشار ریشهٔ
 // وب همین را دارد و این میان‌افزار لازم نیست).
@@ -325,8 +357,8 @@ if (clientScopedCssRoot is not null)
         OnPrepareResponse = ctx =>
         {
             var path = ctx.Context.Request.Path.Value ?? "";
-            if (!path.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase))
-                ctx.Context.Response.Headers.CacheControl = "no-cache";
+            var cc = CacheControlFor(path);
+            if (cc.Length > 0) ctx.Context.Response.Headers.CacheControl = cc;
         }
     });
 }
@@ -395,6 +427,86 @@ if (app.Environment.IsDevelopment())
    همان سنجش را داخلِ خودِ مرورگرِ کاربر انجام می‌دهد و گزارشِ قابلِ کپی می‌دهد. */
 app.MapGet("/_selftest", () => Results.Content(SelfTestPage(), "text/html; charset=utf-8"));
 
+/* ------------------------------- سئو: robots و sitemap -------------------------------
+   خزشگرها باید بتوانند noindex مسیرهای خصوصی را ببینند؛ این مسیرها
+   مسدود نمی‌شوند و نقشهٔ سایت از خودِ
+   پایگاه‌داده ساخته می‌شود تا محصول/مقالهٔ تازه بی‌درنگ در آن بیاید. */
+app.MapGet("/robots.txt", (HttpContext ctx) =>
+{
+    var baseUrl = PublicBaseUrl(ctx, app.Configuration);
+    var body = $"""
+        User-agent: *
+        Allow: /
+        Disallow: /api/
+        Disallow: /files/
+        Disallow: /swagger/
+        Disallow: /hubs/
+        Disallow: /_selftest
+
+        Sitemap: {baseUrl}/sitemap.xml
+        """;
+    ctx.Response.Headers.CacheControl = "public, max-age=3600";
+    return Results.Content(body, "text/plain; charset=utf-8");
+});
+
+app.MapGet("/sitemap.xml", async (HttpContext ctx) =>
+{
+    var baseUrl = PublicBaseUrl(ctx, app.Configuration);
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<NorthwindDbContext>();
+
+    var products = await db.Products.AsNoTracking()
+        .Where(p => p.IsActive && !string.IsNullOrWhiteSpace(p.Slug))
+        .Select(p => new { p.Slug, p.UpdatedAt, p.CreatedAt })
+        .ToListAsync(ctx.RequestAborted);
+    var articles = await db.Articles.AsNoTracking()
+        .Where(a => a.IsPublished && !string.IsNullOrWhiteSpace(a.Slug))
+        .Select(a => new { a.Slug, a.PublishedAt, a.UpdatedAt })
+        .ToListAsync(ctx.RequestAborted);
+
+    var urls = new List<(string Loc, string? LastMod)>
+    {
+        ($"{baseUrl}/", null),
+        ($"{baseUrl}/catalog", null),
+        ($"{baseUrl}/systems", null),
+        ($"{baseUrl}/solutions", null),
+        ($"{baseUrl}/agencies", null),
+        ($"{baseUrl}/support", null),
+        ($"{baseUrl}/training", null),
+        ($"{baseUrl}/about", null),
+        ($"{baseUrl}/blog", null),
+        ($"{baseUrl}/contact", null),
+        ($"{baseUrl}/api-docs", null),
+        ($"{baseUrl}/compare", null),
+        ($"{baseUrl}/pricing", null),
+        ($"{baseUrl}/legal/terms", null),
+        ($"{baseUrl}/legal/privacy", null),
+        ($"{baseUrl}/legal/refund", null),
+        ($"{baseUrl}/legal/license", null),
+    };
+    urls.AddRange(products.Select(p =>
+        new ValueTuple<string, string?>( $"{baseUrl}/products/{Uri.EscapeDataString(p.Slug)}", (p.UpdatedAt ?? p.CreatedAt).ToString("yyyy-MM-dd"))));
+    urls.AddRange(articles.Select(a =>
+        new ValueTuple<string, string?>( $"{baseUrl}/blog/{Uri.EscapeDataString(a.Slug)}", (a.UpdatedAt ?? a.PublishedAt).ToString("yyyy-MM-dd"))));
+
+    var sb = new System.Text.StringBuilder();
+    sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+    sb.AppendLine("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
+    foreach (var (loc, lastMod) in urls)
+    {
+        sb.Append("  <url><loc>");
+        sb.Append(System.Security.SecurityElement.Escape(loc));
+        sb.Append("</loc>");
+        if (!string.IsNullOrWhiteSpace(lastMod))
+            sb.Append("<lastmod>").Append(lastMod).Append("</lastmod>");
+        sb.AppendLine("</url>");
+    }
+    sb.AppendLine("</urlset>");
+
+    ctx.Response.Headers.CacheControl = "public, max-age=3600";
+    return Results.Content(sb.ToString(), "application/xml; charset=utf-8");
+});
+
 /* نشانیِ ناشناخته زیرِ /api باید ۴۰۴ با بدنهٔ JSON بدهد، نه صفحهٔ HTMLِ سایت.
    پیش‌تر «/api/v1/nope» صفحهٔ اصلی را با کدِ ۲۰۰ برمی‌گرداند و کلاینت فکر
    می‌کرد پاسخِ درستی گرفته است. */
@@ -421,14 +533,137 @@ if (clientFrameworkRoot is null)
 }
 else
 {
-    app.MapFallbackToFile("index.html", new StaticFileOptions
+    /* فالبکِ SPA با ۴۰۴ واقعی: مسیرهای شناخته‌شدهٔ کلاینت index.html می‌گیرند،
+       اما نشانی ناشناخته دیگر ۲۰۰ نمی‌دهد. نسخهٔ غیرمتعارفِ مسیر (حروف بزرگ
+       یا خطِ انتهایی) هم با ۳۰۱ به شکلِ متعارف هدایت می‌شود تا محتوای
+       تکراری ساخته نشود. */
+    app.MapFallback(async (HttpContext ctx, NorthwindDbContext db) =>
     {
-        OnPrepareResponse = ctx =>
-            ctx.Context.Response.Headers.CacheControl = "no-cache"
+        var rawPath = ctx.Request.Path.Value ?? "/";
+        var canonical = CanonicalClientPath(rawPath);
+        if (canonical is not null && !string.Equals(canonical, rawPath, StringComparison.Ordinal))
+            return Results.Redirect(canonical + ctx.Request.QueryString, permanent: true);
+
+        if (IsKnownClientRoute(rawPath))
+        {
+            var segments = rawPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length == 2)
+            {
+                var slug = segments[1];
+                var found = segments[0] switch
+                {
+                    "products" => await db.Products.AsNoTracking().AnyAsync(p => p.IsActive && p.Slug == slug, ctx.RequestAborted),
+                    "blog" => await db.Articles.AsNoTracking().AnyAsync(a => a.IsPublished && a.Slug == slug, ctx.RequestAborted),
+                    "legal" => slug is "terms" or "privacy" or "refund" or "license",
+                    _ => true
+                };
+                if (!found)
+                {
+                    ctx.Response.Headers.CacheControl = "no-store";
+                    return Results.Content(NotFoundPage(), "text/html; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
+                }
+            }
+            ctx.Response.Headers.CacheControl = "no-cache";
+            return Results.File(Path.Combine(clientWebRoot!, "index.html"), "text/html; charset=utf-8");
+        }
+
+        ctx.Response.Headers.CacheControl = "no-store";
+        return Results.Content(NotFoundPage(), "text/html; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
     });
 }
 
 app.Run();
+
+/* شکلِ متعارفِ مسیرِ کلاینت: بدونِ خطِ انتهایی و با حروفِ کوچک. اگر مسیر
+   شناخته‌شده باشد ولی شکلش متعارف نباشد، null برنمی‌گردد تا ۳۰۱ بدهیم. */
+// Set Seo:PublicBaseUrl to the public HTTPS origin when behind a reverse proxy.
+static string PublicBaseUrl(HttpContext ctx, IConfiguration configuration)
+{
+    var configured = configuration["Seo:PublicBaseUrl"];
+    if (!string.IsNullOrWhiteSpace(configured))
+    {
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+            uri.AbsolutePath != "/" || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment) ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+            throw new InvalidOperationException("Seo:PublicBaseUrl must be an HTTP(S) origin without a path.");
+        return uri.GetLeftPart(UriPartial.Authority);
+    }
+    return $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+}
+
+static string? CanonicalClientPath(string? rawPath)
+{
+    if (string.IsNullOrWhiteSpace(rawPath)) return "/";
+    var path = rawPath.Trim();
+    if (path.Length > 1) path = path.TrimEnd('/');
+    path = path.ToLowerInvariant();
+    return IsKnownClientRoute(path) ? path : null;
+}
+
+static bool IsKnownClientRoute(string? rawPath)
+{
+    if (string.IsNullOrWhiteSpace(rawPath)) return true;
+    var path = rawPath.Trim();
+    if (path.Length > 1) path = path.TrimEnd('/');
+    path = path.ToLowerInvariant();
+    if (path == "/") return true;
+
+    var lastSegment = path.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+    if (lastSegment.Contains('.')) return false;
+
+    var exact = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "/catalog", "/systems", "/solutions", "/agencies", "/support", "/training",
+        "/about", "/blog", "/contact", "/api-docs", "/compare", "/pricing",
+        "/cart", "/checkout", "/login", "/register", "/forgot-password",
+        "/dashboard", "/dashboard/orders", "/dashboard/tickets", "/dashboard/installations",
+        "/dashboard/notifications", "/dashboard/my-testimonials", "/dashboard/profile",
+        "/dashboard/downloads", "/dashboard/invoices",
+        "/dashboard/admin", "/dashboard/admin/products", "/dashboard/admin/products/new",
+        "/dashboard/admin/categories", "/dashboard/admin/customers", "/dashboard/admin/orders",
+        "/dashboard/admin/discounts", "/dashboard/admin/campaigns", "/dashboard/admin/campaigns/report",
+        "/dashboard/admin/testimonials", "/dashboard/admin/tickets", "/dashboard/admin/reviews",
+        "/dashboard/admin/blog", "/dashboard/admin/demo-requests", "/dashboard/admin/installations",
+        "/dashboard/admin/requests", "/dashboard/admin/requests/installations",
+        "/dashboard/admin/requests/demo", "/dashboard/admin/settings",
+    };
+    if (exact.Contains(path)) return true;
+
+    var seg = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+    if (seg.Length == 2 && seg[0] is "products" or "blog" or "legal" && seg[1].Length > 0) return true;
+    if (seg.Length == 3 && seg[0] == "dashboard" && seg[1] == "tickets" && seg[2].Length > 0) return true;
+    if (seg.Length == 4 && seg[0] == "dashboard" && seg[1] == "admin" && seg[2] == "products" && seg[3].Length > 0) return true;
+    return false;
+}
+
+static string NotFoundPage() => """
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>صفحه یافت نشد — فروغ آریا پارسیان</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-content: center;
+           font-family: Vazirmatn, Tahoma, system-ui, sans-serif; background: #F4F6FB; color: #0A1128; }
+    .card { width: min(520px, calc(100vw - 32px)); background: #fff; border: 1px solid #E2E8F0;
+            border-radius: 18px; padding: 28px; text-align: center; box-shadow: 0 18px 48px rgba(10,17,40,.10); }
+    h1 { margin: 0 0 10px; font-size: 1.3rem; }
+    p { margin: 0 0 18px; line-height: 2; color: #5B6B87; }
+    a { display: inline-block; background: #4F46E5; color: #fff; text-decoration: none;
+        padding: 10px 18px; border-radius: 10px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>این صفحه وجود ندارد</h1>
+    <p>آدرسی که وارد کرده‌اید پیدا نشد. شاید محصول تغییر نام داده باشد.</p>
+    <a href="/">بازگشت به خانه</a>
+  </div>
+</body>
+</html>
+""";
 
 static string SelfTestPage() => """
 <!DOCTYPE html>

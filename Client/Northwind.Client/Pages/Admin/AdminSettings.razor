@@ -220,6 +220,397 @@ else
         </div>
     </div>
 
+    @* صفحهٔ دربارهٔ ما: همهٔ متن‌ها و فهرست‌ها از همین‌جا مدیریت می‌شوند. *@
+    <section class="card card--pad" style="margin-top:var(--sp-5)">
+        <div class="between" style="gap:var(--sp-4);align-items:flex-start;flex-wrap:wrap">
+            <div>
+                <div class="section-label">صفحهٔ دربارهٔ ما</div>
+                <p class="small muted" style="margin:var(--sp-2) 0 0;line-height:var(--lh-relax)">
+                    محتوایِ صفحهٔ <span class="num--lat" dir="ltr">/about</span> از این بخش خوانده می‌شود؛
+                    دیگر نیازی به تغییرِ کد برایِ ویرایشِ آن نیست.
+                </p>
+            </div>
+            <a class="btn btn--secondary btn--sm" href="/about" target="_blank" rel="noopener">
+                <Icon Name="external" Size="14" /> مشاهدهٔ صفحه
+            </a>
+        </div>
+
+        <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
+            <label class="field">
+                <span class="field__label">برچسبِ بالای صفحه</span>
+                <input class="input" @bind="f.About.HeroEyebrow" />
+            </label>
+            <label class="field">
+                <span class="field__label">بخشِ پررنگِ برچسب</span>
+                <input class="input" @bind="f.About.HeroEyebrowAccent" />
+                <span class="field__hint">اگر در متنِ برچسب باشد، همان بخش پررنگ می‌شود.</span>
+            </label>
+            <label class="field">
+                <span class="field__label">عنوانِ اصلی</span>
+                <input class="input" @bind="f.About.HeroTitle" />
+            </label>
+            <label class="field">
+                <span class="field__label">بخشِ رنگیِ عنوان</span>
+                <input class="input" @bind="f.About.HeroTitleAccent" />
+                <span class="field__hint">مثلاً «ساده‌تر»؛ باید دقیقاً در عنوان آمده باشد.</span>
+            </label>
+            <label class="field" style="grid-column:1/-1">
+                <span class="field__label">متنِ معرفی</span>
+                <textarea class="textarea" style="min-height:104px;line-height:var(--lh-relax)"
+                          @bind="f.About.HeroSubtitle"></textarea>
+            </label>
+        </div>
+
+        <div style="margin-top:var(--sp-5)">
+            <div class="section-label">داستانِ ما</div>
+            <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-2)">
+                <label class="field">
+                    <span class="field__label">برچسبِ بخش</span>
+                    <input class="input" @bind="f.About.StoryEyebrow" />
+                </label>
+                <label class="field">
+                    <span class="field__label">تیترِ بخش</span>
+                    <input class="input" @bind="f.About.StoryTitle" />
+                </label>
+                <label class="field" style="grid-column:1/-1">
+                    <span class="field__label">متنِ داستان</span>
+                    <textarea class="textarea" style="min-height:190px;line-height:var(--lh-relax)"
+                              @bind="f.About.StoryBody"></textarea>
+                    <span class="field__hint">برایِ شروعِ پاراگرافِ تازه، بینِ دو پاراگراف یک خطِ خالی بگذارید.</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="stack-3" style="margin-top:var(--sp-5)">
+            <details style="border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4)">
+                <summary style="cursor:pointer;font-weight:700">
+                    آمارها <span class="tiny muted">(@Helpers.Fa.Num(f.About.Stats.Count) مورد)</span>
+                </summary>
+                <div class="stack-3" style="margin-top:var(--sp-3)">
+                    @for (var i = 0; i < f.About.Stats.Count; i++)
+                    {
+                        var index = i;
+                        var stat = f.About.Stats[index];
+                        <div @key="stat" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                            <div class="between" style="margin-bottom:var(--sp-3)">
+                                <span class="heavy small">آمارِ @Helpers.Fa.Num(index + 1)</span>
+                                <div class="row-2" style="gap:4px">
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                            title="بالا" disabled="@(index == 0)"
+                                            @onclick="() => Move(f.About.Stats, index, -1)">
+                                        <Icon Name="chevron-up" Size="13" />
+                                    </button>
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                            title="پایین" disabled="@(index == f.About.Stats.Count - 1)"
+                                            @onclick="() => Move(f.About.Stats, index, 1)">
+                                        <Icon Name="chevron-down" Size="13" />
+                                    </button>
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                            title="حذف" @onclick="() => Remove(f.About.Stats, index)">
+                                        <Icon Name="trash" Size="13" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid-2" style="gap:var(--sp-3)">
+                                <label class="field">
+                                    <span class="field__label">عدد / مقدار</span>
+                                    <input class="input" @bind="stat.Value" placeholder="۴۸۰" />
+                                </label>
+                                <label class="field">
+                                    <span class="field__label">عنوان</span>
+                                    <input class="input" @bind="stat.Label" placeholder="سازمانِ مشتری" />
+                                </label>
+                                <div class="field">
+                                    <span class="field__label">آیکون</span>
+                                    <div class="row-2">
+                                        <span class="stat__icon" style="width:38px;height:38px;flex:none">
+                                            <Icon Name="@stat.Icon" Size="16" />
+                                        </span>
+                                        <select class="select" style="flex:1" @bind="stat.Icon">
+                                            @foreach (var icon in AboutIcons)
+                                            {
+                                                <option value="@icon">@icon</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                                <label class="field">
+                                    <span class="field__label">رنگ</span>
+                                    <select class="select" @bind="stat.Tone">
+                                        <option value="brand">آبیِ برند</option>
+                                        <option value="ok">سبز</option>
+                                        <option value="warn">کهربایی</option>
+                                        <option value="bad">قرمز</option>
+                                        <option value="violet">بنفش</option>
+                                        <option value="teal">فیروزه‌ای</option>
+                                    </select>
+                                </label>
+                                <label class="field" style="grid-column:1/-1">
+                                    <span class="field__label">توضیحِ کوتاه</span>
+                                    <input class="input" @bind="stat.Hint" placeholder="در ۱۴ کشور" />
+                                </label>
+                            </div>
+                        </div>
+                    }
+                    @if (f.About.Stats.Count == 0)
+                    {
+                        <p class="small muted" style="margin:0">آماری ثبت نشده؛ بخشِ آمار در صفحه نمایش داده نمی‌شود.</p>
+                    }
+                    <button type="button" class="btn btn--soft btn--sm"
+                            disabled="@(f.About.Stats.Count >= AboutContentDefaults.MaxStats)"
+                            @onclick="AddStat">
+                        <Icon Name="plus" Size="14" /> افزودنِ آمار
+                    </button>
+                </div>
+            </details>
+
+            <details style="border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4)">
+                <summary style="cursor:pointer;font-weight:700">
+                    اصولِ کاری <span class="tiny muted">(@Helpers.Fa.Num(f.About.Principles.Count) مورد)</span>
+                </summary>
+                <div class="stack-3" style="margin-top:var(--sp-3)">
+                    <div class="grid-2" style="gap:var(--sp-3)">
+                        <label class="field">
+                            <span class="field__label">برچسبِ بخش</span>
+                            <input class="input" @bind="f.About.PrinciplesEyebrow" />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">تیترِ بخش</span>
+                            <input class="input" @bind="f.About.PrinciplesTitle" />
+                        </label>
+                    </div>
+                    @for (var i = 0; i < f.About.Principles.Count; i++)
+                    {
+                        var index = i;
+                        var principle = f.About.Principles[index];
+                        <div @key="principle" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                            <div class="between" style="margin-bottom:var(--sp-3)">
+                                <span class="heavy small">اصلِ @Helpers.Fa.Num(index + 1)</span>
+                                <div class="row-2" style="gap:4px">
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                            title="بالا" disabled="@(index == 0)"
+                                            @onclick="() => Move(f.About.Principles, index, -1)">
+                                        <Icon Name="chevron-up" Size="13" />
+                                    </button>
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                            title="پایین" disabled="@(index == f.About.Principles.Count - 1)"
+                                            @onclick="() => Move(f.About.Principles, index, 1)">
+                                        <Icon Name="chevron-down" Size="13" />
+                                    </button>
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                            title="حذف" @onclick="() => Remove(f.About.Principles, index)">
+                                        <Icon Name="trash" Size="13" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid-2" style="gap:var(--sp-3)">
+                                <label class="field">
+                                    <span class="field__label">عنوان</span>
+                                    <input class="input" @bind="principle.Title" />
+                                </label>
+                                <div class="field">
+                                    <span class="field__label">آیکون</span>
+                                    <div class="row-2">
+                                        <span class="stat__icon" style="width:38px;height:38px;flex:none">
+                                            <Icon Name="@principle.Icon" Size="16" />
+                                        </span>
+                                        <select class="select" style="flex:1" @bind="principle.Icon">
+                                            @foreach (var icon in AboutIcons)
+                                            {
+                                                <option value="@icon">@icon</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                                <label class="field" style="grid-column:1/-1">
+                                    <span class="field__label">توضیح</span>
+                                    <textarea class="textarea" style="min-height:88px;line-height:var(--lh-relax)"
+                                              @bind="principle.Text"></textarea>
+                                </label>
+                            </div>
+                        </div>
+                    }
+                    @if (f.About.Principles.Count == 0)
+                    {
+                        <p class="small muted" style="margin:0">اصلی ثبت نشده؛ بخشِ اصولِ کاری نمایش داده نمی‌شود.</p>
+                    }
+                    <button type="button" class="btn btn--soft btn--sm"
+                            disabled="@(f.About.Principles.Count >= AboutContentDefaults.MaxPrinciples)"
+                            @onclick="AddPrinciple">
+                        <Icon Name="plus" Size="14" /> افزودنِ اصل
+                    </button>
+                </div>
+            </details>
+
+            <details style="border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4)">
+                <summary style="cursor:pointer;font-weight:700">
+                    نقاطِ عطف <span class="tiny muted">(@Helpers.Fa.Num(f.About.Milestones.Count) مورد)</span>
+                </summary>
+                <div class="stack-3" style="margin-top:var(--sp-3)">
+                    <div class="grid-2" style="gap:var(--sp-3)">
+                        <label class="field">
+                            <span class="field__label">برچسبِ بخش</span>
+                            <input class="input" @bind="f.About.TimelineEyebrow" />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">تیترِ بخش</span>
+                            <input class="input" @bind="f.About.TimelineTitle" />
+                        </label>
+                    </div>
+                    @for (var i = 0; i < f.About.Milestones.Count; i++)
+                    {
+                        var index = i;
+                        var milestone = f.About.Milestones[index];
+                        <div @key="milestone" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                            <div class="between" style="margin-bottom:var(--sp-3)">
+                                <span class="heavy small">نقطهٔ عطفِ @Helpers.Fa.Num(index + 1)</span>
+                                <div class="row-2" style="gap:4px">
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                            title="بالا" disabled="@(index == 0)"
+                                            @onclick="() => Move(f.About.Milestones, index, -1)">
+                                        <Icon Name="chevron-up" Size="13" />
+                                    </button>
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                            title="پایین" disabled="@(index == f.About.Milestones.Count - 1)"
+                                            @onclick="() => Move(f.About.Milestones, index, 1)">
+                                        <Icon Name="chevron-down" Size="13" />
+                                    </button>
+                                    <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                            title="حذف" @onclick="() => Remove(f.About.Milestones, index)">
+                                        <Icon Name="trash" Size="13" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid-2" style="gap:var(--sp-3)">
+                                <label class="field">
+                                    <span class="field__label">سال / بازه</span>
+                                    <input class="input" @bind="milestone.Year" placeholder="۱۴۰۴" />
+                                </label>
+                                <label class="field">
+                                    <span class="field__label">عنوان</span>
+                                    <input class="input" @bind="milestone.Title" />
+                                </label>
+                                <label class="field" style="grid-column:1/-1">
+                                    <span class="field__label">توضیح</span>
+                                    <textarea class="textarea" style="min-height:88px;line-height:var(--lh-relax)"
+                                              @bind="milestone.Text"></textarea>
+                                </label>
+                            </div>
+                        </div>
+                    }
+                    @if (f.About.Milestones.Count == 0)
+                    {
+                        <p class="small muted" style="margin:0">نقطهٔ عطفی ثبت نشده؛ بخشِ مسیر نمایش داده نمی‌شود.</p>
+                    }
+                    <button type="button" class="btn btn--soft btn--sm"
+                            disabled="@(f.About.Milestones.Count >= AboutContentDefaults.MaxMilestones)"
+                            @onclick="AddMilestone">
+                        <Icon Name="plus" Size="14" /> افزودنِ نقطهٔ عطف
+                    </button>
+                </div>
+            </details>
+
+            <div class="grid-2" style="gap:var(--sp-4)">
+                <label class="field">
+                    <span class="field__label">تیترِ دعوت به اقدام (پایانِ صفحه)</span>
+                    <input class="input" @bind="f.About.CtaTitle" />
+                </label>
+                <label class="field">
+                    <span class="field__label">متنِ دعوت به اقدام</span>
+                    <input class="input" @bind="f.About.CtaSubtitle" />
+                </label>
+            </div>
+        </div>
+    </section>
+
+    @* نمایندگی‌ها: فهرستِ صفحهٔ /agencies از همین‌جا خوانده می‌شود. *@
+    <section class="card card--pad" style="margin-top:var(--sp-5)">
+        <div class="between" style="gap:var(--sp-4);align-items:flex-start;flex-wrap:wrap">
+            <div>
+                <div class="section-label">نمایندگی‌ها</div>
+                <p class="small muted" style="margin:var(--sp-2) 0 0;line-height:var(--lh-relax)">
+                    اطلاعاتِ صفحهٔ <span class="num--lat" dir="ltr">/agencies</span> از این فهرست خوانده می‌شود؛
+                    نمایندگیِ غیرفعال در صفحهٔ عمومی نمایش داده نمی‌شود.
+                </p>
+            </div>
+            <a class="btn btn--secondary btn--sm" href="/agencies" target="_blank" rel="noopener">
+                <Icon Name="external" Size="14" /> مشاهدهٔ صفحه
+            </a>
+        </div>
+
+        <div class="stack-3" style="margin-top:var(--sp-4)">
+            @for (var i = 0; i < f.Agencies.Count; i++)
+            {
+                var index = i;
+                var agency = f.Agencies[index];
+                <div @key="agency" class="card card--pad" style="background:var(--surface-sunk);box-shadow:none">
+                    <div class="between" style="margin-bottom:var(--sp-3)">
+                        <span class="heavy small">نمایندگیِ @Helpers.Fa.Num(index + 1)</span>
+                        <div class="row-2" style="gap:4px">
+                            <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                    title="بالا" disabled="@(index == 0)"
+                                    @onclick="() => Move(f.Agencies, index, -1)">
+                                <Icon Name="chevron-up" Size="13" />
+                            </button>
+                            <button type="button" class="icon-btn" style="width:28px;height:28px"
+                                    title="پایین" disabled="@(index == f.Agencies.Count - 1)"
+                                    @onclick="() => Move(f.Agencies, index, 1)">
+                                <Icon Name="chevron-down" Size="13" />
+                            </button>
+                            <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--bad-600)"
+                                    title="حذف" @onclick="() => Remove(f.Agencies, index)">
+                                <Icon Name="trash" Size="13" />
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid-2" style="gap:var(--sp-3)">
+                        <label class="field">
+                            <span class="field__label">شهر / استان</span>
+                            <input class="input" @bind="agency.City" placeholder="تهران" />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">نام نمایندگی</span>
+                            <input class="input" @bind="agency.Name" placeholder="نمایندگی تهران" />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">مسئول</span>
+                            <input class="input" @bind="agency.Manager" placeholder="مهندس احمدی" />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">تلفن</span>
+                            <input class="input input--ltr" style="text-align:left" @bind="agency.Phone" placeholder="021-91000000" />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">ایمیل</span>
+                            <input class="input input--ltr" style="text-align:left" @bind="agency.Email" placeholder="tehran@example.com" />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">نشانی</span>
+                            <input class="input" @bind="agency.Address" placeholder="خیابان، پلاک، طبقه" />
+                        </label>
+                        <label class="field" style="grid-column:1/-1">
+                            <span class="field__label">خدمات</span>
+                            <input class="input" @bind="agency.ServicesText" placeholder="فروش، استقرار، آموزش" />
+                            <span class="field__hint">خدمات را با کاما از هم جدا کنید؛ روی کارتِ نمایندگی به‌صورت برچسب نمایش داده می‌شوند.</span>
+                        </label>
+                        <div class="field" style="grid-column:1/-1">
+                            <Switch @bind-Value="agency.IsActive" Text="فعال و قابلِ نمایش در صفحهٔ نمایندگی‌ها" />
+                        </div>
+                    </div>
+                </div>
+            }
+            @if (f.Agencies.Count == 0)
+            {
+                <p class="small muted" style="margin:0">نماینده‌ای ثبت نشده؛ صفحهٔ نمایندگی‌ها خالی نمایش داده می‌شود.</p>
+            }
+            <button type="button" class="btn btn--soft btn--sm"
+                    disabled="@(f.Agencies.Count >= AgencyContentDefaults.MaxAgencies)"
+                    @onclick="AddAgency">
+                <Icon Name="plus" Size="14" /> افزودنِ نمایندگی
+            </button>
+        </div>
+    </section>
+
     @* پیامک (دورِ ۴۱) — بخشِ تمام‌عرض: تنظیماتِ سرویس + الگوهایِ سه رویداد + گزارش. *@
     <div class="stack-5" style="margin-top:var(--sp-5)">
         <SmsSettingsPanel />
@@ -230,6 +621,13 @@ else
     private SettingsForm? f;
     private DatabaseStatusDto? dbStatus;
     private bool busy;
+
+    private static readonly string[] AboutIcons =
+    {
+        "award", "book", "building", "chart", "check", "clock", "code", "database",
+        "globe", "headphones", "layers", "package", "rocket", "server", "shield",
+        "sparkles", "target", "trending-up", "users", "zap"
+    };
 
     private sealed class SettingsForm
     {
@@ -246,6 +644,155 @@ else
         public int TrialDays { get; set; }
         public bool MaintenanceMode { get; set; }
         public string Announcement { get; set; } = "";
+        public AboutPageForm About { get; set; } = new();
+        public List<AgencyForm> Agencies { get; set; } = new();
+    }
+
+    /// <summary>شکلِ قابلِ ویرایشِ محتوایِ دربارهٔ ما؛ تبدیل به DTO هنگامِ ذخیره.</summary>
+    private sealed class AboutPageForm
+    {
+        public string HeroEyebrow { get; set; } = "";
+        public string HeroEyebrowAccent { get; set; } = "";
+        public string HeroTitle { get; set; } = "";
+        public string HeroTitleAccent { get; set; } = "";
+        public string HeroSubtitle { get; set; } = "";
+        public string StoryEyebrow { get; set; } = "";
+        public string StoryTitle { get; set; } = "";
+        public string StoryBody { get; set; } = "";
+        public List<AboutStatForm> Stats { get; set; } = new();
+        public string PrinciplesEyebrow { get; set; } = "";
+        public string PrinciplesTitle { get; set; } = "";
+        public List<AboutPrincipleForm> Principles { get; set; } = new();
+        public string TimelineEyebrow { get; set; } = "";
+        public string TimelineTitle { get; set; } = "";
+        public List<AboutMilestoneForm> Milestones { get; set; } = new();
+        public string CtaTitle { get; set; } = "";
+        public string CtaSubtitle { get; set; } = "";
+
+        public AboutPageForm() { }
+
+        public AboutPageForm(AboutPageDto source)
+        {
+            HeroEyebrow = source.HeroEyebrow;
+            HeroEyebrowAccent = source.HeroEyebrowAccent;
+            HeroTitle = source.HeroTitle;
+            HeroTitleAccent = source.HeroTitleAccent;
+            HeroSubtitle = source.HeroSubtitle;
+            StoryEyebrow = source.StoryEyebrow;
+            StoryTitle = source.StoryTitle;
+            StoryBody = source.StoryBody;
+            Stats = (source.Stats ?? Array.Empty<AboutStatDto>())
+                .Select(x => new AboutStatForm(x)).ToList();
+            PrinciplesEyebrow = source.PrinciplesEyebrow;
+            PrinciplesTitle = source.PrinciplesTitle;
+            Principles = (source.Principles ?? Array.Empty<AboutPrincipleDto>())
+                .Select(x => new AboutPrincipleForm(x)).ToList();
+            TimelineEyebrow = source.TimelineEyebrow;
+            TimelineTitle = source.TimelineTitle;
+            Milestones = (source.Milestones ?? Array.Empty<AboutMilestoneDto>())
+                .Select(x => new AboutMilestoneForm(x)).ToList();
+            CtaTitle = source.CtaTitle;
+            CtaSubtitle = source.CtaSubtitle;
+        }
+
+        public AboutPageDto ToDto() => new(
+            HeroEyebrow, HeroEyebrowAccent,
+            HeroTitle, HeroTitleAccent, HeroSubtitle,
+            StoryEyebrow, StoryTitle, StoryBody,
+            Stats.Select(x => x.ToDto()).ToList(),
+            PrinciplesEyebrow, PrinciplesTitle,
+            Principles.Select(x => x.ToDto()).ToList(),
+            TimelineEyebrow, TimelineTitle,
+            Milestones.Select(x => x.ToDto()).ToList(),
+            CtaTitle, CtaSubtitle);
+    }
+
+    private sealed class AboutStatForm
+    {
+        public string Value { get; set; } = "";
+        public string Label { get; set; } = "";
+        public string Icon { get; set; } = "chart";
+        public string Hint { get; set; } = "";
+        public string Tone { get; set; } = "brand";
+
+        public AboutStatForm() { }
+        public AboutStatForm(AboutStatDto source)
+        {
+            Value = source.Value; Label = source.Label; Icon = source.Icon;
+            Hint = source.Hint; Tone = source.Tone;
+        }
+
+        public AboutStatDto ToDto() => new(Value, Label, Icon, Hint, Tone);
+    }
+
+    private sealed class AboutPrincipleForm
+    {
+        public string Icon { get; set; } = "check";
+        public string Title { get; set; } = "";
+        public string Text { get; set; } = "";
+
+        public AboutPrincipleForm() { }
+        public AboutPrincipleForm(AboutPrincipleDto source)
+        {
+            Icon = source.Icon; Title = source.Title; Text = source.Text;
+        }
+
+        public AboutPrincipleDto ToDto() => new(Icon, Title, Text);
+    }
+
+    private sealed class AboutMilestoneForm
+    {
+        public string Year { get; set; } = "";
+        public string Title { get; set; } = "";
+        public string Text { get; set; } = "";
+
+        public AboutMilestoneForm() { }
+        public AboutMilestoneForm(AboutMilestoneDto source)
+        {
+            Year = source.Year; Title = source.Title; Text = source.Text;
+        }
+
+        public AboutMilestoneDto ToDto() => new(Year, Title, Text);
+    }
+
+    /// <summary>شکلِ قابلِ ویرایشِ یک نمایندگی؛ خدمات به‌صورت متنِ جدا با کاما نگه داشته می‌شود.</summary>
+    private sealed class AgencyForm
+    {
+        public string City { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Manager { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Address { get; set; } = "";
+        public string ServicesText { get; set; } = "";
+        public bool IsActive { get; set; } = true;
+
+        public AgencyForm() { }
+
+        public AgencyForm(AgencyDto source)
+        {
+            City = source.City;
+            Name = source.Name;
+            Manager = source.Manager;
+            Phone = source.Phone;
+            Email = source.Email;
+            Address = source.Address;
+            ServicesText = string.Join("، ", source.Services ?? Array.Empty<string>());
+            IsActive = source.IsActive;
+        }
+
+        public AgencyDto ToDto() => new(
+            City.Trim(), Name.Trim(), Manager.Trim(), Phone.Trim(), Email.Trim(),
+            Address.Trim(), ParseServices(ServicesText), IsActive);
+
+        private static IReadOnlyList<string> ParseServices(string? text)
+            => (text ?? "")
+                .Split(new[] { ',', '،', ';', '؛', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => x.Trim())
+                .Where(x => x.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(AgencyContentDefaults.MaxServicesPerAgency)
+                .ToList();
     }
 
     private decimal TaxPercent
@@ -264,6 +811,9 @@ else
             SupportPhone = s.SupportPhone, HeroHeadline = s.HeroHeadline, HeroSubheading = s.HeroSubheading,
             TaxRateBps = s.TaxRateBps, TrialDays = s.TrialDays,
             MaintenanceMode = s.MaintenanceMode, Announcement = s.Announcement ?? "",
+            About = new AboutPageForm(s.About ?? AboutContentDefaults.Create()),
+            Agencies = (s.Agencies ?? AgencyContentDefaults.Create())
+                .Select(x => new AgencyForm(x)).ToList(),
         };
 
         dbStatus = await Api.GetDatabaseStatusAsync();
@@ -278,18 +828,94 @@ else
             return;
         }
 
+        var agencies = new List<AgencyDto>();
+        for (var i = 0; i < f.Agencies.Count; i++)
+        {
+            var agency = f.Agencies[i];
+            var isEmpty = string.IsNullOrWhiteSpace(agency.City)
+                          && string.IsNullOrWhiteSpace(agency.Name)
+                          && string.IsNullOrWhiteSpace(agency.Manager)
+                          && string.IsNullOrWhiteSpace(agency.Phone)
+                          && string.IsNullOrWhiteSpace(agency.Email)
+                          && string.IsNullOrWhiteSpace(agency.Address)
+                          && string.IsNullOrWhiteSpace(agency.ServicesText);
+            if (isEmpty) continue;
+
+            if (string.IsNullOrWhiteSpace(agency.City) || string.IsNullOrWhiteSpace(agency.Name))
+            {
+                Toast.Push(
+                    "نمایندگی ناقص است",
+                    $"در نمایندگیِ {Helpers.Fa.Num(i + 1)} شهر و نام نمایندگی الزامی است.",
+                    ToastTone.Warn);
+                return;
+            }
+
+            agencies.Add(agency.ToDto());
+        }
+
         busy = true;
-        await Task.Delay(350);
+        try
+        {
+            await Task.Delay(350);
 
-        await Api.UpdateSettingsAsync(new SiteSettingsDto(
-            f.SiteName.Trim(), f.SupportEmail.Trim(), f.SalesEmail.Trim(), f.SupportPhone.Trim(),
-            f.HeroHeadline, f.HeroSubheading, f.TaxRateBps, f.TrialDays,
-            f.MaintenanceMode, f.Announcement, f.LogoUrl, f.SupportHours));
+            await Api.UpdateSettingsAsync(new SiteSettingsDto(
+                f.SiteName.Trim(), f.SupportEmail.Trim(), f.SalesEmail.Trim(), f.SupportPhone.Trim(),
+                f.HeroHeadline, f.HeroSubheading, f.TaxRateBps, f.TrialDays,
+                f.MaintenanceMode, f.Announcement, f.LogoUrl, f.SupportHours,
+                f.About.ToDto(), agencies));
 
-        // آیکونِ تبِ مرورگر هم همان لحظه با لوگویِ تازه هم‌گام می‌شود.
-        await Js.SetFaviconAsync(f.LogoUrl);
+            // آیکونِ تبِ مرورگر هم همان لحظه با لوگویِ تازه هم‌گام می‌شود.
+            await Js.SetFaviconAsync(f.LogoUrl);
 
-        busy = false;
-        Toast.Push("تنظیمات ذخیره شد", "تغییرات بلافاصله در رابط اعمال می‌شود.", ToastTone.Ok);
+            Toast.Push("تنظیمات ذخیره شد", "محتوایِ دربارهٔ ما و نمایندگی‌ها هم به‌روز شد.", ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Warn);
+        }
+        catch (Exception)
+        {
+            Toast.Push("ذخیره نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void AddStat()
+    {
+        if (f is null || f.About.Stats.Count >= AboutContentDefaults.MaxStats) return;
+        f.About.Stats.Add(new AboutStatForm());
+    }
+
+    private void AddPrinciple()
+    {
+        if (f is null || f.About.Principles.Count >= AboutContentDefaults.MaxPrinciples) return;
+        f.About.Principles.Add(new AboutPrincipleForm());
+    }
+
+    private void AddMilestone()
+    {
+        if (f is null || f.About.Milestones.Count >= AboutContentDefaults.MaxMilestones) return;
+        f.About.Milestones.Add(new AboutMilestoneForm());
+    }
+
+    private void AddAgency()
+    {
+        if (f is null || f.Agencies.Count >= AgencyContentDefaults.MaxAgencies) return;
+        f.Agencies.Add(new AgencyForm());
+    }
+
+    private static void Move<T>(List<T> items, int index, int delta)
+    {
+        var target = index + delta;
+        if ((uint)index >= (uint)items.Count || (uint)target >= (uint)items.Count) return;
+        (items[index], items[target]) = (items[target], items[index]);
+    }
+
+    private static void Remove<T>(List<T> items, int index)
+    {
+        if ((uint)index < (uint)items.Count) items.RemoveAt(index);
     }
 }

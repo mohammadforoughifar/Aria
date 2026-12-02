@@ -162,7 +162,47 @@ public sealed record SiteSettingsViewModel(
     /// <summary>نشانیِ لوگویِ بارگذاری‌شده (زیرِ /files)؛ خالی = لوگویِ پیش‌فرض.</summary>
     string? LogoUrl = null,
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
-    string SupportHours = "");
+    string SupportHours = "",
+    /// <summary>محتوایِ کاملِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
+    AboutPageViewModel? About = null,
+    /// <summary>فهرستِ نمایندگی‌ها برای صفحهٔ «نمایندگی‌ها»؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
+    IReadOnlyList<AgencyViewModel>? Agencies = null);
+
+/* ======================== محتوایِ صفحهٔ دربارهٔ ما ======================== */
+
+public sealed record AboutStatViewModel(
+    string Value, string Label, string Icon, string Hint, string Tone);
+
+public sealed record AboutPrincipleViewModel(string Icon, string Title, string Text);
+
+public sealed record AboutMilestoneViewModel(string Year, string Title, string Text);
+
+/// <summary>
+/// همهٔ متن‌ها و فهرست‌هایِ صفحهٔ «دربارهٔ ما». این شیء به‌صورتِ JSON در
+/// همان رکوردِ تکیِ SiteSettings نگه داشته می‌شود تا مدیر بتواند کلِ صفحه را
+/// از بخشِ تنظیماتِ سایت ویرایش کند، بدونِ آنکه برای هر بخش جدولِ جدا لازم باشد.
+/// </summary>
+public sealed record AboutPageViewModel(
+    string HeroEyebrow, string HeroEyebrowAccent,
+    string HeroTitle, string HeroTitleAccent, string HeroSubtitle,
+    string StoryEyebrow, string StoryTitle, string StoryBody,
+    IReadOnlyList<AboutStatViewModel> Stats,
+    string PrinciplesEyebrow, string PrinciplesTitle,
+    IReadOnlyList<AboutPrincipleViewModel> Principles,
+    string TimelineEyebrow, string TimelineTitle,
+    IReadOnlyList<AboutMilestoneViewModel> Milestones,
+    string CtaTitle, string CtaSubtitle);
+
+/* ============================ نمایندگی‌ها ============================ */
+
+/// <summary>
+/// یک نمایندگی در صفحهٔ «نمایندگی‌ها». فهرست کامل به‌صورت JSON در همان
+/// رکورد تکی SiteSettings نگه داشته می‌شود تا مدیر همه را از تنظیمات سایت
+/// ویرایش کند، بدون جدول جدا و بدون تغییر کد.
+/// </summary>
+public sealed record AgencyViewModel(
+    string City, string Name, string Manager, string Phone, string Email,
+    string Address, IReadOnlyList<string> Services, bool IsActive = true);
 
 public sealed class SiteSettingsInput
 {
@@ -185,6 +225,81 @@ public sealed class SiteSettingsInput
 
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
     [MaxLength(600)] public string SupportHours { get; set; } = "";
+
+    /// <summary>
+    /// محتوایِ صفحهٔ «دربارهٔ ما». تهی بودن یعنی کلاینتِ قدیمی این بخش را
+    /// نفرستاده و مقدارِ قبلی نباید پاک شود.
+    /// </summary>
+    public AboutPageInput? About { get; set; }
+
+    /// <summary>
+    /// فهرستِ نمایندگی‌ها. تهی بودن یعنی کلاینتِ قدیمی این بخش را نفرستاده و
+    /// مقدارِ قبلی نباید پاک شود؛ فهرستِ خالیِ عمدی یعنی «نماینده‌ای نیست».
+    /// </summary>
+    public List<AgencyInput>? Agencies { get; set; }
+}
+
+/// <summary>ورودیِ محتوایِ صفحهٔ دربارهٔ ما؛ اعتبارسنجی رویِ خودِ بخش‌هاست.</summary>
+public sealed class AboutPageInput
+{
+    [MaxLength(160)] public string HeroEyebrow { get; set; } = "";
+    [MaxLength(80)] public string HeroEyebrowAccent { get; set; } = "";
+    [MaxLength(240)] public string HeroTitle { get; set; } = "";
+    [MaxLength(120)] public string HeroTitleAccent { get; set; } = "";
+    [MaxLength(1000)] public string HeroSubtitle { get; set; } = "";
+
+    [MaxLength(120)] public string StoryEyebrow { get; set; } = "";
+    [MaxLength(240)] public string StoryTitle { get; set; } = "";
+    [MaxLength(6000)] public string StoryBody { get; set; } = "";
+
+    public List<AboutStatInput> Stats { get; set; } = new();
+
+    [MaxLength(120)] public string PrinciplesEyebrow { get; set; } = "";
+    [MaxLength(240)] public string PrinciplesTitle { get; set; } = "";
+    public List<AboutPrincipleInput> Principles { get; set; } = new();
+
+    [MaxLength(120)] public string TimelineEyebrow { get; set; } = "";
+    [MaxLength(240)] public string TimelineTitle { get; set; } = "";
+    public List<AboutMilestoneInput> Milestones { get; set; } = new();
+
+    [MaxLength(240)] public string CtaTitle { get; set; } = "";
+    [MaxLength(600)] public string CtaSubtitle { get; set; } = "";
+}
+
+public sealed class AboutStatInput
+{
+    [MaxLength(80)] public string Value { get; set; } = "";
+    [MaxLength(120)] public string Label { get; set; } = "";
+    [MaxLength(40)] public string Icon { get; set; } = "";
+    [MaxLength(160)] public string Hint { get; set; } = "";
+    [MaxLength(20)] public string Tone { get; set; } = "brand";
+}
+
+public sealed class AboutPrincipleInput
+{
+    [MaxLength(40)] public string Icon { get; set; } = "";
+    [MaxLength(160)] public string Title { get; set; } = "";
+    [MaxLength(1000)] public string Text { get; set; } = "";
+}
+
+public sealed class AboutMilestoneInput
+{
+    [MaxLength(40)] public string Year { get; set; } = "";
+    [MaxLength(200)] public string Title { get; set; } = "";
+    [MaxLength(1000)] public string Text { get; set; } = "";
+}
+
+/// <summary>ورودیِ یک نمایندگی؛ اعتبارسنجی نهایی در AgenciesContentCodec انجام می‌شود.</summary>
+public sealed class AgencyInput
+{
+    [MaxLength(120)] public string City { get; set; } = "";
+    [MaxLength(200)] public string Name { get; set; } = "";
+    [MaxLength(160)] public string Manager { get; set; } = "";
+    [MaxLength(64)] public string Phone { get; set; } = "";
+    [MaxLength(256)] public string Email { get; set; } = "";
+    [MaxLength(500)] public string Address { get; set; } = "";
+    public List<string> Services { get; set; } = new();
+    public bool IsActive { get; set; } = true;
 }
 
 /* ============================== داشبورد ============================== */

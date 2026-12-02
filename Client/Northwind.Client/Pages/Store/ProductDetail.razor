@@ -4,8 +4,15 @@
 @inject Services.CompareState Compare
 @inject Services.AuthState Auth
 @inject Services.ToastService Toast
+@inject NavigationManager Nav
 
 <PageTitle>@(product?.Name ?? "محصول") — فروغ آریا پارسیان</PageTitle>
+<SeoHead Title="@($"{product?.Name ?? "محصول"} — فروغ آریا پارسیان")"
+         Description="@(string.IsNullOrWhiteSpace(product?.Description) ? product?.Tagline : product?.Description)"
+         CanonicalPath="@($"/products/{Slug}")"
+         OgType="product"
+         OgImage="@product?.HeroImage"
+         JsonLd="@(product is null ? null : Helpers.SeoJson.Product(product, Nav.BaseUri, "فروغ آریا پارسیان"))" />
 
 @if (product is null && !loaded)
 {

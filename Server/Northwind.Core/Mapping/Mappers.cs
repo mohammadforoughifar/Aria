@@ -6,6 +6,7 @@ using Northwind.Core.Models.Common;
 using Northwind.Core.Models.Content;
 using Northwind.Core.Models.Support;
 using Northwind.Core.Services.Common;
+using Northwind.Core.Services.Content;
 using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Entities.Content;
@@ -162,7 +163,9 @@ public static class Mappers
 
     public static SiteSettingsViewModel ToViewModel(this SiteSettings s) =>
         new(s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone, s.HeroHeadline, s.HeroSubheading,
-            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl, s.SupportHours ?? "");
+            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl,
+            s.SupportHours ?? "", AboutContentCodec.Read(s.AboutJson),
+            AgenciesContentCodec.Read(s.AgenciesJson));
 
     public static DemoRequestViewModel ToViewModel(this DemoRequest d) =>
         new(d.Id, d.ProductId, d.Product?.Name, d.Name, d.Email, d.Company, d.CompanySize,

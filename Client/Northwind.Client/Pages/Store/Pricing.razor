@@ -1,0 +1,80 @@
+@page "/pricing"
+@inject Services.IStoreApi Api
+
+<PageTitle>تعرفه و طرح‌های لایسنس — فروغ آریا پارسیان</PageTitle>
+<SeoHead Title="تعرفه و طرح‌های لایسنس — فروغ آریا پارسیان"
+         Description="تعرفه و طرح‌های لایسنس نرم‌افزارهای فروغ آریا پارسیان؛ قیمت شروع هر ماژول، تعداد طرح‌ها و امکان انتخاب بر اساس کاربر و شرکت."
+         CanonicalPath="/pricing" />
+
+<div class="wrap" style="padding-block:var(--sp-9)">
+    <div class="page-head">
+        <div>
+            <div class="section__eyebrow">تعرفه و طرح‌ها</div>
+            <h1 class="page-title">قیمت را بر اساس نیازتان بسازید</h1>
+            <p class="page-sub">
+                قیمت‌ها بدون احتساب مالیات هستند. برای هر محصول، طرح مناسب را انتخاب کنید؛
+                کاربر و شرکت اضافه همان‌جا محاسبه می‌شود.
+            </p>
+        </div>
+        <a class="btn btn--secondary btn--sm" href="/compare">
+            <Icon Name="sliders" Size="15" /> مقایسهٔ محصولات
+        </a>
+    </div>
+
+    @if (products is null)
+    {
+        <div class="grid-3">
+            <Skeleton Kind="card" />
+            <Skeleton Kind="card" />
+            <Skeleton Kind="card" />
+        </div>
+    }
+    else if (products.Count == 0)
+    {
+        <EmptyState Icon="package" Title="محصولی برای نمایش نیست" Text="در حال حاضر محصول فعالی ثبت نشده است.">
+            <a class="btn btn--primary btn--sm" href="/catalog">رفتن به محصولات</a>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="grid-3">
+            @foreach (var p in products)
+            {
+                var price = p.FinalPriceToman > 0 ? p.FinalPriceToman : p.BasePriceToman;
+                <article class="card card--pad card--hover">
+                    <div class="row-2" style="align-items:center;gap:var(--sp-3)">
+                        <span class="stat__icon" style="background:@(p.AccentColor)1a;color:@p.AccentColor">
+                            <CategoryIcon Icon="@p.CategoryIcon" FallbackSlug="@p.CategorySlug" Size="38" LinearSize="18" Alt="@p.CategoryName" />
+                        </span>
+                        <div>
+                            <b>@p.Name</b>
+                            <div class="tiny muted">@p.CategoryName</div>
+                        </div>
+                    </div>
+                    <p class="small muted" style="margin:var(--sp-3) 0;line-height:var(--lh-relax)">@p.Tagline</p>
+                    <div class="between" style="align-items:flex-end">
+                        <div>
+                            <div class="tiny muted">شروع قیمت</div>
+                            <div class="num heavy" style="font-size:var(--fs-lg)">@Helpers.Fa.Money(price)</div>
+                        </div>
+                        <span class="badge badge--neutral badge--sm">@Helpers.Fa.Num(p.PlanCount) طرح</span>
+                    </div>
+                    <div class="row-2" style="margin-top:var(--sp-4)">
+                        <a class="btn btn--primary btn--sm grow" href="/products/@p.Slug">انتخاب طرح</a>
+                        <a class="btn btn--secondary btn--sm" href="/catalog">کاتالوگ</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<ProductListItemDto>? products;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var page = await Api.GetProductsAsync(new ProductQuery { PageSize = 100, SortBy = "popular" });
+        products = page.Items;
+    }
+}

@@ -117,7 +117,9 @@ public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, stri
 public sealed record V1Settings(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
-    bool MaintenanceMode, string Announcement, string? LogoUrl = null, string SupportHours = "");
+    bool MaintenanceMode, string Announcement, string? LogoUrl = null,
+    string SupportHours = "", AboutPageDto? About = null,
+    IReadOnlyList<AgencyDto>? Agencies = null);
 
 public sealed record V1Testimonial(
     Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating,

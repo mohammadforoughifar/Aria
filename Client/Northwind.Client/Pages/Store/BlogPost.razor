@@ -1,7 +1,13 @@
 @page "/blog/{slug}"
 @inject Services.IStoreApi Api
+@inject NavigationManager Nav
 
 <PageTitle>@(post?.Title ?? "مقاله") — فروغ آریا پارسیان</PageTitle>
+<SeoHead Title="@($"{post?.Title ?? "مقاله"} — فروغ آریا پارسیان")"
+         Description="@post?.Excerpt"
+         CanonicalPath="@($"/blog/{Slug}")"
+         OgType="article"
+         JsonLd="@(post is null ? null : Helpers.SeoJson.Article(post, Nav.BaseUri, "فروغ آریا پارسیان"))" />
 
 <div class="wrap wrap-sm">
     @if (post is null)
