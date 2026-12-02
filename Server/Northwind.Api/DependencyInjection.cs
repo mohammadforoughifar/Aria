@@ -14,6 +14,7 @@ using Northwind.Core.Services.Messaging;
 using Northwind.Core.Services.Realtime;
 using Northwind.Core.Services.Security;
 using Northwind.Api.Realtime;
+using Microsoft.Extensions.Logging;
 
 namespace Northwind.Api;
 
@@ -143,6 +144,19 @@ public static class DependencyInjection
                             .ToArray())
                     .Where(kv => kv.Value.Length > 0)
                     .ToDictionary(kv => kv.Key, kv => kv.Value);
+
+                // این ۴۰۰ها پیش از کنترلر رخ می‌دهند و هیچ‌جا لاگ نمی‌شدند؛
+                // یعنی کاربر کدِ رهگیری می‌داد و ما نمی‌دانستیم کدام فیلد رد
+                // شده است. حالا مسیر، فیلدها و همان کدِ رهگیری در لاگ می‌آید.
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("Northwind.Api.Validation");
+                logger.LogWarning(
+                    "اعتبارسنجیِ درخواست رد شد [{Method} {Path}] — کدِ رهگیری: {TraceId} — فیلدها: {Fields}",
+                    context.HttpContext.Request.Method,
+                    context.HttpContext.Request.Path.Value,
+                    context.HttpContext.TraceIdentifier,
+                    string.Join(" | ", errors.Select(kv => $"{kv.Key}: {string.Join(", ", kv.Value)}")));
 
                 if (parserFailed && errors.Count == 0)
                 {

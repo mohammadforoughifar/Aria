@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Northwind.Core.Validation;
 using Northwind.Data.Enums;
 
 namespace Northwind.Core.Models.Commerce;
@@ -20,7 +21,7 @@ public sealed class CreateTrainingRequestInput
     [StringLength(32, ErrorMessage = "شمارهٔ تماس طولانی‌تر از حدِ مجاز است.")]
     public string Phone { get; set; } = "";
 
-    [EmailAddress(ErrorMessage = "قالبِ رایانامه درست نیست.")]
+    [OptionalEmail(ErrorMessage = "قالبِ رایانامه درست نیست.")]
     [StringLength(200)]
     public string? Email { get; set; }
 

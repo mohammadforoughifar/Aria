@@ -16,6 +16,24 @@
         <div class="api-error__body">
             <b>@Title</b>
             <span>@error.Message</span>
+            @if (error.Fields is { Count: > 0 } fields)
+            {
+                @* سرور نامِ هر فیلد و پیامِ فارسیِ خودش را می‌فرستد؛ بدونِ این
+                   فهرست، بنر فقط می‌گفت «برخی از فیلدها معتبر نیستند» و کاربر
+                   نمی‌دانست کدام کادر را درست کند. *@
+                <ul class="api-error__fields">
+                    @foreach (var f in fields)
+                    {
+                        <li>
+                            <span class="api-error__field">@FieldLabel(f.Key)</span>
+                            @foreach (var msg in f.Value)
+                            {
+                                <span class="api-error__msg">@msg</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
             <span class="api-error__meta">
                 @if (!string.IsNullOrWhiteSpace(error.Code))
                 {
@@ -55,6 +73,60 @@
     }
 
     private void Dismiss() => Errors.Clear();
+
+    /// <summary>
+    /// نامِ فارسیِ فیلدهایِ رایجِ API. کلیدِ ناشناخته همان‌طور که هست (camelCase)
+    /// نشان داده می‌شود تا دستِ‌کم قابلِ جست‌وجو باشد.
+    /// </summary>
+    private static readonly Dictionary<string, string> FieldNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["siteName"] = "نام سایت",
+        ["supportEmail"] = "ایمیل پشتیبانی",
+        ["salesEmail"] = "ایمیل فروش",
+        ["supportPhone"] = "تلفن پشتیبانی",
+        ["heroHeadline"] = "تیترِ صفحهٔ نخست",
+        ["heroSubheading"] = "زیرتیترِ صفحهٔ نخست",
+        ["announcement"] = "اعلامیهٔ سراسری",
+        ["taxRateBps"] = "نرخِ مالیات",
+        ["trialDays"] = "روزهایِ دورهٔ آزمایشی",
+        ["installationFeeToman"] = "هزینهٔ نصب",
+        ["officeAddress"] = "نشانیِ دفتر",
+        ["name"] = "نام",
+        ["title"] = "عنوان",
+        ["slug"] = "نشانیِ یکتا",
+        ["description"] = "توضیحات",
+        ["excerpt"] = "خلاصه",
+        ["body"] = "متن",
+        ["code"] = "کد",
+        ["percentOff"] = "درصدِ تخفیف",
+        ["maxRedemptions"] = "سقفِ استفاده",
+        ["city"] = "شهر",
+        ["fullName"] = "نام و نام خانوادگی",
+        ["email"] = "ایمیل",
+        ["password"] = "رمزِ عبور",
+        ["phone"] = "شمارهٔ تماس",
+        ["items"] = "اقلام",
+        ["userId"] = "کاربر",
+        ["productId"] = "محصول",
+        ["categoryId"] = "دستهٔ محصول",
+        ["status"] = "وضعیت",
+        ["quote"] = "متنِ تجربه",
+        ["authorName"] = "نامِ مشتری",
+        ["rating"] = "امتیاز",
+        ["question"] = "پرسش",
+        ["answer"] = "پاسخ",
+        ["subject"] = "موضوع",
+        ["scheduledAt"] = "زمانِ برگزاری",
+        ["quotedPriceToman"] = "مبلغِ اعلام‌شده",
+        ["trainerName"] = "مدرس",
+        ["adminNote"] = "یادداشتِ داخلی",
+        ["services"] = "خدمات",
+        ["durationSeconds"] = "مدتِ رسانه",
+        ["readMinutes"] = "زمانِ مطالعه"
+    };
+
+    private static string FieldLabel(string key)
+        => FieldNames.TryGetValue(key, out var label) ? label : key;
 
     /// <summary>عنوان بر پایهٔ کدِ سرور است و تنها اگر کد نبود، بر پایهٔ وضعیت.</summary>
     private string Title => error?.Code switch

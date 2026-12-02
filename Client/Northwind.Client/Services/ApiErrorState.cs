@@ -22,7 +22,8 @@ public sealed record ApiError(
     string? Code,
     int Status,
     string? TraceId,
-    string? Path);
+    string? Path,
+    IReadOnlyDictionary<string, string[]>? Fields = null);
 
 public sealed class ApiErrorState
 {
@@ -31,11 +32,13 @@ public sealed class ApiErrorState
     /// <summary>آخرین خطایِ نمایش‌دادنی؛ <c>null</c> یعنی چیزی برایِ گفتن نیست.</summary>
     public ApiError? Current { get; private set; }
 
-    public void Report(string message, string? code, int status, string? traceId = null, string? path = null)
+    public void Report(string message, string? code, int status, string? traceId = null,
+                       string? path = null, IReadOnlyDictionary<string, string[]>? fields = null)
     {
         if (string.IsNullOrWhiteSpace(message)) return;
 
-        Current = new ApiError(message, code, status, traceId, path);
+        Current = new ApiError(message, code, status, traceId, path,
+            fields is { Count: > 0 } ? fields : null);
         OnChange?.Invoke();
     }
 
@@ -43,11 +46,12 @@ public sealed class ApiErrorState
     /// خطایِ پاسخِ HTTP را ثبت می‌کند؛ «۴۰۴» را رد می‌کند چون صفحهٔ مقصد
     /// خودش حالتِ «پیدا نشد» را نشان می‌دهد.
     /// </summary>
-    public void ReportHttp(int status, string? code, string? message, string? traceId, string? path)
+    public void ReportHttp(int status, string? code, string? message, string? traceId, string? path,
+                          IReadOnlyDictionary<string, string[]>? fields = null)
     {
         if (status == 404 && code is null or "not_found") return;
         Report(string.IsNullOrWhiteSpace(message) ? $"درخواست انجام نشد (کدِ {status})." : message!,
-               code, status, traceId, path);
+               code, status, traceId, path, fields);
     }
 
     public void Clear()

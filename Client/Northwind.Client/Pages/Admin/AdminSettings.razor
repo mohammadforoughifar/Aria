@@ -98,16 +98,20 @@ else
                 <div class="stack-4" style="margin-top:var(--sp-2)">
                     <label class="field">
                         <span class="field__label">نام سایت <span class="field__req">*</span></span>
-                        <input class="input" @bind="f.SiteName" />
+                        <input class="input" maxlength="160" @bind="f.SiteName" />
                     </label>
                     <div class="grid-2" style="gap:var(--sp-4)">
                         <label class="field">
                             <span class="field__label">ایمیل پشتیبانی</span>
-                            <input class="input input--ltr" style="text-align:left" @bind="f.SupportEmail" />
+                            <input class="input input--ltr" style="text-align:left" type="email"
+                                   placeholder="support@example.com" @bind="f.SupportEmail" />
+                            <span class="field__hint">اختیاری؛ اگر نوشته شود باید ایمیلِ معتبر باشد.</span>
                         </label>
                         <label class="field">
                             <span class="field__label">ایمیل فروش</span>
-                            <input class="input input--ltr" style="text-align:left" @bind="f.SalesEmail" />
+                            <input class="input input--ltr" style="text-align:left" type="email"
+                                   placeholder="sales@example.com" @bind="f.SalesEmail" />
+                            <span class="field__hint">اختیاری؛ اگر نوشته شود باید ایمیلِ معتبر باشد.</span>
                         </label>
                     </div>
                     <label class="field">
@@ -151,11 +155,11 @@ else
                 <div class="stack-4" style="margin-top:var(--sp-2)">
                     <label class="field">
                         <span class="field__label">تیتر</span>
-                        <input class="input" @bind="f.HeroHeadline" />
+                        <input class="input" maxlength="240" @bind="f.HeroHeadline" />
                     </label>
                     <label class="field">
                         <span class="field__label">زیرتیتر</span>
-                        <textarea class="textarea" style="min-height:88px" @bind="f.HeroSubheading"></textarea>
+                        <textarea class="textarea" style="min-height:88px" maxlength="600" @bind="f.HeroSubheading"></textarea>
                     </label>
                 </div>
             </section>
@@ -213,8 +217,17 @@ else
                     <Switch @bind-Value="f.MaintenanceMode" Text="حالتِ تعمیر و نگهداری" />
                     <label class="field">
                         <span class="field__label">اعلامیهٔ سراسری</span>
-                        <textarea class="textarea" style="min-height:84px" @bind="f.Announcement"
+                        <textarea class="textarea" style="min-height:84px" maxlength="400"
+                                  @bind="f.Announcement"
                                   placeholder="متنی که در نوارِ بالای همهٔ صفحات نمایش داده می‌شود."></textarea>
+                        <span class="field__hint">
+                            حداکثر ۴۰۰ نویسه —
+                            <span class="num--lat">@Helpers.Fa.Num(f.Announcement.Length)</span> نویسه
+                            @if (f.Announcement.Length >= 380)
+                            {
+                                <span style="color:var(--warn-700)"> (نزدیکِ سقف)</span>
+                            }
+                        </span>
                     </label>
                 </div>
             </section>
@@ -321,6 +334,18 @@ else
         public string? OfficeMapUrl { get; set; }
     }
 
+    /// <summary>خالی یعنی «تنظیم نشده» (مجاز)؛ هر چیزِ دیگری باید ایمیل باشد.</summary>
+    private static bool IsBlankOrEmail(string? raw)
+    {
+        var v = (raw ?? "").Trim();
+        if (v.Length == 0) return true;
+        var at = v.IndexOf('@');
+        if (at <= 0 || at != v.LastIndexOf('@') || at == v.Length - 1) return false;
+        var domain = v[(at + 1)..];
+        return !domain.StartsWith('.') && !domain.EndsWith('.') && domain.Contains('.')
+               && !v.Contains(' ') && !v.Contains('،');
+    }
+
     private decimal TaxPercent
     {
         get => (f?.TaxRateBps ?? 0) / 100m;
@@ -353,6 +378,53 @@ else
         if (f.SiteName.Trim().Length < 2)
         {
             Toast.Push("نام نامعتبر است", "نام سایت الزامی است.", ToastTone.Warn);
+            return;
+        }
+
+        // همان قاعده‌هایِ سرور، این‌بار پیش از ارسال: پیامِ فیلدِ مشخص، نه
+        // بنرِ «برخی از فیلدها معتبر نیستند». (دورِ ۶۸)
+        if (!IsBlankOrEmail(f.SupportEmail))
+        {
+            Toast.Push("ایمیل پشتیبانی معتبر نیست",
+                "ایمیل را درست بنویسید یا کادر را خالی بگذارید.", ToastTone.Warn);
+            return;
+        }
+
+        if (!IsBlankOrEmail(f.SalesEmail))
+        {
+            Toast.Push("ایمیل فروش معتبر نیست",
+                "ایمیل را درست بنویسید یا کادر را خالی بگذارید.", ToastTone.Warn);
+            return;
+        }
+
+        if (f.Announcement.Length > 400)
+        {
+            Toast.Push("اعلامیهٔ سراسری بلند است",
+                $"حداکثر ۴۰۰ نویسه؛ الان {Helpers.Fa.Num(f.Announcement.Length)} نویسه است.", ToastTone.Warn);
+            return;
+        }
+
+        if (f.TaxRateBps is < 0 or > 10_000)
+        {
+            Toast.Push("نرخِ مالیات معتبر نیست", "نرخِ مالیات باید بینِ ۰ و ۱۰۰ درصد باشد.", ToastTone.Warn);
+            return;
+        }
+
+        if (f.TrialDays is < 0 or > 365)
+        {
+            Toast.Push("دورهٔ آزمایشی معتبر نیست", "روزهایِ دورهٔ آزمایشی بینِ ۰ و ۳۶۵ است.", ToastTone.Warn);
+            return;
+        }
+
+        if (f.HeroHeadline.Length > 240)
+        {
+            Toast.Push("تیترِ صفحهٔ نخست بلند است", "حداکثر ۲۴۰ نویسه.", ToastTone.Warn);
+            return;
+        }
+
+        if (f.HeroSubheading.Length > 600)
+        {
+            Toast.Push("زیرتیترِ صفحهٔ نخست بلند است", "حداکثر ۶۰۰ نویسه.", ToastTone.Warn);
             return;
         }
 

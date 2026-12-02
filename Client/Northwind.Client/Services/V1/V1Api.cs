@@ -278,7 +278,10 @@ public sealed class V1Api : IV1Api
         if (status == 401) return;
 
         _errors.ReportHttp(status, error?.Code, error?.Message,
-            error?.TraceId ?? TraceIdHeader(res), path);
+            error?.TraceId ?? TraceIdHeader(res), path,
+            error?.Errors is { Count: > 0 } fields
+                ? fields.ToDictionary(kv => kv.Key, kv => kv.Value)
+                : null);
     }
 
     /// <summary>بدنهٔ خطای سرور را می‌خواند؛ اگر JSON نبود، <c>null</c>.</summary>

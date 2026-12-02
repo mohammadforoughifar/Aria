@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Support;
 using Northwind.Data.Enums;
+using Northwind.Core.Validation;
 
 namespace Northwind.Core.Models.Content;
 
@@ -213,8 +214,11 @@ public sealed record AgencyViewModel(
 public sealed class SiteSettingsInput
 {
     [Required] [MaxLength(160)] public string SiteName { get; set; } = "";
-    [EmailAddress] [MaxLength(256)] public string SupportEmail { get; set; } = "";
-    [EmailAddress] [MaxLength(256)] public string SalesEmail { get; set; } = "";
+    /* خالی‌گذاشتنِ ایمیل‌ها مجاز است (فیلد اختیاری)؛ اگر چیزی نوشته شد، باید
+       ایمیلِ معتبر باشد. EmailAddressAttribute رشتهٔ تهی را نامعتبر می‌دانست و
+       ذخیرهٔ تنظیمات را با ۴۰۰ِ بی‌توضیح می‌شکست. */
+    [OptionalEmail] [MaxLength(256)] public string SupportEmail { get; set; } = "";
+    [OptionalEmail] [MaxLength(256)] public string SalesEmail { get; set; } = "";
     [MaxLength(32)] public string SupportPhone { get; set; } = "";
     [MaxLength(240)] public string HeroHeadline { get; set; } = "";
     [MaxLength(600)] public string HeroSubheading { get; set; } = "";
