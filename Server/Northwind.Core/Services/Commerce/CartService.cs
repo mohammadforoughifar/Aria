@@ -22,6 +22,14 @@ public interface ICartService
     Task<CartViewModel> GetAsync(string? sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default);
     Task<CartViewModel> AddAsync(AddToCartInput input, Guid? userId, CancellationToken ct = default);
     Task<CartViewModel> UpdateQuantityAsync(string? sessionKey, Guid? userId, Guid itemId, int quantity, string? discountCode = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// ویرایشِ پیکربندیِ یک ردیفِ سبد (کاربر، شرکتِ اضافه، نسخهٔ موبایل) —
+    /// همان چیزی که در صفحهٔ نرم‌افزارها هنگامِ انتخابِ ماژول تنظیم می‌شد.
+    /// قیمتِ واحد دوباره از تنظیماتِ دسته حساب می‌شود.
+    /// </summary>
+    Task<CartViewModel> UpdateLineConfigurationAsync(string? sessionKey, Guid? userId, Guid itemId,
+        CartLineConfigInput input, string? discountCode = null, CancellationToken ct = default);
     Task<CartViewModel> RemoveAsync(string? sessionKey, Guid? userId, Guid itemId, CancellationToken ct = default);
     Task ClearAsync(string? sessionKey, Guid? userId, CancellationToken ct = default);
 
@@ -61,13 +69,38 @@ public sealed class CartService : ICartService
         }
         else if (input.PlanId is { } planId)
         {
-            // مسیرِ قدیمی: طرحِ قیمت
-            _ = await _db.Plans.AsNoTracking().FirstOrDefaultAsync(p => p.Id == planId, ct)
+            // مسیرِ قدیمی: طرحِ قیمت (با امکانِ انتخابِ دورهٔ ابری برایِ همان طرح)
+            var plan = await _db.Plans
+                    .AsNoTracking()
+                    .Include(p => p.Product!)
+                    .FirstOrDefaultAsync(p => p.Id == planId, ct)
                 ?? throw new NotFoundException("طرح", planId);
 
-            var existing = await _db.CartItems.FirstOrDefaultAsync(c =>
-                c.PlanId == planId && c.SessionKey == sessionKey && c.UserId == userId
-                && c.ConfiguredUnitPriceToman == null, ct);
+            var cloudMonths = input.CloudMonths;
+
+            if (!CloudPricing.IsValid(cloudMonths))
+                throw new BadRequestException(
+                    "دورهٔ خریدِ ابری نامعتبر است؛ فقط «ماهانه»، «سالانه» یا «نصبِ لوکال» پذیرفته می‌شود.",
+                    "cloud_period_invalid");
+
+            decimal? unitPrice = null;
+
+            if (cloudMonths != 0)
+            {
+                if (plan.Product is not { } cloudProduct || !cloudProduct.CloudEnabled)
+                    throw new BusinessRuleException(
+                        "این محصول به‌صورتِ ابری ارائه نمی‌شود.", "cloud_not_available");
+
+                unitPrice = CloudPricing.UnitPrice(cloudProduct, cloudMonths);
+
+                if (unitPrice <= 0)
+                    throw new BusinessRuleException(
+                        "قیمتِ اشتراکِ ابریِ این محصول ثبت نشده است؛ با پشتیبانی تماس بگیرید.",
+                        "cloud_price_missing");
+            }
+
+            // ادغام بر پایهٔ همان کلیدی که در پایگاه‌داده یکتاست.
+            var existing = await FindLineAsync(sessionKey, planId, userId, cloudMonths, ct);
 
             if (existing is not null)
             {
@@ -80,7 +113,9 @@ public sealed class CartService : ICartService
                     SessionKey = sessionKey,
                     UserId = userId,
                     PlanId = planId,
-                    Quantity = Math.Clamp(input.Quantity, 1, 99)
+                    Quantity = Math.Clamp(input.Quantity, 1, 99),
+                    CloudMonths = cloudMonths,
+                    ConfiguredUnitPriceToman = unitPrice
                 });
             }
         }
@@ -90,9 +125,76 @@ public sealed class CartService : ICartService
                 "plan_or_product_required");
         }
 
-        await _db.SaveChangesAsync(ct);
+        await SaveCartAsync(sessionKey, userId, ct);
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         return await BuildAsync(sessionKey, userId, items, null, ct);
+    }
+
+    /// <summary>
+    /// ردیفِ سبد با همان کلیدِ یکتایِ پایگاه‌داده:
+    /// (نشست، طرح، کاربر، دورهٔ ابری). هر افزودنیِ دیگری به همین کلید «ادغام»
+    /// می‌شود؛ وگرنه پایگاه‌داده دو ردیفِ هم‌کلید را رد می‌کند.
+    /// </summary>
+    private Task<CartItem?> FindLineAsync(string sessionKey, Guid planId, Guid? userId,
+        int cloudMonths, CancellationToken ct)
+        => _db.CartItems.FirstOrDefaultAsync(c =>
+            c.SessionKey == sessionKey && c.PlanId == planId
+            && c.UserId == userId && c.CloudMonths == cloudMonths, ct);
+
+    /// <summary>
+    /// ذخیرهٔ سبد با یک تورِ ایمنی: اگر ردیفِ هم‌کلید هم‌زمان (مثلاً با دو کلیکِ
+    /// پشتِ‌سرِهم) ساخته شود، به‌جایِ ۵۰۰ یک‌بار ادغام می‌کنیم و دوباره ذخیره.
+    /// اگر باز هم نشد، پیامِ فارسیِ روشن برمی‌گردد، نه استثنایِ خام.
+    /// </summary>
+    private async Task SaveCartAsync(string sessionKey, Guid? userId, CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+            return;
+        }
+        catch (DbUpdateException)
+        {
+            // ردیف‌هایِ تازه را نگه می‌داریم تا همان‌ها را با نسخهٔ ذخیره‌شده ادغام کنیم.
+        }
+
+        var pending = _db.ChangeTracker.Entries<CartItem>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => e.Entity)
+            .ToList();
+
+        _db.ChangeTracker.Clear();
+
+        try
+        {
+            foreach (var line in pending)
+            {
+                var stored = await FindLineAsync(line.SessionKey, line.PlanId, line.UserId,
+                    line.CloudMonths, ct);
+
+                if (stored is null)
+                {
+                    _db.CartItems.Add(line);
+                    continue;
+                }
+
+                stored.Quantity = Math.Min(99, stored.Quantity + line.Quantity);
+                stored.Users = line.Users;
+                stored.ExtraCompanies = line.ExtraCompanies;
+                stored.IncludeAndroid = line.IncludeAndroid;
+                stored.IncludeIos = line.IncludeIos;
+                stored.ConfiguredUnitPriceToman = line.ConfiguredUnitPriceToman;
+            }
+
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+            throw new BusinessRuleException(
+                "این قلم همین حالا به سبد اضافه شد؛ سبد را تازه کنید و دوباره امتحان کنید.",
+                "cart_line_conflict");
+        }
     }
 
     /// <summary>
@@ -114,12 +216,38 @@ public sealed class CartService : ICartService
         var category = product.Category
             ?? throw new BadRequestException("این ماژول به هیچ دسته‌ای وصل نیست.", "category_missing");
 
+        /* فروشِ ابری (دورِ ۵۶): فقط سه دورهٔ مجاز، فقط برایِ محصولی که مدیر
+           برایش قیمتِ ابری گذاشته است. قیمت را همین‌جا از خودِ محصول می‌خوانیم،
+           هرگز از ورودیِ کلاینت.                                              */
+        var cloudMonths = input.CloudMonths;
+
+        if (!CloudPricing.IsValid(cloudMonths))
+            throw new BadRequestException(
+                "دورهٔ خریدِ ابری نامعتبر است؛ فقط «ماهانه»، «سالانه» یا «نصبِ لوکال» پذیرفته می‌شود.",
+                "cloud_period_invalid");
+
+        var cloudPrice = 0m;
+        if (cloudMonths != 0)
+        {
+            if (!product.CloudEnabled)
+                throw new BusinessRuleException(
+                    "این محصول به‌صورتِ ابری ارائه نمی‌شود.", "cloud_not_available");
+
+            cloudPrice = CloudPricing.UnitPrice(product, cloudMonths);
+
+            if (cloudPrice <= 0)
+                throw new BusinessRuleException(
+                    "قیمتِ اشتراکِ ابریِ این محصول ثبت نشده است؛ با پشتیبانی تماس بگیرید.",
+                    "cloud_price_missing");
+        }
+
         var selection = new ModuleSelection
         {
             ProductId = product.Id,
             Users = input.Users,
             ExtraCompanies = input.ExtraCompanies,
-            IncludeMobile = input.IncludeMobile
+            IncludeAndroid = input.IncludeAndroid,
+            IncludeIos = input.IncludeIos
         };
 
         var price = _pricing.Calculate(product, category, selection);
@@ -132,17 +260,23 @@ public sealed class CartService : ICartService
             .FirstOrDefault()
             ?? await EnsureDefaultPlanAsync(product, ct);
 
-        var existing = await _db.CartItems.FirstOrDefaultAsync(c =>
-            c.PlanId == plan.Id && c.SessionKey == sessionKey && c.UserId == userId
-            && c.ConfiguredUnitPriceToman != null
-            && c.Users == price.Users
-            && c.ExtraCompanies == price.ExtraCompanies
-            && c.IncludeMobile == price.IncludeMobile, ct);
+        /* ادغام بر پایهٔ کلیدِ یکتایِ پایگاه‌داده است، نه پیکربندی: برایِ یک
+           (نشست، طرح، کاربر، دوره) تنها یک ردیف جا دارد. اگر کاربر همین طرح را
+           با پیکربندیِ تازه‌ای بفرستد، «آخرین انتخاب» ملاک است و تعداد جمع
+           می‌شود — این تنها رفتارِ ممکن است و ۵۰۰ نمی‌دهد.                  */
+        var existing = await FindLineAsync(sessionKey, plan.Id, userId, cloudMonths, ct);
+
+        // قیمتِ ردیف: ابری = قیمتِ دوره؛ لوکال = همان قیمتِ پیکربندی.
+        var unitPrice = cloudMonths != 0 ? cloudPrice : price.TotalToman;
 
         if (existing is not null)
         {
             existing.Quantity = Math.Min(99, existing.Quantity + input.Quantity);
-            existing.ConfiguredUnitPriceToman = price.TotalToman;   // اگر مدیر قیمت را عوض کرده باشد
+            existing.Users = price.Users;
+            existing.ExtraCompanies = price.ExtraCompanies;
+            existing.IncludeAndroid = price.IncludeAndroid;
+            existing.IncludeIos = price.IncludeIos;
+            existing.ConfiguredUnitPriceToman = unitPrice;   // اگر مدیر قیمت را عوض کرده باشد
         }
         else
         {
@@ -154,9 +288,53 @@ public sealed class CartService : ICartService
                 Quantity = Math.Clamp(input.Quantity, 1, 99),
                 Users = price.Users,
                 ExtraCompanies = price.ExtraCompanies,
-                IncludeMobile = price.IncludeMobile,
-                ConfiguredUnitPriceToman = price.TotalToman
+                IncludeAndroid = price.IncludeAndroid,
+                IncludeIos = price.IncludeIos,
+                ConfiguredUnitPriceToman = unitPrice,
+                CloudMonths = cloudMonths
             });
+        }
+    }
+
+    /// <summary>
+    /// ریزِ قیمتِ یک ردیف (دورِ ۶۳): پایه، کاربران، شرکت‌ها، اندروید، iOS — دقیقاً
+    /// همان اجزایی که مبلغِ واحدِ همان ردیف را ساخته‌اند.
+    /// <para>
+    /// · ردیفِ ابری: ریز ندارد (قیمتش قیمتِ دوره است).
+    /// · ردیفی که با «طرح» آمده (قیمتِ پیکربندی ندارد): همان مبلغِ طرح، پایه است.
+    /// · ردیفِ پیکربندی‌شده: موتورِ قیمت با همان انتخاب‌ها دوباره اجزا را می‌دهد؛
+    ///   اگر با قیمت‌هایِ تازه سازگار نبود، مبلغِ ذخیره‌شده تنها «پایه» می‌شود تا
+    ///   هیچ‌وقت جمعِ اجزا از مبلغِ ردیف بیشتر/کمتر دیده نشود.
+    /// </para>
+    /// </summary>
+    private (decimal Base, decimal Users, decimal Companies, decimal Android, decimal Ios) BreakdownOf(
+        Product product, CartItem item, decimal unitPrice)
+    {
+        if (item.CloudMonths != 0)
+            return (0m, 0m, 0m, 0m, 0m);
+
+        if (item.ConfiguredUnitPriceToman is null)
+            return (unitPrice, 0m, 0m, 0m, 0m);
+
+        if (product.Category is null)
+            return (item.ConfiguredUnitPriceToman.Value, 0m, 0m, 0m, 0m);
+
+        try
+        {
+            var p = _pricing.Calculate(product, product.Category, new ModuleSelection
+            {
+                ProductId = product.Id,
+                Users = item.Users,
+                ExtraCompanies = item.ExtraCompanies,
+                IncludeAndroid = item.IncludeAndroid,
+                IncludeIos = item.IncludeIos
+            });
+
+            return (p.BaseToman, p.UsersToman, p.CompaniesToman, p.AndroidToman, p.IosToman);
+        }
+        catch (Exception)
+        {
+            return (item.ConfiguredUnitPriceToman.Value, 0m, 0m, 0m, 0m);
         }
     }
 
@@ -199,6 +377,57 @@ public sealed class CartService : ICartService
         return await BuildAsync(sessionKey, userId, items, discountCode, ct);
     }
 
+    /// <summary>
+    /// همان سه انتخابِ صفحهٔ نرم‌افزارها، این‌بار رویِ ردیفِ موجودِ سبد:
+    /// «رویِ ماژول بزنید تا انتخاب شود؛ بعد کاربر، شرکتِ اضافه و نسخه‌ها را
+    /// تنظیم کنید. پیش‌فرض، نسخهٔ دسکتاپ است.»
+    /// </summary>
+    public async Task<CartViewModel> UpdateLineConfigurationAsync(string? sessionKey, Guid? userId,
+        Guid itemId, CartLineConfigInput input, string? discountCode = null, CancellationToken ct = default)
+    {
+        var item = await _db.CartItems.FirstOrDefaultAsync(c => c.Id == itemId, ct)
+            ?? throw new NotFoundException("ردیفِ سبد", itemId);
+
+        EnsureOwner(item, sessionKey, userId);
+
+        /* اشتراکِ ابری پیکربندیِ کاربر/شرکت/موبایل ندارد؛ قیمتش ثابتِ دوره است.
+           برایِ عوض‌کردنِ دوره، ردیف را حذف و دورهٔ تازه را انتخاب کنید. */
+        if (item.CloudMonths != 0)
+            throw new BusinessRuleException(
+                "اشتراکِ ابری کاربر یا شرکتِ اضافه ندارد؛ برایِ تغییرِ دوره (ماهانه/سالانه) " +
+                "این قلم را حذف کنید و دورهٔ تازه را انتخاب کنید.",
+                "cloud_not_configurable");
+
+        var product = await _db.Products
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Plans.Any(pl => pl.Id == item.PlanId), ct)
+            ?? throw new NotFoundException("ماژول", item.PlanId);
+
+        var category = product.Category
+            ?? throw new BadRequestException("این ماژول به هیچ دسته‌ای وصل نیست.", "category_missing");
+
+        // اعتبارسنجی و قیمت، هر دو در همین یک فراخوانی (خطاهایش فارسی و روشن است).
+        var price = _pricing.Calculate(product, category, new ModuleSelection
+        {
+            ProductId = product.Id,
+            Users = input.Users,
+            ExtraCompanies = input.ExtraCompanies,
+            IncludeAndroid = input.IncludeAndroid,
+            IncludeIos = input.IncludeIos
+        });
+
+        item.Users = price.Users;
+        item.ExtraCompanies = price.ExtraCompanies;
+        item.IncludeAndroid = price.IncludeAndroid;
+        item.IncludeIos = price.IncludeIos;
+        item.ConfiguredUnitPriceToman = price.TotalToman;
+
+        await SaveCartAsync(sessionKey ?? item.SessionKey, userId, ct);
+
+        var items = await LoadItemsAsync(sessionKey, userId, ct);
+        return await BuildAsync(sessionKey, userId, items, discountCode, ct);
+    }
+
     public async Task<CartViewModel> RemoveAsync(string? sessionKey, Guid? userId, Guid itemId, CancellationToken ct = default)
     {
         var item = await _db.CartItems.FirstOrDefaultAsync(c => c.Id == itemId, ct)
@@ -231,13 +460,14 @@ public sealed class CartService : ICartService
         var discount = await ValidateDiscountAsync(code, remainder, ct);
 
         var discountToman = discount is null ? 0m : Money.Round(remainder * (discount.PercentOff / 100m));
-        var tax = await TaxAsync(remainder - discountToman, ct);
+        var taxable = remainder - discountToman + cart.InstallationFeeToman;
+        var tax = await TaxAsync(taxable, ct);
 
         return cart with
         {
             DiscountToman = discountToman,
             TaxToman = tax,
-            TotalToman = remainder - discountToman + tax,
+            TotalToman = taxable + tax,
             DiscountCode = discount?.Code
         };
     }
@@ -309,35 +539,53 @@ public sealed class CartService : ICartService
         {
             var product = i.Plan!.Product!;
 
-            // ردیفِ پیکربندی‌شده قیمتِ خودش را دارد؛ ردیفِ طرح‌محور از Plan.
-            var baseUnit = i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
+            /* قیمتِ واحد: دورهٔ ابری از خودِ محصول خوانده می‌شود (اگر مدیر
+               قیمت را عوض کرده باشد، سبد هم همان را نشان می‌دهد)؛ لوکال از
+               پیکربندی یا از طرحِ قیمت.                                    */
+            var baseUnit = i.CloudMonths != 0
+                ? CloudPricing.UnitPrice(product, i.CloudMonths)
+                : i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
+
+            if (i.CloudMonths != 0 && baseUnit <= 0)
+                baseUnit = i.ConfiguredUnitPriceToman ?? 0m;   // عکسِ لحظهٔ افزودن به سبد
 
             var quote = quotes.TryGetValue(product.Id, out var q) && q.HasDiscount
                 ? q
                 : CampaignQuote.None(baseUnit);
 
+            /* برچسبِ ابری در فیلدِ جدا (CloudLabel) می‌رود؛ خلاصهٔ پیکربندی فقط
+               برایِ ردیفِ لوکالِ قیمت‌گذاری‌شده پر می‌شود تا در سبد دوبار
+               تکرار نشود.                                                    */
             string? summary = null;
-            if (i.ConfiguredUnitPriceToman is not null)
+
+            if (i.CloudMonths == 0 && i.ConfiguredUnitPriceToman is not null)
             {
                 var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
                 if (i.ExtraCompanies > 0)
                     parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
-                if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+                if (i.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+                if (i.IncludeIos) parts.Add("نسخهٔ iOS");
                 summary = string.Join(" • ", parts);
             }
+
+            var breakdown = BreakdownOf(product, i, baseUnit);
 
             rows.Add(new CartItemViewModel(
                 i.Id, i.PlanId, i.Quantity, product.Id,
                 product.Name, product.Slug, i.Plan.Name,
                 i.Plan.Tier, i.Plan.BillingType, product.AccentColor,
                 quote.UnitPriceToman, quote.UnitPriceToman * i.Quantity,
-                i.Users, i.ExtraCompanies, i.IncludeMobile, summary,
+                i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, summary,
                 product.Category?.Icon,
                 product.Category?.Slug,
                 product.Category?.Name,
                 baseUnit, baseUnit * i.Quantity,
                 quote.PercentOff, quote.DiscountPerUnitToman * i.Quantity,
-                quote.Title, quote.EndsAt));
+                quote.Title, quote.EndsAt,
+                i.CloudMonths, CloudPricing.Label(i.CloudMonths),
+                Northwind.Core.Services.Catalog.Platforms.Names(product.Platforms),
+                breakdown.Base, breakdown.Users, breakdown.Companies,
+                breakdown.Android, breakdown.Ios));
         }
 
         var subtotal = rows.Sum(r => r.LineBaseTotalToman);
@@ -356,7 +604,15 @@ public sealed class CartService : ICartService
             discount = await ValidateDiscountAsync(discountCode, remainder, ct);
 
         var discountToman = discount is null ? 0m : Money.Round(remainder * (discount.PercentOff / 100m));
-        var tax = await TaxAsync(remainder - discountToman, ct);
+
+        /* هزینهٔ نصب و راه‌اندازی: یک‌بار بر فاکتور، فقط اگر ردیفِ لوکال باشد و
+           مدیر آن را روشن کرده باشد. مشمولِ مالیات است، پس پیش از Tax اضافه
+           می‌شود؛ ولی در Subtotal نمی‌آید تا جمعِ ردیف‌ها با جمعِ سبد بخوانَد. */
+        var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
+        var installationFee = CloudPricing.InstallationFee(settings, priced.Any(i => i.CloudMonths == 0));
+
+        var taxable = remainder - discountToman + installationFee;
+        var tax = await TaxAsync(taxable, ct);
 
         return new CartViewModel(
             CartIdFor(sessionKey, userId),
@@ -365,11 +621,13 @@ public sealed class CartService : ICartService
             subtotal,
             discountToman,
             tax,
-            remainder - discountToman + tax,
+            taxable + tax,
             discount?.Code,
             "IRT",
             campaignDiscount,
-            campaignTitle);
+            campaignTitle,
+            true,
+            installationFee);
     }
 
     private async Task<DiscountCode?> ValidateDiscountAsync(string code, decimal subtotal, CancellationToken ct)

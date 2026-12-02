@@ -15,11 +15,11 @@
         <p class="hero__sub">راهنماها را بخوانید، یا اگر پاسختان را نگرفتید یک تیکت باز کنید.</p>
 
         <div style="width:100%;max-width:520px;margin-top:var(--sp-3)">
-            <div class="input-group">
-                <span class="input-group__icon"><Icon Name="search" Size="16" /></span>
-                <input class="input" style="height:50px;border-radius:var(--r-lg)"
-                       placeholder="جست‌وجو در پرسش‌های پرتکرار…" @bind="q" @oninput="Filter" />
-            </div>
+            <SearchBox Size="lg"
+                       @bind-Value="q"
+                       @bind-Value:after="Filter"
+                       OnSubmit="Filter"
+                       AriaLabel="جست‌وجو در پرسش‌های پرتکرار" />
         </div>
     </div>
 </section>
@@ -109,16 +109,41 @@
 </section>
 
 @code {
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery(Name = "q")]
+    public string? InitialQuery { get; set; }
+
     private IReadOnlyList<FaqDto> all = Array.Empty<FaqDto>();
     private IReadOnlyList<FaqDto> filtered = Array.Empty<FaqDto>();
     private string q = "";
+    private string? lastInitialQuery;
     private string? open;
 
     protected override async Task OnInitializedAsync()
     {
         all = await Api.GetFaqsAsync();
-        filtered = all;
-        open = all.FirstOrDefault()?.Id;
+        lastInitialQuery = InitialQuery;
+        if (!string.IsNullOrWhiteSpace(InitialQuery))
+        {
+            q = InitialQuery;
+            Filter();
+            open = filtered.FirstOrDefault()?.Id;
+        }
+        else
+        {
+            filtered = all;
+            open = all.FirstOrDefault()?.Id;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (all.Count == 0 || string.Equals(InitialQuery, lastInitialQuery, StringComparison.Ordinal))
+            return;
+
+        lastInitialQuery = InitialQuery;
+        q = InitialQuery ?? "";
+        Filter();
+        open = filtered.FirstOrDefault()?.Id;
     }
 
     private void Filter()

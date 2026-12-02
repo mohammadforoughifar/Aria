@@ -44,12 +44,14 @@ public sealed record UserDto(
 /// <summary>قیمت‌هایِ امکاناتِ جانبیِ یک دسته — همان چیزی که مدیر در پنل می‌گذارد.</summary>
 public sealed record CategoryPricingDto(
     decimal PricePerUserToman, decimal PricePerExtraCompanyToman,
-    /// <summary>یک قیمت برایِ نسخهٔ موبایل — اندروید و iOS با هم.</summary>
-    decimal PriceMobileToman,
+    /// <summary>قیمتِ نسخهٔ اندروید (دورِ ۶۲: جدا از iOS).</summary>
+    decimal PriceAndroidToman,
+    /// <summary>قیمتِ نسخهٔ iOS.</summary>
+    decimal PriceIosToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
     bool AllowMultiCompany, bool AllowMobileAddons)
 {
-    public static readonly CategoryPricingDto Free = new(0, 0, 0, 1, 1, 50, 10, true, true);
+    public static readonly CategoryPricingDto Free = new(0, 0, 0, 0, 1, 1, 50, 10, true, true);
 }
 
 /// <summary>دستهٔ ماژول‌ها با قیمت‌گذاریِ امکاناتِ جانبی.</summary>
@@ -80,7 +82,9 @@ public sealed record ProductListItemDto(
     string? CategoryIcon = null,
     // تخفیفِ کمپین (مناسبت) رویِ قیمتِ پایه — صفر یعنی کمپینی رویِ این محصول نیست
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    // سکوهایِ محصول («Windows»، «Web»، «Android»، «Ios») — دورِ ۶۲
+    IReadOnlyList<string>? Platforms = null);
 
 public sealed record ProductDetailDto(
     string Id, string Slug, string Name, string Tagline, string Description,
@@ -96,7 +100,21 @@ public sealed record ProductDetailDto(
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
-    bool IsBundle = false, string? BundleDiscountMode = null);
+    bool IsBundle = false, string? BundleDiscountMode = null,
+    /* -------------------------- فروشِ ابری (دورِ ۵۶) -------------------------- */
+    bool CloudEnabled = false,
+    decimal CloudMonthlyPriceToman = 0,
+    decimal CloudAnnualPriceToman = 0,
+    /// <summary>
+    /// سکوهایِ محصول به نامِ لاتین، مثلِ <c>["Windows","Web"]</c>. یک محصول
+    /// می‌تواند چند سکو داشته باشد (دورِ ۵۸).
+    /// </summary>
+    IReadOnlyList<string>? Platforms = null)
+{
+    /// <summary>آیا این محصول گزینهٔ ابریِ قابلِ خرید دارد؟</summary>
+    public bool HasCloudOption => CloudEnabled
+        && (CloudMonthlyPriceToman > 0 || CloudAnnualPriceToman > 0);
+}
 
 /* ------------------------------- Commerce ------------------------------- */
 
@@ -104,12 +122,17 @@ public sealed record CartItemDto(
     string Id, string PlanId, int Quantity, string ProductId, string ProductName,
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
-    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? ConfigurationSummary = null,
     string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null,
     decimal BaseUnitPriceToman = 0, decimal LineBaseTotalToman = 0,
     int DiscountPercent = 0, decimal LineDiscountToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    int CloudMonths = 0, string? CloudLabel = null,
+    IReadOnlyList<string>? Platforms = null,
+    // ریزِ قیمتِ همین ردیف (دورِ ۶۳) — پیش از تخفیفِ کمپین
+    decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
+    decimal AndroidToman = 0, decimal IosToman = 0);
 
 /// <summary>
 /// سبد. Subtotal جمعِ قیمت‌هایِ پیش از تخفیف است؛ CampaignDiscountToman تخفیفِ
@@ -119,15 +142,17 @@ public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
     string? DiscountCode, string Currency,
-    decimal CampaignDiscountToman = 0, string? CampaignTitle = null);
+    decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
+    decimal InstallationFeeToman = 0);
 
 public sealed record OrderItemDto(
     string Id, string ProductId, string PlanId, string ProductName, string PlanName,
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
-    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? Configuration = null,
     decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,
-    decimal DiscountToman = 0, string? CampaignTitle = null);
+    decimal DiscountToman = 0, string? CampaignTitle = null,
+    int CloudMonths = 0);
 
 public sealed record OrderDto(
     string Id, string OrderNumber, string UserId, string? CustomerName, string? CustomerEmail,
@@ -135,7 +160,7 @@ public sealed record OrderDto(
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
     string? Notes, IReadOnlyList<OrderItemDto> Items, PaymentDto? Payment, InvoiceDto? Invoice,
-    decimal CampaignDiscountToman = 0);
+    decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0);
 
 public sealed record PaymentDto(
     string Id, string OrderId, string Provider, string Method, decimal AmountToman,
@@ -289,6 +314,8 @@ public sealed record SiteSettingsDto(
     string? LogoUrl = null,
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
     string SupportHours = "",
+    bool InstallationFeeEnabled = false,
+    decimal InstallationFeeToman = 0,
     /// <summary>محتوایِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageDto? About = null,
     /// <summary>فهرستِ نمایندگی‌ها؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
@@ -447,8 +474,8 @@ public sealed record DemoStatusInput(DemoRequestStatus Status);
 /// <summary>ریزِ محاسبهٔ قیمتِ یک ماژول (همه از سرور می‌آید).</summary>
 public sealed record ModulePriceDto(
     decimal BaseToman, decimal UsersToman, decimal CompaniesToman,
-    decimal MobileToman, decimal TotalToman,
-    int Users, int ExtraCompanies, bool IncludeMobile,
+    decimal AndroidToman, decimal IosToman, decimal TotalToman,
+    int Users, int ExtraCompanies, bool IncludeAndroid, bool IncludeIos,
     int IncludedUsers, int IncludedCompanies);
 
 /// <summary>یک ردیفِ قیمت‌گذاری‌شده: کدام ماژول، با چه پیکربندی و چه مبلغی.</summary>
@@ -468,8 +495,17 @@ public sealed class ModuleSelectionDto
     public int Users { get; set; } = 1;
     public int ExtraCompanies { get; set; }
 
-    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
-    public bool IncludeMobile { get; set; }
+    /// <summary>نسخهٔ اندروید (قیمتِ جدا).</summary>
+    public bool IncludeAndroid { get; set; }
+
+    /// <summary>نسخهٔ iOS (قیمتِ جدا).</summary>
+    public bool IncludeIos { get; set; }
+
+    /// <summary>
+    /// خریدِ ابری: ۰ = نصبِ لوکال (پیش‌فرض)، ۱ = اشتراکِ ماهانه، ۱۲ = سالانه.
+    /// قیمت را سرور از خودِ محصول می‌خواند، نه از این‌جا.
+    /// </summary>
+    public int CloudMonths { get; set; }
 }
 
 /* --------------------- نصب و راه‌اندازی (دورِ ۱۷) ---------------------
@@ -546,7 +582,8 @@ public sealed class ManualOrderLineDto
     public int Quantity { get; set; } = 1;
     public int Users { get; set; } = 1;
     public int ExtraCompanies { get; set; }
-    public bool IncludeMobile { get; set; }
+    public bool IncludeAndroid { get; set; }
+    public bool IncludeIos { get; set; }
     /// <summary>null یعنی «با موتورِ قیمتِ سایت حساب کن».</summary>
     public decimal? UnitPriceToman { get; set; }
 }

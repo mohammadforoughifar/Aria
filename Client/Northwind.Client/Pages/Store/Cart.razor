@@ -1,5 +1,6 @@
 @page "/cart"
 @inject Services.CartState CartState
+@inject Services.IStoreApi Api
 @inject Services.ToastService Toast
 @inject NavigationManager Nav
 @implements IDisposable
@@ -57,86 +58,247 @@
     else
     {
         <div class="checkout-grid">
-            <!-- ===== Lines ===== -->
-            <div class="card card--pad">
+            <!-- ===== اقلام ===== -->
+            <div class="stack-4">
+                @* دورِ ۶۳: هر قلم مثلِ کارتِ صفحهٔ نرم‌افزارهاست — همان‌جا کاربر،
+                   شرکتِ اضافه و نسخه‌ها تنظیم می‌شوند و ریزِ قیمت دیده می‌شود.
+                   هر تغییر بی‌درنگ از سرور قیمت می‌گیرد، پس عددِ ردیف و عددِ
+                   جمعِ سبد همیشه یکی است.                                        *@
                 @foreach (var item in CartState.Cart.Items)
                 {
-                    <div class="cart-line">
-                        <span class="prod-card__icon" style="background:@(item.AccentColor)1a;color:@item.AccentColor">
-                            <CategoryIcon @key="@($"cart:{item.Id}:{item.CategoryIcon}:{item.CategorySlug}")"
-                                          Icon="@item.CategoryIcon"
-                                          FallbackSlug="@item.CategorySlug"
-                                          Size="38"
-                                          LinearSize="18"
-                                          Alt="@(item.CategoryName ?? item.ProductName)" />
-                        </span>
+                    var draft = DraftOf(item);
+                    var pricing = PricingOf(item);
+                    var isCloud = item.CloudMonths != 0;
+                    var busyLine = saving.Contains(item.Id);
 
-                        <div class="grow" style="min-width:0">
-                            <a class="heavy" href="/products/@item.ProductSlug" style="color:var(--ink-900)">@item.ProductName</a>
-                            <div class="row-2" style="margin-top:4px;flex-wrap:wrap">
-                                <StatusBadge Status="@item.Tier.ToString()" Kind="tier" Small="true" />
-                                <StatusBadge Status="@item.BillingType.ToString()" Kind="billing" Small="true" />
-                                <span class="tiny muted">@item.PlanName</span>
+                    <article class="card card--pad cart-item" @key="item.Id">
+                        <header class="cart-item__head">
+                            <span class="prod-card__icon" style="background:@(item.AccentColor)1a;color:@item.AccentColor">
+                                <CategoryIcon @key="@($"cart:{item.Id}:{item.CategoryIcon}:{item.CategorySlug}")"
+                                              Icon="@item.CategoryIcon"
+                                              FallbackSlug="@item.CategorySlug"
+                                              Size="38"
+                                              LinearSize="18"
+                                              Alt="@(item.CategoryName ?? item.ProductName)" />
+                            </span>
+
+                            <div class="grow" style="min-width:0">
+                                <a class="heavy" href="/products/@item.ProductSlug" style="color:var(--ink-900)">@item.ProductName</a>
+                                <div class="row-2" style="margin-top:4px;flex-wrap:wrap">
+                                    <StatusBadge Status="@item.Tier.ToString()" Kind="tier" Small="true" />
+                                    <StatusBadge Status="@item.BillingType.ToString()" Kind="billing" Small="true" />
+                                    <span class="tiny muted">@item.PlanName</span>
+                                </div>
+
+                                @* تخفیفِ کمپین: مشتری باید ببیند این ردیف با چند درصد و از کدام مناسبت است *@
+                                @if (item.DiscountPercent > 0)
+                                {
+                                    <div style="margin-top:6px">
+                                        <span class="disc-tag">
+                                            <Icon Name="percent" Size="11" />
+                                            @(string.IsNullOrWhiteSpace(item.CampaignTitle) ? "تخفیفِ مناسبتی" : item.CampaignTitle)
+                                            · @Helpers.Fa.Percent(item.DiscountPercent)
+                                            @if (item.CampaignEndsAt is { } lineEnds)
+                                            {
+                                                <span>— تا @Helpers.Fa.Date(lineEnds)</span>
+                                            }
+                                        </span>
+                                    </div>
+                                }
+
+                                @* نسخهٔ ابری (دورِ ۵۶): ردیف‌هایِ اشتراکی برچسبِ دوره می‌گیرند. *@
+                                @if (!string.IsNullOrWhiteSpace(item.CloudLabel))
+                                {
+                                    <div class="config-pill" style="margin-top:6px">
+                                        <Icon Name="server" Size="12" />
+                                        <span>@item.CloudLabel</span>
+                                    </div>
+                                }
                             </div>
 
-                            @* تخفیفِ کمپین: مشتری باید ببیند این ردیف با چند درصد و از کدام مناسبت است *@
-                            @if (item.DiscountPercent > 0)
+                            <div class="cart-line__price">
+                                @if (item.LineBaseTotalToman > item.LineTotalToman)
+                                {
+                                    <div class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(item.LineBaseTotalToman)</div>
+                                }
+                                <div class="heavy num">@Helpers.Fa.Money(item.LineTotalToman)</div>
+                                @if (item.Quantity > 1)
+                                {
+                                    <div class="tiny muted num">@Helpers.Fa.Money(item.UnitPriceToman) هر واحد</div>
+                                }
+                            </div>
+
+                            <div class="cart-line__actions">
+                                <button class="icon-btn" @onclick="() => Remove(item.Id)" title="حذف"
+                                        aria-label="حذفِ قلم" disabled="@CartState.IsBusy">
+                                    <Icon Name="trash" Size="16" />
+                                </button>
+                            </div>
+                        </header>
+
+                        <div class="config" style="margin-top:var(--sp-3)">
+                            @* تعداد *@
+                            <div class="config__row">
+                                <div>
+                                    <b class="small">تعداد</b>
+                                    <div class="tiny muted">چند نسخهٔ همین پیکربندی می‌خواهید.</div>
+                                </div>
+                                <div class="stepper">
+                                    <button class="stepper__btn" type="button"
+                                            disabled="@(item.Quantity <= 1 || CartState.IsBusy)"
+                                            @onclick="() => SetQty(item.Id, item.Quantity - 1)" aria-label="کاهش">−</button>
+                                    <span class="stepper__value num">@Helpers.Fa.Num(item.Quantity)</span>
+                                    <button class="stepper__btn" type="button"
+                                            disabled="@(item.Quantity >= 99 || CartState.IsBusy)"
+                                            @onclick="() => SetQty(item.Id, item.Quantity + 1)" aria-label="افزایش">+</button>
+                                </div>
+                            </div>
+
+                            @if (!isCloud)
                             {
-                                <div style="margin-top:6px">
-                                    <span class="disc-tag">
-                                        <Icon Name="percent" Size="11" />
-                                        @(string.IsNullOrWhiteSpace(item.CampaignTitle) ? "تخفیفِ مناسبتی" : item.CampaignTitle)
-                                        · @Helpers.Fa.Percent(item.DiscountPercent)
-                                        @if (item.CampaignEndsAt is { } lineEnds)
+                                @* کاربر *@
+                                <div class="config__row">
+                                    <div>
+                                        <b class="small">تعدادِ کاربر</b>
+                                        <div class="tiny muted">
+                                            هر کاربرِ اضافه <span class="num">@Helpers.Fa.Money(pricing.PricePerUserToman)</span>
+                                            @if (pricing.UsersIncluded > 1)
+                                            {
+                                                <text> · @Helpers.Fa.Num(pricing.UsersIncluded) کاربر شاملِ قیمتِ پایه</text>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="stepper">
+                                        <button class="stepper__btn" type="button"
+                                                disabled="@(busyLine || draft.Users <= Math.Max(1, pricing.UsersIncluded))"
+                                                @onclick="() => StepUsersAsync(item, -1)" aria-label="کاهشِ کاربر">−</button>
+                                        <span class="stepper__value num">@Helpers.Fa.Num(draft.Users)</span>
+                                        <button class="stepper__btn" type="button"
+                                                disabled="@(busyLine || draft.Users >= Math.Max(Math.Max(1, pricing.UsersIncluded), pricing.MaxUsers))"
+                                                @onclick="() => StepUsersAsync(item, +1)" aria-label="افزایشِ کاربر">+</button>
+                                    </div>
+                                </div>
+
+                                @* شرکت *@
+                                <div class="config__row">
+                                    <div>
+                                        <b class="small">شرکتِ اضافه</b>
+                                        <div class="tiny muted">
+                                            @if (!pricing.AllowMultiCompany)
+                                            {
+                                                <text>نسخهٔ چندشرکتی برایِ این دسته فعال نیست.</text>
+                                            }
+                                            else
+                                            {
+                                                <text>
+                                                    هر شرکتِ اضافه <span class="num">@Helpers.Fa.Money(pricing.PricePerExtraCompanyToman)</span>
+                                                    — هر شرکت همان @Helpers.Fa.Num(draft.Users) کاربر را دارد
+                                                </text>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="stepper">
+                                        <button class="stepper__btn" type="button"
+                                                disabled="@(busyLine || draft.Companies <= 0 || !pricing.AllowMultiCompany)"
+                                                @onclick="() => StepCompaniesAsync(item, -1)" aria-label="کاهشِ شرکت">−</button>
+                                        <span class="stepper__value num">@Helpers.Fa.Num(draft.Companies)</span>
+                                        <button class="stepper__btn" type="button"
+                                                disabled="@(busyLine || !pricing.AllowMultiCompany || draft.Companies >= Math.Max(0, pricing.MaxExtraCompanies))"
+                                                @onclick="() => StepCompaniesAsync(item, +1)" aria-label="افزایشِ شرکت">+</button>
+                                    </div>
+                                </div>
+
+                                @* نسخه‌ها *@
+                                <div class="config__row">
+                                    <div>
+                                        <b class="small">نسخه‌ها</b>
+                                        <div class="tiny muted">
+                                            @if (!pricing.AllowMobileAddons)
+                                            {
+                                                <text>نسخهٔ موبایل برایِ این دسته فروخته نمی‌شود.</text>
+                                            }
+                                            else if (!PlatformAvailable(item, "Android") && !PlatformAvailable(item, "Ios"))
+                                            {
+                                                <text>این محصول نسخهٔ موبایل ندارد.</text>
+                                            }
+                                            else
+                                            {
+                                                <text>دسکتاپ همیشه شامل است؛ اندروید و iOS هر کدام افزونهٔ جدا.</text>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="row-2" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                                        <span class="toggle-chip is-on is-locked">
+                                            <Icon Name="monitor" Size="13" /> دسکتاپ
+                                        </span>
+
+                                        @if (PlatformAvailable(item, "Android"))
                                         {
-                                            <span>— تا @Helpers.Fa.Date(lineEnds)</span>
+                                            <button class="toggle-chip @(draft.Android ? "is-on" : "")"
+                                                    type="button" disabled="@busyLine"
+                                                    aria-pressed="@(draft.Android ? "true" : "false")"
+                                                    @onclick='() => TogglePlatformAsync(item, "Android")'>
+                                                <Icon Name="phone" Size="13" /> اندروید
+                                                <span class="num">@MobileAmount(pricing.PriceAndroidToman)</span>
+                                            </button>
                                         }
-                                    </span>
+
+                                        @if (PlatformAvailable(item, "Ios"))
+                                        {
+                                            <button class="toggle-chip @(draft.Ios ? "is-on" : "")"
+                                                    type="button" disabled="@busyLine"
+                                                    aria-pressed="@(draft.Ios ? "true" : "false")"
+                                                    @onclick='() => TogglePlatformAsync(item, "Ios")'>
+                                                <Icon Name="phone" Size="13" /> iOS
+                                                <span class="num">@MobileAmount(pricing.PriceIosToman)</span>
+                                            </button>
+                                        }
+                                    </div>
                                 </div>
                             }
 
-                            @* پیکربندیِ انتخابیِ مشتری رویِ صفحهٔ نرم‌افزارها *@
-                            @if (!string.IsNullOrWhiteSpace(item.ConfigurationSummary))
+                            @* ریزِ قیمت — همه از سرور، همان اجزایِ مبلغِ واحد *@
+                            <div class="config__breakdown">
+                                @if (!isCloud)
+                                {
+                                    <span>پایهٔ ماژول <b class="num">@Helpers.Fa.Money(item.BaseToman)</b></span>
+                                    <span>کاربران <b class="num">@Helpers.Fa.Money(item.UsersToman)</b></span>
+                                    <span>شرکت‌ها <b class="num">@Helpers.Fa.Money(item.CompaniesToman)</b></span>
+                                    @if (item.AndroidToman > 0)
+                                    {
+                                        <span>اندروید <b class="num">@Helpers.Fa.Money(item.AndroidToman)</b></span>
+                                    }
+                                    @if (item.IosToman > 0)
+                                    {
+                                        <span>iOS <b class="num">@Helpers.Fa.Money(item.IosToman)</b></span>
+                                    }
+                                    @if (item.Quantity > 1)
+                                    {
+                                        <span>مبلغِ واحد <b class="num">@Helpers.Fa.Money(item.UnitPriceToman)</b></span>
+                                    }
+                                }
+                                <span>جمعِ این قلم <b class="num">@Helpers.Fa.Money(item.LineTotalToman)</b></span>
+                            </div>
+
+                            @if (busyLine)
                             {
-                                <div class="config-pill" style="margin-top:6px">
-                                    <Icon Name="sliders" Size="12" />
-                                    <span>@item.ConfigurationSummary</span>
-                                </div>
-                                <div class="tiny muted num" style="margin-top:4px">
-                                    واحد: @Helpers.Fa.Money(item.UnitPriceToman)
+                                <div class="tiny muted row-2" style="gap:6px" aria-live="polite">
+                                    <span class="btn__spinner"></span> <span>قیمت به‌روز می‌شود…</span>
                                 </div>
                             }
-                        </div>
 
-                        <div class="qty">
-                            <button @onclick="() => SetQty(item.Id, item.Quantity - 1)"
-                                    disabled="@(item.Quantity <= 1 || CartState.IsBusy)" aria-label="کاهش">
-                                <Icon Name="minus" Size="14" />
-                            </button>
-                            <span class="qty__value num">@Helpers.Fa.Num(item.Quantity)</span>
-                            <button @onclick="() => SetQty(item.Id, item.Quantity + 1)"
-                                    disabled="@(item.Quantity >= 99 || CartState.IsBusy)" aria-label="افزایش">
-                                <Icon Name="plus" Size="14" />
-                            </button>
-                        </div>
-
-                        <div style="min-width:120px;text-align:left">
-                            @if (item.DiscountPercent > 0 && item.LineBaseTotalToman > item.LineTotalToman)
+                            @if (lineErrors.TryGetValue(item.Id, out var lineError))
                             {
-                                <div class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(item.LineBaseTotalToman)</div>
+                                <div class="alert alert--warn" role="alert" style="margin:0">
+                                    <Icon Name="alert" Size="15" /> <span>@lineError</span>
+                                </div>
                             }
-                            <div class="heavy num">@Helpers.Fa.Money(item.LineTotalToman)</div>
-                            <div class="tiny muted num">@Helpers.Fa.Money(item.UnitPriceToman) هر واحد</div>
                         </div>
-
-                        <button class="icon-btn" @onclick="() => Remove(item.Id)" title="حذف" disabled="@CartState.IsBusy">
-                            <Icon Name="trash" Size="16" />
-                        </button>
-                    </div>
+                    </article>
                 }
             </div>
 
-            <!-- ===== Summary ===== -->
+            <!-- ===== خلاصه ===== -->
             <aside class="summary stack-4">
                 <div class="card card--pad">
                     <h2 style="font-size:var(--fs-md);margin-bottom:var(--sp-3)">خلاصهٔ سفارش</h2>
@@ -165,6 +327,18 @@
                         <div class="summary__row" style="color:var(--ok-600)">
                             <span>کدِ تخفیف (@CartState.Cart.DiscountCode)</span>
                             <span class="num">−@Helpers.Fa.Money(CartState.Cart.DiscountToman)</span>
+                        </div>
+                    }
+
+                    @* هزینهٔ نصبِ نسخهٔ لوکال — یک‌بار بر فاکتور (دورِ ۵۶). *@
+                    @if (CartState.Cart.InstallationFeeToman > 0)
+                    {
+                        <div class="summary__row">
+                            <span>
+                                هزینهٔ نصب و راه‌اندازی
+                                <span class="tiny muted">(نسخهٔ لوکال)</span>
+                            </span>
+                            <span class="num">@Helpers.Fa.Money(CartState.Cart.InstallationFeeToman)</span>
                         </div>
                     }
 
@@ -233,7 +407,168 @@
     private string code = "";
     private string? discountError;
 
-    protected override void OnInitialized() => CartState.OnChange += StateHasChanged;
+    /* ------------- پیکربندیِ درون‌خطیِ هر قلم (دورِ ۶۳) -------------
+       هر ردیف پیش‌نویسِ خودش را دارد؛ هر تغییر همان لحظه از سرور قیمت
+       می‌گیرد و سبدِ تازه می‌آید، پس ریزِ قیمت، مبلغِ ردیف و جمعِ سبد
+       همیشه از یک منبع می‌آیند.                                        */
+
+    private sealed class LineDraft
+    {
+        public int Users = 1;
+        public int Companies;
+        public bool Android;
+        public bool Ios;
+    }
+
+    private IReadOnlyList<CategoryDto> categories = Array.Empty<CategoryDto>();
+    private readonly Dictionary<string, LineDraft> drafts = new();
+    private readonly Dictionary<string, string> lineErrors = new();
+    private readonly Dictionary<string, int> versions = new();
+    private readonly HashSet<string> saving = new();
+
+    protected override void OnInitialized() => CartState.OnChange += OnCartChanged;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // قیمت‌هایِ امکاناتِ جانبی (کاربر/شرکت/اندروید/iOS) از دسته می‌آید.
+        try { categories = await Api.GetCategoriesAsync(); }
+        catch { categories = Array.Empty<CategoryDto>(); }
+    }
+
+    private void OnCartChanged()
+    {
+        // ردیف‌هایِ حذف‌شده نباید پیش‌نویسِ کهنه نگه دارند.
+        var alive = CartState.Cart?.Items.Select(i => i.Id).ToHashSet() ?? new HashSet<string>();
+        foreach (var stale in drafts.Keys.Where(k => !alive.Contains(k)).ToList())
+        {
+            drafts.Remove(stale);
+            lineErrors.Remove(stale);
+            saving.Remove(stale);
+            versions.Remove(stale);
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private CategoryPricingDto PricingOf(CartItemDto item)
+        => categories.FirstOrDefault(c => c.Slug == item.CategorySlug)?.Pricing ?? CategoryPricingDto.Free;
+
+    private LineDraft DraftOf(CartItemDto item)
+    {
+        if (drafts.TryGetValue(item.Id, out var existing)) return existing;
+
+        var draft = new LineDraft
+        {
+            Users = Math.Max(1, item.Users),
+            Companies = Math.Max(0, item.ExtraCompanies),
+            Android = item.IncludeAndroid,
+            Ios = item.IncludeIos
+        };
+
+        drafts[item.Id] = draft;
+        return draft;
+    }
+
+    /// <summary>
+    /// آیا این سکو برایِ همین ردیف قابلِ انتخاب است؟ اگر سکوهایِ محصول نامعلوم
+    /// باشد (کلاینتِ قدیمی یا دادهٔ نمایشی) هر دو باز می‌مانند تا چیزی پنهان نشود.
+    /// </summary>
+    private bool PlatformAvailable(CartItemDto item, string platform)
+    {
+        if (!PricingOf(item).AllowMobileAddons) return false;
+
+        var platforms = item.Platforms;
+        return platforms is not { Count: > 0 } || platforms.Contains(platform);
+    }
+
+    private static string MobileAmount(decimal amount)
+        => amount > 0 ? $"+{Helpers.Fa.Money(amount)}" : "رایگان";
+
+    private async Task StepUsersAsync(CartItemDto item, int delta)
+    {
+        var pricing = PricingOf(item);
+        var min = Math.Max(1, pricing.UsersIncluded);
+        var max = Math.Max(min, pricing.MaxUsers);
+
+        var draft = DraftOf(item);
+        var next = Math.Clamp(draft.Users + delta, min, max);
+        if (next == draft.Users) return;
+
+        draft.Users = next;
+        await PersistAsync(item);
+    }
+
+    private async Task StepCompaniesAsync(CartItemDto item, int delta)
+    {
+        var pricing = PricingOf(item);
+        if (!pricing.AllowMultiCompany) return;
+
+        var draft = DraftOf(item);
+        var next = Math.Clamp(draft.Companies + delta, 0, Math.Max(0, pricing.MaxExtraCompanies));
+        if (next == draft.Companies) return;
+
+        draft.Companies = next;
+        await PersistAsync(item);
+    }
+
+    private async Task TogglePlatformAsync(CartItemDto item, string platform)
+    {
+        var draft = DraftOf(item);
+        if (platform == "Android") draft.Android = !draft.Android;
+        else draft.Ios = !draft.Ios;
+
+        await PersistAsync(item);
+    }
+
+    /// <summary>
+    /// تغییرِ پیش‌نویس را به سرور می‌فرستد. اگر کاربر پیش از پاسخ تغییرِ تازه‌ای
+    /// بدهد، پاسخِ قدیمی رویِ پیش‌نویسِ تازه نمی‌نشیند (نسخه‌شماریِ ساده).
+    /// </summary>
+    private async Task PersistAsync(CartItemDto item)
+    {
+        var version = versions.TryGetValue(item.Id, out var v) ? v + 1 : 1;
+        versions[item.Id] = version;
+
+        saving.Add(item.Id);
+        lineErrors.Remove(item.Id);
+        StateHasChanged();
+
+        var draft = DraftOf(item);
+        var ok = await CartState.UpdateConfigurationAsync(item.Id, new ModuleSelectionDto
+        {
+            ProductId = item.ProductId,
+            Users = draft.Users,
+            ExtraCompanies = draft.Companies,
+            IncludeAndroid = draft.Android,
+            IncludeIos = draft.Ios
+        });
+
+        // پاسخِ کهنه: تغییرِ تازه‌تری در راه است، پس دست نمی‌زنیم.
+        if (versions.TryGetValue(item.Id, out var current) && current != version) return;
+
+        saving.Remove(item.Id);
+
+        var fresh = CartState.Cart?.Items.FirstOrDefault(x => x.Id == item.Id);
+
+        if (!ok)
+        {
+            lineErrors[item.Id] = CartState.Error ?? "ذخیرهٔ این تغییر انجام نشد؛ دوباره تلاش کنید.";
+        }
+
+        // مقدارِ نهاییِ سرور ملاک است — حتی وقتی خودش عدد را محدود کرده باشد.
+        if (fresh is not null)
+        {
+            drafts[item.Id] = new LineDraft
+            {
+                Users = Math.Max(1, fresh.Users),
+                Companies = Math.Max(0, fresh.ExtraCompanies),
+                Android = fresh.IncludeAndroid,
+                Ios = fresh.IncludeIos
+            };
+        }
+
+        StateHasChanged();
+    }
 
     private Task Retry() => CartState.RefreshAsync();
 
@@ -274,5 +609,5 @@
         code = "";
     }
 
-    public void Dispose() => CartState.OnChange -= StateHasChanged;
+    public void Dispose() => CartState.OnChange -= OnCartChanged;
 }

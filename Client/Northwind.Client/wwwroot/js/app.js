@@ -135,6 +135,47 @@ window.nw = {
     apply();
     window.addEventListener('scroll', apply, { passive: true });
   },
+
+  /* بستنِ پاپ‌آپ با کلیک یا انتقالِ فوکوس به بیرون از ظرفِ هدف */
+  _outsideSeq: 0,
+  _outsideMap: {},
+  registerClickOutside: (rootEl, dotNetRef, methodName) => {
+    try {
+      if (!rootEl || !dotNetRef) return 0;
+      const id = ++window.nw._outsideSeq;
+      const check = (ev) => {
+        try {
+          const target = ev && ev.target;
+          if (!rootEl || !rootEl.isConnected) return;
+          if (target && rootEl.contains(target)) return;
+          dotNetRef.invokeMethodAsync(methodName).catch(() => { });
+        } catch (e) { }
+      };
+      document.addEventListener('pointerdown', check, { passive: true });
+      document.addEventListener('focusin', check, { passive: true });
+      window.nw._outsideMap[id] = check;
+      return id;
+    } catch (e) { return 0; }
+  },
+  unregisterClickOutside: (id) => {
+    try {
+      const fn = window.nw._outsideMap && window.nw._outsideMap[id];
+      if (!fn) return;
+      document.removeEventListener('pointerdown', fn);
+      document.removeEventListener('focusin', fn);
+      delete window.nw._outsideMap[id];
+    } catch (e) { }
+  },
+
+  scrollActiveIntoView: (containerEl, selector) => {
+    try {
+      if (!containerEl) return;
+      const active = containerEl.querySelector(selector || '.is-active');
+      if (active && active.scrollIntoView) {
+        active.scrollIntoView({ block: 'nearest' });
+      }
+    } catch (e) { }
+  },
 };
 
 /* --------------------------------------------------------------------------

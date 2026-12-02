@@ -28,12 +28,21 @@ public class CartItem : EntityBase
     /// <summary>تعدادِ شرکتِ اضافه بر شرکتِ اصلی.</summary>
     public int ExtraCompanies { get; set; }
 
-    /// <summary>نسخهٔ موبایل (اندروید + iOS) با یک قیمت.</summary>
-    public bool IncludeMobile { get; set; }
+    /// <summary>نسخهٔ اندروید در این قلم خریداری شده است؟ (قیمتِ جدا)</summary>
+    public bool IncludeAndroid { get; set; }
+
+    /// <summary>نسخهٔ iOS در این قلم خریداری شده است؟ (قیمتِ جدا)</summary>
+    public bool IncludeIos { get; set; }
 
     /// <summary>
     /// قیمتِ واحدِ محاسبه‌شده برایِ همین پیکربندی. اگر خالی باشد، ردیف از مسیرِ
     /// قدیمیِ طرح‌هایِ قیمت آمده و قیمتش از <c>Plan.PriceToman</c> خوانده می‌شود.
     /// </summary>
     public decimal? ConfiguredUnitPriceToman { get; set; }
+
+    /// <summary>
+    /// دورهٔ خریدِ ابری به ماه: ۰ = نصبِ لوکال (پیش‌فرض)، ۱ = اشتراکِ ماهانه،
+    /// ۱۲ = اشتراکِ سالانه. هر مقدارِ دیگری نامعتبر است و در سرویس رد می‌شود.
+    /// </summary>
+    public int CloudMonths { get; set; }
 }

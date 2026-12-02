@@ -26,7 +26,7 @@ public sealed record V1Category(
 
 public sealed record V1CategoryPricing(
     decimal PricePerUserToman, decimal PricePerExtraCompanyToman,
-    decimal PriceMobileToman,
+    decimal PriceAndroidToman, decimal PriceIosToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
     bool AllowMultiCompany, bool AllowMobileAddons);
 
@@ -50,7 +50,8 @@ public sealed record V1ProductListItem(
     DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    IReadOnlyList<string>? Platforms = null);
 
 public sealed record V1ProductDetail(
     Guid Id, string Slug, string Name, string Tagline, string Description,
@@ -65,7 +66,9 @@ public sealed record V1ProductDetail(
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
-    bool IsBundle = false, string? BundleDiscountMode = null);
+    bool IsBundle = false, string? BundleDiscountMode = null,
+    bool CloudEnabled = false, decimal CloudMonthlyPriceToman = 0, decimal CloudAnnualPriceToman = 0,
+    IReadOnlyList<string>? Platforms = null);
 
 /* -------------------------------- سبد -------------------------------- */
 
@@ -73,18 +76,23 @@ public sealed record V1CartItem(
     Guid Id, Guid PlanId, int Quantity, Guid ProductId, string ProductName,
     string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
-    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? ConfigurationSummary = null,
     string? CategoryIcon = null, string? CategorySlug = null, string? CategoryName = null,
     decimal BaseUnitPriceToman = 0, decimal LineBaseTotalToman = 0,
     int DiscountPercent = 0, decimal LineDiscountToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    int CloudMonths = 0, string? CloudLabel = null,
+    IReadOnlyList<string>? Platforms = null,
+    decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
+    decimal AndroidToman = 0, decimal IosToman = 0);
 
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
     string? DiscountCode, string Currency,
-    decimal CampaignDiscountToman = 0, string? CampaignTitle = null);
+    decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
+    decimal InstallationFeeToman = 0);
 
 public sealed record V1Payment(
     Guid Id, Guid OrderId, string Provider, string Method, decimal AmountToman,
@@ -92,15 +100,17 @@ public sealed record V1Payment(
 
 public sealed record V1Invoice(
     Guid Id, string InvoiceNumber, Guid OrderId, InvoiceStatus Status,
-    DateTime IssuedAt, DateTime? DueAt, decimal TotalToman, decimal TaxToman);
+    DateTime IssuedAt, DateTime? DueAt, decimal TotalToman, decimal TaxToman,
+    /// <summary>سفارشِ کاملِ پشتِ فاکتور — فقط در جزئیات پر می‌شود (اقلام + هزینهٔ نصب).</summary>
+    V1Order? Order = null);
 
 public sealed record V1OrderItem(
     Guid Id, Guid ProductId, Guid PlanId, string ProductName, string PlanName,
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
-    int Users = 1, int ExtraCompanies = 0, bool IncludeMobile = false,
+    int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? Configuration = null,
     decimal UnitPriceBeforeDiscountToman = 0, int DiscountPercent = 0,
-    decimal DiscountToman = 0, string? CampaignTitle = null);
+    decimal DiscountToman = 0, string? CampaignTitle = null, int CloudMonths = 0);
 
 public sealed record V1Order(
     Guid Id, string OrderNumber, Guid UserId, string? CustomerName, string? CustomerEmail,
@@ -108,7 +118,7 @@ public sealed record V1Order(
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
     string? Notes, IReadOnlyList<V1OrderItem> Items, V1Payment? Payment, V1Invoice? Invoice,
-    decimal CampaignDiscountToman = 0);
+    decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0);
 
 public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, string? Message);
 
@@ -117,9 +127,9 @@ public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, stri
 public sealed record V1Settings(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
-    bool MaintenanceMode, string Announcement, string? LogoUrl = null,
-    string SupportHours = "", AboutPageDto? About = null,
-    IReadOnlyList<AgencyDto>? Agencies = null);
+    bool MaintenanceMode, string Announcement, string? LogoUrl = null, string SupportHours = "",
+    bool InstallationFeeEnabled = false, decimal InstallationFeeToman = 0,
+    AboutPageDto? About = null, IReadOnlyList<AgencyDto>? Agencies = null);
 
 public sealed record V1Testimonial(
     Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating,
@@ -326,8 +336,8 @@ public sealed class V1DatabaseCounts
 
 public sealed record V1ModulePrice(
     decimal BaseToman, decimal UsersToman, decimal CompaniesToman,
-    decimal MobileToman, decimal TotalToman,
-    int Users, int ExtraCompanies, bool IncludeMobile,
+    decimal AndroidToman, decimal IosToman, decimal TotalToman,
+    int Users, int ExtraCompanies, bool IncludeAndroid, bool IncludeIos,
     int IncludedUsers, int IncludedCompanies);
 
 public sealed record V1ModuleQuoteLine(

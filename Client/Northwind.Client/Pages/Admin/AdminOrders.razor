@@ -18,10 +18,10 @@
 </div>
 
 <div class="toolbar">
-    <div class="search" style="flex:1;max-width:320px">
-        <span class="search__icon"><Icon Name="search" Size="16" /></span>
-        <input class="input" placeholder="شمارهٔ سفارش یا نام مشتری…" @bind="search" @bind:event="oninput" @onkeyup="OnSearch" />
-    </div>
+    <SearchBox Style="flex:1;max-width:320px"
+               @bind-Value="search"
+               OnSubmit="@(() => Go(1))"
+               AriaLabel="شمارهٔ سفارش یا نام مشتری" />
     <Segmented TValue="string" Size="sm" Items="@statusTabs" Value="@status" ValueChanged="OnStatusChanged" />
 </div>
 
@@ -257,10 +257,23 @@
 
                             <div class="between" style="margin-top:var(--sp-2);gap:var(--sp-3)">
                                 <label class="switch">
-                                    <input type="checkbox" @bind="line.IncludeMobile" />
+                                    <input type="checkbox" @bind="line.IncludeAndroid" />
                                     <span class="switch__track"></span>
                                 </label>
-                                <div style="flex:1;font-size:var(--fs-sm)">نسخهٔ موبایل (یک قیمت برای اندروید و iOS)</div>
+                                <div style="flex:1;font-size:var(--fs-sm)">نسخهٔ اندروید (قیمتِ دسته)</div>
+                                @if (manual.Items.Count > 1)
+                                {
+                                    <button class="btn btn--ghost btn--xs" style="color:var(--danger-600)"
+                                            @onclick="() => manual.Items.Remove(line)">حذف</button>
+                                }
+                            </div>
+
+                            <div class="between" style="margin-top:var(--sp-2);gap:var(--sp-3)">
+                                <label class="switch">
+                                    <input type="checkbox" @bind="line.IncludeIos" />
+                                    <span class="switch__track"></span>
+                                </label>
+                                <div style="flex:1;font-size:var(--fs-sm)">نسخهٔ iOS (قیمتِ دسته)</div>
                                 @if (manual.Items.Count > 1)
                                 {
                                     <button class="btn btn--ghost btn--xs" style="color:var(--danger-600)"
@@ -363,7 +376,6 @@
 
     private Task Go(int p) { current = p; return Load(); }
     private Task OnStatusChanged(string? v) { status = v ?? "all"; current = 1; return Load(); }
-    private Task OnSearch(KeyboardEventArgs e) => e.Key == "Enter" ? Go(1) : Task.CompletedTask;
 
     private void Open(OrderDto o)
     {

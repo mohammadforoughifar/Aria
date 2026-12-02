@@ -206,8 +206,10 @@
                 }
                 else
                 {
-                    <input class="input" placeholder="جست‌وجو در نام یا دستهٔ محصول…"
-                           value="@productSearch" @oninput="OnProductSearchChanged" />
+                    <SearchBox @bind-Value="productSearch"
+                               @bind-Value:after="ApplyProductFilter"
+                               OnSubmit="ApplyProductFilter"
+                               AriaLabel="جست‌وجو در نام یا دستهٔ محصول" />
 
                     <div class="row-between tiny muted" style="margin-top:6px;gap:var(--sp-2)">
                         <span>@Helpers.Fa.Num(visibleProducts.Count) از @Helpers.Fa.Num(products.Count) محصول</span>
@@ -473,12 +475,6 @@
     {
         if (e.Value is true) selectedCategories.Add(id); else selectedCategories.Remove(id);
         RebuildPreview();
-    }
-
-    private void OnProductSearchChanged(ChangeEventArgs e)
-    {
-        productSearch = e.Value?.ToString();
-        ApplyProductFilter();
     }
 
     private void RebuildPreview()

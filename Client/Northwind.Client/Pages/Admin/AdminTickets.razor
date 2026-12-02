@@ -15,10 +15,11 @@
 </div>
 
 <div class="toolbar">
-    <div class="search" style="max-width:340px">
-        <span class="search__icon"><Icon Name="search" Size="16" /></span>
-        <input class="input" @bind="search" @bind:event="oninput" @onkeyup="OnSearch" placeholder="جستجو در شماره، موضوع یا مشتری…" aria-label="جستجو" />
-    </div>
+    <SearchBox Style="max-width:340px"
+               @bind-Value="search"
+               @bind-Value:after="OnSearch"
+               OnSubmit="SubmitSearch"
+               AriaLabel="جستجو" />
     <div class="seg seg--sm">
         <button class="seg__btn @(status is null ? "is-active" : "")" @onclick="() => Pick(null)">همه</button>
         <button class="seg__btn @(status == TicketStatus.Open ? "is-active" : "")" @onclick="() => Pick(TicketStatus.Open)">باز</button>
@@ -110,6 +111,13 @@
         var token = debounce.Token;
         try { await Task.Delay(320, token); page = 1; await Reload(); StateHasChanged(); }
         catch (TaskCanceledException) { }
+    }
+
+    private async Task SubmitSearch()
+    {
+        debounce?.Cancel();
+        page = 1;
+        await Reload();
     }
 
     private async Task Pick(TicketStatus? s) { status = s; page = 1; await Reload(); }

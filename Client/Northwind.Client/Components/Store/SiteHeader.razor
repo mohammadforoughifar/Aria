@@ -2,6 +2,7 @@
 @inject Services.CartState Cart
 @inject Services.AuthState Auth
 @inject Services.JsInterop Js
+@inject NavigationManager Nav
 @implements IDisposable
 
 <header class="site-header" id="siteHeader">
@@ -42,7 +43,20 @@
             </NavLink>
         </nav>
 
+        <div class="header-search-slot">
+            <HeaderSearch OnNavigated="CloseAllMobile" />
+        </div>
+
         <div class="header-actions">
+            <button type="button"
+                    class="icon-btn header-search-toggle @(mobileSearchOpen ? "is-open" : "")"
+                    @onclick="ToggleMobileSearch"
+                    aria-expanded="@(mobileSearchOpen ? "true" : "false")"
+                    aria-label="جستجو در سایت"
+                    title="جستجو">
+                <Icon Name="@(mobileSearchOpen ? "x" : "search")" Size="19" />
+            </button>
+
             <ThemeToggle />
             @if (Auth.IsReady)
             {
@@ -79,6 +93,15 @@
         </div>
     </div>
 
+    @if (mobileSearchOpen)
+    {
+        <div class="header-search-drawer">
+            <div class="wrap">
+                <HeaderSearch @ref="mobileSearchRef" FullWidthPanel="true" OnNavigated="CloseAllMobile" />
+            </div>
+        </div>
+    }
+
     @if (mobileOpen)
     {
         <div class="nav-mobile">
@@ -106,22 +129,59 @@
     [Parameter] public string? LogoUrl { get; set; }
 
     private bool mobileOpen;
+    private bool mobileSearchOpen;
+    private bool focusMobileSearch;
+    private HeaderSearch? mobileSearchRef;
     private int CompareCount => Compare.Ids.Count;
 
     [Inject] public Services.CompareState Compare { get; set; } = default!;
 
-    private void ToggleMobile() => mobileOpen = !mobileOpen;
+    private void ToggleMobile()
+    {
+        mobileOpen = !mobileOpen;
+        if (mobileOpen) mobileSearchOpen = false;
+    }
+
+    private void ToggleMobileSearch()
+    {
+        mobileSearchOpen = !mobileSearchOpen;
+        if (mobileSearchOpen)
+        {
+            mobileOpen = false;
+            focusMobileSearch = true;
+        }
+    }
+
+    private void CloseAllMobile()
+    {
+        mobileOpen = false;
+        mobileSearchOpen = false;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!mobileOpen && !mobileSearchOpen) return;
+        mobileOpen = false;
+        mobileSearchOpen = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
 
     protected override void OnInitialized()
     {
         Cart.OnChange += StateHasChanged;
         Auth.OnChange += StateHasChanged;
         Compare.OnChange += StateHasChanged;
+        Nav.LocationChanged += OnLocationChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) await Js.WatchSticky("#siteHeader", "is-stuck");
+        if (focusMobileSearch && mobileSearchOpen && mobileSearchRef is not null)
+        {
+            focusMobileSearch = false;
+            await mobileSearchRef.FocusAsync();
+        }
     }
 
     public void Dispose()
@@ -129,5 +189,6 @@
         Cart.OnChange -= StateHasChanged;
         Auth.OnChange -= StateHasChanged;
         Compare.OnChange -= StateHasChanged;
+        Nav.LocationChanged -= OnLocationChanged;
     }
 }

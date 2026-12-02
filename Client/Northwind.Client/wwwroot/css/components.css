@@ -126,6 +126,15 @@
 .chip--filter { cursor: pointer; }
 .chip--filter:hover { border-color: var(--ink-400); color: var(--ink-900); transform: translateY(-1px); }
 
+/* چیپِ چندانتخابی (سکوهایِ محصول در پنل — دورِ ۵۸) */
+.chip--on {
+  border-color: var(--brand-500, #6366f1);
+  background: var(--brand-50, #eef2ff);
+  color: var(--brand-700, #4338ca);
+  font-weight: 600;
+}
+.chip--on:hover { border-color: var(--brand-600, #4f46e5); }
+
 /* ---------------------------- Segmented control --------------------------- */
 .seg {
   position: relative; display: inline-flex; gap: 2px;
@@ -638,6 +647,19 @@
   font-size: var(--fs-xs, 12px);
   line-height: 1.7;
 }
+
+/* قرصِ پیکربندی وقتی خودش دکمهٔ ویرایش است (سبد خرید — دورِ ۵۸) */
+button.config-pill {
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s ease, border-color .15s ease;
+}
+button.config-pill:hover:not(:disabled) {
+  background: var(--brand-100, #e0e7ff);
+  border-color: var(--brand-300, #c7d2fe);
+}
+button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
 
 /* ورودیِ مبلغ — عددِ سه‌رقم‌سه‌رقم با یکایِ پول در کنارِ کادر */
 .money-input { position: relative; display: flex; align-items: center; }

@@ -1,0 +1,446 @@
+/* ============================================================================
+   Agencies — باکس‌های نئونیِ «فهرست نمایندگانِ فعال» با سلسله‌مراتبِ وزنیِ فونت
+   هماهنگ با کامپوننتِ SearchBox (پالت آبی + طلایی · روشن و تاریک)
+   ============================================================================ */
+
+/* سرخطِ بخش «فهرست / نمایندگانِ فعال» با تاکید تایپوگرافی */
+.ag-section {
+  scroll-margin-top: calc(var(--header-h, 68px) + 14px);
+}
+
+.ag-head-wrap .section__eyebrow {
+  font-weight: 700;
+}
+
+.ag-head-wrap .section__title {
+  font-weight: 900;
+  letter-spacing: -0.015em;
+}
+
+.ag-head-wrap .section-sub {
+  font-weight: 400;
+}
+
+/* شبکهٔ باکس‌ها با فاصلهٔ کافی برای هالهٔ نئونی */
+.ag-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-5, 20px);
+}
+
+@media (max-width: 1024px) {
+  .ag-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .ag-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- ظرف بیرونی + هالهٔ نئونیِ دوگوشه (طلایی ↔ آبی) ---------- */
+
+.ag-card-wrap {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+}
+
+.ag-card-aura {
+  position: absolute;
+  inset: -6px -7px;
+  z-index: 0;
+  border-radius: 22px;
+  pointer-events: none;
+  background:
+    radial-gradient(56% 72% at 92% 10%, rgba(245, 158, 11, 0.22) 0%, rgba(251, 191, 36, 0.06) 46%, transparent 74%),
+    radial-gradient(58% 72% at 8% 92%, rgba(37, 99, 235, 0.22) 0%, rgba(56, 189, 248, 0.08) 48%, transparent 76%);
+  filter: blur(13px);
+  opacity: 0.72;
+  transition: opacity var(--dur-2, 200ms) var(--ease, ease), transform var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.ag-card-wrap:hover .ag-card-aura,
+.ag-card-wrap:focus-within .ag-card-aura {
+  opacity: 0.96;
+  transform: scale(1.012);
+}
+
+/* ---------- بدنهٔ کارت با حاشیهٔ گرادیانی نئونی ۱.۵ پیکسلی ---------- */
+
+.ag-card {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.99) 0%, rgba(246, 249, 255, 0.97) 100%);
+  box-shadow:
+    0 10px 28px -14px rgba(11, 31, 58, 0.16),
+    8px -3px 22px -12px rgba(245, 158, 11, 0.20),
+    -8px 3px 22px -12px rgba(37, 99, 235, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    transform var(--dur-2, 200ms) var(--ease-out, ease),
+    box-shadow var(--dur-2, 200ms) var(--ease, ease),
+    border-color var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.ag-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    132deg,
+    rgba(245, 158, 11, 0.92) 0%,
+    rgba(251, 191, 36, 0.54) 14%,
+    rgba(148, 163, 184, 0.28) 38%,
+    rgba(148, 163, 184, 0.24) 62%,
+    rgba(56, 189, 248, 0.72) 84%,
+    rgba(37, 99, 235, 0.94) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  opacity: 0.88;
+  transition: opacity var(--dur-2, 200ms) var(--ease, ease), filter var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.ag-card-wrap:hover .ag-card {
+  transform: translateY(-3px);
+  box-shadow:
+    0 16px 36px -14px rgba(11, 31, 58, 0.22),
+    10px -4px 26px -10px rgba(245, 158, 11, 0.30),
+    -10px 4px 26px -10px rgba(37, 99, 235, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.ag-card-wrap:hover .ag-card::before {
+  opacity: 1;
+  filter: saturate(1.12);
+}
+
+/* ---------- سربرگِ کارت: آیکون + شهر (وزن ۹۰۰) + دفتر (وزن ۵۰۰) ---------- */
+
+.ag-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ag-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ag-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 100%);
+  border: 1px solid rgba(37, 99, 235, 0.20);
+  color: #1E3A8A;
+  box-shadow: 0 4px 12px -6px rgba(37, 99, 235, 0.28);
+}
+
+.ag-title-group {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.ag-city {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--ink-900, #0F172A);
+  letter-spacing: -0.015em;
+}
+
+.ag-office {
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink-600, #475569);
+}
+
+.ag-badge-hq {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.14);
+  color: #92400E;
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  white-space: nowrap;
+}
+
+.ag-badge-official {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(37, 99, 235, 0.08);
+  color: #1E3A8A;
+  border: 1px solid rgba(37, 99, 235, 0.20);
+  white-space: nowrap;
+}
+
+/* ---------- خط جداکننده ---------- */
+
+.ag-sep {
+  height: 1px;
+  margin-block: 16px;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.22), rgba(148, 163, 184, 0.22), rgba(245, 158, 11, 0.22));
+}
+
+/* ---------- ردیف‌هایِ اطلاعات تماس با وزن‌های متمایز ---------- */
+
+.ag-rows {
+  display: grid;
+  gap: 9px;
+}
+
+.ag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(241, 245, 249, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+}
+
+.ag-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--ink-500, #64748B);
+}
+
+.ag-row__label ::deep svg {
+  color: var(--blue-600, #2563EB);
+  opacity: 0.86;
+}
+
+.ag-row__val {
+  min-width: 0;
+  text-align: end;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-900, #0F172A);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.ag-row__val--phone {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #1E3A8A;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.ag-row__val--mail {
+  font-size: 0.81rem;
+  font-weight: 500;
+  color: var(--ink-700, #334155);
+}
+
+a.ag-row__val:hover {
+  color: var(--blue-600, #2563EB);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- خدمات نماینده (وزن ۳۰۰/۵۰۰ برای عنوان و ۷۰۰ برای برچسب) ---------- */
+
+.ag-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ag-foot__label {
+  font-size: 0.73rem;
+  font-weight: 300;
+  color: var(--ink-500, #64748B);
+}
+
+.ag-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ag-service-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #EFF6FF;
+  color: #1E3A8A;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+}
+
+/* ============================================================================
+   تم تاریک (سطح سرمه‌ای-مشکی عمیق + هاله و کادر نئونی آبی و طلایی)
+   ============================================================================ */
+
+:root[data-theme="dark"] .ag-card-aura {
+  inset: -10px -11px;
+  background:
+    radial-gradient(52% 76% at 92% 10%, rgba(245, 158, 11, 0.34) 0%, rgba(253, 230, 138, 0.12) 44%, transparent 74%),
+    radial-gradient(54% 76% at 8% 92%, rgba(56, 189, 248, 0.36) 0%, rgba(37, 99, 235, 0.16) 48%, transparent 76%);
+  filter: blur(15px);
+  opacity: 0.84;
+}
+
+:root[data-theme="dark"] .ag-card-wrap:hover .ag-card-aura,
+:root[data-theme="dark"] .ag-card-wrap:focus-within .ag-card-aura {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .ag-card {
+  border-color: rgba(147, 197, 253, 0.16);
+  background: linear-gradient(150deg, #070D1D 0%, #040813 55%, #091532 100%);
+  box-shadow:
+    0 18px 42px -14px rgba(0, 0, 0, 0.86),
+    10px -3px 26px -10px rgba(245, 158, 11, 0.30),
+    -10px 3px 26px -10px rgba(56, 189, 248, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .ag-card::before {
+  background: linear-gradient(
+    132deg,
+    rgba(245, 158, 11, 0.96) 0%,
+    rgba(253, 230, 138, 0.78) 10%,
+    rgba(56, 189, 248, 0.18) 38%,
+    rgba(56, 189, 248, 0.16) 62%,
+    rgba(56, 189, 248, 0.86) 84%,
+    rgba(37, 99, 235, 0.98) 100%
+  );
+  opacity: 0.94;
+}
+
+:root[data-theme="dark"] .ag-card-wrap:hover .ag-card {
+  box-shadow:
+    0 22px 48px -14px rgba(0, 0, 0, 0.92),
+    12px -4px 30px -8px rgba(245, 158, 11, 0.42),
+    -12px 4px 30px -8px rgba(56, 189, 248, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .ag-icon {
+  background: linear-gradient(145deg, rgba(22, 42, 92, 0.94) 0%, rgba(11, 22, 52, 0.98) 100%);
+  border-color: rgba(96, 165, 250, 0.34);
+  color: #93C5FD;
+  box-shadow: 0 0 16px -4px rgba(56, 189, 248, 0.34);
+}
+
+:root[data-theme="dark"] .ag-city {
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .ag-office {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ag-badge-hq {
+  background: rgba(245, 158, 11, 0.18);
+  color: #FCD34D;
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+:root[data-theme="dark"] .ag-badge-official {
+  background: rgba(56, 189, 248, 0.14);
+  color: #BAE6FD;
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+:root[data-theme="dark"] .ag-sep {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.30), rgba(148, 163, 184, 0.14), rgba(245, 158, 11, 0.30));
+}
+
+:root[data-theme="dark"] .ag-row {
+  background: rgba(15, 23, 42, 0.62);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:root[data-theme="dark"] .ag-row__label {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ag-row__label ::deep svg {
+  color: #38BDF8;
+}
+
+:root[data-theme="dark"] .ag-row__val {
+  color: #F1F5F9;
+}
+
+:root[data-theme="dark"] .ag-row__val--phone {
+  color: #93C5FD;
+}
+
+:root[data-theme="dark"] .ag-row__val--mail {
+  color: #CBD5E1;
+}
+
+:root[data-theme="dark"] a.ag-row__val:hover {
+  color: #38BDF8;
+}
+
+:root[data-theme="dark"] .ag-foot__label {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ag-service-pill {
+  background: rgba(30, 58, 138, 0.46);
+  color: #DBEAFE;
+  border-color: rgba(96, 165, 250, 0.30);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-card-aura,
+  .ag-card,
+  .ag-card::before {
+    transition: none !important;
+  }
+
+  .ag-card-wrap:hover .ag-card,
+  .ag-card-wrap:hover .ag-card-aura {
+    transform: none;
+  }
+}

@@ -23,9 +23,9 @@
     </div>
 </section>
 
-<section class="section section--tight" id="list">
+<section class="section section--tight ag-section" id="list">
     <div class="wrap">
-        <div class="section__head">
+        <div class="section__head ag-head-wrap">
             <div class="section__eyebrow">فهرست</div>
             <h2 class="section__title">نمایندگانِ فعال</h2>
             <p class="section-sub">برای استقرار، آموزشِ حضوری و پشتیبانی با نمایندهٔ استانِ خود تماس بگیرید.</p>
@@ -33,54 +33,61 @@
 
         @if (ActiveAgencies.Count == 0)
         {
-            <div class="card card--pad" style="text-align:center">
-                <p class="small muted" style="margin:0">در حال حاضر نمایندهٔ فعالی ثبت نشده است.</p>
-            </div>
+            <div class="card card--pad" style="text-align:center"><p class="small muted">در حال حاضر نمایندهٔ فعالی ثبت نشده است.</p></div>
         }
         else
         {
-            <div class="grid-3">
-                @foreach (var a in ActiveAgencies)
-                {
-                    <div class="card card--pad card--hover">
-                        <div class="row-2" style="align-items:center;gap:var(--sp-3)">
-                            <span class="stat__icon" style="background:#eff6ff;color:#2563eb"><Icon Name="building" Size="19" /></span>
-                            <div>
-                                <b>@a.City</b>
-                                <div class="tiny muted">@a.Name</div>
+        <div class="ag-grid">
+            @foreach (var a in ActiveAgencies)
+            {
+                <div class="ag-card-wrap">
+                    <div class="ag-card-aura" aria-hidden="true"></div>
+                    <article class="ag-card">
+                        <header class="ag-head">
+                            <div class="ag-id">
+                                <span class="ag-icon" aria-hidden="true"><Icon Name="building" Size="20" /></span>
+                                <div class="ag-title-group">
+                                    <h3 class="ag-city">@a.City</h3>
+                                    <div class="ag-office">@a.Name</div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="divider" style="margin:var(--sp-4) 0"></div>
-                        <div class="stack-2 tiny">
-                            @if (!string.IsNullOrWhiteSpace(a.Manager))
-                            {
-                                <span class="row-2" style="gap:6px"><Icon Name="user" Size="13" /> @a.Manager</span>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(a.Phone))
-                            {
-                                <span class="row-2" style="gap:6px" dir="ltr"><Icon Name="phone" Size="13" /> @a.Phone</span>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(a.Email))
-                            {
-                                <span class="row-2" style="gap:6px" dir="ltr"><Icon Name="mail" Size="13" /> @a.Email</span>
-                            }
+                            <span class="ag-badge-official">نمایندهٔ رسمی</span>
+                        </header>
+
+                        <div class="ag-sep" aria-hidden="true"></div>
+
+                        <div class="ag-rows">
+                            <div class="ag-row">
+                                <span class="ag-row__label"><Icon Name="user" Size="14" /> مسئول دفتر</span>
+                                <span class="ag-row__val">@a.Manager</span>
+                            </div>
+                            <div class="ag-row">
+                                <span class="ag-row__label"><Icon Name="phone" Size="14" /> تلفن تماس</span>
+                                <a class="ag-row__val ag-row__val--phone" dir="ltr" href="tel:@ToLatinDigits(a.Phone)">@a.Phone</a>
+                            </div>
+                            <div class="ag-row">
+                                <span class="ag-row__label"><Icon Name="mail" Size="14" /> رایانامه</span>
+                                <a class="ag-row__val ag-row__val--mail" dir="ltr" href="mailto:@a.Email">@a.Email</a>
+                            </div>
                             @if (!string.IsNullOrWhiteSpace(a.Address))
                             {
-                                <span class="row-2" style="gap:6px"><Icon Name="map-pin" Size="13" /> @a.Address</span>
+                                <div class="ag-row"><span class="ag-row__label"><Icon Name="map-pin" Size="14" /> نشانی</span><span class="ag-row__val">@a.Address</span></div>
                             }
                         </div>
-                        @if (ServicesOf(a).Count > 0)
-                        {
-                            <div class="row-2" style="margin-top:var(--sp-4);gap:var(--sp-2);flex-wrap:wrap">
+
+                        <footer class="ag-foot">
+                            <span class="ag-foot__label">خدماتِ فعال</span>
+                            <div class="ag-services">
                                 @foreach (var s in ServicesOf(a))
                                 {
-                                    <span class="badge badge--neutral badge--sm">@s</span>
+                                    <span class="ag-service-pill">@s</span>
                                 }
                             </div>
-                        }
-                    </div>
-                }
-            </div>
+                        </footer>
+                    </article>
+                </div>
+            }
+        </div>
         }
     </div>
 </section>
@@ -152,4 +159,15 @@
 
     private static IReadOnlyList<string> ServicesOf(AgencyDto agency)
         => agency.Services ?? Array.Empty<string>();
+
+    private static string ToLatinDigits(string value)
+    {
+        var sb = new System.Text.StringBuilder(value.Length);
+        foreach (var ch in value)
+        {
+            if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
+            else if (ch is >= '0' and <= '9' or '+') sb.Append(ch);
+        }
+        return sb.ToString();
+    }
 }

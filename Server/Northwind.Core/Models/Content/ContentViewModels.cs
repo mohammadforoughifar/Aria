@@ -163,6 +163,8 @@ public sealed record SiteSettingsViewModel(
     string? LogoUrl = null,
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
     string SupportHours = "",
+    bool InstallationFeeEnabled = false,
+    decimal InstallationFeeToman = 0,
     /// <summary>محتوایِ کاملِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageViewModel? About = null,
     /// <summary>فهرستِ نمایندگی‌ها برای صفحهٔ «نمایندگی‌ها»؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
@@ -225,6 +227,15 @@ public sealed class SiteSettingsInput
 
     /// <summary>ساعت‌هایِ پاسخ‌گویی؛ هر خط «عنوان: ساعت».</summary>
     [MaxLength(600)] public string SupportHours { get; set; } = "";
+
+    /* -------------------- هزینهٔ نصبِ نسخهٔ لوکال (دورِ ۵۶) -------------------- */
+
+    /// <summary>کلیدِ فعال/غیرفعالِ هزینهٔ نصب؛ خاموش یعنی هیچ فاکتوری آن را نمی‌گیرد.</summary>
+    public bool InstallationFeeEnabled { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ErrorMessage = "هزینهٔ نصب باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
+    public decimal InstallationFeeToman { get; set; }
 
     /// <summary>
     /// محتوایِ صفحهٔ «دربارهٔ ما». تهی بودن یعنی کلاینتِ قدیمی این بخش را

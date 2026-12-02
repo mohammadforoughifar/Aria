@@ -179,10 +179,31 @@ else
                         </div>
                     }
 
-                    <label class="field">
-                        <span class="field__label">سکو</span>
-                        <input class="input" @bind="draft.Platform" placeholder="ویندوز ۱۰/۱۱" />
-                    </label>
+                    @* سکوها چند انتخابی‌اند (دورِ ۵۸): یک محصول می‌تواند هم
+                       ویندوز داشته باشد هم وب. دسکتاپ پیش‌فرض است. *@
+                    <div class="field">
+                        <span class="field__label">سکوها (چند مورد را می‌توانید انتخاب کنید)</span>
+                        <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-2);margin-top:4px">
+                            @foreach (var p in PlatformChoices)
+                            {
+                                var on = draft.Platforms.Contains(p.Name);
+                                <button type="button"
+                                        class="chip @(on ? "chip--on" : "")"
+                                        aria-pressed="@(on ? "true" : "false")"
+                                        @onclick="() => TogglePlatform(p.Name)">
+                                    <Icon Name="@p.Icon" Size="13" /> @p.Label
+                                    @if (on) { <Icon Name="check" Size="12" /> }
+                                </button>
+                            }
+                        </div>
+                        <div class="field__hint">
+                            برچسبِ کنارِ محصول در فروشگاه: <b>@PlatformLabelPreview</b>
+                            @if (draft.Platforms.Count == 0)
+                            {
+                                <span style="color:var(--danger-600,#dc2626)"> — دست‌کم یک سکو لازم است.</span>
+                            }
+                        </div>
+                    </div>
                     <label class="field">
                         <span class="field__label">نسخه</span>
                         <input class="input input--ltr" style="text-align:left" @bind="draft.Version" />
@@ -219,7 +240,9 @@ else
 
                         <div class="field">
                             <span class="field__label">ماژول‌هایِ داخلِ پک</span>
-                            <input class="input" placeholder="جست‌وجوی ماژول…" @bind="bundleSearch" @bind:event="oninput" disabled="@isNew" />
+                            <SearchBox @bind-Value="bundleSearch"
+                                       Disabled="@isNew"
+                                       AriaLabel="جست‌وجوی ماژول" />
                             <span class="field__hint">@Helpers.Fa.Num(bundleItems.Count) ماژول انتخاب شده.</span>
                         </div>
                     </div>
@@ -291,6 +314,36 @@ else
                         <span class="field__hint">۰ یعنی نسخهٔ آزمایشی ندارد.</span>
                     </label>
                 </div>
+
+                @* فروشِ ابری (دورِ ۵۶): قیمتِ ماهانه و سالانهٔ اشتراک. اگر خاموش
+                   باشد، گزینهٔ «اشتراکِ ابری» در صفحهٔ محصول دیده نمی‌شود. *@
+                <div class="divider" style="margin-block:var(--sp-4)"></div>
+
+                <Switch @bind-Value="draft.CloudEnabled" Text="این محصول به‌صورتِ اشتراکِ ابری هم فروخته شود" />
+
+                @if (draft.CloudEnabled)
+                {
+                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
+                        <label class="field">
+                            <span class="field__label">اشتراکِ ماهانه (ریال)</span>
+                            <MoneyInput @bind-Value="cloudMonthlyRial" Unit="ریال" Placeholder="۵۰٬۰۰۰٬۰۰۰" />
+                            <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(cloudMonthlyRial))</b> در ماه</span>
+                        </label>
+                        <label class="field">
+                            <span class="field__label">اشتراکِ سالانه (ریال)</span>
+                            <MoneyInput @bind-Value="cloudAnnualRial" Unit="ریال" Placeholder="۵۰۰٬۰۰۰٬۰۰۰" />
+                            <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(cloudAnnualRial))</b> در سال</span>
+                        </label>
+                    </div>
+
+                    @if (RialToToman(cloudMonthlyRial) <= 0 && RialToToman(cloudAnnualRial) <= 0)
+                    {
+                        <div class="alert alert--warn" style="margin-top:var(--sp-3)">
+                            <Icon Name="alert" Size="15" />
+                            <span>دست‌کم یکی از دو قیمت باید بیشتر از صفر باشد؛ وگرنه گزینهٔ ابری در فروشگاه نمی‌آید.</span>
+                        </div>
+                    }
+                }
 
                 <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
                     <label class="field">
@@ -728,6 +781,10 @@ else
     private bool catBusy;
 
     private decimal basePriceRial;
+
+    /* قیمت‌هایِ اشتراکِ ابری در پنل هم ریالی وارد می‌شوند (مثلِ قیمتِ پایه). */
+    private decimal cloudMonthlyRial;
+    private decimal cloudAnnualRial;
     private bool busy;
 
     private string newPlanName = "";
@@ -745,7 +802,8 @@ else
         public string Tagline { get; set; } = "";
         public string Description { get; set; } = "";
         public string CategoryId { get; set; } = "";
-        public string Platform { get; set; } = "ویندوز ۱۰/۱۱";
+        /// <summary>سکوهایِ انتخابی به نامِ لاتین — مثلِ Windows و Web.</summary>
+        public List<string> Platforms { get; set; } = new() { "Windows" };
         public string Version { get; set; } = "1.0.0";
         public string AccentColor { get; set; } = "#4f46e5";
         public string? DemoVideoUrl { get; set; }
@@ -754,6 +812,40 @@ else
         public Audience Audience { get; set; } = Audience.Both;
         public bool IsFeatured { get; set; }
         public bool IsActive { get; set; } = true;
+
+        /// <summary>فروشِ ابری: کلیدِ نمایشِ گزینهٔ اشتراک در صفحهٔ محصول.</summary>
+        public bool CloudEnabled { get; set; }
+    }
+
+    /* ------------------------------- سکوها ------------------------------- */
+
+    /// <summary>چهار سکویِ قابلِ انتخاب، با برچسبِ فارسی و آیکونِ همان معنا.</summary>
+    private static readonly (string Name, string Label, string Icon)[] PlatformChoices =
+    {
+        ("Windows", "ویندوز", "monitor"),
+        ("Web", "وب", "globe"),
+        ("Android", "اندروید", "phone"),
+        ("Ios", "iOS", "phone"),
+    };
+
+    private void TogglePlatform(string name)
+    {
+        if (draft.Platforms.Contains(name)) draft.Platforms.Remove(name);
+        else draft.Platforms.Add(name);
+    }
+
+    /// <summary>همان ترتیبی که سرور برایِ برچسبِ محصول استفاده می‌کند.</summary>
+    private string PlatformLabelPreview
+    {
+        get
+        {
+            var labels = PlatformChoices
+                .Where(p => draft.Platforms.Contains(p.Name))
+                .Select(p => p.Label)
+                .ToList();
+
+            return labels.Count == 0 ? "—" : string.Join("، ", labels);
+        }
     }
 
     /* ---------------------------- نمایشِ تومان --------------------------- */
@@ -831,10 +923,13 @@ else
                 Tagline = product.Tagline,
                 Description = product.Description,
                 CategoryId = product.CategoryId,
-                Platform = product.Platform,
+                Platforms = product.Platforms is { Count: > 0 }
+                    ? product.Platforms.ToList()
+                    : new List<string> { "Windows" },
                 Version = product.Version,
                 AccentColor = product.AccentColor,
                 TrialDays = product.TrialDays,
+                CloudEnabled = product.CloudEnabled,
                 IsFeatured = product.IsFeatured,
                 IsActive = product.IsActive,
                 Audience = product.Audience,
@@ -846,6 +941,8 @@ else
             requirements = product.SystemRequirements.ToList();
             typeValue = product.Type.ToString();
             basePriceRial = product.BasePriceToman * 10m;
+            cloudMonthlyRial = product.CloudMonthlyPriceToman * 10m;
+            cloudAnnualRial = product.CloudAnnualPriceToman * 10m;
         }
     }
 
@@ -951,6 +1048,13 @@ else
             return;
         }
 
+        if (draft.Platforms.Count == 0)
+        {
+            Toast.Push("سکو انتخاب نشده",
+                "دست‌کم یک سکو لازم است: ویندوز، وب، اندروید یا iOS.", ToastTone.Warn);
+            return;
+        }
+
         if (VideoProblem is { } videoErr)
         {
             Toast.Push("لینک ویدیوی معرفی نامعتبر است", videoErr, ToastTone.Warn);
@@ -971,7 +1075,7 @@ else
                 CategoryId = draft.CategoryId,
                 CategoryName = category?.Name ?? product.CategoryName,
                 CategorySlug = category?.Slug ?? product.CategorySlug,
-                Platform = draft.Platform,
+                Platforms = draft.Platforms.ToList(),
                 Version = draft.Version,
                 AccentColor = draft.AccentColor,
                 DemoVideoUrl = Helpers.Aparat.NormalizeUrl(draft.DemoVideoUrl),
@@ -982,6 +1086,9 @@ else
                 Type = Enum.Parse<ProductType>(typeValue),
                 Audience = draft.Audience,
                 BasePriceToman = RialToToman(basePriceRial),
+                CloudEnabled = draft.CloudEnabled,
+                CloudMonthlyPriceToman = draft.CloudEnabled ? RialToToman(cloudMonthlyRial) : 0m,
+                CloudAnnualPriceToman = draft.CloudEnabled ? RialToToman(cloudAnnualRial) : 0m,
                 Features = features.ToList(),
                 SystemRequirements = requirements.ToList(),
                 Plans = plans.ToList(),

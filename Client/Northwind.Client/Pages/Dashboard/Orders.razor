@@ -17,10 +17,9 @@
 
 <div class="filters" style="margin-bottom:var(--sp-4)">
     <div class="filters__search">
-        <div class="input-group">
-            <span class="input-group__icon"><Icon Name="search" Size="16" /></span>
-            <input class="input" placeholder="جست‌وجو در شمارهٔ سفارش…" @bind="search" @onkeyup="OnSearch" />
-        </div>
+        <SearchBox @bind-Value="search"
+                   OnSubmit="SubmitSearch"
+                   AriaLabel="جست‌وجو در شمارهٔ سفارش" />
     </div>
     <span class="filters__sep"></span>
     <Segmented TValue="string" Items="@statusTabs" Value="@status" ValueChanged="OnStatusChanged" />
@@ -117,6 +116,13 @@
                         </div>
                     }
                     <div class="kv__item"><span class="kv__k">کدِ تخفیف</span><span class="kv__v num">@Helpers.Fa.Money(order.DiscountToman)</span></div>
+                    @if (order.InstallationFeeToman > 0)
+                    {
+                        <div class="kv__item">
+                            <span class="kv__k">هزینهٔ نصب <span class="tiny muted">(لوکال)</span></span>
+                            <span class="kv__v num">@Helpers.Fa.Money(order.InstallationFeeToman)</span>
+                        </div>
+                    }
                     <div class="kv__item"><span class="kv__k">روش پرداخت</span><span class="kv__v">@(order.Payment?.Method ?? "—")</span></div>
                     <div class="kv__item"><span class="kv__k">شمارهٔ تراکنش</span><span class="kv__v num--lat" style="font-size:var(--fs-xs)">@(order.Payment?.TransactionRef ?? "—")</span></div>
                 </div>
@@ -139,7 +145,15 @@
                                                 <div class="tiny muted">کمپین: @item.CampaignTitle</div>
                                             }
                                         </td>
-                                        <td class="small muted">@item.PlanName</td>
+                                        <td class="small muted">
+                                            @item.PlanName
+                                            @if (item.CloudMonths is 1 or 12)
+                                            {
+                                                <div class="tiny" style="color:var(--ac-700,var(--brand-700))">
+                                                    اشتراکِ ابری — @(item.CloudMonths == 12 ? "سالانه" : "ماهانه")
+                                                </div>
+                                            }
+                                        </td>
                                         <td class="num">@Helpers.Fa.Num(item.Quantity)</td>
                                         <td class="num">
                                             @if (item.DiscountPercent > 0 && item.UnitPriceBeforeDiscountToman > item.UnitPriceToman)
@@ -228,7 +242,7 @@
 
     private async Task Go(int p) { current = p; await Load(); }
     private async Task OnStatusChanged(string? v) { status = v ?? "all"; current = 1; await Load(); }
-    private async Task OnSearch(KeyboardEventArgs e) { if (e.Key == "Enter") { current = 1; await Load(); } }
+    private async Task SubmitSearch() { current = 1; await Load(); }
 
     private void Open(OrderDto o) => selected = o;
 

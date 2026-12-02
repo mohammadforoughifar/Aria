@@ -18,10 +18,10 @@
 
 <div class="filters" style="margin-bottom:var(--sp-4)">
     <div class="filters__search">
-        <div class="input-group">
-            <span class="input-group__icon"><Icon Name="search" Size="16" /></span>
-            <input class="input" placeholder="جست‌وجو در محصولات…" @bind="q" @oninput="_ => Filter()" />
-        </div>
+        <SearchBox @bind-Value="q"
+                   @bind-Value:after="Filter"
+                   OnSubmit="Filter"
+                   AriaLabel="جست‌وجو در محصولات" />
     </div>
     <span class="filters__sep"></span>
     <Segmented TValue="string" Items="@tabs" Value="@type" ValueChanged="OnTab" />

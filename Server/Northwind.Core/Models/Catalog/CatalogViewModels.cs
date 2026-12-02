@@ -19,8 +19,10 @@ public sealed record CategoryViewModel(
 public sealed record CategoryPricingViewModel(
     decimal PricePerUserToman,
     decimal PricePerExtraCompanyToman,
-    /// <summary>یک قیمت برایِ نسخهٔ موبایل — اندروید و iOS با هم.</summary>
-    decimal PriceMobileToman,
+    /// <summary>قیمتِ نسخهٔ اندروید.</summary>
+    decimal PriceAndroidToman,
+    /// <summary>قیمتِ نسخهٔ iOS.</summary>
+    decimal PriceIosToman,
     int UsersIncluded,
     int CompaniesIncluded,
     int MaxUsers,
@@ -60,9 +62,13 @@ public sealed class CategoryInput
     [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ هر شرکتِ اضافه باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
     public decimal PricePerExtraCompanyToman { get; set; }
 
-    /// <summary>قیمتِ نسخهٔ موبایل — یک مقدار برایِ اندروید و iOS با هم.</summary>
-    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ موبایل باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
-    public decimal PriceMobileToman { get; set; }
+    /// <summary>قیمتِ نسخهٔ اندروید (دورِ ۶۲: جدا از iOS).</summary>
+    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ اندروید باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
+    public decimal PriceAndroidToman { get; set; }
+
+    /// <summary>قیمتِ نسخهٔ iOS (دورِ ۶۲: جدا از اندروید).</summary>
+    [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ iOS باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
+    public decimal PriceIosToman { get; set; }
 
     [Range(1, 1000, ErrorMessage = "تعدادِ کاربرِ شاملِ قیمتِ پایه بین ۱ و ۱۰۰۰ است.")]
     public int UsersIncluded { get; set; } = 1;
@@ -91,7 +97,9 @@ public sealed record ProductListItemViewModel(
     string? CategoryIcon = null,
     // تخفیفِ کمپین رویِ قیمتِ پایه — صفر یعنی کمپینی رویِ این محصول نیست.
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
-    string? CampaignTitle = null, DateTime? CampaignEndsAt = null);
+    string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
+    // سکوهایِ محصول (دورِ ۶۲) — صفحهٔ نرم‌افزارها فقط سکوهایِ موجود را نشان می‌دهد
+    IReadOnlyList<string>? Platforms = null);
 
 /// <summary>صفحهٔ جزئیات — همه‌چیز، بدونِ درخواستِ دوم.</summary>
 public sealed record ProductDetailViewModel(
@@ -112,7 +120,17 @@ public sealed record ProductDetailViewModel(
     /// <summary>پکِ سازمانی است؟ (دستهٔ bundles)</summary>
     bool IsBundle = false,
     /// <summary>نحوهٔ تخفیفِ پک: <c>WholePack</c> یا <c>MemberModules</c>.</summary>
-    string? BundleDiscountMode = null);
+    string? BundleDiscountMode = null,
+    /// <summary>
+    /// سکوهایِ انتخابی به نامِ لاتین — مثلِ <c>["Windows","Web"]</c>. برایِ
+    /// نمایشِ چیپ/آیکون در فروشگاه و پیش‌پرکردنِ فرمِ پنل (دورِ ۵۸).
+    /// </summary>
+    IReadOnlyList<string>? Platforms = null,
+    /* -------------------------- فروشِ ابری (دورِ ۵۶) -------------------------- */
+    /// <summary>این محصول به‌صورتِ اشتراکِ ابری هم فروخته می‌شود؟</summary>
+    bool CloudEnabled = false,
+    decimal CloudMonthlyPriceToman = 0,
+    decimal CloudAnnualPriceToman = 0);
 
 public sealed class ProductInput
 {
@@ -132,7 +150,18 @@ public sealed class ProductInput
     public ProductType Type { get; set; } = ProductType.Module;
     public Audience Audience { get; set; } = Audience.Both;
 
-    [MaxLength(40)] public string Platform { get; set; } = "Windows";
+    /// <summary>
+    /// سکوهایِ محصول — چند انتخابی (ویندوز / وب / اندروید / iOS). فهرستِ
+    /// نام‌هایِ لاتین از پنل می‌آید، مثلِ <c>["Windows","Web"]</c>.
+    /// </summary>
+    public List<string> Platforms { get; set; } = new() { "Windows" };
+
+    /// <summary>
+    /// شکلِ قدیمیِ تک‌سکویی. اگر <see cref="Platforms"/> خالی باشد، همین متن
+    /// تجزیه می‌شود (سازگاری با کلاینت‌هایِ قبلی).
+    /// </summary>
+    [MaxLength(40)] public string? Platform { get; set; }
+
     [MaxLength(32)] public string Version { get; set; } = "1.0.0";
 
     [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "قیمت باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
@@ -145,6 +174,19 @@ public sealed class ProductInput
     public bool IsActive { get; set; } = true;
 
     [Range(0, 365)] public int TrialDays { get; set; } = 14;
+
+    /* -------------------------- فروشِ ابری (دورِ ۵۶) --------------------------
+       قیمت‌ها فقط از پنل می‌آیند؛ کلاینت هیچ عددی را تعیین نمی‌کند. اگر
+       CloudEnabled خاموش باشد، گزینهٔ ابری در صفحهٔ محصول دیده نمی‌شود.       */
+    public bool CloudEnabled { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ErrorMessage = "قیمتِ ابریِ ماهانه باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
+    public decimal CloudMonthlyPriceToman { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ErrorMessage = "قیمتِ ابریِ سالانه باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
+    public decimal CloudAnnualPriceToman { get; set; }
     public int Popularity { get; set; }
 
     public List<string> Features { get; set; } = new();

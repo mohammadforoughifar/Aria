@@ -35,6 +35,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(x => x.Tagline).HasMaxLength(240).IsRequired();
         b.Property(x => x.Description).IsRequired();                  // nvarchar(max)
         b.Property(x => x.Platform).HasMaxLength(40).IsRequired();
+
+        /* سکوها پرچمی‌اند؛ در پایگاه‌داده یک عددِ بیتی می‌مانند تا ترکیب‌ها
+           بدونِ جدولِ واسط کار کنند و مقایسه/فیلتر هم ارزان باشد (دورِ ۵۸). */
+        b.Property(x => x.Platforms).HasConversion<int>();
         b.Property(x => x.Version).HasMaxLength(32).IsRequired();
         b.Property(x => x.AccentColor).HasMaxLength(16).IsRequired();
         b.Property(x => x.HeroImage).HasMaxLength(400);

@@ -1,0 +1,603 @@
+/* ============================================================================
+   Contact — طراحی نئونی باکس‌های صفحهٔ تماس، درخواست دمو و درخواست نمایندگی
+   هماهنگ با SearchBox و Agencies (آبی + طلایی دوگوشه · وزن‌های متمایز Vazirmatn)
+   ============================================================================ */
+
+/* ---------- سرصفحه با تاکید وزنی ---------- */
+
+.ct-page-head .section__eyebrow {
+  font-weight: 700;
+}
+
+.ct-page-title {
+  font-weight: 900;
+  letter-spacing: -0.018em;
+}
+
+.ct-page-sub {
+  font-weight: 400;
+  line-height: 1.85;
+}
+
+.ct-chips ::deep .chip {
+  font-weight: 500;
+}
+
+/* ---------- ظرف بیرونی + هالهٔ نئونی دوگوشه (طلایی ↔ آبی) ---------- */
+
+.ct-box-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.ct-box-aura {
+  position: absolute;
+  inset: -6px -7px;
+  z-index: 0;
+  border-radius: 22px;
+  pointer-events: none;
+  background:
+    radial-gradient(56% 70% at 92% 8%, rgba(245, 158, 11, 0.22) 0%, rgba(251, 191, 36, 0.06) 46%, transparent 74%),
+    radial-gradient(58% 70% at 8% 92%, rgba(37, 99, 235, 0.22) 0%, rgba(56, 189, 248, 0.08) 48%, transparent 76%);
+  filter: blur(13px);
+  opacity: 0.72;
+  transition: opacity var(--dur-2, 200ms) var(--ease, ease), transform var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.ct-box-wrap:hover .ct-box-aura,
+.ct-box-wrap:focus-within .ct-box-aura {
+  opacity: 0.96;
+}
+
+/* ---------- بدنهٔ باکس با کادر نئونی ۱.۵ پیکسلی ---------- */
+
+.ct-box {
+  position: relative;
+  z-index: 1;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.99) 0%, rgba(246, 249, 255, 0.97) 100%);
+  box-shadow:
+    0 12px 32px -14px rgba(11, 31, 58, 0.16),
+    8px -3px 24px -12px rgba(245, 158, 11, 0.20),
+    -8px 3px 24px -12px rgba(37, 99, 235, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transition:
+    box-shadow var(--dur-2, 200ms) var(--ease, ease),
+    border-color var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.ct-box--form {
+  padding: 26px 26px 24px;
+}
+
+.ct-box--aside {
+  padding: 20px 20px 18px;
+}
+
+@media (max-width: 640px) {
+  .ct-box--form {
+    padding: 20px 16px;
+  }
+}
+
+.ct-box::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    132deg,
+    rgba(245, 158, 11, 0.92) 0%,
+    rgba(251, 191, 36, 0.54) 14%,
+    rgba(148, 163, 184, 0.28) 38%,
+    rgba(148, 163, 184, 0.24) 62%,
+    rgba(56, 189, 248, 0.72) 84%,
+    rgba(37, 99, 235, 0.94) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  opacity: 0.88;
+  transition: opacity var(--dur-2, 200ms) var(--ease, ease), filter var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.ct-box-wrap:hover .ct-box,
+.ct-box-wrap:focus-within .ct-box {
+  box-shadow:
+    0 18px 40px -14px rgba(11, 31, 58, 0.22),
+    10px -4px 26px -10px rgba(245, 158, 11, 0.28),
+    -10px 4px 26px -10px rgba(37, 99, 235, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.ct-box-wrap:hover .ct-box::before,
+.ct-box-wrap:focus-within .ct-box::before {
+  opacity: 1;
+  filter: saturate(1.1);
+}
+
+/* ---------- سگمنت حالت‌ها (پیام / دمو / نمایندگی) ---------- */
+
+.ct-seg ::deep .seg {
+  background: var(--ink-100, #F1F5F9);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.ct-seg ::deep .seg__btn {
+  font-weight: 500;
+}
+
+.ct-seg ::deep .seg__btn.is-active {
+  font-weight: 700;
+  color: var(--navy-900, #0B1F3A);
+}
+
+.ct-mode-desc {
+  margin: var(--sp-3, 12px) 0 0;
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: var(--lh-relax, 1.9);
+  color: var(--ink-600, #475569);
+}
+
+.ct-sep {
+  height: 1px;
+  margin-block: var(--sp-4, 16px);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.20), rgba(148, 163, 184, 0.20), rgba(245, 158, 11, 0.20));
+}
+
+/* ---------- مراحل و فیلدهای فرم (تایپوگرافی چندوزنی) ---------- */
+
+.ct-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ct-step__num {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 100%);
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  color: #1E3A8A;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-step__label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink-900, #0F172A);
+}
+
+.ct-field ::deep .field__label,
+.ct-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-800, #1E293B);
+}
+
+.ct-opt {
+  font-size: 0.75rem;
+  font-weight: 300;
+  color: var(--ink-500, #64748B);
+}
+
+.ct-input,
+.ct-select,
+.ct-textarea {
+  font-weight: 500;
+}
+
+.ct-hint {
+  font-size: 0.76rem;
+  font-weight: 300;
+  color: var(--ink-500, #64748B);
+  line-height: 1.6;
+}
+
+.ct-privacy {
+  max-width: 280px;
+  font-size: 0.76rem;
+  font-weight: 300;
+  line-height: 1.85;
+  color: var(--ink-500, #64748B);
+}
+
+.ct-privacy a {
+  font-weight: 500;
+}
+
+.ct-submit {
+  font-weight: 700;
+}
+
+/* ---------- باکس‌های ستون راهنما (ساعت پاسخ‌گویی، مراحل بعدی، راه‌های مستقیم) ---------- */
+
+.ct-aside-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ct-aside-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(37, 99, 235, 0.20);
+  background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 100%);
+  color: #1E3A8A;
+}
+
+.ct-aside-ico--teal {
+  border-color: rgba(13, 148, 136, 0.24);
+  background: linear-gradient(145deg, #F0FDFA 0%, #CCFBF1 100%);
+  color: #0F766E;
+}
+
+.ct-aside-ico--gold {
+  border-color: rgba(245, 158, 11, 0.28);
+  background: linear-gradient(145deg, #FFFBEB 0%, #FEF3C7 100%);
+  color: #92400E;
+}
+
+.ct-aside-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ink-900, #0F172A);
+}
+
+/* ساعت‌های پاسخ‌گویی */
+.ct-hours {
+  display: grid;
+  gap: 8px;
+}
+
+.ct-hour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(241, 245, 249, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+}
+
+.ct-hour-row__k {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--ink-600, #475569);
+}
+
+.ct-hour-row__v {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-900, #0F172A);
+  font-variant-numeric: tabular-nums;
+}
+
+/* مراحل پس از ارسال */
+.ct-tl-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-900, #0F172A);
+  line-height: 1.4;
+}
+
+.ct-tl-desc {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--ink-600, #475569);
+  line-height: 1.65;
+}
+
+/* راه‌های مستقیم */
+.ct-direct-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ct-direct-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(241, 245, 249, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.88);
+  text-decoration: none;
+  color: inherit;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.ct-direct-row:hover {
+  background: #EFF6FF;
+  border-color: rgba(37, 99, 235, 0.34);
+  transform: translateX(-2px);
+}
+
+.ct-direct__ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.ct-direct__ico--sales {
+  background: #EFF6FF;
+  color: #1E3A8A;
+  border: 1px solid rgba(37, 99, 235, 0.20);
+}
+
+.ct-direct__ico--support {
+  background: #F0FDFA;
+  color: #0F766E;
+  border: 1px solid rgba(13, 148, 136, 0.22);
+}
+
+.ct-direct__ico--phone {
+  background: #FFFBEB;
+  color: #92400E;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.ct-direct__body {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ct-direct__k {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ink-500, #64748B);
+}
+
+.ct-direct__v {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-900, #0F172A);
+  direction: ltr;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ct-direct__v--phone {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #1E3A8A;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   تم تاریک (سطح سرمه‌ای-مشکی عمیق + هاله و کادر نئونی آبی و طلایی)
+   ============================================================================ */
+
+:root[data-theme="dark"] .ct-box-aura {
+  inset: -10px -11px;
+  background:
+    radial-gradient(52% 74% at 92% 8%, rgba(245, 158, 11, 0.34) 0%, rgba(253, 230, 138, 0.12) 44%, transparent 74%),
+    radial-gradient(54% 74% at 8% 92%, rgba(56, 189, 248, 0.36) 0%, rgba(37, 99, 235, 0.16) 48%, transparent 76%);
+  filter: blur(15px);
+  opacity: 0.84;
+}
+
+:root[data-theme="dark"] .ct-box-wrap:hover .ct-box-aura,
+:root[data-theme="dark"] .ct-box-wrap:focus-within .ct-box-aura {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .ct-box {
+  border-color: rgba(147, 197, 253, 0.16);
+  background: linear-gradient(150deg, #070D1D 0%, #040813 55%, #091532 100%);
+  box-shadow:
+    0 18px 42px -14px rgba(0, 0, 0, 0.86),
+    10px -3px 26px -10px rgba(245, 158, 11, 0.30),
+    -10px 3px 26px -10px rgba(56, 189, 248, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .ct-box::before {
+  background: linear-gradient(
+    132deg,
+    rgba(245, 158, 11, 0.96) 0%,
+    rgba(253, 230, 138, 0.78) 10%,
+    rgba(56, 189, 248, 0.18) 38%,
+    rgba(56, 189, 248, 0.16) 62%,
+    rgba(56, 189, 248, 0.86) 84%,
+    rgba(37, 99, 235, 0.98) 100%
+  );
+  opacity: 0.94;
+}
+
+:root[data-theme="dark"] .ct-box-wrap:hover .ct-box,
+:root[data-theme="dark"] .ct-box-wrap:focus-within .ct-box {
+  box-shadow:
+    0 22px 48px -14px rgba(0, 0, 0, 0.92),
+    12px -4px 30px -8px rgba(245, 158, 11, 0.42),
+    -12px 4px 30px -8px rgba(56, 189, 248, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .ct-seg ::deep .seg {
+  background: rgba(15, 23, 42, 0.82);
+  border-color: rgba(96, 165, 250, 0.22);
+}
+
+:root[data-theme="dark"] .ct-seg ::deep .seg__pill {
+  background: linear-gradient(145deg, rgba(30, 58, 138, 0.92) 0%, rgba(17, 34, 78, 0.96) 100%);
+  box-shadow: 0 2px 10px -2px rgba(56, 189, 248, 0.34);
+}
+
+:root[data-theme="dark"] .ct-seg ::deep .seg__btn {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ct-seg ::deep .seg__btn.is-active {
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .ct-mode-desc {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ct-sep {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.28), rgba(148, 163, 184, 0.14), rgba(245, 158, 11, 0.28));
+}
+
+:root[data-theme="dark"] .ct-step__num {
+  background: linear-gradient(145deg, rgba(22, 42, 92, 0.94) 0%, rgba(11, 22, 52, 0.98) 100%);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: #93C5FD;
+}
+
+:root[data-theme="dark"] .ct-step__label {
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .ct-label {
+  color: #E2E8F0;
+}
+
+:root[data-theme="dark"] .ct-opt,
+:root[data-theme="dark"] .ct-hint,
+:root[data-theme="dark"] .ct-privacy {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ct-input,
+:root[data-theme="dark"] .ct-select,
+:root[data-theme="dark"] .ct-textarea {
+  background: rgba(12, 21, 44, 0.88);
+  border-color: rgba(96, 165, 250, 0.24);
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .ct-input::placeholder,
+:root[data-theme="dark"] .ct-textarea::placeholder {
+  color: rgba(148, 163, 184, 0.72);
+}
+
+:root[data-theme="dark"] .ct-input:focus,
+:root[data-theme="dark"] .ct-select:focus,
+:root[data-theme="dark"] .ct-textarea:focus {
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3.5px rgba(56, 189, 248, 0.18);
+}
+
+:root[data-theme="dark"] .ct-aside-ico {
+  background: linear-gradient(145deg, rgba(22, 42, 92, 0.94) 0%, rgba(11, 22, 52, 0.98) 100%);
+  border-color: rgba(96, 165, 250, 0.34);
+  color: #93C5FD;
+}
+
+:root[data-theme="dark"] .ct-aside-ico--teal {
+  background: rgba(13, 148, 136, 0.18);
+  border-color: rgba(45, 212, 191, 0.32);
+  color: #5EEAD4;
+}
+
+:root[data-theme="dark"] .ct-aside-ico--gold {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.34);
+  color: #FCD34D;
+}
+
+:root[data-theme="dark"] .ct-aside-title {
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .ct-hour-row {
+  background: rgba(15, 23, 42, 0.62);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:root[data-theme="dark"] .ct-hour-row__k {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ct-hour-row__v {
+  color: #F1F5F9;
+}
+
+:root[data-theme="dark"] .ct-tl-title {
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .ct-tl-desc {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ct-direct-row {
+  background: rgba(15, 23, 42, 0.62);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:root[data-theme="dark"] .ct-direct-row:hover {
+  background: rgba(30, 58, 138, 0.34);
+  border-color: rgba(96, 165, 250, 0.42);
+}
+
+:root[data-theme="dark"] .ct-direct__ico--sales {
+  background: rgba(30, 58, 138, 0.45);
+  border-color: rgba(96, 165, 250, 0.34);
+  color: #93C5FD;
+}
+
+:root[data-theme="dark"] .ct-direct__ico--support {
+  background: rgba(13, 148, 136, 0.22);
+  border-color: rgba(45, 212, 191, 0.32);
+  color: #5EEAD4;
+}
+
+:root[data-theme="dark"] .ct-direct__ico--phone {
+  background: rgba(245, 158, 11, 0.20);
+  border-color: rgba(251, 191, 36, 0.36);
+  color: #FCD34D;
+}
+
+:root[data-theme="dark"] .ct-direct__k {
+  color: #94A3B8;
+}
+
+:root[data-theme="dark"] .ct-direct__v {
+  color: #F1F5F9;
+}
+
+:root[data-theme="dark"] .ct-direct__v--phone {
+  color: #93C5FD;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-box-aura,
+  .ct-box,
+  .ct-box::before,
+  .ct-direct-row {
+    transition: none !important;
+  }
+
+  .ct-direct-row:hover {
+    transform: none;
+  }
+}

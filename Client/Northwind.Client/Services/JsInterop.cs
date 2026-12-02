@@ -329,7 +329,7 @@ public sealed class JsInterop
     {
         try
         {
-            _coverflowModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/coverflow-carousel.js?v=20261201-23");
+            _coverflowModule ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/coverflow-carousel.js?v=20261201-24");
             return _coverflowModule;
         }
         catch { return null; }
@@ -342,7 +342,8 @@ public sealed class JsInterop
         ElementReference seedEl,
         object? dotNetRef,
         bool autoplay = false,
-        int autoplayDelayMs = 3400,
+        int autoplayDelayMs = 1700,
+        int speedMs = 310,
         bool pauseOnHover = true,
         bool pauseMediaOnSlideChange = true)
     {
@@ -361,6 +362,7 @@ public sealed class JsInterop
                 {
                     autoplay,
                     autoplayDelayMs,
+                    speedMs,
                     pauseOnHover,
                     pauseMediaOnSlideChange
                 });
@@ -397,6 +399,27 @@ public sealed class JsInterop
             await handle.InvokeVoidAsync("destroy");
             await handle.DisposeAsync();
         }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    /* ---------------- تعامل‌های پاپ‌آپ و جستجوی هدر ---------------- */
+
+    public async Task<int> RegisterClickOutsideAsync(ElementReference rootEl, object dotNetRef, string methodName)
+    {
+        try { return await _js.InvokeAsync<int>("nw.registerClickOutside", rootEl, dotNetRef, methodName); }
+        catch { return 0; }
+    }
+
+    public async Task UnregisterClickOutsideAsync(int token)
+    {
+        if (token <= 0) return;
+        try { await _js.InvokeVoidAsync("nw.unregisterClickOutside", token); }
+        catch { /* نادیده گرفتن */ }
+    }
+
+    public async Task ScrollActiveIntoViewAsync(ElementReference containerEl, string selector = ".is-active")
+    {
+        try { await _js.InvokeVoidAsync("nw.scrollActiveIntoView", containerEl, selector); }
         catch { /* نادیده گرفتن */ }
     }
 }

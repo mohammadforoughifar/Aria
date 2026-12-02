@@ -80,11 +80,11 @@
 @if (tab == "customers")
 {
     <div class="toolbar">
-        <div class="search" style="flex:1;max-width:340px">
-            <span class="search__icon"><Icon Name="search" Size="16" /></span>
-            <input class="input" placeholder="نام، ایمیل یا شرکت…" value="@search" @oninput="OnSearchInput"
-                   aria-label="جست‌وجویِ مشتری" />
-        </div>
+        <SearchBox Style="flex:1;max-width:340px"
+                   @bind-Value="search"
+                   @bind-Value:after="DebouncedSearchAsync"
+                   OnSubmit="SubmitSearchAsync"
+                   AriaLabel="جست‌وجویِ مشتری" />
 
         @* صافیِ نقش واقعاً رویِ داده اعمال می‌شود (نه فقط ظاهری). *@
         <Segmented TValue="string" Size="sm" Items="@roleTabs" Value="@role" ValueChanged="OnRoleChanged" />
@@ -886,10 +886,8 @@ else
     private Task OnRoleChanged(string? v) { role = v ?? "all"; current = 1; return LoadCustomers(); }
 
     /// <summary>جست‌وجویِ زنده: با هر نویسه، پس از ۳۵۰ میلی‌ثانیه سکوت، فهرست تازه می‌شود.</summary>
-    private async Task OnSearchInput(ChangeEventArgs e)
+    private async Task DebouncedSearchAsync()
     {
-        search = e.Value?.ToString() ?? "";
-
         searchCts?.Cancel();
         var cts = searchCts = new CancellationTokenSource();
         try
@@ -902,6 +900,13 @@ else
         }
 
         if (cts.IsCancellationRequested) return;
+        current = 1;
+        await LoadCustomers();
+    }
+
+    private async Task SubmitSearchAsync()
+    {
+        searchCts?.Cancel();
         current = 1;
         await LoadCustomers();
     }

@@ -15,13 +15,13 @@
 <div class="wrap" style="padding-block:var(--sp-8)">
 
     <!-- ==================== سرصفحه ==================== -->
-    <div class="page-head" style="margin-bottom:var(--sp-5)">
+    <div class="page-head ct-page-head" style="margin-bottom:var(--sp-5)">
         <div>
             <div class="section__eyebrow" style="margin-bottom:6px">@(mode == "agency" ? "شبکهٔ نمایندگی" : "گفت‌وگو با تیمِ ما")</div>
-            <h1 class="page-title">@(mode == "agency" ? "درخواستِ نمایندگی"
-                                    : mode == "demo" ? "درخواستِ دمو"
-                                    : "تماس با ما")</h1>
-            <p class="page-sub">
+            <h1 class="page-title ct-page-title">@(mode == "agency" ? "درخواستِ نمایندگی"
+                                                 : mode == "demo" ? "درخواستِ دمو"
+                                                 : "تماس با ما")</h1>
+            <p class="page-sub ct-page-sub">
                 @(mode == "agency"
                     ? "اگر در شهرِ خود دفتر، تیمِ فروش یا سابقهٔ استقرارِ نرم‌افزارِ سازمانی دارید، فرمِ زیر را پر کنید؛ کارشناسِ شبکهٔ نمایندگی در دو روزِ کاری شرایط و مدارکِ لازم را می‌گوید."
                     : mode == "demo"
@@ -31,7 +31,7 @@
         </div>
     </div>
 
-    <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-5)">
+    <div class="row-2 ct-chips" style="flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-5)">
         @if (mode == "agency")
         {
             <span class="chip"><Icon Name="clock" Size="13" /> بررسی در دو روزِ کاری</span>
@@ -49,312 +49,328 @@
     <div class="contact-grid">
 
         <!-- ==================== فرم ==================== -->
-        <div class="card card--pad-lg">
-            <Segmented TValue="string" Items="@tabs" Value="@mode" ValueChanged="OnModeChanged" Size="md" />
+        <div class="ct-box-wrap">
+            <div class="ct-box-aura" aria-hidden="true"></div>
+            <div class="ct-box ct-box--form">
+                <div class="ct-seg">
+                    <Segmented TValue="string" Items="@tabs" Value="@mode" ValueChanged="OnModeChanged" Size="md" />
+                </div>
 
-            <p class="small muted" style="margin:var(--sp-3) 0 0;line-height:var(--lh-relax)">
-                @(mode == "demo"
-                    ? "یک جلسهٔ آنلاینِ ۳۰ دقیقه‌ای با کارشناسِ همان حوزه؛ روی دادهٔ نمونه یا سؤال‌هایِ خودتان."
-                    : mode == "agency"
-                    ? "درخواستِ نمایندگی به دستِ تیمِ شبکهٔ نمایندگی می‌رسد؛ نه به صفِ پشتیبانی و نه به فروش."
-                    : "سؤال، پیشنهاد یا درخواستِ همکاری — به دستِ تیمِ مربوطه می‌رسد.")
-            </p>
+                <p class="ct-mode-desc">
+                    @(mode == "demo"
+                        ? "یک جلسهٔ آنلاینِ ۳۰ دقیقه‌ای با کارشناسِ همان حوزه؛ روی دادهٔ نمونه یا سؤال‌هایِ خودتان."
+                        : mode == "agency"
+                        ? "درخواستِ نمایندگی به دستِ تیمِ شبکهٔ نمایندگی می‌رسد؛ نه به صفِ پشتیبانی و نه به فروش."
+                        : "سؤال، پیشنهاد یا درخواستِ همکاری — به دستِ تیمِ مربوطه می‌رسد.")
+                </p>
 
-            <div class="divider" style="margin-block:var(--sp-4)"></div>
+                <div class="ct-sep" aria-hidden="true"></div>
 
-            <!-- ---------- ۱. اطلاعاتِ شما ---------- -->
-            <div class="form-step">
-                <span class="form-step__num">۱</span>
-                <span class="form-step__label">اطلاعاتِ شما</span>
-            </div>
+                <!-- ---------- ۱. اطلاعاتِ شما ---------- -->
+                <div class="ct-step">
+                    <span class="ct-step__num">۱</span>
+                    <span class="ct-step__label">اطلاعاتِ شما</span>
+                </div>
 
-            <div class="grid-2" style="gap:var(--sp-4)">
-                <label class="field">
-                    <span class="field__label">نام و نام خانوادگی <span class="field__req">*</span></span>
-                    <input class="input" autocomplete="name" placeholder="مثلاً مریم رضایی"
-                           aria-invalid="@(errorName is not null)" @bind="name" @bind:event="oninput" />
-                    @if (errorName is not null)
-                    {
-                        <span class="field__error">@errorName</span>
-                    }
-                </label>
-
-                <label class="field">
-                    <span class="field__label">ایمیلِ کاری <span class="field__req">*</span></span>
-                    <input class="input input--ltr" style="text-align:left" type="email" autocomplete="email"
-                           inputmode="email" placeholder="name@company.com"
-                           aria-invalid="@(errorEmail is not null)" @bind="email" @bind:event="oninput" />
-                    @if (errorEmail is not null)
-                    {
-                        <span class="field__error">@errorEmail</span>
-                    }
-                </label>
-
-                <label class="field">
-                    <span class="field__label">شرکت / سازمان</span>
-                    <input class="input" autocomplete="organization" placeholder="اختیاری" @bind="company" />
-                </label>
-
-                <label class="field">
-                    <span class="field__label">شمارهٔ تماس <span class="tiny muted">(اختیاری)</span></span>
-                    <input class="input input--ltr" style="text-align:left" type="tel" autocomplete="tel"
-                           inputmode="tel" placeholder="۰۹۱۲…" @bind="phone" />
-                </label>
-            </div>
-
-            <!-- ---------- ۲. موضوع ---------- -->
-            <div class="form-step" style="margin-top:var(--sp-5)">
-                <span class="form-step__num">۲</span>
-                <span class="form-step__label">@(mode == "demo" ? "دربارهٔ دمو" : mode == "agency" ? "دربارهٔ نمایندگی" : "موضوعِ پیام")</span>
-            </div>
-
-            <div class="grid-2" style="gap:var(--sp-4)">
-                <label class="field">
-                    <span class="field__label">موضوع <span class="field__req">*</span></span>
-                    <select class="select" @bind="topic">
-                        @foreach (var t in topics)
+                <div class="grid-2" style="gap:var(--sp-4)">
+                    <label class="field ct-field">
+                        <span class="field__label ct-label">نام و نام خانوادگی <span class="field__req">*</span></span>
+                        <input class="input ct-input" autocomplete="name" placeholder="مثلاً مریم رضایی"
+                               aria-invalid="@(errorName is not null)" @bind="name" @bind:event="oninput" />
+                        @if (errorName is not null)
                         {
-                            <option value="@t">@t</option>
-                        }
-                    </select>
-                    <span class="field__hint">
-                        @(mode == "demo"
-                            ? "جلسه با کارشناسِ همین حوزه برگزار می‌شود."
-                            : mode == "agency"
-                            ? "نوعِ همکاری را انتخاب کنید؛ درخواست به همان کارشناس می‌رسد."
-                            : "پیام به همان تیم می‌رسد و سریع‌تر جواب می‌گیرید.")
-                    </span>
-                </label>
-
-                @if (mode == "agency")
-                {
-                    <label class="field">
-                        <span class="field__label">شهر / استانِ محلِ فعالیت <span class="field__req">*</span></span>
-                        <input class="input" placeholder="مثلاً اصفهان"
-                               aria-invalid="@(errorCity is not null)" @bind="city" @bind:event="oninput" />
-                        @if (errorCity is not null)
-                        {
-                            <span class="field__error">@errorCity</span>
-                        }
-                        else
-                        {
-                            <span class="field__hint">نمایندگی بر اساسِ استان واگذار می‌شود.</span>
+                            <span class="field__error">@errorName</span>
                         }
                     </label>
-                }
-                else
-                {
-                    <label class="field">
-                        <span class="field__label">اندازهٔ سازمان</span>
-                        <select class="select" @bind="companySize">
-                            @foreach (var s in sizes)
+
+                    <label class="field ct-field">
+                        <span class="field__label ct-label">ایمیلِ کاری <span class="field__req">*</span></span>
+                        <input class="input ct-input input--ltr" style="text-align:left" type="email" autocomplete="email"
+                               inputmode="email" placeholder="name@company.com"
+                               aria-invalid="@(errorEmail is not null)" @bind="email" @bind:event="oninput" />
+                        @if (errorEmail is not null)
+                        {
+                            <span class="field__error">@errorEmail</span>
+                        }
+                    </label>
+
+                    <label class="field ct-field">
+                        <span class="field__label ct-label">شرکت / سازمان</span>
+                        <input class="input ct-input" autocomplete="organization" placeholder="اختیاری" @bind="company" />
+                    </label>
+
+                    <label class="field ct-field">
+                        <span class="field__label ct-label">شمارهٔ تماس <span class="ct-opt">(اختیاری)</span></span>
+                        <input class="input ct-input input--ltr" style="text-align:left" type="tel" autocomplete="tel"
+                               inputmode="tel" placeholder="۰۹۱۲…" @bind="phone" />
+                    </label>
+                </div>
+
+                <!-- ---------- ۲. موضوع ---------- -->
+                <div class="ct-step" style="margin-top:var(--sp-5)">
+                    <span class="ct-step__num">۲</span>
+                    <span class="ct-step__label">@(mode == "demo" ? "دربارهٔ دمو" : mode == "agency" ? "دربارهٔ نمایندگی" : "موضوعِ پیام")</span>
+                </div>
+
+                <div class="grid-2" style="gap:var(--sp-4)">
+                    <label class="field ct-field">
+                        <span class="field__label ct-label">موضوع <span class="field__req">*</span></span>
+                        <select class="select ct-select" @bind="topic">
+                            @foreach (var t in topics)
                             {
-                                <option value="@s">@s</option>
+                                <option value="@t">@t</option>
                             }
                         </select>
-                        <span class="field__hint">برایِ تنظیمِ سطحِ جلسه و تعدادِ کاربرانِ نمونه.</span>
+                        <span class="ct-hint">
+                            @(mode == "demo"
+                                ? "جلسه با کارشناسِ همین حوزه برگزار می‌شود."
+                                : mode == "agency"
+                                ? "نوعِ همکاری را انتخاب کنید؛ درخواست به همان کارشناس می‌رسد."
+                                : "پیام به همان تیم می‌رسد و سریع‌تر جواب می‌گیرید.")
+                        </span>
                     </label>
-                }
-            </div>
 
-            <!-- ---------- ۳. پیام ---------- -->
-            <div class="form-step" style="margin-top:var(--sp-5)">
-                <span class="form-step__num">۳</span>
-                <span class="form-step__label">@(mode == "demo" ? "چه چیزی می‌خواهید ببینید؟" : mode == "agency" ? "دربارهٔ کسب‌وکارِ شما" : "متنِ پیام")</span>
-            </div>
-
-            <label class="field">
-                <span class="field__label">توضیح <span class="field__req">*</span></span>
-                <textarea class="textarea" style="min-height:120px" @bind="message" @bind:event="oninput"
-                          aria-invalid="@(errorMessage is not null)"
-                          placeholder="@(mode == "demo"
-                              ? "مثلاً: بستنِ ماهانه با دو شرکتِ تابعه، و مهاجرت از نرم‌افزارِ فعلی."
-                              : mode == "agency"
-                              ? "مثلاً: ۸ سال فروشِ نرم‌افزارِ حسابداری در اصفهان، تیمِ ۴ نفرهٔ فروش و استقرار."
-                              : "سؤال یا درخواستِ خود را بنویسید…")"></textarea>
-                <span class="field__hint">
-                    @(message.Trim().Length < MinMessage
-                        ? $"{Helpers.Fa.Num(message.Trim().Length)} از {Helpers.Fa.Num(MinMessage)} نویسه — کمی بیشتر توضیح بدهید."
-                        : "بهترین توضیحی که می‌توانید؛ همین به ما کمک می‌کند آمادهٔ جلسه باشیم.")
-                </span>
-                @if (errorMessage is not null)
-                {
-                    <span class="field__error">@errorMessage</span>
-                }
-            </label>
-
-            @if (formError is not null)
-            {
-                <div class="alert alert--warn" role="alert" style="margin-top:var(--sp-4)">
-                    <Icon Name="alert" Size="16" /> @formError
-                </div>
-            }
-
-            <div class="between" style="margin-top:var(--sp-5);align-items:flex-start;gap:var(--sp-4);flex-wrap:wrap">
-                <button class="btn btn--buy btn--lg" @onclick="Submit" disabled="@busy">
-                    @if (busy)
+                    @if (mode == "agency")
                     {
-                        <span class="btn__spinner"></span> <span>در حال ارسال…</span>
+                        <label class="field ct-field">
+                            <span class="field__label ct-label">شهر / استانِ محلِ فعالیت <span class="field__req">*</span></span>
+                            <input class="input ct-input" placeholder="مثلاً اصفهان"
+                                   aria-invalid="@(errorCity is not null)" @bind="city" @bind:event="oninput" />
+                            @if (errorCity is not null)
+                            {
+                                <span class="field__error">@errorCity</span>
+                            }
+                            else
+                            {
+                                <span class="ct-hint">نمایندگی بر اساسِ استان واگذار می‌شود.</span>
+                            }
+                        </label>
                     }
                     else
                     {
-                        <span>@(mode == "demo" ? "ثبتِ درخواستِ دمو" : mode == "agency" ? "ثبتِ درخواستِ نمایندگی" : "ارسالِ پیام")</span>
-                        <Icon Name="arrow-left" Size="16" />
+                        <label class="field ct-field">
+                            <span class="field__label ct-label">اندازهٔ سازمان</span>
+                            <select class="select ct-select" @bind="companySize">
+                                @foreach (var s in sizes)
+                                {
+                                    <option value="@s">@s</option>
+                                }
+                            </select>
+                            <span class="ct-hint">برایِ تنظیمِ سطحِ جلسه و تعدادِ کاربرانِ نمونه.</span>
+                        </label>
                     }
-                </button>
-                <span class="tiny muted" style="max-width:260px;line-height:var(--lh-relax)">
-                    با ارسالِ این فرم با <a href="/legal/privacy">سیاستِ حریم خصوصی</a> موافقت می‌کنید؛
-                    هیچ‌گاه اطلاعاتتان را به کسی نمی‌دهیم.
-                </span>
-            </div>
+                </div>
 
-            @if (sent)
-            {
-                <div class="alert alert--ok" role="status" style="margin-top:var(--sp-4)">
-                    <Icon Name="check" Size="16" />
-                    <span>
-                        ثبت شد. @(mode == "demo" ? "درخواستِ دمو" : mode == "agency" ? "درخواستِ نمایندگی" : "پیامِ شما") به دستِ تیم رسید؛
-                        در اولین ساعتِ کاری تماس می‌گیریم.
+                <!-- ---------- ۳. پیام ---------- -->
+                <div class="ct-step" style="margin-top:var(--sp-5)">
+                    <span class="ct-step__num">۳</span>
+                    <span class="ct-step__label">@(mode == "demo" ? "چه چیزی می‌خواهید ببینید؟" : mode == "agency" ? "دربارهٔ کسب‌وکارِ شما" : "متنِ پیام")</span>
+                </div>
+
+                <label class="field ct-field">
+                    <span class="field__label ct-label">توضیح <span class="field__req">*</span></span>
+                    <textarea class="textarea ct-textarea" style="min-height:120px" @bind="message" @bind:event="oninput"
+                              aria-invalid="@(errorMessage is not null)"
+                              placeholder="@(mode == "demo"
+                                  ? "مثلاً: بستنِ ماهانه با دو شرکتِ تابعه، و مهاجرت از نرم‌افزارِ فعلی."
+                                  : mode == "agency"
+                                  ? "مثلاً: ۸ سال فروشِ نرم‌افزارِ حسابداری در اصفهان، تیمِ ۴ نفرهٔ فروش و استقرار."
+                                  : "سؤال یا درخواستِ خود را بنویسید…")"></textarea>
+                    <span class="ct-hint">
+                        @(message.Trim().Length < MinMessage
+                            ? $"{Helpers.Fa.Num(message.Trim().Length)} از {Helpers.Fa.Num(MinMessage)} نویسه — کمی بیشتر توضیح بدهید."
+                            : "بهترین توضیحی که می‌توانید؛ همین به ما کمک می‌کند آمادهٔ جلسه باشیم.")
+                    </span>
+                    @if (errorMessage is not null)
+                    {
+                        <span class="field__error">@errorMessage</span>
+                    }
+                </label>
+
+                @if (formError is not null)
+                {
+                    <div class="alert alert--warn" role="alert" style="margin-top:var(--sp-4)">
+                        <Icon Name="alert" Size="16" /> @formError
+                    </div>
+                }
+
+                <div class="between" style="margin-top:var(--sp-5);align-items:flex-start;gap:var(--sp-4);flex-wrap:wrap">
+                    <button class="btn btn--buy btn--lg ct-submit" @onclick="Submit" disabled="@busy">
+                        @if (busy)
+                        {
+                            <span class="btn__spinner"></span> <span>در حال ارسال…</span>
+                        }
+                        else
+                        {
+                            <span>@(mode == "demo" ? "ثبتِ درخواستِ دمو" : mode == "agency" ? "ثبتِ درخواستِ نمایندگی" : "ارسالِ پیام")</span>
+                            <Icon Name="arrow-left" Size="16" />
+                        }
+                    </button>
+                    <span class="ct-privacy">
+                        با ارسالِ این فرم با <a href="/legal/privacy">سیاستِ حریم خصوصی</a> موافقت می‌کنید؛
+                        هیچ‌گاه اطلاعاتتان را به کسی نمی‌دهیم.
                     </span>
                 </div>
-            }
+
+                @if (sent)
+                {
+                    <div class="alert alert--ok" role="status" style="margin-top:var(--sp-4)">
+                        <Icon Name="check" Size="16" />
+                        <span>
+                            ثبت شد. @(mode == "demo" ? "درخواستِ دمو" : mode == "agency" ? "درخواستِ نمایندگی" : "پیامِ شما") به دستِ تیم رسید؛
+                            در اولین ساعتِ کاری تماس می‌گیریم.
+                        </span>
+                    </div>
+                }
+            </div>
         </div>
 
         <!-- ==================== ستونِ راهنما ==================== -->
         <aside class="contact-aside">
 
-            <div class="card card--pad">
-                <div class="row-2" style="margin-bottom:var(--sp-4)">
-                    <span style="color:var(--brand-600)"><Icon Name="clock" Size="16" /></span>
-                    <span class="heavy">ساعت‌های پاسخ‌گویی</span>
-                </div>
+            <div class="ct-box-wrap">
+                <div class="ct-box-aura" aria-hidden="true"></div>
+                <div class="ct-box ct-box--aside">
+                    <div class="ct-aside-head">
+                        <span class="ct-aside-ico" aria-hidden="true"><Icon Name="clock" Size="17" /></span>
+                        <h2 class="ct-aside-title">ساعت‌های پاسخ‌گویی</h2>
+                    </div>
 
-                <div class="stack-2 small muted-2">
-                    @foreach (var row in hourRows)
+                    @if (hourRows.Count > 0)
                     {
-                        <div class="between">
-                            <span>@row.Label</span>
-                            <span class="num">@row.Value</span>
-                        </div>
-                    }
-                </div>
-
-                @if (hourRows.Count == 0)
-                {
-                    <p class="small muted" style="margin:0">ساعت‌های پاسخ‌گویی هنوز ثبت نشده است.</p>
-                }
-            </div>
-
-            <div class="card card--pad">
-                <div class="row-2" style="margin-bottom:var(--sp-4)">
-                    <span style="color:var(--teal-600)"><Icon Name="list" Size="16" /></span>
-                    <span class="heavy">بعد از ارسال چه می‌شود؟</span>
-                </div>
-
-                <div class="timeline">
-                    @if (mode == "agency")
-                    {
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--brand">۱</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">بررسیِ درخواست</div>
-                                <div class="tiny muted">کارشناسِ شبکهٔ نمایندگی در دو روزِ کاری درخواست را بررسی می‌کند.</div>
-                            </div>
-                        </div>
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--brand">۲</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">گفت‌وگو دربارهٔ شرایط</div>
-                                <div class="tiny muted">تلفنی یا آنلاین: محدودهٔ استان، حاشیهٔ سود و تعهدهایِ دو طرف.</div>
-                            </div>
-                        </div>
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--ok">۳</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">قرارداد و گواهیِ نمایندگی</div>
-                                <div class="tiny muted">پس از توافق، آموزشِ تیمِ شما و صدورِ گواهیِ رسمی آغاز می‌شود.</div>
-                            </div>
-                        </div>
-                    }
-                    else if (mode == "demo")
-                    {
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--brand">۱</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">تماسِ هماهنگی</div>
-                                <div class="tiny muted">در اولین ساعتِ کاری، برایِ انتخابِ زمان.</div>
-                            </div>
-                        </div>
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--brand">۲</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">جلسهٔ دموی ۳۰ دقیقه‌ای</div>
-                                <div class="tiny muted">آنلاین یا حضوری — با دادهٔ نمونه یا سؤالِ خودتان.</div>
-                            </div>
-                        </div>
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--ok">۳</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">پیشنهادِ مکتوب</div>
-                                <div class="tiny muted">طرحِ پیشنهادی، هزینه و مسیرِ راه‌اندازی — بدونِ تعهد.</div>
-                            </div>
+                        <div class="ct-hours">
+                            @foreach (var row in hourRows)
+                            {
+                                <div class="ct-hour-row">
+                                    <span class="ct-hour-row__k">@row.Label</span>
+                                    <span class="ct-hour-row__v num">@row.Value</span>
+                                </div>
+                            }
                         </div>
                     }
                     else
                     {
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--brand">۱</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">رسیدن به تیمِ مربوطه</div>
-                                <div class="tiny muted">پیام بر اساسِ موضوع به همان تیم می‌رسد، نه به یک صندوقِ مشترک.</div>
-                            </div>
-                        </div>
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--brand">۲</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">پاسخِ کارشناس</div>
-                                <div class="tiny muted">زیرِ یک روزِ کاری، با جوابِ دقیق یا چند سؤالِ تکمیلی.</div>
-                            </div>
-                        </div>
-                        <div class="timeline__item">
-                            <span class="timeline__dot timeline__dot--ok">۳</span>
-                            <div class="timeline__body">
-                                <div class="small heavy">قدمِ بعدی</div>
-                                <div class="tiny muted">اگر نیاز به دمو یا پیش‌فاکتور بود، همان‌جا هماهنگ می‌شود.</div>
-                            </div>
-                        </div>
+                        <p class="ct-hint" style="margin:0">ساعت‌های پاسخ‌گویی هنوز ثبت نشده است.</p>
                     }
                 </div>
             </div>
 
-            <div class="card card--pad">
-                <div class="row-2" style="margin-bottom:var(--sp-4)">
-                    <span style="color:var(--violet-600)"><Icon Name="headphones" Size="16" /></span>
-                    <span class="heavy">راه‌هایِ مستقیم</span>
-                </div>
+            <div class="ct-box-wrap">
+                <div class="ct-box-aura" aria-hidden="true"></div>
+                <div class="ct-box ct-box--aside">
+                    <div class="ct-aside-head">
+                        <span class="ct-aside-ico ct-aside-ico--teal" aria-hidden="true"><Icon Name="list" Size="17" /></span>
+                        <h2 class="ct-aside-title">بعد از ارسال چه می‌شود؟</h2>
+                    </div>
 
-                <div class="stack-2">
-                    <a class="contact-link" href="mailto:@settings.SalesEmail">
-                        <span class="stat__icon"><Icon Name="mail" Size="15" /></span>
-                        <span style="min-width:0">
-                            <span class="tiny muted" style="display:block">فروش</span>
-                            <span class="small" style="direction:ltr;display:block;text-align:right">@settings.SalesEmail</span>
-                        </span>
-                    </a>
-                    <a class="contact-link" href="mailto:@settings.SupportEmail">
-                        <span class="stat__icon" style="background:var(--teal-50);color:var(--teal-600)"><Icon Name="message" Size="15" /></span>
-                        <span style="min-width:0">
-                            <span class="tiny muted" style="display:block">پشتیبانی</span>
-                            <span class="small" style="direction:ltr;display:block;text-align:right">@settings.SupportEmail</span>
-                        </span>
-                    </a>
-                    <a class="contact-link" href="tel:@settings.SupportPhone">
-                        <span class="stat__icon" style="background:var(--violet-50);color:var(--violet-600)"><Icon Name="phone" Size="15" /></span>
-                        <span style="min-width:0">
-                            <span class="tiny muted" style="display:block">تلفن</span>
-                            <span class="small num">@settings.SupportPhone</span>
-                        </span>
-                    </a>
+                    <div class="timeline">
+                        @if (mode == "agency")
+                        {
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--brand">۱</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">بررسیِ درخواست</div>
+                                    <div class="ct-tl-desc">کارشناسِ شبکهٔ نمایندگی در دو روزِ کاری درخواست را بررسی می‌کند.</div>
+                                </div>
+                            </div>
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--brand">۲</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">گفت‌وگو دربارهٔ شرایط</div>
+                                    <div class="ct-tl-desc">تلفنی یا آنلاین: محدودهٔ استان، حاشیهٔ سود و تعهدهایِ دو طرف.</div>
+                                </div>
+                            </div>
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--ok">۳</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">قرارداد و گواهیِ نمایندگی</div>
+                                    <div class="ct-tl-desc">پس از توافق، آموزشِ تیمِ شما و صدورِ گواهیِ رسمی آغاز می‌شود.</div>
+                                </div>
+                            </div>
+                        }
+                        else if (mode == "demo")
+                        {
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--brand">۱</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">تماسِ هماهنگی</div>
+                                    <div class="ct-tl-desc">در اولین ساعتِ کاری، برایِ انتخابِ زمان.</div>
+                                </div>
+                            </div>
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--brand">۲</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">جلسهٔ دموی ۳۰ دقیقه‌ای</div>
+                                    <div class="ct-tl-desc">آنلاین یا حضوری — با دادهٔ نمونه یا سؤالِ خودتان.</div>
+                                </div>
+                            </div>
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--ok">۳</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">پیشنهادِ مکتوب</div>
+                                    <div class="ct-tl-desc">طرحِ پیشنهادی، هزینه و مسیرِ راه‌اندازی — بدونِ تعهد.</div>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--brand">۱</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">رسیدن به تیمِ مربوطه</div>
+                                    <div class="ct-tl-desc">پیام بر اساسِ موضوع به همان تیم می‌رسد، نه به یک صندوقِ مشترک.</div>
+                                </div>
+                            </div>
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--brand">۲</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">پاسخِ کارشناس</div>
+                                    <div class="ct-tl-desc">زیرِ یک روزِ کاری، با جوابِ دقیق یا چند سؤالِ تکمیلی.</div>
+                                </div>
+                            </div>
+                            <div class="timeline__item">
+                                <span class="timeline__dot timeline__dot--ok">۳</span>
+                                <div class="timeline__body">
+                                    <div class="ct-tl-title">قدمِ بعدی</div>
+                                    <div class="ct-tl-desc">اگر نیاز به دمو یا پیش‌فاکتور بود، همان‌جا هماهنگ می‌شود.</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="ct-box-wrap">
+                <div class="ct-box-aura" aria-hidden="true"></div>
+                <div class="ct-box ct-box--aside">
+                    <div class="ct-aside-head">
+                        <span class="ct-aside-ico ct-aside-ico--gold" aria-hidden="true"><Icon Name="headphones" Size="17" /></span>
+                        <h2 class="ct-aside-title">راه‌هایِ مستقیم</h2>
+                    </div>
+
+                    <div class="ct-direct-list">
+                        <a class="ct-direct-row" href="mailto:@settings.SalesEmail">
+                            <span class="ct-direct__ico ct-direct__ico--sales" aria-hidden="true"><Icon Name="mail" Size="15" /></span>
+                            <span class="ct-direct__body">
+                                <span class="ct-direct__k">فروش</span>
+                                <span class="ct-direct__v">@settings.SalesEmail</span>
+                            </span>
+                        </a>
+                        <a class="ct-direct-row" href="mailto:@settings.SupportEmail">
+                            <span class="ct-direct__ico ct-direct__ico--support" aria-hidden="true"><Icon Name="message" Size="15" /></span>
+                            <span class="ct-direct__body">
+                                <span class="ct-direct__k">پشتیبانی</span>
+                                <span class="ct-direct__v">@settings.SupportEmail</span>
+                            </span>
+                        </a>
+                        <a class="ct-direct-row" href="tel:@ToLatinDigits(settings.SupportPhone)">
+                            <span class="ct-direct__ico ct-direct__ico--phone" aria-hidden="true"><Icon Name="phone" Size="15" /></span>
+                            <span class="ct-direct__body">
+                                <span class="ct-direct__k">تلفن</span>
+                                <span class="ct-direct__v ct-direct__v--phone num">@settings.SupportPhone</span>
+                            </span>
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -377,6 +393,7 @@
     private string topic = DefaultDemoTopic;
     private string companySize = "";
     private bool busy, sent;
+    private string? _lastUri;
 
     // خطاهایِ هر فیلد، جداگانه تا کاربر بداند کدام را اصلاح کند.
     private string? errorName, errorEmail, errorMessage, errorCity, formError;
@@ -489,6 +506,29 @@
     {
         settings = await Api.GetSettingsAsync();
 
+        ApplyModeFromUri();
+
+        if (Auth.User is { } u)
+        {
+            name = u.FullName;
+            email = u.Email;
+            company = u.Company ?? "";
+            phone = u.Phone ?? "";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.Equals(_lastUri, Nav.Uri, StringComparison.Ordinal))
+        {
+            ApplyModeFromUri();
+        }
+    }
+
+    private void ApplyModeFromUri()
+    {
+        _lastUri = Nav.Uri;
+
         /* حالت از نشانی خوانده می‌شود تا دکمهٔ «درخواستِ نمایندگی» در صفحهٔ
            نمایندگی‌ها دقیقاً همان فرم را باز کند، نه فرمِ پیش‌فرضِ پیام/دمو.
            ?mode=agency | ?mode=demo | ?mode=message
@@ -499,16 +539,8 @@
             Helpers.QueryString.Get(Nav.Uri, "topic") == "demo")
             requested = "demo";
 
-        if (requested is "demo" or "agency" or "message")
-            SetMode(requested);
-
-        if (Auth.User is { } u)
-        {
-            name = u.FullName;
-            email = u.Email;
-            company = u.Company ?? "";
-            phone = u.Phone ?? "";
-        }
+        var targetMode = requested is "demo" or "agency" or "message" ? requested : "message";
+        SetMode(targetMode);
     }
 
     private void OnModeChanged(string? value) => SetMode(value ?? "message");
@@ -604,4 +636,17 @@
     }
 
     private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string ToLatinDigits(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "";
+        var sb = new System.Text.StringBuilder(value.Length);
+        foreach (var ch in value)
+        {
+            if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
+            else if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
+            else if (ch is >= '0' and <= '9' or '+') sb.Append(ch);
+        }
+        return sb.ToString();
+    }
 }

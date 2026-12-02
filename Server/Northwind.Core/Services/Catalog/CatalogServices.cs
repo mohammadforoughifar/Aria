@@ -136,7 +136,8 @@ public sealed class CategoryService : ICategoryService
     {
         category.PricePerUserToman = Math.Max(0, input.PricePerUserToman);
         category.PricePerExtraCompanyToman = Math.Max(0, input.PricePerExtraCompanyToman);
-        category.PriceMobileToman = Math.Max(0, input.PriceMobileToman);
+        category.PriceAndroidToman = Math.Max(0, input.PriceAndroidToman);
+        category.PriceIosToman = Math.Max(0, input.PriceIosToman);
         category.UsersIncluded = Math.Clamp(input.UsersIncluded, 1, 1000);
         category.CompaniesIncluded = Math.Clamp(input.CompaniesIncluded, 1, 100);
         category.MaxUsers = Math.Max(category.UsersIncluded, Math.Clamp(input.MaxUsers, 1, 1000));
@@ -307,12 +308,26 @@ public sealed class ProductService : IProductService
         return await ToDetailAsync(product, ct);
     }
 
+    /// <summary>
+    /// سکوهایِ نهاییِ محصول از ورودیِ پنل: فهرستِ لاتین، یا متنِ قدیمی اگر
+    /// فهرست خالی باشد. هرگز خالی برنمی‌گردد — ویندوز پیش‌فرض است (دورِ ۵۸).
+    /// </summary>
+    private static PlatformKind ResolvePlatforms(ProductInput input)
+    {
+        var flags = input.Platforms is { Count: > 0 }
+            ? Platforms.FromNames(input.Platforms)
+            : Platforms.Parse(input.Platform);
+
+        return Platforms.Normalize(flags);
+    }
+
     public async Task<ProductDetailViewModel> CreateAsync(ProductInput input, CancellationToken ct = default)
     {
         if (!await _db.Categories.AnyAsync(c => c.Id == input.CategoryId, ct))
             throw new BadRequestException("دستهٔ انتخاب‌شده وجود ندارد.", "category_not_found");
 
         var demoVideoUrl = ProductVideoUrl.NormalizeAndValidate(input.DemoVideoUrl);
+        var platforms = ResolvePlatforms(input);
 
         var product = new Product
         {
@@ -322,7 +337,8 @@ public sealed class ProductService : IProductService
             Description = input.Description,
             Type = input.Type,
             Audience = input.Audience,
-            Platform = input.Platform,
+            Platforms = platforms,
+            Platform = Platforms.Label(platforms),
             Version = input.Version,
             BasePriceToman = input.BasePriceToman,
             AccentColor = input.AccentColor,
@@ -335,7 +351,10 @@ public sealed class ProductService : IProductService
             Requirements = input.SystemRequirements,
             Gallery = input.Gallery,
             DemoVideoUrl = demoVideoUrl,
-            CategoryId = input.CategoryId
+            CategoryId = input.CategoryId,
+            CloudEnabled = input.CloudEnabled,
+            CloudMonthlyPriceToman = Math.Max(0, input.CloudMonthlyPriceToman),
+            CloudAnnualPriceToman = Math.Max(0, input.CloudAnnualPriceToman)
         };
 
         _db.Products.Add(product);
@@ -353,6 +372,7 @@ public sealed class ProductService : IProductService
             throw new BadRequestException("دستهٔ انتخاب‌شده وجود ندارد.", "category_not_found");
 
         var demoVideoUrl = ProductVideoUrl.NormalizeAndValidate(input.DemoVideoUrl);
+        var platforms = ResolvePlatforms(input);
 
         product.Name = input.Name.Trim();
         product.Slug = await UniqueSlugAsync(input.Slug, input.Name, id, ct);
@@ -360,7 +380,8 @@ public sealed class ProductService : IProductService
         product.Description = input.Description;
         product.Type = input.Type;
         product.Audience = input.Audience;
-        product.Platform = input.Platform;
+        product.Platforms = platforms;
+        product.Platform = Platforms.Label(platforms);
         product.Version = input.Version;
         product.BasePriceToman = input.BasePriceToman;
         product.AccentColor = input.AccentColor;
@@ -374,6 +395,9 @@ public sealed class ProductService : IProductService
         product.Gallery = input.Gallery;
         product.DemoVideoUrl = demoVideoUrl;
         product.CategoryId = input.CategoryId;
+        product.CloudEnabled = input.CloudEnabled;
+        product.CloudMonthlyPriceToman = Math.Max(0, input.CloudMonthlyPriceToman);
+        product.CloudAnnualPriceToman = Math.Max(0, input.CloudAnnualPriceToman);
 
         await _db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);

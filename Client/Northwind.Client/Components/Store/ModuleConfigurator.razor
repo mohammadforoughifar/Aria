@@ -192,19 +192,32 @@
                                     <div class="config__row">
                                         <div>
                                             <b class="small">نسخه‌ها</b>
-                                            <div class="tiny muted">دسکتاپ همیشه شامل است؛ موبایل افزونه است.</div>
+                                            <div class="tiny muted">دسکتاپ همیشه شامل است؛ اندروید و iOS هر کدام افزونهٔ جدا.</div>
                                         </div>
                                         <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
                                             <span class="flag flag--ok">دسکتاپ <Icon Name="check" Size="12" /></span>
 
-                                            <button class="toggle-chip @(sel.IncludeMobile ? "is-on" : "")"
-                                                    type="button"
-                                                    disabled="@(!pricing.AllowMobileAddons || pricing.PriceMobileToman <= 0)"
-                                                    @onclick="() => ToggleMobile(sel)">
-                                                <Icon Name="phone" Size="13" />
-                                                موبایل (اندروید و iOS)
-                                                <span class="num">@Helpers.Fa.Money(pricing.PriceMobileToman)</span>
-                                            </button>
+                                            @if (SupportsAndroid(m) && pricing.AllowMobileAddons)
+                                            {
+                                                <button class="toggle-chip @(sel.IncludeAndroid ? "is-on" : "")"
+                                                        type="button"
+                                                        @onclick='() => TogglePlatform(sel, "Android")'>
+                                                    <Icon Name="phone" Size="13" />
+                                                    اندروید
+                                                    <span class="num">@MobileAmount(pricing.PriceAndroidToman)</span>
+                                                </button>
+                                            }
+
+                                            @if (SupportsIos(m) && pricing.AllowMobileAddons)
+                                            {
+                                                <button class="toggle-chip @(sel.IncludeIos ? "is-on" : "")"
+                                                        type="button"
+                                                        @onclick='() => TogglePlatform(sel, "Ios")'>
+                                                    <Icon Name="phone" Size="13" />
+                                                    iOS
+                                                    <span class="num">@MobileAmount(pricing.PriceIosToman)</span>
+                                                </button>
+                                            }
                                         </div>
                                     </div>
 
@@ -212,7 +225,14 @@
                                         <span>پایهٔ ماژول <b class="num">@Helpers.Fa.Money(m.BasePriceToman)</b></span>
                                         <span>کاربران <b class="num">@Helpers.Fa.Money(UsersCost(m, sel))</b></span>
                                         <span>شرکت‌ها <b class="num">@Helpers.Fa.Money(CompaniesCost(m, sel))</b></span>
-                                        <span>موبایل <b class="num">@Helpers.Fa.Money(MobileCost(m, sel))</b></span>
+                                        @if (sel.IncludeAndroid)
+                                        {
+                                            <span>اندروید <b class="num">@Helpers.Fa.Money(AndroidCost(m, sel))</b></span>
+                                        }
+                                        @if (sel.IncludeIos)
+                                        {
+                                            <span>iOS <b class="num">@Helpers.Fa.Money(IosCost(m, sel))</b></span>
+                                        }
                                     </div>
                                 </div>
                             }
@@ -264,7 +284,7 @@
                                         <td class="num">@Helpers.Fa.Num(line.Selection.Users)</td>
                                         <td class="num">@Helpers.Fa.Num(line.Selection.ExtraCompanies)</td>
                                         <td class="small">
-                                            دسکتاپ@(line.Selection.IncludeMobile ? " + موبایل (اندروید و iOS)" : "")
+                                            دسکتاپ@(MobileSuffix(line.Selection))
                                         </td>
                                         <td style="text-align:left" class="num">@Helpers.Fa.Money(line.UnitPrice)</td>
                                         <td>
@@ -344,7 +364,8 @@
         public required ProductListItemDto Product { get; set; }
         public int Users { get; set; } = 1;
         public int ExtraCompanies { get; set; }
-        public bool IncludeMobile { get; set; }
+        public bool IncludeAndroid { get; set; }
+        public bool IncludeIos { get; set; }
     }
 
     private readonly List<Picked> selected = new();
@@ -509,10 +530,31 @@
         _ = RefreshQuoteAsync();
     }
 
-    private void ToggleMobile(Picked sel)
+    private void TogglePlatform(Picked sel, string platform)
     {
-        sel.IncludeMobile = !sel.IncludeMobile;
+        if (platform == "Android") sel.IncludeAndroid = !sel.IncludeAndroid;
+        else sel.IncludeIos = !sel.IncludeIos;
+
         _ = RefreshQuoteAsync();
+    }
+
+    /// <summary>سکوهایِ نامعلوم یعنی «هر دو» تا گزینه پنهان نشود.</summary>
+    private static bool SupportsPlatform(ProductListItemDto p, string name)
+        => p.Platforms is not { Count: > 0 } || p.Platforms.Contains(name);
+
+    private static bool SupportsAndroid(ProductListItemDto p) => SupportsPlatform(p, "Android");
+
+    private static bool SupportsIos(ProductListItemDto p) => SupportsPlatform(p, "Ios");
+
+    private static string MobileAmount(decimal amount)
+        => amount > 0 ? $"+{Helpers.Fa.Money(amount)}" : "رایگان";
+
+    private static string MobileSuffix(Picked sel)
+    {
+        var picked = new List<string>();
+        if (sel.IncludeAndroid) picked.Add("اندروید");
+        if (sel.IncludeIos) picked.Add("iOS");
+        return picked.Count == 0 ? "" : " + " + string.Join(" + ", picked);
     }
 
     private decimal UsersCost(ProductListItemDto p, Picked sel)
@@ -525,11 +567,14 @@
     private decimal CompaniesCost(ProductListItemDto p, Picked sel)
         => Math.Max(0, sel.ExtraCompanies) * Math.Max(0, PricingOf(p).PricePerExtraCompanyToman);
 
+    private decimal AndroidCost(ProductListItemDto p, Picked sel)
+        => sel.IncludeAndroid ? Math.Max(0, PricingOf(p).PriceAndroidToman) : 0m;
+
+    private decimal IosCost(ProductListItemDto p, Picked sel)
+        => sel.IncludeIos ? Math.Max(0, PricingOf(p).PriceIosToman) : 0m;
+
     private decimal MobileCost(ProductListItemDto p, Picked sel)
-    {
-        var pricing = PricingOf(p);
-        return sel.IncludeMobile ? Math.Max(0, pricing.PriceMobileToman) : 0m;
-    }
+        => AndroidCost(p, sel) + IosCost(p, sel);
 
     private decimal UnitPriceOf(ProductListItemDto p)
     {
@@ -557,7 +602,8 @@
         if (sel.ExtraCompanies > 0)
             parts.Add($"{Helpers.Fa.Num(sel.ExtraCompanies)} شرکتِ اضافه (هر شرکت {Helpers.Fa.Num(sel.Users)} کاربر)");
 
-        if (sel.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+        if (sel.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+        if (sel.IncludeIos) parts.Add("نسخهٔ iOS");
 
         return string.Join(" • ", parts);
     }
@@ -584,7 +630,8 @@
                 ProductId = s.Product.Id,
                 Users = s.Users,
                 ExtraCompanies = s.ExtraCompanies,
-                IncludeMobile = s.IncludeMobile
+                IncludeAndroid = s.IncludeAndroid,
+                IncludeIos = s.IncludeIos
             }).ToList();
 
             var result = await Api.QuoteModulesAsync(items);
@@ -611,7 +658,8 @@
                 ProductId = s.Product.Id,
                 Users = s.Users,
                 ExtraCompanies = s.ExtraCompanies,
-                IncludeMobile = s.IncludeMobile
+                IncludeAndroid = s.IncludeAndroid,
+                IncludeIos = s.IncludeIos
             });
 
             if (!ok)

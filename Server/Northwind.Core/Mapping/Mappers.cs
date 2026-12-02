@@ -7,6 +7,7 @@ using Northwind.Core.Models.Content;
 using Northwind.Core.Models.Support;
 using Northwind.Core.Services.Common;
 using Northwind.Core.Services.Content;
+using Northwind.Core.Services.Catalog;
 using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Entities.Content;
@@ -42,7 +43,8 @@ public static class Mappers
             new CategoryPricingViewModel(
                 c.PricePerUserToman,
                 c.PricePerExtraCompanyToman,
-                c.PriceMobileToman,
+                c.PriceAndroidToman,
+                c.PriceIosToman,
                 c.UsersIncluded,
                 c.CompaniesIncluded,
                 c.MaxUsers,
@@ -52,14 +54,26 @@ public static class Mappers
 
     /* ------------------------------ محصول ------------------------------ */
 
+    /// <summary>
+    /// برچسبِ سکوها: اگر پرچم‌ها پر باشند، از خودشان ساخته می‌شود (تنها منبعِ
+    /// درست)؛ وگرنه ستونِ قدیمیِ متنی خوانده می‌شود تا ردیف‌هایِ پیش از مهاجرت
+    /// هم چیزی برایِ نشان‌دادن داشته باشند.
+    /// </summary>
+    private static string PlatformLabel(Product p)
+    {
+        var label = Platforms.Label(p.Platforms);
+        return label.Length > 0 ? label : p.Platform;
+    }
+
     public static ProductListItemViewModel ToListItem(this Product p, decimal ratingAvg, int ratingCount, int planCount) =>
-        new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version, p.BasePriceToman,
+        new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, PlatformLabel(p), p.Version, p.BasePriceToman,
             ratingAvg, ratingCount, p.Popularity, p.HeroImage, p.AccentColor, p.IsFeatured, p.IsActive,
-            p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon);
+            p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon,
+            Platforms: Platforms.Names(p.Platforms));
 
     public static ProductDetailViewModel ToDetail(this Product p, decimal ratingAvg, int ratingCount,
         IEnumerable<Review> reviews) =>
-        new(p.Id, p.Slug, p.Name, p.Tagline, p.Description, p.Type, p.Audience, p.Platform, p.Version,
+        new(p.Id, p.Slug, p.Name, p.Tagline, p.Description, p.Type, p.Audience, PlatformLabel(p), p.Version,
             p.BasePriceToman, ratingAvg, ratingCount, p.Popularity, p.AccentColor, p.HeroImage,
             p.IsActive, p.IsFeatured, p.TrialDays, p.CreatedAt,
             p.CategoryId, p.Category?.Name ?? "", p.Category?.Slug ?? "",
@@ -67,7 +81,11 @@ public static class Mappers
             p.Plans.OrderBy(x => x.SortOrder).Select(x => x.ToViewModel()).ToList(),
             p.Versions.OrderByDescending(x => x.ReleasedAt).Select(x => x.ToViewModel()).ToList(),
             reviews.Select(r => r.ToViewModel(p.Name)).ToList(),
-            p.Category?.Icon);
+            p.Category?.Icon,
+            CloudEnabled: p.CloudEnabled,
+            CloudMonthlyPriceToman: p.CloudMonthlyPriceToman,
+            CloudAnnualPriceToman: p.CloudAnnualPriceToman,
+            Platforms: Platforms.Names(p.Platforms));
 
     public static PlanViewModel ToViewModel(this Plan p) =>
         new(p.Id, p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats, p.Description, p.IsPopular, p.LicenseMonths);
@@ -88,19 +106,21 @@ public static class Mappers
     public static OrderItemViewModel ToViewModel(this OrderItem i)
     {
         string? configuration = null;
-        if (i.Users > 1 || i.ExtraCompanies > 0 || i.IncludeMobile)
+        if (i.Users > 1 || i.ExtraCompanies > 0 || i.IncludeAndroid || i.IncludeIos)
         {
             var parts = new List<string> { $"نسخهٔ دسکتاپ، {FaDigits.Of(i.Users)} کاربر" };
             if (i.ExtraCompanies > 0)
                 parts.Add($"{FaDigits.Of(i.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(i.Users)} کاربر)");
-            if (i.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+            if (i.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+            if (i.IncludeIos) parts.Add("نسخهٔ iOS");
             configuration = string.Join(" • ", parts);
         }
 
         return new OrderItemViewModel(i.Id, i.ProductId, i.PlanId, i.ProductName, i.PlanName, i.BillingType,
             i.UnitPriceToman, i.Quantity, i.LineTotalToman,
-            i.Users, i.ExtraCompanies, i.IncludeMobile, configuration,
-            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle);
+            i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, configuration,
+            i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle,
+            i.CloudMonths);
     }
 
     public static PaymentViewModel ToViewModel(this Payment p) =>
@@ -116,7 +136,7 @@ public static class Mappers
             o.BillingCountry, o.Notes,
             o.Items.Select(x => x.ToViewModel()).ToList(),
             o.Payment?.ToViewModel(), o.Invoice?.ToViewModel(),
-            o.CampaignDiscountToman);
+            o.CampaignDiscountToman, o.InstallationFeeToman);
 
     public static LicenseViewModel ToViewModel(this License l) =>
         new(l.Id, l.LicenseKey, l.UserId, l.User?.FullName, l.User?.Email,
@@ -163,8 +183,8 @@ public static class Mappers
 
     public static SiteSettingsViewModel ToViewModel(this SiteSettings s) =>
         new(s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone, s.HeroHeadline, s.HeroSubheading,
-            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl,
-            s.SupportHours ?? "", AboutContentCodec.Read(s.AboutJson),
+            s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl, s.SupportHours ?? "",
+            s.InstallationFeeEnabled, s.InstallationFeeToman, AboutContentCodec.Read(s.AboutJson),
             AgenciesContentCodec.Read(s.AgenciesJson));
 
     public static DemoRequestViewModel ToViewModel(this DemoRequest d) =>

@@ -229,13 +229,33 @@ public sealed class MockStoreApi : IStoreApi
             if (product is null || plan is null) continue;
 
             var cat = _s.Categories.FirstOrDefault(c => c.Id == product.CategoryId);
+
+            // قیمتِ ردیف: ابری = قیمتِ دوره؛ لوکال = قیمتِ طرح.
+            var unit = line.CloudMonths switch
+            {
+                1 when product.CloudMonthlyPriceToman > 0 => product.CloudMonthlyPriceToman,
+                12 when product.CloudAnnualPriceToman > 0 => product.CloudAnnualPriceToman,
+                _ => plan.PriceToman
+            };
+
             items.Add(new CartItemDto(
                 line.Id, line.PlanId, line.Quantity, product.Id, product.Name, product.Slug,
                 plan.Name, plan.Tier, plan.BillingType, product.AccentColor,
-                plan.PriceToman, plan.PriceToman * line.Quantity,
+                unit, unit * line.Quantity,
                 CategoryIcon: cat?.Icon ?? product.CategoryIcon,
                 CategorySlug: cat?.Slug ?? product.CategorySlug,
-                CategoryName: cat?.Name ?? product.CategoryName));
+                CategoryName: cat?.Name ?? product.CategoryName,
+                Users: line.Users,
+                ExtraCompanies: line.ExtraCompanies,
+                IncludeAndroid: line.IncludeAndroid,
+                IncludeIos: line.IncludeIos,
+                ConfigurationSummary: line.CloudMonths != 0 ? null : MockSummary(line),
+                CloudMonths: line.CloudMonths,
+                CloudLabel: line.CloudMonths == 1 ? "اشتراکِ ابری — ماهانه"
+                          : line.CloudMonths == 12 ? "اشتراکِ ابری — سالانه"
+                          : null,
+                // حالتِ نمایشی موتورِ قیمت ندارد؛ همان مبلغِ ردیف «پایه» می‌شود.
+                BaseToman: line.CloudMonths != 0 ? 0 : unit));
         }
 
         // تخفیفِ کمپین (حالتِ نمایشی): بالاترین درصدِ فعال برایِ هر ردیف.
@@ -290,12 +310,33 @@ public sealed class MockStoreApi : IStoreApi
             }
         }
 
-        var taxable = Math.Max(0, subtotal - campaignDiscount - discount);
+        /* هزینهٔ نصب (حالتِ نمایشی): یک‌بار، اگر روشن باشد و ردیفِ لوکال باشد. */
+        var installationFee = _s.Settings.InstallationFeeEnabled && items.Any(i => i.CloudMonths == 0)
+            ? Math.Max(0, _s.Settings.InstallationFeeToman)
+            : 0m;
+
+        var taxable = Math.Max(0, subtotal - campaignDiscount - discount) + installationFee;
         var tax = (int)Math.Round(taxable * _s.Settings.TaxRateBps / 10_000m);
 
         return new CartDto(sessionKey, items, items.Sum(i => i.Quantity),
             subtotal, discount, tax, taxable + tax, applied, "USD",
-            campaignDiscount, campaignTitle);
+            campaignDiscount, campaignTitle, installationFee);
+    }
+
+    /// <summary>خلاصهٔ خوانایِ پیکربندی، هم‌شکلِ سرور (حالتِ نمایشی).</summary>
+    private static string? MockSummary(CartLine line)
+    {
+        if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeAndroid && !line.IncludeIos) return null;
+
+        var parts = new List<string> { $"نسخهٔ دسکتاپ، {Helpers.Fa.Num(line.Users)} کاربر" };
+
+        if (line.ExtraCompanies > 0)
+            parts.Add($"{Helpers.Fa.Num(line.ExtraCompanies)} شرکتِ اضافه (هر شرکت {Helpers.Fa.Num(line.Users)} کاربر)");
+
+        if (line.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+        if (line.IncludeIos) parts.Add("نسخهٔ iOS");
+
+        return string.Join(" • ", parts);
     }
 
     /// <summary>بالاترین درصدِ کمپینِ فعال برایِ یک محصول در حالتِ نمایشی.</summary>
@@ -324,13 +365,48 @@ public sealed class MockStoreApi : IStoreApi
             Array.Empty<ModuleQuoteLineDto>(), 0, 0m, "IRT"));
 
     public Task<CartDto> AddConfiguredToCartAsync(string sessionKey, ModuleSelectionDto selection, int quantity = 1)
-        => AddToCartAsync(sessionKey, selection.ProductId, quantity);
+    {
+        /* حالتِ نمایشی: انتخابِ ابری هم نگه داشته می‌شود تا برچسبِ «اشتراکِ ابری»
+           در سبد دیده شود؛ مبلغ از قیمتِ ابریِ همان محصول (اگر تعریف شده) یا از
+           طرحِ قیمت می‌آید.                                                  */
+        var existing = _s.CartLines.FirstOrDefault(c =>
+            c.SessionKey == sessionKey && c.PlanId == selection.ProductId
+            && c.CloudMonths == selection.CloudMonths);
+
+        if (existing is not null) existing.Quantity += quantity;
+        else _s.CartLines.Add(new CartLine
+        {
+            SessionKey = sessionKey,
+            PlanId = selection.ProductId,
+            Quantity = quantity,
+            CloudMonths = selection.CloudMonths
+        });
+
+        return Task.FromResult(BuildCart(sessionKey, null));
+    }
 
     public Task<CartDto> AddToCartAsync(string sessionKey, string planId, int quantity = 1)
     {
         var existing = _s.CartLines.FirstOrDefault(c => c.SessionKey == sessionKey && c.PlanId == planId);
         if (existing is not null) existing.Quantity += quantity;
         else _s.CartLines.Add(new CartLine { SessionKey = sessionKey, PlanId = planId, Quantity = quantity });
+        return Task.FromResult(BuildCart(sessionKey, null));
+    }
+
+    public Task<CartDto> UpdateCartItemConfigurationAsync(string sessionKey, string itemId,
+        ModuleSelectionDto selection)
+    {
+        /* حالتِ نمایشی موتورِ قیمتِ سروری ندارد: پیکربندی ذخیره می‌شود تا در
+           سبد دیده شود و خلاصه‌اش ساخته شود؛ مبلغ همان قیمتِ طرح می‌ماند. */
+        var line = _s.CartLines.FirstOrDefault(c => c.SessionKey == sessionKey && c.Id == itemId);
+        if (line is not null)
+        {
+            line.Users = Math.Clamp(selection.Users, 1, 1000);
+            line.ExtraCompanies = Math.Clamp(selection.ExtraCompanies, 0, 100);
+            line.IncludeAndroid = selection.IncludeAndroid;
+            line.IncludeIos = selection.IncludeIos;
+        }
+
         return Task.FromResult(BuildCart(sessionKey, null));
     }
 

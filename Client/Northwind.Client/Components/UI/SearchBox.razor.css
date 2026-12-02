@@ -1,0 +1,353 @@
+/* ============================================================================
+   SearchBox — باکس جستجوی مشترک نئونی (آبی + طلایی · RTL · روشن و تاریک)
+   ============================================================================ */
+
+.sb-wrap {
+  --sb-h: 44px;
+  --sb-r: 13px;
+  --sb-btn: 34px;
+  --sb-btn-r: 9px;
+  --sb-pad-inline: 14px 5px;
+
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  isolation: isolate;
+  direction: rtl;
+  font-family: var(--font-fa, "Vazirmatn", system-ui, -apple-system, sans-serif);
+}
+
+.sb-wrap--sm {
+  --sb-h: 40px;
+  --sb-r: 12px;
+  --sb-btn: 30px;
+  --sb-btn-r: 8px;
+  --sb-pad-inline: 12px 4px;
+}
+
+.sb-wrap--lg {
+  --sb-h: 52px;
+  --sb-r: 15px;
+  --sb-btn: 40px;
+  --sb-btn-r: 11px;
+  --sb-pad-inline: 16px 6px;
+}
+
+/* ---------- هالهٔ نئونی محو پشت باکس (طلایی در راست، آبی در چپ) ---------- */
+
+.sb-aura {
+  position: absolute;
+  inset: -6px -8px;
+  z-index: 0;
+  border-radius: calc(var(--sb-r) + 6px);
+  pointer-events: none;
+  background:
+    radial-gradient(52% 135% at 90% 24%, rgba(245, 158, 11, 0.22) 0%, rgba(251, 191, 36, 0.06) 46%, transparent 74%),
+    radial-gradient(54% 140% at 10% 78%, rgba(37, 99, 235, 0.22) 0%, rgba(56, 189, 248, 0.08) 48%, transparent 76%);
+  filter: blur(11px);
+  opacity: 0.72;
+  transition: opacity var(--dur-2, 200ms) var(--ease, ease), transform var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.sb-wrap:hover:not(.is-disabled) .sb-aura {
+  opacity: 0.92;
+}
+
+.sb-wrap:focus-within:not(.is-disabled) .sb-aura {
+  opacity: 1;
+  transform: scale(1.012);
+}
+
+/* ---------- بدنهٔ باکس با کادر گرادیانی نئونی (تم روشن پیش‌فرض) ---------- */
+
+.sb-box {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--sb-h);
+  padding-block: 0;
+  padding-inline: var(--sb-pad-inline);
+  border-radius: var(--sb-r);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 250, 255, 0.96) 100%);
+  box-shadow:
+    0 6px 20px -10px rgba(11, 31, 58, 0.14),
+    6px -2px 18px -10px rgba(245, 158, 11, 0.20),
+    -6px 2px 18px -10px rgba(37, 99, 235, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    box-shadow var(--dur-2, 200ms) var(--ease, ease),
+    border-color var(--dur-2, 200ms) var(--ease, ease),
+    background var(--dur-2, 200ms) var(--ease, ease);
+}
+
+/* حاشیهٔ نئونی دقیقِ ۱.۵px با ماسکِ دوگوشه (طلایی ↔ آبی) */
+.sb-box::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    126deg,
+    rgba(245, 158, 11, 0.90) 0%,
+    rgba(251, 191, 36, 0.56) 14%,
+    rgba(148, 163, 184, 0.30) 36%,
+    rgba(148, 163, 184, 0.26) 62%,
+    rgba(56, 189, 248, 0.72) 84%,
+    rgba(37, 99, 235, 0.94) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  opacity: 0.88;
+  transition: opacity var(--dur-2, 200ms) var(--ease, ease), filter var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.sb-wrap:hover:not(.is-disabled) .sb-box::before {
+  opacity: 0.98;
+}
+
+.sb-wrap:focus-within:not(.is-disabled) .sb-box {
+  box-shadow:
+    0 10px 28px -12px rgba(11, 31, 58, 0.20),
+    8px -3px 24px -10px rgba(245, 158, 11, 0.30),
+    -8px 3px 24px -10px rgba(37, 99, 235, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.sb-wrap:focus-within:not(.is-disabled) .sb-box::before {
+  opacity: 1;
+  filter: saturate(1.12);
+}
+
+/* ---------- فیلد ورودی متن ---------- */
+
+.sb-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink-900, #0F172A);
+  font-family: inherit;
+  font-size: var(--fs-md, 0.9375rem);
+  font-weight: var(--fw-reg, 400);
+  line-height: 1.4;
+  text-align: right;
+  appearance: none;
+}
+
+.sb-wrap--sm .sb-input {
+  font-size: var(--fs-sm, 0.8125rem);
+}
+
+.sb-input::placeholder {
+  color: var(--ink-500, #64748B);
+  opacity: 0.88;
+}
+
+.sb-input:focus {
+  outline: none;
+}
+
+.sb-input::-webkit-search-decoration,
+.sb-input::-webkit-search-cancel-button,
+.sb-input::-webkit-search-results-button,
+.sb-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* ---------- دکمهٔ مربعِ گوشه‌گردِ ذره‌بین (سمت چپ در RTL) ---------- */
+
+.sb-btn {
+  flex: none;
+  width: var(--sb-btn);
+  height: var(--sb-btn);
+  border-radius: var(--sb-btn-r);
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  background: linear-gradient(145deg, #EFF6FF 0%, #DBE8FE 100%);
+  color: #1E3A8A;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow:
+    0 2px 8px -3px rgba(37, 99, 235, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    transform var(--dur-1, 120ms) var(--ease, ease),
+    background var(--dur-2, 200ms) var(--ease, ease),
+    border-color var(--dur-2, 200ms) var(--ease, ease),
+    color var(--dur-2, 200ms) var(--ease, ease),
+    box-shadow var(--dur-2, 200ms) var(--ease, ease);
+}
+
+.sb-btn ::deep svg {
+  display: block;
+}
+
+.sb-btn:hover:not(:disabled) {
+  background: linear-gradient(145deg, #2563EB 0%, #1E3A8A 100%);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #FFFFFF;
+  box-shadow:
+    0 6px 16px -6px rgba(37, 99, 235, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.sb-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.sb-btn:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+
+/* ---------- حالت غیرفعال ---------- */
+
+.sb-wrap.is-disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.sb-wrap.is-disabled .sb-aura {
+  opacity: 0.28;
+}
+
+.sb-wrap.is-disabled .sb-input,
+.sb-wrap.is-disabled .sb-btn {
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+   تم تاریک و سطوح همیشه-تیره (.topbar و .site-header)
+   مطابق با ظاهر مشکی/سرمه‌ایِ عمیقِ تصویر پیوستی با درخشش آبی و طلایی
+   ============================================================================ */
+
+:root[data-theme="dark"] .sb-aura,
+.topbar .sb-aura,
+.site-header .sb-aura {
+  inset: -10px -12px;
+  background:
+    radial-gradient(50% 145% at 92% 20%, rgba(245, 158, 11, 0.36) 0%, rgba(253, 230, 138, 0.12) 44%, transparent 74%),
+    radial-gradient(52% 145% at 8% 82%, rgba(56, 189, 248, 0.38) 0%, rgba(37, 99, 235, 0.18) 48%, transparent 76%);
+  filter: blur(14px);
+  opacity: 0.88;
+}
+
+.site-header .sb-aura {
+  inset: -6px -8px;
+}
+
+:root[data-theme="dark"] .sb-wrap:focus-within:not(.is-disabled) .sb-aura,
+.topbar .sb-wrap:focus-within:not(.is-disabled) .sb-aura,
+.site-header .sb-wrap:focus-within:not(.is-disabled) .sb-aura {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .sb-box,
+.topbar .sb-box,
+.site-header .sb-box {
+  border-color: rgba(147, 197, 253, 0.16);
+  background: linear-gradient(145deg, #060B18 0%, #040813 58%, #081229 100%);
+  box-shadow:
+    0 14px 36px -14px rgba(0, 0, 0, 0.85),
+    10px -3px 24px -10px rgba(245, 158, 11, 0.34),
+    -10px 3px 24px -10px rgba(56, 189, 248, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .sb-box::before,
+.topbar .sb-box::before,
+.site-header .sb-box::before {
+  background: linear-gradient(
+    128deg,
+    rgba(245, 158, 11, 0.96) 0%,
+    rgba(253, 230, 138, 0.78) 10%,
+    rgba(56, 189, 248, 0.18) 36%,
+    rgba(56, 189, 248, 0.16) 62%,
+    rgba(56, 189, 248, 0.86) 84%,
+    rgba(37, 99, 235, 0.98) 100%
+  );
+  opacity: 0.94;
+}
+
+:root[data-theme="dark"] .sb-wrap:focus-within:not(.is-disabled) .sb-box,
+.topbar .sb-wrap:focus-within:not(.is-disabled) .sb-box,
+.site-header .sb-wrap:focus-within:not(.is-disabled) .sb-box {
+  box-shadow:
+    0 18px 42px -14px rgba(0, 0, 0, 0.92),
+    12px -4px 28px -8px rgba(245, 158, 11, 0.46),
+    -12px 4px 28px -8px rgba(56, 189, 248, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .sb-input,
+.topbar .sb-input,
+.site-header .sb-input {
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .sb-input::placeholder,
+.topbar .sb-input::placeholder,
+.site-header .sb-input::placeholder {
+  color: rgba(226, 232, 240, 0.74);
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .sb-btn,
+.topbar .sb-btn,
+.site-header .sb-btn {
+  background: linear-gradient(145deg, rgba(22, 42, 92, 0.94) 0%, rgba(11, 22, 52, 0.98) 100%);
+  border-color: rgba(96, 165, 250, 0.34);
+  color: #E2E8F0;
+  box-shadow:
+    0 0 16px -4px rgba(56, 189, 248, 0.36),
+    inset 0 1px 0 rgba(147, 197, 253, 0.18);
+}
+
+:root[data-theme="dark"] .sb-btn:hover:not(:disabled),
+.topbar .sb-btn:hover:not(:disabled),
+.site-header .sb-btn:hover:not(:disabled) {
+  background: linear-gradient(145deg, rgba(37, 99, 235, 0.95) 0%, rgba(30, 58, 138, 0.98) 100%);
+  border-color: rgba(147, 197, 253, 0.68);
+  color: #FFFFFF;
+  box-shadow:
+    0 0 20px -3px rgba(56, 189, 248, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+:root[data-theme="dark"] .sb-btn:focus-visible,
+.topbar .sb-btn:focus-visible,
+.site-header .sb-btn:focus-visible {
+  outline-color: #38BDF8;
+}
+
+/* ---------- احترام به کاهش حرکت ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-aura,
+  .sb-box,
+  .sb-box::before,
+  .sb-btn {
+    transition: none !important;
+  }
+
+  .sb-wrap:focus-within:not(.is-disabled) .sb-aura {
+    transform: none;
+  }
+}

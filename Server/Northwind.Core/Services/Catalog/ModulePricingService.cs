@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Services.Common;
 using Northwind.Data.Entities.Catalog;
+using Northwind.Data.Enums;
 using Northwind.Data.Persistence;
 
 namespace Northwind.Core.Services.Catalog;
@@ -10,17 +11,19 @@ public sealed record ModulePriceView(
     decimal BaseToman,
     decimal UsersToman,
     decimal CompaniesToman,
-    decimal MobileToman,
+    decimal AndroidToman,
+    decimal IosToman,
     decimal TotalToman,
     int Users,
     int ExtraCompanies,
-    bool IncludeMobile,
+    bool IncludeAndroid,
+    bool IncludeIos,
     int IncludedUsers,
     int IncludedCompanies);
 
 /// <summary>
 /// یکی از انتخاب‌هایِ مشتری: کدام ماژول، با چند کاربر، چند شرکتِ اضافه و
-/// نسخهٔ موبایل (اندروید و iOS با هم، یک قیمت).
+/// کدام‌یک از نسخه‌هایِ موبایل (اندروید / iOS — هر کدام قیمتِ خودش).
 /// </summary>
 public sealed class ModuleSelection
 {
@@ -32,8 +35,11 @@ public sealed class ModuleSelection
     /// <summary>شرکت‌هایِ اضافه بر شرکتِ اصلی.</summary>
     public int ExtraCompanies { get; set; }
 
-    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
-    public bool IncludeMobile { get; set; }
+    /// <summary>نسخهٔ اندروید.</summary>
+    public bool IncludeAndroid { get; set; }
+
+    /// <summary>نسخهٔ iOS.</summary>
+    public bool IncludeIos { get; set; }
 }
 
 /// <summary>یک ردیفِ قیمت‌گذاری‌شده که به کلاینت برمی‌گردد.</summary>
@@ -91,9 +97,19 @@ public sealed class ModulePricingService : IModulePricingService
             throw new BadRequestException(
                 $"تعدادِ شرکتِ اضافه برایِ «{category.Name}» حداکثر {maxCompanies} است.", "companies_out_of_range");
 
-        if (category.AllowMobileAddons is false && selection.IncludeMobile)
+        if (category.AllowMobileAddons is false && (selection.IncludeAndroid || selection.IncludeIos))
             throw new BadRequestException(
                 $"نسخهٔ موبایل برایِ «{category.Name}» فروخته نمی‌شود.", "mobile_addons_disabled");
+
+        /* دورِ ۶۲: هر سکویِ موبایل فقط وقتی فروخته می‌شود که خودِ محصول آن
+           سکو را داشته باشد (همان پرچم‌هایِ دورِ ۶۱).                    */
+        if (selection.IncludeAndroid && !product.Platforms.HasFlag(PlatformKind.Android))
+            throw new BadRequestException(
+                $"«{product.Name}» نسخهٔ اندروید ندارد.", "mobile_platform_unavailable");
+
+        if (selection.IncludeIos && !product.Platforms.HasFlag(PlatformKind.Ios))
+            throw new BadRequestException(
+                $"«{product.Name}» نسخهٔ iOS ندارد.", "mobile_platform_unavailable");
 
         /* کاربران و شرکت‌ها بر پایهٔ «شاملِ قیمتِ پایه» حساب می‌شوند:
            ماژول با یک کاربر و یک شرکت فروخته می‌شود (پیش‌فرض: نسخهٔ دسکتاپ)
@@ -104,17 +120,21 @@ public sealed class ModulePricingService : IModulePricingService
         var basePrice = product.BasePriceToman;
         var usersPrice = billableUsers * category.PricePerUserToman;
         var companiesPrice = billableCompanies * category.PricePerExtraCompanyToman;
-        var mobilePrice = selection.IncludeMobile ? category.PriceMobileToman : 0m;
+        var androidPrice = selection.IncludeAndroid ? category.PriceAndroidToman : 0m;
+        var iosPrice = selection.IncludeIos ? category.PriceIosToman : 0m;
+        var mobilePrice = androidPrice + iosPrice;
 
         return new ModulePriceView(
             basePrice,
             usersPrice,
             companiesPrice,
-            mobilePrice,
+            androidPrice,
+            iosPrice,
             basePrice + usersPrice + companiesPrice + mobilePrice,
             users,
             extraCompanies,
-            selection.IncludeMobile,
+            selection.IncludeAndroid,
+            selection.IncludeIos,
             includedUsers,
             includedCompanies);
     }
@@ -182,7 +202,8 @@ public sealed class ModulePricingService : IModulePricingService
         if (price.ExtraCompanies > 0)
             parts.Add($"{FaDigits.Of(price.ExtraCompanies)} شرکتِ اضافه (هر شرکت {FaDigits.Of(price.Users)} کاربر)");
 
-        if (price.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+        if (price.IncludeAndroid) parts.Add("نسخهٔ اندروید");
+        if (price.IncludeIos) parts.Add("نسخهٔ iOS");
 
         return string.Join(" • ", parts);
     }

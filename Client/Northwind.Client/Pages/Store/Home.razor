@@ -208,7 +208,8 @@ else
                            Subtitle="بر اساسِ تعداد نصبِ فعال و امتیازِ مشتریان در سه ماه گذشته."
                            Items="@featured"
                            Autoplay="true"
-                           AutoplayDelayMs="3400"
+                           AutoplayDelayMs="1700"
+                           SpeedMs="310"
                            PauseOnHover="true"
                            AriaLabel="کاروسل محصولات پرطرفدار"
                            NavGroupLabel="ناوبری کاروسل محصولات"
@@ -416,14 +417,15 @@ else
     </section>
 
     <!-- ============ مقایسهٔ سطوح و برآوردگر سریع هزینه ============ -->
-    <section class="section section--sunk" id="pricing">
+    <section class="section section--sunk home-pricing" id="pricing">
         <div class="wrap">
             <div class="section__head section__head--split">
                 <div>
                     <div class="section__eyebrow">مقایسه و برآورد هزینه</div>
                     <h2 class="section__title">سطح مناسب را انتخاب و هزینه را همان‌جا برآورد کنید</h2>
                     <p class="section__sub">
-                        به‌جای بسته‌های محدود، ماژول‌های هر بخش را بر اساس تعداد کاربر و شرکت‌های زیرمجموعه تنظیم کنید.
+                        پایه برای شروع تک‌واحدی، حرفه‌ای برای تیم‌های در حال رشد و سازمانی برای ساختارهای چندشرکتی است.
+                        یک سطح را انتخاب کنید تا برآوردگر با ظرفیتِ شروع آن آماده شود؛ همهٔ مقادیر را می‌توانید تغییر دهید.
                     </p>
                 </div>
                 <a class="btn btn--outline btn--sm" href="/compare">
@@ -432,156 +434,313 @@ else
             </div>
 
             <div class="pricing-stack">
-                <div class="compare-wrap">
-                    <table class="compare" aria-label="مقایسه سطوح استقرار و امکانات">
-                        <thead>
-                            <tr>
-                                <th>ویژگی / معیار</th>
-                                <th>
-                                    <div class="compare-tier__head">
-                                        <b>پایه (تک‌واحدی)</b>
-                                        <span class="compare-tier__price">از ۱ کاربر و ۱ شرکت</span>
-                                    </div>
-                                </th>
-                                <th class="compare-tier__col--pop">
-                                    <div class="compare-tier__head">
-                                        <span class="compare-tier__badge">پیشنهادی کسب‌وکارها</span>
-                                        <b>حرفه‌ای (تیمی)</b>
-                                        <span class="compare-tier__price">چندکاربره + اپلیکیشن موبایل</span>
-                                    </div>
-                                </th>
-                                <th>
-                                    <div class="compare-tier__head">
-                                        <b>سازمانی (هلدینگ)</b>
-                                        <span class="compare-tier__price">چندشرکتی + سرور اختصاصی</span>
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <th>ظرفیت کاربر و شعبه</th>
-                                <td>۱ کاربر پایه (قابل افزایش)</td>
-                                <td class="compare-tier__col--pop">تیم ۵ تا ۲۰ کاربره با سطح دسترسی</td>
-                                <td>تا ۵۰ کاربر و حداکثر ۱۰ شرکت مستقل</td>
-                            </tr>
-                            <tr>
-                                <th>اپلیکیشن Android و iOS</th>
-                                <td>اختیاری (افزودنی)</td>
-                                <td class="compare-tier__col--pop"><span class="compare-check"><Icon Name="check" Size="14" /> قابل فعال‌سازی در لحظه</span></td>
-                                <td><span class="compare-check"><Icon Name="check" Size="14" /> پوشش کامل موبایل و مدیران</span></td>
-                            </tr>
-                            <tr>
-                                <th>سامانه مودیان و API</th>
-                                <td><span class="compare-check"><Icon Name="check" Size="14" /> داخلی و آماده</span></td>
-                                <td class="compare-tier__col--pop"><span class="compare-check"><Icon Name="check" Size="14" /> وب‌هوک + API اختصاصی</span></td>
-                                <td><span class="compare-check"><Icon Name="check" Size="14" /> یکپارچه‌سازی با ERP / BI</span></td>
-                            </tr>
-                            <tr>
-                                <th>پشتیبانی و انتقال داده</th>
-                                <td>نصب + آموزش پایه</td>
-                                <td class="compare-tier__col--pop">مهاجرت از سیستم قبلی + پشتیبانی تیکتی</td>
-                                <td>مدیر حساب اختصاصی + SLA تضمینی</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="hm-tier-grid" role="list" aria-label="انتخاب سطح استقرار">
+                    <div class="hm-tier-wrap hm-tier-wrap--base @(selectedPricingTier == PricingTier.Basic ? "is-selected" : "")" role="listitem">
+                        <div class="hm-tier-aura" aria-hidden="true"></div>
+                        <article class="hm-tier-card">
+                            <span class="hm-tier__tag hm-tier__tag--base"><Icon Name="sparkles" Size="13" /> مناسب برای شروع</span>
+                            <div class="hm-tier__top">
+                                <span class="hm-tier__icon hm-tier__icon--base"><Icon Name="user" Size="21" /></span>
+                                <div class="hm-tier__heading">
+                                    <span class="hm-tier__order">سطح ۰۱ · شروع ساده</span>
+                                    <h3 class="hm-tier__title">پایه <span>تک‌واحدی</span></h3>
+                                </div>
+                            </div>
+                            <p class="hm-tier__desc">برای کسب‌وکارهایی که می‌خواهند با یک کاربر و یک شرکت شروع کنند.</p>
+
+                            <div class="hm-tier__capacity">
+                                <span>ظرفیت نمونه</span>
+                                <strong>۱ کاربر <i>·</i> ۱ شرکت</strong>
+                            </div>
+
+                            <div class="hm-tier__facts">
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="users" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">کاربران و شرکت</span>
+                                    <b>۱ کاربر پایه؛ قابل افزایش</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="layers" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">اپلیکیشن Android و iOS</span>
+                                    <b>اختیاری و افزودنی</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="shield" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">مودیان و API</span>
+                                    <b>داخلی و آماده</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="check" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">راه‌اندازی</span>
+                                    <b>نصب و آموزش پایه</b>
+                                </div>
+                            </div>
+
+                            <button type="button"
+                                    class="hm-tier__select"
+                                    disabled="@(EstimatorCategory is null)"
+                                    aria-pressed="@(selectedPricingTier == PricingTier.Basic ? "true" : "false")"
+                                    @onclick="() => SelectEstimatorTierAsync(PricingTier.Basic)">
+                                <span>@(selectedPricingTier == PricingTier.Basic ? "این سطح انتخاب شد" : "برآورد هزینه با این سطح")</span>
+                                <Icon Name="arrow-left" Size="15" />
+                            </button>
+                        </article>
+                    </div>
+
+                    <div class="hm-tier-wrap hm-tier-wrap--professional @(selectedPricingTier == PricingTier.Professional ? "is-selected" : "")" role="listitem">
+                        <div class="hm-tier-aura" aria-hidden="true"></div>
+                        <article class="hm-tier-card hm-tier-card--featured">
+                            <span class="hm-tier__tag hm-tier__tag--professional"><Icon Name="sparkles" Size="13" /> پیشنهاد برای تیم‌های در حال رشد</span>
+                            <div class="hm-tier__top">
+                                <span class="hm-tier__icon hm-tier__icon--professional"><Icon Name="users" Size="21" /></span>
+                                <div class="hm-tier__heading">
+                                    <span class="hm-tier__order">سطح ۰۲ · کار تیمی</span>
+                                    <h3 class="hm-tier__title">حرفه‌ای <span>تیمی</span></h3>
+                                </div>
+                            </div>
+                            <p class="hm-tier__desc">برای تیم‌هایی که هم‌زمان کار می‌کنند و به سطح دسترسی و اپلیکیشن موبایل نیاز دارند.</p>
+
+                            <div class="hm-tier__capacity">
+                                <span>ظرفیت نمونه</span>
+                                <strong>۵ تا ۲۰ کاربر <i>·</i> تیمی</strong>
+                            </div>
+
+                            <div class="hm-tier__facts">
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="users" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">کاربران و دسترسی</span>
+                                    <b>تیم ۵ تا ۲۰ کاربره</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="layers" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">اپلیکیشن Android و iOS</span>
+                                    <b>قابل فعال‌سازی در لحظه</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="globe" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">API و اتصال‌ها</span>
+                                    <b>وب‌هوک + API اختصاصی</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="check" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">پشتیبانی و انتقال داده</span>
+                                    <b>مهاجرت + پشتیبانی تیکتی</b>
+                                </div>
+                            </div>
+
+                            <button type="button"
+                                    class="hm-tier__select"
+                                    disabled="@(EstimatorCategory is null)"
+                                    aria-pressed="@(selectedPricingTier == PricingTier.Professional ? "true" : "false")"
+                                    @onclick="() => SelectEstimatorTierAsync(PricingTier.Professional)">
+                                <span>@(selectedPricingTier == PricingTier.Professional ? "این سطح انتخاب شد" : "برآورد هزینه با این سطح")</span>
+                                <Icon Name="arrow-left" Size="15" />
+                            </button>
+                        </article>
+                    </div>
+
+                    <div class="hm-tier-wrap hm-tier-wrap--enterprise @(selectedPricingTier == PricingTier.Enterprise ? "is-selected" : "")" role="listitem">
+                        <div class="hm-tier-aura" aria-hidden="true"></div>
+                        <article class="hm-tier-card">
+                            <span class="hm-tier__tag hm-tier__tag--enterprise"><Icon Name="building" Size="13" /> برای ساختارهای چندشرکتی</span>
+                            <div class="hm-tier__top">
+                                <span class="hm-tier__icon hm-tier__icon--enterprise"><Icon Name="building" Size="21" /></span>
+                                <div class="hm-tier__heading">
+                                    <span class="hm-tier__order">سطح ۰۳ · چندشرکتی</span>
+                                    <h3 class="hm-tier__title">سازمانی <span>هلدینگ</span></h3>
+                                </div>
+                            </div>
+                            <p class="hm-tier__desc">برای مجموعه‌هایی با چند شرکت مستقل، یکپارچه‌سازی و پشتیبانی اختصاصی.</p>
+
+                            <div class="hm-tier__capacity">
+                                <span>ظرفیت نمونه</span>
+                                <strong>تا ۵۰ کاربر <i>·</i> تا ۱۰ شرکت</strong>
+                            </div>
+
+                            <div class="hm-tier__facts">
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="users" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">کاربران و شرکت‌ها</span>
+                                    <b>تا ۵۰ کاربر و ۱۰ شرکت مستقل</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="layers" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">اپلیکیشن Android و iOS</span>
+                                    <b>پوشش کامل موبایل و مدیران</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="globe" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">یکپارچه‌سازی</span>
+                                    <b>اتصال به ERP / BI</b>
+                                </div>
+                                <div class="hm-tier__fact">
+                                    <span class="hm-tier__fact-icon"><Icon Name="check" Size="14" /></span>
+                                    <span class="hm-tier__fact-label">پشتیبانی</span>
+                                    <b>مدیر حساب اختصاصی + SLA تضمینی</b>
+                                </div>
+                            </div>
+
+                            <button type="button"
+                                    class="hm-tier__select"
+                                    disabled="@(EstimatorCategory is null)"
+                                    aria-pressed="@(selectedPricingTier == PricingTier.Enterprise ? "true" : "false")"
+                                    @onclick="() => SelectEstimatorTierAsync(PricingTier.Enterprise)">
+                                <span>@(selectedPricingTier == PricingTier.Enterprise ? "این سطح انتخاب شد" : "برآورد هزینه با این سطح")</span>
+                                <Icon Name="arrow-left" Size="15" />
+                            </button>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="hm-tier-note">
+                    <Icon Name="info" Size="16" />
+                    <span>با انتخاب هر سطح، برآوردگر با ظرفیتِ شروع آن تنظیم می‌شود؛ سپس می‌توانید ماژول، تعداد کاربران و افزودنی‌ها را تغییر دهید. هزینهٔ سرور اختصاصی و خدمات سازمانی در صورت نیاز جداگانه بررسی می‌شود.</span>
                 </div>
 
                 @if (EstimatorCategory is not null)
                 {
-                    <div class="estimator-card">
-                        <div class="estimator-controls">
-                            <div class="estimator-field">
-                                <span class="estimator-label">۱. انتخاب بخش و ماژول نمونه</span>
-                                <div class="estimator-chips">
-                                    @foreach (var cat in categories.Where(c => c.ProductCount > 0))
+                    <div class="hm-estimator-wrap">
+                        <div class="hm-estimator-aura" aria-hidden="true"></div>
+                        <div class="estimator-card hm-estimator-card" id="estimator" tabindex="-1">
+                            <div class="estimator-controls">
+                                <div class="hm-estimator-heading">
+                                    <div>
+                                        <span class="hm-estimator-kicker"><Icon Name="sliders" Size="14" /> برآوردگر تعاملی</span>
+                                        <h3 class="hm-estimator-title">محاسبهٔ هزینه با نیاز شما</h3>
+                                        <p class="hm-estimator-desc">ماژول و ظرفیت را انتخاب کنید تا برآورد زنده به‌روز شود.</p>
+                                    </div>
+                                    @if (SelectedPricingTierLabel is not null)
                                     {
-                                        <button type="button"
-                                                class="estimator-chip @(cat.Slug == EstimatorCategory.Slug ? "is-active" : "")"
-                                                @onclick="() => SelectEstimatorCategory(cat.Slug)">
-                                            <CategoryIcon @key="@($"est:{cat.Id}:{cat.Icon}")"
-                                                          Icon="@cat.Icon"
-                                                          FallbackSlug="@cat.Slug"
-                                                          Size="20"
-                                                          LinearSize="14"
-                                                          Interactive="false"
-                                                          Alt="@cat.Name" />
-                                            <span>@cat.Name</span>
-                                        </button>
+                                        <span class="hm-estimator-level" role="status" aria-live="polite"><Icon Name="check" Size="13" /> سطح مبنا: @SelectedPricingTierLabel</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="hm-estimator-level hm-estimator-level--muted" role="status" aria-live="polite">یک سطح را برای شروع انتخاب کنید</span>
                                     }
                                 </div>
-                            </div>
-
-                            <div class="estimator-row">
-                                @{
-                                    var estPricing = EstimatorCategory.Pricing ?? CategoryPricingDto.Free;
-                                    var estMinUsers = Math.Max(1, estPricing.UsersIncluded);
-                                    var estMaxUsers = Math.Max(estMinUsers, estPricing.MaxUsers);
-                                    var estMaxComp = estPricing.AllowMultiCompany ? Math.Max(0, estPricing.MaxExtraCompanies) : 0;
-                                }
-                                <div class="estimator-step">
-                                    <span>کاربران هم‌زمان</span>
-                                    <div class="qty">
-                                        <button type="button" @onclick="() => StepEstUsers(-1)" disabled="@(estUsers <= estMinUsers)" aria-label="کاهش کاربر">
-                                            <Icon Name="minus" Size="13" />
-                                        </button>
-                                        <span class="qty__value num">@Helpers.Fa.Num(estUsers)</span>
-                                        <button type="button" @onclick="() => StepEstUsers(1)" disabled="@(estUsers >= estMaxUsers)" aria-label="افزایش کاربر">
-                                            <Icon Name="plus" Size="13" />
-                                        </button>
+                                <div class="estimator-field">
+                                    <span class="estimator-label">۲. انتخاب بخش و ماژول نمونه</span>
+                                    <div class="estimator-chips">
+                                        @foreach (var cat in categories.Where(c => c.ProductCount > 0))
+                                        {
+                                            <button type="button"
+                                                    class="estimator-chip @(cat.Slug == EstimatorCategory.Slug ? "is-active" : "")"
+                                                    @onclick="() => SelectEstimatorCategory(cat.Slug)">
+                                                <CategoryIcon @key="@($"est:{cat.Id}:{cat.Icon}")"
+                                                              Icon="@cat.Icon"
+                                                              FallbackSlug="@cat.Slug"
+                                                              Size="20"
+                                                              LinearSize="14"
+                                                              Interactive="false"
+                                                              Alt="@cat.Name" />
+                                                <span>@cat.Name</span>
+                                            </button>
+                                        }
                                     </div>
                                 </div>
 
-                                @if (estPricing.AllowMultiCompany && estMaxComp > 0)
-                                {
+                                <span class="estimator-label">۳. تنظیم کاربران و افزودنی‌ها</span>
+                                <div class="estimator-row">
+                                    @{
+                                        var estPricing = EstimatorCategory.Pricing ?? CategoryPricingDto.Free;
+                                        var estMinUsers = Math.Max(1, estPricing.UsersIncluded);
+                                        var estMaxUsers = Math.Max(estMinUsers, estPricing.MaxUsers);
+                                        var estTierMaxUsers = selectedPricingTier switch
+                                        {
+                                            PricingTier.Professional => Math.Max(estMinUsers, Math.Min(20, estMaxUsers)),
+                                            PricingTier.Enterprise => Math.Max(estMinUsers, Math.Min(50, estMaxUsers)),
+                                            _ => estMaxUsers
+                                        };
+                                        var estMaxComp = estPricing.AllowMultiCompany ? Math.Max(0, estPricing.MaxExtraCompanies) : 0;
+                                        var estTierMaxComp = selectedPricingTier == PricingTier.Enterprise ? Math.Min(9, estMaxComp) : estMaxComp;
+                                    }
                                     <div class="estimator-step">
-                                        <span>شرکت اضافه</span>
+                                        <span>کاربران هم‌زمان</span>
                                         <div class="qty">
-                                            <button type="button" @onclick="() => StepEstCompanies(-1)" disabled="@(estExtraCompanies <= 0)" aria-label="کاهش شرکت">
+                                            <button type="button" @onclick="() => StepEstUsers(-1)" disabled="@(estUsers <= estMinUsers)" aria-label="کاهش کاربر">
                                                 <Icon Name="minus" Size="13" />
                                             </button>
-                                            <span class="qty__value num">@Helpers.Fa.Num(estExtraCompanies)</span>
-                                            <button type="button" @onclick="() => StepEstCompanies(1)" disabled="@(estExtraCompanies >= estMaxComp)" aria-label="افزایش شرکت">
+                                            <span class="qty__value num">@Helpers.Fa.Num(estUsers)</span>
+                                            <button type="button" @onclick="() => StepEstUsers(1)" disabled="@(estUsers >= estTierMaxUsers)" aria-label="افزایش کاربر">
                                                 <Icon Name="plus" Size="13" />
                                             </button>
                                         </div>
                                     </div>
-                                }
 
-                                @if (estPricing.AllowMobileAddons && estPricing.PriceMobileToman > 0)
-                                {
-                                    <div class="estimator-chips">
-                                        <button type="button"
-                                                class="estimator-chip @(estMobile ? "is-active" : "")"
-                                                @onclick="() => estMobile = !estMobile">
-                                            + نسخهٔ موبایل (اندروید و iOS) · @Helpers.Fa.Money(estPricing.PriceMobileToman)
-                                        </button>
-                                    </div>
-                                }
-                            </div>
-                        </div>
+                                    @if (estPricing.AllowMultiCompany && estMaxComp > 0)
+                                    {
+                                        <div class="estimator-step">
+                                            <span>شرکت اضافه</span>
+                                            <div class="qty">
+                                                <button type="button" @onclick="() => StepEstCompanies(-1)" disabled="@(estExtraCompanies <= 0)" aria-label="کاهش شرکت">
+                                                    <Icon Name="minus" Size="13" />
+                                                </button>
+                                                <span class="qty__value num">@Helpers.Fa.Num(estExtraCompanies)</span>
+                                                <button type="button" @onclick="() => StepEstCompanies(1)" disabled="@(estExtraCompanies >= estTierMaxComp)" aria-label="افزایش شرکت">
+                                                    <Icon Name="plus" Size="13" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
 
-                        <div class="estimator-summary">
-                            <span class="estimator-summary__eyebrow">
-                                برآورد زنده برای @(EstimatorSampleProduct?.Name ?? EstimatorCategory.Name)
-                            </span>
-                            <div class="estimator-summary__total num">
-                                @Helpers.Fa.Money(EstimatedTotalToman())
+                                    @* دورِ ۶۲: اندروید و iOS دو افزونهٔ مستقل با قیمتِ جدا *@
+                                    @if (estPricing.AllowMobileAddons && (estPricing.PriceAndroidToman > 0 || estPricing.PriceIosToman > 0))
+                                    {
+                                        <div class="estimator-chips">
+                                            @if (estPricing.PriceAndroidToman > 0)
+                                            {
+                                                <button type="button"
+                                                        class="estimator-chip @(estAndroid ? "is-active" : "")"
+                                                        aria-pressed="@(estAndroid ? "true" : "false")"
+                                                        @onclick="() => estAndroid = !estAndroid">
+                                                    + اندروید · @Helpers.Fa.Money(estPricing.PriceAndroidToman)
+                                                </button>
+                                            }
+                                            @if (estPricing.PriceIosToman > 0)
+                                            {
+                                                <button type="button"
+                                                        class="estimator-chip @(estIos ? "is-active" : "")"
+                                                        aria-pressed="@(estIos ? "true" : "false")"
+                                                        @onclick="() => estIos = !estIos">
+                                                    + iOS · @Helpers.Fa.Money(estPricing.PriceIosToman)
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                                <p class="hm-estimator-hint"><Icon Name="info" Size="14" /> برآورد براساس تعرفهٔ ماژول انتخابی و گزینه‌های مجاز همان دسته محاسبه می‌شود؛ هزینهٔ سرور اختصاصی یا خدمات استقرار سازمانی جداگانه بررسی خواهد شد.</p>
                             </div>
-                            <div class="estimator-summary__meta">
-                                شامل نسخهٔ پایه + @Helpers.Fa.Num(estUsers) کاربر
-                                @if (estExtraCompanies > 0)
+
+                            <div class="estimator-summary">
+                                <span class="estimator-summary__eyebrow">
+                                    برآورد زنده برای @(EstimatorSampleProduct?.Name ?? EstimatorCategory.Name)
+                                </span>
+                                @if (SelectedPricingTierLabel is not null)
                                 {
-                                    <span> · @Helpers.Fa.Num(estExtraCompanies) شرکتِ اضافه</span>
+                                    <span class="hm-estimator-summary__tier"><Icon Name="check" Size="13" /> سطح مبنا: @SelectedPricingTierLabel</span>
                                 }
-                                @if (estMobile)
-                                {
-                                    <span> · نسخهٔ موبایل (اندروید و iOS)</span>
-                                }
+                                <div class="estimator-summary__total num" aria-live="polite" aria-atomic="true">
+                                    @Helpers.Fa.Money(EstimatedTotalToman())
+                                </div>
+                                <div class="estimator-summary__meta">
+                                    شامل نسخهٔ پایه + @Helpers.Fa.Num(estUsers) کاربر
+                                    @if (estExtraCompanies > 0)
+                                    {
+                                        <span> · @Helpers.Fa.Num(estExtraCompanies) شرکتِ اضافه</span>
+                                    }
+                                    @if (estAndroid)
+                                    {
+                                        <span> · نسخهٔ اندروید</span>
+                                    }
+                                    @if (estIos)
+                                    {
+                                        <span> · نسخهٔ iOS</span>
+                                    }
+                                </div>
+                                <a class="btn btn--buy btn--block" href="/catalog?cat=@EstimatorCategory.Slug">
+                                    <Icon Name="sliders" Size="16" /> تنظیم کامل و خرید در نرم‌افزارها
+                                </a>
                             </div>
-                            <a class="btn btn--buy btn--block" href="/catalog?cat=@EstimatorCategory.Slug">
-                                <Icon Name="sliders" Size="16" /> تنظیم کامل و خرید در نرم‌افزارها
-                            </a>
                         </div>
                     </div>
                 }
@@ -670,6 +829,7 @@ else
                                Subtitle="دیدگاه‌های واقعی، پیام‌های صوتی و گزارش‌های میدانی سازمان‌های همکار."
                                Items="@stories"
                                Autoplay="false"
+                               SpeedMs="310"
                                PauseMediaOnSlideChange="true"
                                AriaLabel="کاروسل تجربه مشتریان"
                                NavGroupLabel="ناوبری کاروسل تجربه مشتریان"
@@ -868,10 +1028,22 @@ else
     private CoverflowCarousel<ProductListItemDto>? _popularCarouselRef;
 
     // برآوردگر سریع هزینه در بخش مقایسه و قیمت‌گذاری
+    private enum PricingTier { Basic, Professional, Enterprise }
+
     private string estCategorySlug = "finance";
     private int estUsers = 3;
     private int estExtraCompanies;
-    private bool estMobile;
+    private bool estAndroid;
+    private bool estIos;
+    private PricingTier? selectedPricingTier;
+
+    private string? SelectedPricingTierLabel => selectedPricingTier switch
+    {
+        PricingTier.Basic => "پایه (تک‌واحدی)",
+        PricingTier.Professional => "حرفه‌ای (تیمی)",
+        PricingTier.Enterprise => "سازمانی (هلدینگ)",
+        _ => null
+    };
 
     private CategoryDto? EstimatorCategory
         => categories.FirstOrDefault(c => c.Slug == estCategorySlug)
@@ -885,15 +1057,59 @@ else
     private void SelectEstimatorCategory(string slug)
     {
         estCategorySlug = slug;
+        selectedPricingTier = null;
+
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
-        var inc = Math.Max(1, pricing.UsersIncluded);
-        if (estUsers < inc) estUsers = inc;
-        if (!pricing.AllowMultiCompany) estExtraCompanies = 0;
-        else if (estExtraCompanies > pricing.MaxExtraCompanies) estExtraCompanies = pricing.MaxExtraCompanies;
-        if (!pricing.AllowMobileAddons || pricing.PriceMobileToman <= 0)
+        var minUsers = Math.Max(1, pricing.UsersIncluded);
+        var maxUsers = Math.Max(minUsers, pricing.MaxUsers);
+        estUsers = Math.Clamp(estUsers, minUsers, maxUsers);
+
+        var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        estExtraCompanies = Math.Clamp(estExtraCompanies, 0, maxCompanies);
+
+        if (!pricing.AllowMobileAddons || pricing.PriceAndroidToman <= 0) estAndroid = false;
+        if (!pricing.AllowMobileAddons || pricing.PriceIosToman <= 0) estIos = false;
+    }
+
+    private async Task SelectEstimatorTierAsync(PricingTier tier)
+    {
+        if (EstimatorCategory is null) return;
+        selectedPricingTier = tier;
+
+        var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
+        var minUsers = Math.Max(1, pricing.UsersIncluded);
+        var maxUsers = Math.Max(minUsers, pricing.MaxUsers);
+        var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        var supportsAndroid = pricing.AllowMobileAddons && pricing.PriceAndroidToman > 0;
+        var supportsIos = pricing.AllowMobileAddons && pricing.PriceIosToman > 0;
+
+        switch (tier)
         {
-            estMobile = false;
+            case PricingTier.Basic:
+                estUsers = minUsers;
+                estExtraCompanies = 0;
+                estAndroid = false;
+                estIos = false;
+                break;
+
+            case PricingTier.Professional:
+                var teamMax = Math.Max(minUsers, Math.Min(20, maxUsers));
+                estUsers = Math.Clamp(5, minUsers, teamMax);
+                estExtraCompanies = 0;
+                estAndroid = supportsAndroid;
+                estIos = supportsIos;
+                break;
+
+            case PricingTier.Enterprise:
+                estUsers = Math.Clamp(50, minUsers, maxUsers);
+                // یک شرکت پایه + حداکثر ۹ شرکت اضافه = حداکثر ۱۰ شرکت.
+                estExtraCompanies = Math.Min(9, maxCompanies);
+                estAndroid = supportsAndroid;
+                estIos = supportsIos;
+                break;
         }
+
+        await Js.ScrollTo("#estimator", 92);
     }
 
     private void StepEstUsers(int delta)
@@ -901,6 +1117,12 @@ else
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
         var min = Math.Max(1, pricing.UsersIncluded);
         var max = Math.Max(min, pricing.MaxUsers);
+        max = selectedPricingTier switch
+        {
+            PricingTier.Professional => Math.Max(min, Math.Min(20, max)),
+            PricingTier.Enterprise => Math.Max(min, Math.Min(50, max)),
+            _ => max
+        };
         estUsers = Math.Clamp(estUsers + delta, min, max);
     }
 
@@ -908,8 +1130,21 @@ else
     {
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
         var max = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        if (selectedPricingTier == PricingTier.Enterprise)
+        {
+            max = Math.Min(9, max);
+        }
+        else
+        {
+            // اضافه‌کردنِ شرکت، از سطحِ پایه/تیمی خارج می‌شود؛ کاربر می‌تواند پس‌ازآن پیکربندی سفارشی بسازد.
+            selectedPricingTier = null;
+        }
         estExtraCompanies = Math.Clamp(estExtraCompanies + delta, 0, max);
     }
+
+    private void ToggleEstimatorAndroid() => estAndroid = !estAndroid;
+
+    private void ToggleEstimatorIos() => estIos = !estIos;
 
     private decimal EstimatedTotalToman()
     {
@@ -918,7 +1153,8 @@ else
         var included = Math.Max(1, pricing.UsersIncluded);
         var usersCost = Math.Max(0, estUsers - included) * Math.Max(0, pricing.PricePerUserToman);
         var compCost = Math.Max(0, estExtraCompanies) * Math.Max(0, pricing.PricePerExtraCompanyToman);
-        var mobCost = estMobile ? Math.Max(0, pricing.PriceMobileToman) : 0m;
+        var mobCost = (estAndroid ? Math.Max(0, pricing.PriceAndroidToman) : 0m)
+                    + (estIos ? Math.Max(0, pricing.PriceIosToman) : 0m);
         return basePrice + usersCost + compCost + mobCost;
     }
 

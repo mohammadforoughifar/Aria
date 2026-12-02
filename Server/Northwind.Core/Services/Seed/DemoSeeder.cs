@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Northwind.Core.Services.Content;
+using Northwind.Core.Services.Catalog;
+using Northwind.Core.Services.Common;
 using Northwind.Core.Services.Security;
 using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Entities.Commerce;
@@ -52,6 +54,11 @@ public static class DemoSeeder
                 HeroHeadline = "نرم‌افزارهایِ یکپارچه روی یک پایگاه داده",
                 HeroSubheading = "از حسابداری و فروش تا منابعِ انسانی — یک اکوسیستم، یک زبانِ مشترک.",
                 TaxRateBps = 900,
+                /* هزینهٔ نصبِ نسخهٔ لوکال (دورِ ۵۶): در دادهٔ نمونه روشن است تا
+                   رفتارِ فاکتور در همان اجرایِ اول دیده شود؛ مدیر می‌تواند
+                   خاموشش کند. */
+                InstallationFeeEnabled = true,
+                InstallationFeeToman = 12_000_000,
                 TrialDays = 14,
                 MaintenanceMode = false,
                 Announcement = "ارسال رایگانِ لایسنسِ آزمایشی تا پایانِ ماه",
@@ -103,6 +110,13 @@ public static class DemoSeeder
             foreach (var spec in productSpecs)
             {
                 index += 1;
+
+                var demoFlags = (int)index % 4 == 0
+                    ? PlatformKind.All
+                    : spec.Type == ProductType.AddOn
+                        ? PlatformKind.Windows | PlatformKind.Web | PlatformKind.Android
+                        : PlatformKind.Windows | PlatformKind.Web;
+
                 var product = new Product
                 {
                     Name = spec.Name,
@@ -111,7 +125,11 @@ public static class DemoSeeder
                     Description = $"{spec.Tagline}. نسخهٔ {DateTime.UtcNow.Year} با پشتیبانیِ فارسی، گزارش‌هایِ رسمی و راه‌اندازیِ همراه.",
                     Type = spec.Type,
                     Audience = spec.Featured ? Audience.Both : Audience.B2B,
-                    Platform = spec.Type == ProductType.AddOn ? "All" : "Windows",
+                    /* سکوها (دورِ ۵۸): هر محصول می‌تواند چند سکو داشته باشد.
+                       ویندوز پایهٔ همه است؛ ماژول‌هایِ وب‌محور و افزونه‌ها وب هم
+                       دارند و هر چهارمی همهٔ سکوها را برایِ آزمونِ نمایش. */
+                    Platforms = demoFlags,
+                    Platform = Platforms.Label(demoFlags),
                     Version = "4.2.0",
                     BasePriceToman = spec.Price,
                     AccentColor = spec.Color,
@@ -119,6 +137,13 @@ public static class DemoSeeder
                     IsActive = true,
                     TrialDays = spec.Trial,
                     Popularity = (int)(100 - index * 6),
+                    /* اشتراکِ ابری (دورِ ۵۶): رویِ همهٔ ماژول‌ها روشن است تا
+                       انتخابِ «لوکال / ابری» در صفحهٔ محصول دیده شود. مبلغِ
+                       نمونه ساده و قابلِ فهم: ماهانه ۳٪ قیمتِ پایه و سالانه
+                       ۲۵٪ آن (یعنی دو ماه هدیه نسبت به پرداختِ ماهانه). */
+                    CloudEnabled = true,
+                    CloudMonthlyPriceToman = Money.Round(spec.Price * 0.03m),
+                    CloudAnnualPriceToman = Money.Round(spec.Price * 0.25m),
                     CategoryId = categories[spec.Cat].Id,
                     Features = new List<string>
                     {
@@ -511,14 +536,16 @@ public static class DemoSeeder
         {
             var untouched = category.PricePerUserToman == 0
                          && category.PricePerExtraCompanyToman == 0
-                         && category.PriceMobileToman == 0;
+                         && category.PriceAndroidToman == 0
+                         && category.PriceIosToman == 0;
 
             if (!untouched) continue;
 
             var d = defaults[category.Slug];
             category.PricePerUserToman = d.PerUser;
             category.PricePerExtraCompanyToman = d.PerCompany;
-            category.PriceMobileToman = d.Mobile;
+            category.PriceAndroidToman = d.Mobile;
+            category.PriceIosToman = d.Mobile;
             category.UsersIncluded = Math.Max(1, category.UsersIncluded);
             category.CompaniesIncluded = Math.Max(1, category.CompaniesIncluded);
             category.MaxUsers = category.MaxUsers <= 0 ? 50 : category.MaxUsers;
@@ -566,6 +593,8 @@ public static class DemoSeeder
     }
 
     /// <summary>دستهٔ نمایشی با قیمت‌هایِ پیش‌فرضِ امکاناتِ جانبی.</summary>
+    /* mobile: قیمتِ پیش‌فرضِ هر دو سکویِ موبایل (اندروید و iOS) — دورِ ۶۲ جدا شد،
+       ولی دادهٔ نمونه هر دو را برابر می‌گذارد تا مدیر خودش تفاوت بگذارد.        */
     private static Category SeedCategory(string name, string slug, string icon, int sortOrder,
         decimal perUser, decimal perCompany, decimal mobile) => new()
     {
@@ -575,7 +604,8 @@ public static class DemoSeeder
         SortOrder = sortOrder,
         PricePerUserToman = perUser,
         PricePerExtraCompanyToman = perCompany,
-        PriceMobileToman = mobile,
+        PriceAndroidToman = mobile,
+        PriceIosToman = mobile,
         UsersIncluded = 1,
         CompaniesIncluded = 1,
         MaxUsers = 50,
