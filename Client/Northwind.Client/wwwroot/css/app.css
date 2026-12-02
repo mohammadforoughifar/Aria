@@ -1101,6 +1101,21 @@ button.side__label.is-open svg { transform: rotate(180deg); }
 .checkout-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .95fr); gap: var(--sp-6); align-items: start; }
 .cart-line { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line-soft); }
 .cart-line:last-child { border-bottom: 0; }
+.cart-line__price { min-width: 120px; text-align: left; }
+.cart-line__actions { display: flex; align-items: center; gap: var(--sp-1); }
+/* قرصِ پیکربندی در ویرایشِ سبد: می‌تواند دکمه باشد، پس نباید حرف‌به‌حرف بشکند */
+.cart-line .config-pill { max-width: 100%; white-space: normal; text-align: start; }
+
+/* در موبایل ردیفِ سبد می‌شکند: متن یک خط، بعد تعداد و مبلغ، آخر دکمه‌ها.
+   بدونِ این، ستونِ متن به نوارِ باریکی می‌رسید و خلاصهٔ پیکربندی کلمه‌به‌کلمه
+   می‌شکست (دورِ ۵۸). */
+@media (max-width: 760px) {
+  .cart-line { flex-wrap: wrap; row-gap: var(--sp-3); }
+  .cart-line > .grow { flex: 1 1 calc(100% - 54px); }
+  .cart-line .qty { order: 2; }
+  .cart-line__price { order: 3; flex: 1 1 auto; min-width: 0; text-align: start; }
+  .cart-line__actions { order: 4; margin-inline-start: auto; }
+}
 .qty { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--ink-100); border-radius: var(--r-full); }
 .qty button { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-600); transition: all var(--dur-1) var(--ease); }
 .qty button:hover:not(:disabled) { background: var(--surface); color: var(--ink-900); box-shadow: var(--sh-xs); }

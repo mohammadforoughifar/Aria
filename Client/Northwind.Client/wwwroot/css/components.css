@@ -639,6 +639,19 @@
   line-height: 1.7;
 }
 
+/* قرصِ پیکربندی وقتی خودش دکمهٔ ویرایش است (سبد خرید — دورِ ۵۸) */
+button.config-pill {
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s ease, border-color .15s ease;
+}
+button.config-pill:hover:not(:disabled) {
+  background: var(--brand-100, #e0e7ff);
+  border-color: var(--brand-300, #c7d2fe);
+}
+button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
+
 /* ورودیِ مبلغ — عددِ سه‌رقم‌سه‌رقم با یکایِ پول در کنارِ کادر */
 .money-input { position: relative; display: flex; align-items: center; }
 .money-input__field {

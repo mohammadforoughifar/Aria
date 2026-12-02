@@ -475,6 +475,13 @@ public sealed class CartState
     public Task<bool> SetQuantityAsync(string itemId, int quantity)
         => Run(() => _api.UpdateCartItemAsync(SessionKey, itemId, quantity));
 
+    /// <summary>
+    /// ویرایشِ پیکربندیِ یک ردیف از داخلِ سبد — همان سه انتخابِ صفحهٔ
+    /// نرم‌افزارها. قیمت را سرور دوباره حساب می‌کند و سبدِ تازه می‌آید.
+    /// </summary>
+    public Task<bool> UpdateConfigurationAsync(string itemId, ModuleSelectionDto selection)
+        => Run(() => _api.UpdateCartItemConfigurationAsync(SessionKey, itemId, selection));
+
     public Task<bool> RemoveAsync(string itemId)
         => Run(() => _api.RemoveCartItemAsync(SessionKey, itemId));
 

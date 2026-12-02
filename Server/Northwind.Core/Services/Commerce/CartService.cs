@@ -22,6 +22,14 @@ public interface ICartService
     Task<CartViewModel> GetAsync(string? sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default);
     Task<CartViewModel> AddAsync(AddToCartInput input, Guid? userId, CancellationToken ct = default);
     Task<CartViewModel> UpdateQuantityAsync(string? sessionKey, Guid? userId, Guid itemId, int quantity, string? discountCode = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// ویرایشِ پیکربندیِ یک ردیفِ سبد (کاربر، شرکتِ اضافه، نسخهٔ موبایل) —
+    /// همان چیزی که در صفحهٔ نرم‌افزارها هنگامِ انتخابِ ماژول تنظیم می‌شد.
+    /// قیمتِ واحد دوباره از تنظیماتِ دسته حساب می‌شود.
+    /// </summary>
+    Task<CartViewModel> UpdateLineConfigurationAsync(string? sessionKey, Guid? userId, Guid itemId,
+        CartLineConfigInput input, string? discountCode = null, CancellationToken ct = default);
     Task<CartViewModel> RemoveAsync(string? sessionKey, Guid? userId, Guid itemId, CancellationToken ct = default);
     Task ClearAsync(string? sessionKey, Guid? userId, CancellationToken ct = default);
 
@@ -319,6 +327,55 @@ public sealed class CartService : ICartService
         else item.Quantity = Math.Min(99, quantity);
 
         await _db.SaveChangesAsync(ct);
+        var items = await LoadItemsAsync(sessionKey, userId, ct);
+        return await BuildAsync(sessionKey, userId, items, discountCode, ct);
+    }
+
+    /// <summary>
+    /// همان سه انتخابِ صفحهٔ نرم‌افزارها، این‌بار رویِ ردیفِ موجودِ سبد:
+    /// «رویِ ماژول بزنید تا انتخاب شود؛ بعد کاربر، شرکتِ اضافه و نسخه‌ها را
+    /// تنظیم کنید. پیش‌فرض، نسخهٔ دسکتاپ است.»
+    /// </summary>
+    public async Task<CartViewModel> UpdateLineConfigurationAsync(string? sessionKey, Guid? userId,
+        Guid itemId, CartLineConfigInput input, string? discountCode = null, CancellationToken ct = default)
+    {
+        var item = await _db.CartItems.FirstOrDefaultAsync(c => c.Id == itemId, ct)
+            ?? throw new NotFoundException("ردیفِ سبد", itemId);
+
+        EnsureOwner(item, sessionKey, userId);
+
+        /* اشتراکِ ابری پیکربندیِ کاربر/شرکت/موبایل ندارد؛ قیمتش ثابتِ دوره است.
+           برایِ عوض‌کردنِ دوره، ردیف را حذف و دورهٔ تازه را انتخاب کنید. */
+        if (item.CloudMonths != 0)
+            throw new BusinessRuleException(
+                "اشتراکِ ابری کاربر یا شرکتِ اضافه ندارد؛ برایِ تغییرِ دوره (ماهانه/سالانه) " +
+                "این قلم را حذف کنید و دورهٔ تازه را انتخاب کنید.",
+                "cloud_not_configurable");
+
+        var product = await _db.Products
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Plans.Any(pl => pl.Id == item.PlanId), ct)
+            ?? throw new NotFoundException("ماژول", item.PlanId);
+
+        var category = product.Category
+            ?? throw new BadRequestException("این ماژول به هیچ دسته‌ای وصل نیست.", "category_missing");
+
+        // اعتبارسنجی و قیمت، هر دو در همین یک فراخوانی (خطاهایش فارسی و روشن است).
+        var price = _pricing.Calculate(product, category, new ModuleSelection
+        {
+            ProductId = product.Id,
+            Users = input.Users,
+            ExtraCompanies = input.ExtraCompanies,
+            IncludeMobile = input.IncludeMobile
+        });
+
+        item.Users = price.Users;
+        item.ExtraCompanies = price.ExtraCompanies;
+        item.IncludeMobile = price.IncludeMobile;
+        item.ConfiguredUnitPriceToman = price.TotalToman;
+
+        await SaveCartAsync(sessionKey ?? item.SessionKey, userId, ct);
+
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         return await BuildAsync(sessionKey, userId, items, discountCode, ct);
     }

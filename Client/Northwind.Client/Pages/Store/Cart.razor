@@ -1,5 +1,6 @@
 @page "/cart"
 @inject Services.CartState CartState
+@inject Services.IStoreApi Api
 @inject Services.ToastService Toast
 @inject NavigationManager Nav
 @implements IDisposable
@@ -103,16 +104,29 @@
                                 </div>
                             }
 
-                            @* پیکربندیِ انتخابیِ مشتری رویِ صفحهٔ نرم‌افزارها *@
+                            @* پیکربندیِ انتخابیِ مشتری رویِ صفحهٔ نرم‌افزارها — برایِ ردیفِ
+                               لوکال، خودِ همین قرص هم راهِ ویرایش است (دورِ ۵۸). *@
                             @if (!string.IsNullOrWhiteSpace(item.ConfigurationSummary))
                             {
-                                <div class="config-pill" style="margin-top:6px">
-                                    <Icon Name="sliders" Size="12" />
-                                    <span>@item.ConfigurationSummary</span>
-                                </div>
-                                <div class="tiny muted num" style="margin-top:4px">
-                                    واحد: @Helpers.Fa.Money(item.UnitPriceToman)
-                                </div>
+                                if (item.CloudMonths == 0)
+                                {
+                                    <button type="button" class="config-pill" style="margin-top:6px"
+                                            @onclick="() => OpenEditorAsync(item)"
+                                            disabled="@CartState.IsBusy" title="ویرایشِ کاربر، شرکت و نسخه">
+                                        <Icon Name="sliders" Size="12" />
+                                        <span>@item.ConfigurationSummary</span>
+                                        <span class="tiny" style="text-decoration:underline">ویرایش</span>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <div class="config-pill" style="margin-top:6px">
+                                        <Icon Name="sliders" Size="12" />
+                                        <span>@item.ConfigurationSummary</span>
+                                    </div>
+                                }
+                                @* قیمتِ واحد همین حالا در ستونِ مبلغِ ردیف هم دیده
+                                   می‌شود؛ تکرارش فقط شلوغی می‌آورد. *@
                             }
                         </div>
 
@@ -128,7 +142,7 @@
                             </button>
                         </div>
 
-                        <div style="min-width:120px;text-align:left">
+                        <div class="cart-line__price">
                             @if (item.DiscountPercent > 0 && item.LineBaseTotalToman > item.LineTotalToman)
                             {
                                 <div class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(item.LineBaseTotalToman)</div>
@@ -137,9 +151,23 @@
                             <div class="tiny muted num">@Helpers.Fa.Money(item.UnitPriceToman) هر واحد</div>
                         </div>
 
-                        <button class="icon-btn" @onclick="() => Remove(item.Id)" title="حذف" disabled="@CartState.IsBusy">
-                            <Icon Name="trash" Size="16" />
-                        </button>
+                        <div class="cart-line__actions">
+                            @* ویرایشِ پیکربندی (دورِ ۵۸): همان سه انتخابِ صفحهٔ نرم‌افزارها،
+                               این‌بار رویِ ردیفِ موجودِ سبد. برایِ اشتراکِ ابری معنا ندارد. *@
+                            @if (item.CloudMonths == 0)
+                            {
+                                <button class="icon-btn" @onclick="() => OpenEditorAsync(item)"
+                                        title="ویرایشِ کاربر، شرکت و نسخه" disabled="@CartState.IsBusy"
+                                        aria-label="ویرایشِ پیکربندی">
+                                    <Icon Name="sliders" Size="16" />
+                                </button>
+                            }
+
+                            <button class="icon-btn" @onclick="() => Remove(item.Id)" title="حذف"
+                                    aria-label="حذفِ قلم" disabled="@CartState.IsBusy">
+                                <Icon Name="trash" Size="16" />
+                            </button>
+                        </div>
                     </div>
                 }
             </div>
@@ -249,11 +277,156 @@
     }
 </div>
 
+@* ==================== ویرایشِ پیکربندیِ ردیف ==================== *@
+<Modal IsOpen="@(editing is not null)" OnClose="CloseEditor"
+       Title="@(editing is null ? "" : $"ویرایشِ «{editing.ProductName}»")"
+       Subtitle="@(editing is null ? "" : $"{editing.PlanName} — رویِ گزینه‌ها بزنید تا قیمت به‌روز شود")">
+    <ChildContent>
+        @if (editing is { } line)
+        {
+            <div class="stack-4">
+                <p class="small muted" style="margin:0;line-height:var(--lh-relax)">
+                    مثلِ صفحهٔ نرم‌افزارها: ماژول انتخاب شده است، شما کاربر، شرکتِ اضافه و
+                    نسخه‌ها را تنظیم می‌کنید. <b>پیش‌فرض، نسخهٔ دسکتاپ است.</b>
+                </p>
+
+                <div class="config">
+                    <div class="config__row">
+                        <div>
+                            <b class="small">تعدادِ کاربر</b>
+                            <div class="tiny muted">
+                                قیمتِ هر کاربرِ اضافه:
+                                <span class="num">@Helpers.Fa.Money(editPricing.PricePerUserToman)</span>
+                                @if (editPricing.UsersIncluded > 1)
+                                {
+                                    <text> — @Helpers.Fa.Num(editPricing.UsersIncluded) کاربر شاملِ قیمتِ پایه</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="stepper">
+                            <button class="stepper__btn" type="button"
+                                    disabled="@(editBusy || editUsers <= MinUsers)"
+                                    @onclick="() => StepUsers(-1)">−</button>
+                            <span class="stepper__value num">@Helpers.Fa.Num(editUsers)</span>
+                            <button class="stepper__btn" type="button"
+                                    disabled="@(editBusy || editUsers >= MaxUsers)"
+                                    @onclick="() => StepUsers(+1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="config__row">
+                        <div>
+                            <b class="small">شرکتِ اضافه</b>
+                            <div class="tiny muted">
+                                @if (!editPricing.AllowMultiCompany)
+                                {
+                                    <text>نسخهٔ چندشرکتی برایِ این دسته فعال نیست.</text>
+                                }
+                                else
+                                {
+                                    <text>
+                                        هر شرکتِ اضافه <span class="num">@Helpers.Fa.Money(editPricing.PricePerExtraCompanyToman)</span>
+                                        — هر شرکت همان @Helpers.Fa.Num(editUsers) کاربر را دارد
+                                    </text>
+                                }
+                            </div>
+                        </div>
+                        <div class="stepper">
+                            <button class="stepper__btn" type="button"
+                                    disabled="@(editBusy || editCompanies <= 0 || !editPricing.AllowMultiCompany)"
+                                    @onclick="() => StepCompanies(-1)">−</button>
+                            <span class="stepper__value num">@Helpers.Fa.Num(editCompanies)</span>
+                            <button class="stepper__btn" type="button"
+                                    disabled="@(editBusy || editCompanies >= MaxCompanies || !editPricing.AllowMultiCompany)"
+                                    @onclick="() => StepCompanies(+1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="config__row">
+                        <div>
+                            <b class="small">نسخه‌ها</b>
+                            @* نکته: بینِ متن و «@if» فاصله لازم است، وگرنه Razor آن را
+                               ایمیل‌گونه می‌بیند و کد را عیناً چاپ می‌کند. *@
+                            <div class="tiny muted">
+                                نسخهٔ دسکتاپ همیشه شامل است.
+                                @if (editPricing.AllowMobileAddons)
+                                {
+                                    <span>
+                                        نسخهٔ موبایل (اندروید و iOS) با یک قیمت،
+                                        <span class="num">@Helpers.Fa.Money(editPricing.PriceMobileToman)</span>.
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span>نسخهٔ موبایل برایِ این دسته فروخته نمی‌شود.</span>
+                                }
+                            </div>
+                        </div>
+                        <Switch Value="editMobile" ValueChanged="ToggleMobile"
+                                Text="نسخهٔ موبایل"
+                                Disabled="@(!editPricing.AllowMobileAddons || editBusy)" />
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(editSummary))
+                {
+                    <p class="tiny muted" style="margin:0;line-height:var(--lh-snug)">
+                        انتخابِ فعلی: @editSummary
+                    </p>
+                }
+
+                @if (editError is not null)
+                {
+                    <div class="alert alert--warn" role="alert" style="margin:0">
+                        <Icon Name="alert" Size="15" /> <span>@editError</span>
+                    </div>
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <div class="grow" style="text-align:start">
+            <div class="tiny muted">مبلغِ این قلم (هر واحد)</div>
+            <div class="num heavy">@Helpers.Fa.Money(editUnitPrice)</div>
+        </div>
+        <button class="btn btn--secondary" @onclick="CloseEditor" disabled="@editBusy">انصراف</button>
+        <button class="btn btn--primary" @onclick="SaveEditor" disabled="@editBusy" aria-busy="@editBusy">
+            @if (editBusy) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="15" /> }
+            ذخیرهٔ تغییرات
+        </button>
+    </Footer>
+</Modal>
+
 @code {
     private string code = "";
     private string? discountError;
 
+    /* ---------------- ویرایشِ پیکربندیِ ردیف (دورِ ۵۸) ---------------- */
+
+    private IReadOnlyList<CategoryDto> categories = Array.Empty<CategoryDto>();
+    private CartItemDto? editing;
+    private int editUsers = 1;
+    private int editCompanies;
+    private bool editMobile;
+    private CategoryPricingDto editPricing = CategoryPricingDto.Free;
+    private decimal editUnitPrice;
+    private string? editSummary;
+    private string? editError;
+    private bool editBusy;
+    private int editSeq;   // جلوگیری از نشستنِ پاسخِ قدیمی رویِ انتخابِ تازه
+
+    private int MinUsers => Math.Max(1, editPricing.UsersIncluded);
+    private int MaxUsers => Math.Max(MinUsers, editPricing.MaxUsers);
+    private int MaxCompanies => editPricing.AllowMultiCompany ? Math.Max(0, editPricing.MaxExtraCompanies) : 0;
+
     protected override void OnInitialized() => CartState.OnChange += StateHasChanged;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // قیمتِ امکاناتِ جانبی (کاربر/شرکت/موبایل) از دسته می‌آید — مثلِ صفحهٔ نرم‌افزارها.
+        try { categories = await Api.GetCategoriesAsync(); }
+        catch { categories = Array.Empty<CategoryDto>(); }
+    }
 
     private Task Retry() => CartState.RefreshAsync();
 
@@ -261,6 +434,131 @@
     {
         var ok = await CartState.SetQuantityAsync(id, qty);
         if (!ok && CartState.Error is { } err) Toast.Push("تعداد عوض نشد", err, ToastTone.Warn);
+    }
+
+    private async Task OpenEditorAsync(CartItemDto item)
+    {
+        editing = item;
+        editUsers = Math.Max(1, item.Users);
+        editCompanies = Math.Max(0, item.ExtraCompanies);
+        editMobile = item.IncludeMobile;
+        editUnitPrice = item.UnitPriceToman;
+        editSummary = item.ConfigurationSummary;
+        editError = null;
+
+        editPricing = categories.FirstOrDefault(c => c.Slug == item.CategorySlug)?.Pricing
+                      ?? CategoryPricingDto.Free;
+
+        editUsers = Math.Clamp(editUsers, MinUsers, MaxUsers);
+        editCompanies = Math.Clamp(editCompanies, 0, MaxCompanies);
+        if (!editPricing.AllowMobileAddons) editMobile = false;
+
+        await RefreshEditQuoteAsync();
+    }
+
+    private void CloseEditor()
+    {
+        editing = null;
+        editError = null;
+        editBusy = false;
+        editSeq++;
+    }
+
+    private void StepUsers(int delta)
+    {
+        editUsers = Math.Clamp(editUsers + delta, MinUsers, MaxUsers);
+        _ = RefreshEditQuoteAsync();
+    }
+
+    private void StepCompanies(int delta)
+    {
+        editCompanies = Math.Clamp(editCompanies + delta, 0, MaxCompanies);
+        _ = RefreshEditQuoteAsync();
+    }
+
+    private void ToggleMobile(bool value)
+    {
+        editMobile = value && editPricing.AllowMobileAddons;
+        _ = RefreshEditQuoteAsync();
+    }
+
+    /// <summary>
+    /// قیمتِ زندهٔ همین پیکربندی را از سرور می‌گیرد (همان مسیرِ صفحهٔ
+    /// نرم‌افزارها). خطاهایِ سرور — مثلِ «چندشرکتی فعال نیست» — همان‌جا
+    /// زیرِ فرم نشان داده می‌شوند.
+    /// </summary>
+    private async Task RefreshEditQuoteAsync()
+    {
+        if (editing is not { } line) return;
+
+        var seq = ++editSeq;
+        editError = null;
+        editBusy = true;
+        StateHasChanged();
+
+        try
+        {
+            var quote = await Api.QuoteModulesAsync(new[]
+            {
+                new ModuleSelectionDto
+                {
+                    ProductId = line.ProductId,
+                    Users = editUsers,
+                    ExtraCompanies = editCompanies,
+                    IncludeMobile = editMobile
+                }
+            });
+
+            var row = quote?.Lines.FirstOrDefault(l => l.ProductId == line.ProductId);
+
+            if (seq == editSeq && row is not null)
+            {
+                editUnitPrice = row.Price.TotalToman;
+                editSummary = row.Summary;
+            }
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            if (seq == editSeq) editError = ex.Message;
+        }
+        catch
+        {
+            if (seq == editSeq) editError = "محاسبهٔ قیمت انجام نشد؛ اتصال را بررسی کنید.";
+        }
+        finally
+        {
+            if (seq == editSeq) editBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SaveEditor()
+    {
+        if (editing is not { } line || editBusy) return;
+
+        editBusy = true;
+        editError = null;
+
+        var ok = await CartState.UpdateConfigurationAsync(line.Id, new ModuleSelectionDto
+        {
+            ProductId = line.ProductId,
+            Users = editUsers,
+            ExtraCompanies = editCompanies,
+            IncludeMobile = editMobile
+        });
+
+        editBusy = false;
+
+        if (!ok)
+        {
+            editError = CartState.Error ?? "ذخیره انجام نشد؛ دوباره تلاش کنید.";
+            return;
+        }
+
+        Toast.Push("پیکربندی به‌روز شد",
+            $"{line.ProductName} — {editSummary ?? "قیمتِ ردیف دوباره حساب شد."}", ToastTone.Ok);
+
+        CloseEditor();
     }
 
     private async Task Remove(string id)

@@ -87,6 +87,12 @@ public interface IStoreApi
     /// <summary>افزودنِ ماژولِ پیکربندی‌شده به سبد.</summary>
     Task<CartDto> AddConfiguredToCartAsync(string sessionKey, ModuleSelectionDto selection, int quantity = 1);
     Task<CartDto> UpdateCartItemAsync(string sessionKey, string itemId, int quantity);
+
+    /// <summary>
+    /// ویرایشِ پیکربندیِ یک ردیفِ سبد (کاربر، شرکتِ اضافه، موبایل) — مثلِ
+    /// صفحهٔ نرم‌افزارها. قیمت را سرور می‌سازد و سبدِ کامل برمی‌گردد.
+    /// </summary>
+    Task<CartDto> UpdateCartItemConfigurationAsync(string sessionKey, string itemId, ModuleSelectionDto selection);
     Task<CartDto> RemoveCartItemAsync(string sessionKey, string itemId);
     Task<CartDto> ApplyDiscountAsync(string sessionKey, string code);
 

@@ -47,6 +47,19 @@ public sealed class CartController : ControllerBase
         [FromQuery] string? sessionKey, [FromQuery] string? discountCode, CancellationToken ct)
         => _cart.UpdateQuantityAsync(sessionKey, _current.Id, itemId, input.Quantity, discountCode, ct);
 
+    /// <summary>
+    /// ویرایشِ پیکربندیِ یک ردیف: تعدادِ کاربر، شرکتِ اضافه و نسخهٔ موبایل.
+    /// پاسخ، سبدِ کاملِ تازه‌قیمت‌گذاری‌شده است تا جمع‌ها همان لحظه درست شوند.
+    /// </summary>
+    [HttpPut("items/{itemId:guid}/configuration")]
+    [AllowAnonymous]
+    [ProducesResponseType<CartViewModel>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status404NotFound)]
+    public Task<CartViewModel> UpdateConfiguration(Guid itemId, [FromBody] CartLineConfigInput input,
+        [FromQuery] string? sessionKey, [FromQuery] string? discountCode, CancellationToken ct)
+        => _cart.UpdateLineConfigurationAsync(sessionKey, _current.Id, itemId, input, discountCode, ct);
+
     [HttpDelete("items/{itemId:guid}")]
     [AllowAnonymous]
     public async Task<CartViewModel> Remove(Guid itemId, [FromQuery] string? sessionKey, CancellationToken ct)

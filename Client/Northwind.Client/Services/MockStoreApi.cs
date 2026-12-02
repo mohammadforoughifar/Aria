@@ -245,6 +245,10 @@ public sealed class MockStoreApi : IStoreApi
                 CategoryIcon: cat?.Icon ?? product.CategoryIcon,
                 CategorySlug: cat?.Slug ?? product.CategorySlug,
                 CategoryName: cat?.Name ?? product.CategoryName,
+                Users: line.Users,
+                ExtraCompanies: line.ExtraCompanies,
+                IncludeMobile: line.IncludeMobile,
+                ConfigurationSummary: line.CloudMonths != 0 ? null : MockSummary(line),
                 CloudMonths: line.CloudMonths,
                 CloudLabel: line.CloudMonths == 1 ? "اشتراکِ ابری — ماهانه"
                           : line.CloudMonths == 12 ? "اشتراکِ ابری — سالانه"
@@ -316,6 +320,21 @@ public sealed class MockStoreApi : IStoreApi
             campaignDiscount, campaignTitle, installationFee);
     }
 
+    /// <summary>خلاصهٔ خوانایِ پیکربندی، هم‌شکلِ سرور (حالتِ نمایشی).</summary>
+    private static string? MockSummary(CartLine line)
+    {
+        if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeMobile) return null;
+
+        var parts = new List<string> { $"نسخهٔ دسکتاپ، {Helpers.Fa.Num(line.Users)} کاربر" };
+
+        if (line.ExtraCompanies > 0)
+            parts.Add($"{Helpers.Fa.Num(line.ExtraCompanies)} شرکتِ اضافه (هر شرکت {Helpers.Fa.Num(line.Users)} کاربر)");
+
+        if (line.IncludeMobile) parts.Add("نسخهٔ موبایل (اندروید و iOS)");
+
+        return string.Join(" • ", parts);
+    }
+
     /// <summary>بالاترین درصدِ کمپینِ فعال برایِ یک محصول در حالتِ نمایشی.</summary>
     private int MockCampaignPercent(string productId, string? categorySlug)
     {
@@ -367,6 +386,22 @@ public sealed class MockStoreApi : IStoreApi
         var existing = _s.CartLines.FirstOrDefault(c => c.SessionKey == sessionKey && c.PlanId == planId);
         if (existing is not null) existing.Quantity += quantity;
         else _s.CartLines.Add(new CartLine { SessionKey = sessionKey, PlanId = planId, Quantity = quantity });
+        return Task.FromResult(BuildCart(sessionKey, null));
+    }
+
+    public Task<CartDto> UpdateCartItemConfigurationAsync(string sessionKey, string itemId,
+        ModuleSelectionDto selection)
+    {
+        /* حالتِ نمایشی موتورِ قیمتِ سروری ندارد: پیکربندی ذخیره می‌شود تا در
+           سبد دیده شود و خلاصه‌اش ساخته شود؛ مبلغ همان قیمتِ طرح می‌ماند. */
+        var line = _s.CartLines.FirstOrDefault(c => c.SessionKey == sessionKey && c.Id == itemId);
+        if (line is not null)
+        {
+            line.Users = Math.Clamp(selection.Users, 1, 1000);
+            line.ExtraCompanies = Math.Clamp(selection.ExtraCompanies, 0, 100);
+            line.IncludeMobile = selection.IncludeMobile;
+        }
+
         return Task.FromResult(BuildCart(sessionKey, null));
     }
 

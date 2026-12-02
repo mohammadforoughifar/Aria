@@ -173,6 +173,24 @@ public sealed class ManualOrderInput
 }
 
 /// <summary>یک قلمِ سفارشِ دستی.</summary>
+/// <summary>
+/// پیکربندیِ یک ردیفِ موجودِ سبد — همان سه انتخابِ صفحهٔ نرم‌افزارها:
+/// تعدادِ کاربر، شرکتِ اضافه و نسخهٔ موبایل. پیش‌فرض «نسخهٔ دسکتاپ» است
+/// (یک کاربر، بدونِ شرکتِ اضافه، بدونِ موبایل). قیمت را سرور از تنظیماتِ
+/// دسته حساب می‌کند؛ هیچ مبلغی از کلاینت پذیرفته نمی‌شود.
+/// </summary>
+public sealed class CartLineConfigInput
+{
+    [Range(1, 1000, ErrorMessage = "تعدادِ کاربر باید بین ۱ و ۱۰۰۰ باشد.")]
+    public int Users { get; set; } = 1;
+
+    [Range(0, 100, ErrorMessage = "شرکتِ اضافه باید بین ۰ و ۱۰۰ باشد.")]
+    public int ExtraCompanies { get; set; }
+
+    /// <summary>نسخهٔ موبایل (اندروید + iOS) — یک قیمت برایِ هر دو.</summary>
+    public bool IncludeMobile { get; set; }
+}
+
 public sealed class ManualOrderLineInput
 {
     [Required(ErrorMessage = "انتخابِ ماژول لازم است.")]

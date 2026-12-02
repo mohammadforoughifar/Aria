@@ -387,6 +387,27 @@ public sealed class StoreApiRouter : IStoreApi
         return ToCart(cart);
     }
 
+    public async Task<CartDto> UpdateCartItemConfigurationAsync(string sessionKey, string itemId,
+        ModuleSelectionDto selection)
+    {
+        _v1.SessionKey = sessionKey;
+
+        if (!Guid.TryParse(itemId, out var id))
+            throw new V1ApiException("ردیفِ سبد معتبر نیست.", "invalid_cart_item", 400);
+
+        var key = Uri.EscapeDataString(sessionKey);
+        var cart = await _v1.SendAsync<V1Cart>("PUT",
+            $"api/v1/cart/items/{id}/configuration?sessionKey={key}",
+            new
+            {
+                users = selection.Users,
+                extraCompanies = selection.ExtraCompanies,
+                includeMobile = selection.IncludeMobile
+            });
+
+        return ToCart(cart);
+    }
+
     public async Task<CartDto> RemoveCartItemAsync(string sessionKey, string itemId)
     {
         _v1.SessionKey = sessionKey;
