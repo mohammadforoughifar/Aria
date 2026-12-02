@@ -196,7 +196,7 @@
         </section>
     }
 
-    <!-- نشانی و تصویرِ نقشه هر دو فقط از تنظیماتِ سایت خوانده می‌شوند. -->
+    <!-- نشانی از تنظیمات و ویدیوی دسترسی از فایل سایت خوانده می‌شود. -->
     <section class="ab-section ab-location" id="location" aria-labelledby="ab-location-title">
         <div class="wrap">
             <div class="ab-section-head">
@@ -220,24 +220,15 @@
                     <div class="ab-location-note"><Icon Name="clock" Size="14" /> برایِ هماهنگیِ دیدار، با تیمِ ما تماس بگیرید.</div>
                     <a class="btn btn--buy btn--sm ab-contact-link" href="/contact"><Icon Name="phone" Size="14" /> راه‌هایِ تماس</a>
                 </div>
-                <div class="ab-map-frame">
-                    @if (!string.IsNullOrWhiteSpace(settings.OfficeMapUrl))
-                    {
-                        <img class="ab-map-image" src="@settings.OfficeMapUrl"
-                             alt="نقشهٔ دسترسی به دفترِ @SiteName"
-                             width="1200" height="760" loading="lazy" />
-                        <span class="ab-map-caption"><Icon Name="layers" Size="13" /> نقشهٔ دسترسی</span>
-                    }
-                    else
-                    {
-                        <div class="ab-map-placeholder" role="img" aria-label="نقشهٔ دسترسی هنوز در تنظیمات بارگذاری نشده است">
-                            <div class="ab-map-placeholder__grid" aria-hidden="true"></div>
-                            <span class="ab-map-placeholder__pin"><Icon Name="building" Size="24" /></span>
-                            <strong>نقشهٔ دسترسی</strong>
-                            <small>تصویرِ نقشه را می‌توانید از تنظیماتِ سایت بارگذاری کنید.</small>
-                        </div>
-                    }
-                </div>
+                <a class="ab-map-frame"
+                   href="https://neshan.org/maps/places/542231a8cba487fad49c8466124bbca1#c35.581-53.401-15z-0p"
+                   target="_blank" rel="noopener noreferrer"
+                   aria-label="مشاهدهٔ موقعیت فروشگاه فروغ آریا در نقشه نشان (در پنجرهٔ جدید)">
+                    <video class="ab-map-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+                        <source src="media/pinterest-video73.mp4" type="video/mp4" />
+                    </video>
+                    <span class="ab-map-caption"><Icon Name="map-pin" Size="13" /> مشاهدهٔ فروشگاه در نقشهٔ نشان</span>
+                </a>
             </article>
         </div>
     </section>

@@ -9,7 +9,7 @@
 <div class="page-head">
     <div>
         <h1 class="page-title">تنظیمات فروشگاه</h1>
-        <p class="page-sub">هویتِ برند، نشانی و نقشهٔ شرکت، محتوایِ صفحهٔ دربارهٔ ما، مالیات و پیامِ سراسری.</p>
+        <p class="page-sub">هویتِ برند، نشانیِ شرکت، محتوایِ صفحهٔ دربارهٔ ما، مالیات و پیامِ سراسری.</p>
     </div>
     <button class="btn btn--primary btn--sm" @onclick="Save" disabled="@busy">
         @if (busy) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="15" /> }
@@ -105,7 +105,7 @@ else
             </section>
 
             <section class="card card--pad">
-                <div class="section-label">نشانیِ شرکت و نقشه</div>
+                <div class="section-label">نشانیِ شرکت</div>
                 <div class="stack-4" style="margin-top:var(--sp-2)">
                     <label class="field">
                         <span class="field__label">نشانیِ دفتر</span>
@@ -115,18 +115,6 @@ else
                         <span class="field__hint">این نشانی در بخشِ «نشانی و دسترسی» صفحهٔ دربارهٔ ما نمایش داده می‌شود.</span>
                     </label>
 
-                    <div class="field">
-                        <span class="field__label">تصویرِ نقشهٔ دسترسی</span>
-                        <FileUploadField @bind-Value="f.OfficeMapUrl"
-                                         Alt="نقشهٔ دسترسی به دفترِ شرکت"
-                                         Hint="تصویرِ واضح از نقشه یا موقعیتِ دفتر — PNG، JPG یا WEBP تا ۴ مگابایت"
-                                         Accept="image/png,image/jpeg,image/webp"
-                                         AllowManual="false" />
-                    </div>
-
-                    <p class="tiny muted" style="margin:0;line-height:var(--lh-relax)">
-                        نشانی و تصویرِ نقشه پس از ذخیره در صفحهٔ دربارهٔ ما خوانده می‌شوند؛ با «حذف» می‌توانید تصویرِ فعلی را بردارید.
-                    </p>
                 </div>
             </section>
 

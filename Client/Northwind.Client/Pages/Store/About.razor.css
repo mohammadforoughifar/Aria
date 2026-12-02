@@ -530,7 +530,7 @@
 .ab-milestone__body h3 { margin: 2px 0 5px; color: #15223b; font-size: 12.5px; font-weight: 800; line-height: 1.7; }
 .ab-milestone__body p { margin: 0; color: #64748b; font-size: 10.5px; line-height: 1.8; }
 
-/* ------------------------ نشانی و تصویرِ نقشه ------------------------ */
+/* ------------------------ نشانی و ویدیوی نقشه ------------------------ */
 .ab-location {
   position: relative;
   background:
@@ -593,6 +593,7 @@
 .ab-contact-link { margin-top: 19px; font-family: var(--ab-font); font-weight: 700; }
 
 .ab-map-frame {
+  display: block;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -605,7 +606,8 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .78);
 }
 
-.ab-map-image { display: block; width: 100%; height: 100%; min-height: 290px; object-fit: cover; }
+.ab-map-frame:focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }
+.ab-map-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 
 .ab-map-caption {
   position: absolute;
@@ -624,52 +626,6 @@
   font-weight: 700;
   backdrop-filter: blur(8px);
 }
-
-.ab-map-placeholder {
-  position: absolute;
-  isolation: isolate;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  overflow: hidden;
-  background:
-    radial-gradient(32% 55% at 52% 49%, rgba(37, 99, 235, .1), transparent 78%),
-    linear-gradient(145deg, #f4f8ff 0%, #edf4fa 58%, #fff8e9 100%);
-  color: #334155;
-  text-align: center;
-}
-
-.ab-map-placeholder__grid {
-  position: absolute;
-  inset: -20%;
-  z-index: -1;
-  transform: rotate(-12deg);
-  background-image:
-    linear-gradient(rgba(37, 99, 235, .075) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(37, 99, 235, .075) 1px, transparent 1px),
-    linear-gradient(34deg, transparent 45%, rgba(245, 158, 11, .16) 46%, rgba(245, 158, 11, .16) 47%, transparent 48%),
-    linear-gradient(145deg, transparent 48%, rgba(37, 99, 235, .16) 49%, rgba(37, 99, 235, .16) 50%, transparent 51%);
-  background-size: 42px 42px, 42px 42px, 190px 150px, 240px 190px;
-  opacity: .74;
-}
-
-.ab-map-placeholder__pin {
-  display: grid;
-  width: 58px;
-  height: 58px;
-  place-items: center;
-  border: 1px solid rgba(37, 99, 235, .22);
-  border-radius: 19px;
-  background: linear-gradient(145deg, #fff, #eff6ff);
-  color: #1d4ed8;
-  box-shadow: 0 0 0 8px rgba(37, 99, 235, .07), 0 12px 28px -12px rgba(37, 99, 235, .42), 0 8px 18px -12px rgba(245, 158, 11, .4);
-}
-
-.ab-map-placeholder strong { color: #172554; font-size: 13px; font-weight: 800; }
-.ab-map-placeholder small { max-width: 36ch; padding-inline: 12px; color: #64748b; font-size: 10px; line-height: 1.7; }
 
 /* ------------------------ دعوتِ پایانی ------------------------ */
 .ab-cta { padding-top: 0; }
@@ -809,11 +765,6 @@
 :root[data-theme="dark"] .ab-location-note { color: #a9b6d0; }
 :root[data-theme="dark"] .ab-location-note ::deep svg { color: #fbbf24; }
 :root[data-theme="dark"] .ab-map-frame { border-color: rgba(96, 165, 250, .22); background: #101a31; }
-:root[data-theme="dark"] .ab-map-placeholder { background: radial-gradient(32% 55% at 52% 49%, rgba(37, 99, 235, .2), transparent 78%), linear-gradient(145deg, #142344 0%, #142038 58%, #28251d 100%); }
-:root[data-theme="dark"] .ab-map-placeholder__grid { background-image: linear-gradient(rgba(96, 165, 250, .11) 1px, transparent 1px), linear-gradient(90deg, rgba(96, 165, 250, .11) 1px, transparent 1px), linear-gradient(34deg, transparent 45%, rgba(251, 191, 36, .2) 46%, rgba(251, 191, 36, .2) 47%, transparent 48%), linear-gradient(145deg, transparent 48%, rgba(96, 165, 250, .2) 49%, rgba(96, 165, 250, .2) 50%, transparent 51%); }
-:root[data-theme="dark"] .ab-map-placeholder__pin { border-color: rgba(96, 165, 250, .28); background: linear-gradient(145deg, #1b2b4c, #152342); color: #93c5fd; box-shadow: 0 0 0 8px rgba(96, 165, 250, .09), 0 12px 28px -12px rgba(37, 99, 235, .5), 0 8px 18px -12px rgba(245, 158, 11, .32); }
-:root[data-theme="dark"] .ab-map-placeholder strong { color: #eef2fa; }
-:root[data-theme="dark"] .ab-map-placeholder small { color: #a9b6d0; }
 
 @media (max-width: 1020px) {
   .ab-principles__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -827,7 +778,7 @@
   .ab-title { font-size: clamp(32px, 5vw, 44px); }
   .ab-story__grid { gap: 30px; }
   .ab-location-card { grid-template-columns: minmax(220px, .82fr) minmax(0, 1.18fr); }
-  .ab-map-frame, .ab-map-image { min-height: 250px; }
+  .ab-map-frame { min-height: 250px; }
 }
 
 @media (max-width: 680px) {
@@ -876,7 +827,6 @@
   .ab-location-info { padding: 14px 12px 10px; }
   .ab-location-info h3 { margin-top: 12px; font-size: 19px; }
   .ab-map-frame { min-height: 230px; aspect-ratio: 1.35; }
-  .ab-map-image { min-height: 230px; }
   .ab-cta { padding-top: 0; }
   .ab-cta-card { align-items: flex-start; flex-direction: column; gap: 18px; border-radius: 18px; }
   .ab-cta-card__actions { width: 100%; }
