@@ -297,6 +297,48 @@ public sealed class CartService : ICartService
     }
 
     /// <summary>
+    /// ریزِ قیمتِ یک ردیف (دورِ ۶۳): پایه، کاربران، شرکت‌ها، اندروید، iOS — دقیقاً
+    /// همان اجزایی که مبلغِ واحدِ همان ردیف را ساخته‌اند.
+    /// <para>
+    /// · ردیفِ ابری: ریز ندارد (قیمتش قیمتِ دوره است).
+    /// · ردیفی که با «طرح» آمده (قیمتِ پیکربندی ندارد): همان مبلغِ طرح، پایه است.
+    /// · ردیفِ پیکربندی‌شده: موتورِ قیمت با همان انتخاب‌ها دوباره اجزا را می‌دهد؛
+    ///   اگر با قیمت‌هایِ تازه سازگار نبود، مبلغِ ذخیره‌شده تنها «پایه» می‌شود تا
+    ///   هیچ‌وقت جمعِ اجزا از مبلغِ ردیف بیشتر/کمتر دیده نشود.
+    /// </para>
+    /// </summary>
+    private (decimal Base, decimal Users, decimal Companies, decimal Android, decimal Ios) BreakdownOf(
+        Product product, CartItem item, decimal unitPrice)
+    {
+        if (item.CloudMonths != 0)
+            return (0m, 0m, 0m, 0m, 0m);
+
+        if (item.ConfiguredUnitPriceToman is null)
+            return (unitPrice, 0m, 0m, 0m, 0m);
+
+        if (product.Category is null)
+            return (item.ConfiguredUnitPriceToman.Value, 0m, 0m, 0m, 0m);
+
+        try
+        {
+            var p = _pricing.Calculate(product, product.Category, new ModuleSelection
+            {
+                ProductId = product.Id,
+                Users = item.Users,
+                ExtraCompanies = item.ExtraCompanies,
+                IncludeAndroid = item.IncludeAndroid,
+                IncludeIos = item.IncludeIos
+            });
+
+            return (p.BaseToman, p.UsersToman, p.CompaniesToman, p.AndroidToman, p.IosToman);
+        }
+        catch (Exception)
+        {
+            return (item.ConfiguredUnitPriceToman.Value, 0m, 0m, 0m, 0m);
+        }
+    }
+
+    /// <summary>
     /// ماژولی که هیچ طرحی ندارد (مثلاً تازه در پنل ساخته شده) یک طرحِ پیش‌فرضِ
     /// «دسکتاپ» می‌گیرد تا سبد بتواند همان ماژول را نگه دارد.
     /// </summary>
@@ -526,6 +568,8 @@ public sealed class CartService : ICartService
                 summary = string.Join(" • ", parts);
             }
 
+            var breakdown = BreakdownOf(product, i, baseUnit);
+
             rows.Add(new CartItemViewModel(
                 i.Id, i.PlanId, i.Quantity, product.Id,
                 product.Name, product.Slug, i.Plan.Name,
@@ -539,7 +583,9 @@ public sealed class CartService : ICartService
                 quote.PercentOff, quote.DiscountPerUnitToman * i.Quantity,
                 quote.Title, quote.EndsAt,
                 i.CloudMonths, CloudPricing.Label(i.CloudMonths),
-                Northwind.Core.Services.Catalog.Platforms.Names(product.Platforms)));
+                Northwind.Core.Services.Catalog.Platforms.Names(product.Platforms),
+                breakdown.Base, breakdown.Users, breakdown.Companies,
+                breakdown.Android, breakdown.Ios));
         }
 
         var subtotal = rows.Sum(r => r.LineBaseTotalToman);

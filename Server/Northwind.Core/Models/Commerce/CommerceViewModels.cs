@@ -23,7 +23,11 @@ public sealed record CartItemViewModel(
     /// <summary>برچسبِ آمادهٔ ابری؛ خالی یعنی نصبِ لوکال.</summary>
     string? CloudLabel = null,
     /// <summary>سکوهایِ همین محصول (دورِ ۶۲) — پنجرهٔ ویرایش فقط سکوهایِ موجود را نشان می‌دهد.</summary>
-    IReadOnlyList<string>? Platforms = null);
+    IReadOnlyList<string>? Platforms = null,
+    // ریزِ قیمتِ همین ردیف (دورِ ۶۳) — همان عددهایی که UnitPriceToman را می‌سازند،
+    // تا سبد و فرمِ ویرایش هرگز دو قیمتِ متفاوت نشان ندهند. پیش از تخفیفِ کمپین.
+    decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
+    decimal AndroidToman = 0, decimal IosToman = 0);
 
 /// <summary>
 /// سبدِ خرید. معنایِ اعداد عمداً صریح است تا هیچ‌جا دوباره‌شماری نشود:

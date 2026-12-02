@@ -129,7 +129,10 @@ public sealed record CartItemDto(
     int DiscountPercent = 0, decimal LineDiscountToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     int CloudMonths = 0, string? CloudLabel = null,
-    IReadOnlyList<string>? Platforms = null);
+    IReadOnlyList<string>? Platforms = null,
+    // ریزِ قیمتِ همین ردیف (دورِ ۶۳) — پیش از تخفیفِ کمپین
+    decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
+    decimal AndroidToman = 0, decimal IosToman = 0);
 
 /// <summary>
 /// سبد. Subtotal جمعِ قیمت‌هایِ پیش از تخفیف است؛ CampaignDiscountToman تخفیفِ

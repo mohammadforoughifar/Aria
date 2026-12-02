@@ -253,7 +253,9 @@ public sealed class MockStoreApi : IStoreApi
                 CloudMonths: line.CloudMonths,
                 CloudLabel: line.CloudMonths == 1 ? "اشتراکِ ابری — ماهانه"
                           : line.CloudMonths == 12 ? "اشتراکِ ابری — سالانه"
-                          : null));
+                          : null,
+                // حالتِ نمایشی موتورِ قیمت ندارد؛ همان مبلغِ ردیف «پایه» می‌شود.
+                BaseToman: line.CloudMonths != 0 ? 0 : unit));
         }
 
         // تخفیفِ کمپین (حالتِ نمایشی): بالاترین درصدِ فعال برایِ هر ردیف.

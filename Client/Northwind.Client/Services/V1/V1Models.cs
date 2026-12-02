@@ -83,7 +83,9 @@ public sealed record V1CartItem(
     int DiscountPercent = 0, decimal LineDiscountToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     int CloudMonths = 0, string? CloudLabel = null,
-    IReadOnlyList<string>? Platforms = null);
+    IReadOnlyList<string>? Platforms = null,
+    decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
+    decimal AndroidToman = 0, decimal IosToman = 0);
 
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,
