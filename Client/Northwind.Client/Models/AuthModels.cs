@@ -198,7 +198,8 @@ public static class RegisterFieldCatalog
             Dir = "ltr",
             MinLength = 11,
             MaxLength = 16,
-            Order = 30
+            Order = 30,
+            Hint = "با همین شماره هم می‌توانید وارد شوید — همراهِ رمزِ عبور."
         },
         // فیلدِ قابل‌گسترشِ نمونه: در صورت نیاز کافی است Enabled = true شود.
         new RegisterFieldDefinition
@@ -256,7 +257,8 @@ public static class RegisterFieldCatalog
 
 public sealed class LoginFormModel
 {
-    public string Email { get; set; } = "";
+    /// <summary>شناسهٔ ورود: ایمیل یا شمارهٔ موبایل (دورِ ۷۱).</summary>
+    public string Identifier { get; set; } = "";
     public string Password { get; set; } = "";
     public bool RememberMe { get; set; } = true;
 }

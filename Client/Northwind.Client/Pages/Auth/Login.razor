@@ -10,7 +10,7 @@
 <PageTitle>ورود به حساب — فروغ آریا پارسیان</PageTitle>
 
 <AuthCard Title="ورود به حساب"
-          Subtitle="برای دسترسی به پنل کاربری و لایسنس‌ها وارد شوید."
+          Subtitle="با ایمیل یا شمارهٔ موبایلِ خود وارد شوید."
           BadgeText="پورتال مشتریان"
           IsError="@_hasCardError"
           ErrorNonce="@_errorNonce"
@@ -18,21 +18,24 @@
 
     <ChildContent>
         <EditForm EditContext="_editContext" OnSubmit="HandleSubmit" novalidate class="auth-form-stack">
-            <AuthField Id="login-email"
-                       Label="ایمیل"
-                       Placeholder="ایمیل خود را وارد کنید"
-                       Icon="mail"
-                       Type="email"
-                       Autocomplete="email"
-                       InputMode="email"
+            @* یک فیلد برایِ هر دو راهِ ورود (دورِ ۷۱)؛ type=email عمداً کنار گذاشته شد
+               چون صفحه‌کلیدِ موبایل و اعتبارسنجیِ مرورگر عدد را «ایمیلِ نامعتبر» می‌دید. *@
+            <AuthField Id="login-identifier"
+                       Label="ایمیل یا شمارهٔ موبایل"
+                       Placeholder="ایمیل یا ۰۹۱۲۳۴۵۶۷۸۹"
+                       Icon="user"
+                       Type="text"
+                       Autocomplete="username"
+                       InputMode="text"
                        Dir="ltr"
                        Required="true"
                        Disabled="@_busy"
                        MaxLength="256"
-                       Value="@_model.Email"
-                       ValueChanged="OnEmailChanged"
-                       OnBlur="@(() => ValidateEmail())"
-                       ErrorMessage="@_emailError" />
+                       Value="@_model.Identifier"
+                       ValueChanged="OnIdentifierChanged"
+                       OnBlur="@(() => ValidateIdentifier())"
+                       ErrorMessage="@_identifierError"
+                       Hint="با هر کدام که حساب ساخته‌اید وارد شوید؛ هر دو با همان رمزِ عبور کار می‌کنند." />
 
             <PasswordField Id="login-password"
                            Label="رمز عبور"
@@ -119,7 +122,7 @@
     private readonly LoginFormModel _model = new();
     private EditContext _editContext = default!;
 
-    private string? _emailError;
+    private string? _identifierError;
     private string? _passwordError;
     private string? _serverError;
     private int _errorNonce;
@@ -138,10 +141,10 @@
         _editContext = new EditContext(_model);
     }
 
-    private void OnEmailChanged(string value)
+    private void OnIdentifierChanged(string value)
     {
-        _model.Email = AuthInputNormalizer.ToEnglishDigits(value);
-        _emailError = null;
+        _model.Identifier = AuthInputNormalizer.ToEnglishDigits(value);
+        _identifierError = null;
         _serverError = null;
         _hasCardError = false;
     }
@@ -159,19 +162,22 @@
         _model.RememberMe = e.Value is bool b ? b : string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
     }
 
-    private bool ValidateEmail()
+    /// <summary>شناسهٔ ورود: ایمیلِ معتبر یا موبایلِ ۰۹xxxxxxxxx — همان قاعدهٔ سرور.</summary>
+    private bool ValidateIdentifier()
     {
-        if (string.IsNullOrWhiteSpace(_model.Email))
+        if (string.IsNullOrWhiteSpace(_model.Identifier))
         {
-            _emailError = "نشانی ایمیل را وارد کنید.";
+            _identifierError = "ایمیل یا شمارهٔ موبایل را وارد کنید.";
             return false;
         }
-        if (!AuthInputNormalizer.IsValidEmail(_model.Email))
+
+        if (!AuthInputNormalizer.IsValidIdentifier(_model.Identifier))
         {
-            _emailError = "نشانی ایمیل معتبر نیست.";
+            _identifierError = "ایمیل معتبر یا شمارهٔ موبایل با قالبِ ۰۹xxxxxxxxx وارد کنید.";
             return false;
         }
-        _emailError = null;
+
+        _identifierError = null;
         return true;
     }
 
@@ -193,9 +199,9 @@
     private async Task QuickLoginAsync(string demoEmail)
     {
         if (_busy || _isSuccess || IsLockedOut) return;
-        _model.Email = demoEmail;
+        _model.Identifier = demoEmail;
         _model.Password = "Password123!";
-        _emailError = null;
+        _identifierError = null;
         _passwordError = null;
         await ExecuteLoginAsync();
     }
@@ -205,23 +211,23 @@
         if (_busy || _isSuccess || IsLockedOut) return;
 
         _serverError = null;
-        var emailOk = ValidateEmail();
+        var identifierOk = ValidateIdentifier();
         var passOk = ValidatePassword();
-        if (!emailOk || !passOk)
+        if (!identifierOk || !passOk)
         {
             TriggerErrorShake();
             return;
         }
 
         _busy = true;
-        var ok = await Auth.LoginAsync(_model.Email.Trim(), _model.Password, _model.RememberMe);
+        var ok = await Auth.LoginAsync(_model.Identifier.Trim(), _model.Password, _model.RememberMe);
         _busy = false;
 
         if (!ok)
         {
             _serverError = Auth.LastError
                 ?? (Health.Reachable
-                    ? "ایمیل یا رمزِ عبور درست نیست."
+                    ? "ایمیل یا شمارهٔ موبایل، یا رمزِ عبور درست نیست."
                     : "ارتباط با سرور برقرار نیست؛ بنابراین ورود بررسی نشد.");
 
             if (Auth.LastRetryAfterSeconds is > 0)

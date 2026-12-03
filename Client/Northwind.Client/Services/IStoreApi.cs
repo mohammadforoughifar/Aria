@@ -166,7 +166,8 @@ public interface IStoreApi
     Task<TicketDetailDto> CloseTicketAsync(string id);
 
     /* ------------------------------- Auth -------------------------------- */
-    Task<UserDto?> LoginAsync(string email, string password);
+    /// <summary>ورود با ایمیل **یا** شمارهٔ موبایل؛ هر دو در یک فیلد Accepted (دورِ ۷۱).</summary>
+    Task<UserDto?> LoginAsync(string identifier, string password);
     Task<UserDto?> RegisterAsync(string fullName, string email, string password, string? company, string? country);
     Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country);
     Task<bool> ChangePasswordAsync(string current, string next);

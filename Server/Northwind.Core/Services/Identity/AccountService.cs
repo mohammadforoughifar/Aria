@@ -137,26 +137,53 @@ public sealed class AccountService : IAccountService
         return new AuthResultViewModel(user.ToViewModel(), token, expiresAt);
     }
 
+    /// <summary>
+    /// ورود با **ایمیل یا شمارهٔ موبایل** (دورِ ۷۱). شماره با همان قاعدهٔ کدِ بازیابی
+    /// نرمال می‌شود (۰۹۱۲…، ‎+۹۸، ۹۸، ارقامِ فارسی) و در دیتابیس هم به همان شکل
+    /// ذخیره شده است؛ برایِ دادهٔ قدیمی، مقایسه پس از نرمال‌سازی انجام می‌شود.
+    /// </summary>
     public async Task<AuthResultViewModel> LoginAsync(LoginInput input, CancellationToken ct = default)
     {
-        var email = input.Email.Trim().ToLowerInvariant();
+        var (identifier, isEmail) = ParseLoginIdentifier(input.RawIdentifier);
         var clientIp = ResolveClientIp();
 
-        _security.EnsureLoginAllowed(email, clientIp);
+        _security.EnsureLoginAllowed(identifier, clientIp);
 
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
+        // در هر دو حالت، رمز همین‌جا بررسی می‌شود و حسابِ ناموفق «پیدا نشده» می‌مانَد
+        // تا پیامِ خطا و شمارندهٔ تلاش برایِ ایمیل و شماره یکسان رفتار کند.
+        User? user = null;
 
-        // پیامِ یکسان برایِ «کاربر نیست» و «رمز غلط» — جلوگیری از شناساییِ ایمیل‌هایِ ثبت‌شده.
-        if (user is null || !_hasher.Verify(input.Password, user.PasswordHash))
+        if (isEmail)
         {
-            _security.RecordLoginFailure(email, clientIp);
-            throw new BusinessRuleException("ایمیل یا رمزِ عبور درست نیست.", "invalid_credentials");
+            var byEmail = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == identifier, ct);
+            if (byEmail is not null && _hasher.Verify(input.Password, byEmail.PasswordHash))
+                user = byEmail;
+        }
+        else
+        {
+            // چند حساب می‌توانند همان شماره را داشته باشند (مثلاً حسابِ ساخته‌شده با
+            // خریدِ مهمان). رمز تعیین می‌کند کدام حساب؛ اگر چند رمز بخورد، فعال‌ترین.
+            var candidates = await _db.Users
+                .Where(u => u.Phone != null && u.Phone != "")
+                .OrderByDescending(u => u.LastLoginAt ?? DateTime.MinValue)
+                .ToListAsync(ct);
+
+            user = candidates
+                .Where(u => NormalizeMobileOrRaw(u.Phone) == identifier)
+                .FirstOrDefault(u => _hasher.Verify(input.Password, u.PasswordHash));
+        }
+
+        // پیامِ یکسان برایِ «کاربر نیست» و «رمز غلط» — جلوگیری از شناساییِ حساب‌هایِ ثبت‌شده.
+        if (user is null)
+        {
+            _security.RecordLoginFailure(identifier, clientIp);
+            throw new BusinessRuleException("ایمیل یا شمارهٔ موبایل، یا رمزِ عبور درست نیست.", "invalid_credentials");
         }
 
         if (user.Locked)
             throw new ForbiddenException("حسابِ شما قفل شده است. با پشتیبانی تماس بگیرید.");
 
-        _security.ResetLoginFailures(email, clientIp);
+        _security.ResetLoginFailures(identifier, clientIp);
         user.LastLoginAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
 
@@ -249,6 +276,34 @@ public sealed class AccountService : IAccountService
         return (mobile, false);
     }
 
+    /// <summary>
+    /// شناسهٔ ورود را تفسیر می‌کند: اگر «@» داشته باشد ایمیل است، وگرنه شمارهٔ موبایل
+    /// (با همان نرمال‌سازیِ ۰۹۱۲…/+۹۸/۹۸ و ارقامِ فارسی). خطایِ قالب ⇒ ۴۰۰.
+    /// </summary>
+    private static (string Identifier, bool IsEmail) ParseLoginIdentifier(string? raw)
+    {
+        var trimmed = ToAsciiDigits(raw).Trim();
+
+        if (trimmed.Length == 0)
+            throw new BadRequestException("ایمیل یا شمارهٔ موبایل را وارد کنید.", "invalid_identifier");
+
+        if (trimmed.Contains('@'))
+        {
+            var email = trimmed.ToLowerInvariant();
+            if (email.Length > 256 || !EmailValidator.IsValid(email))
+                throw new BadRequestException("ایمیل معتبر نیست.", "invalid_identifier");
+
+            return (email, true);
+        }
+
+        var mobile = NormalizeMobileOrRaw(trimmed);
+        if (!IranMobileRegex.IsMatch(mobile))
+            throw new BadRequestException(
+                "ایمیل معتبر یا شمارهٔ موبایل با قالبِ ۰۹xxxxxxxxx وارد کنید.", "invalid_identifier");
+
+        return (mobile, false);
+    }
+
     private static string? NormalizeOptionalPhone(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
@@ -304,7 +359,9 @@ public sealed class AccountService : IAccountService
             ?? throw new NotFoundException("کاربر", userId);
 
         user.FullName = input.FullName.Trim();
-        user.Phone = input.Phone;
+
+        // شماره‌ها یک‌شکل ذخیره می‌شوند؛ وگرنه «+۹۸…» و «۰۹…» دو حسابِ جدا دیده می‌شوند.
+        user.Phone = NormalizeOptionalPhone(input.Phone);
         user.Company = input.Company;
         user.Country = input.Country;
         user.EconomicCode = input.EconomicCode;

@@ -36,10 +36,20 @@ public sealed class CustomerAvatarInput
 
 public sealed class LoginInput
 {
-    [Required(ErrorMessage = "ایمیل لازم است.")]
-    [EmailAddress(ErrorMessage = "ایمیل معتبر نیست.")]
+    /// <summary>
+    /// شناسهٔ ورود: ایمیل **یا** شمارهٔ موبایل. نامِ فیلد به احترامِ کلاینت‌هایِ
+    /// قدیمی همان `email` مانده است؛ اعتبارسنجی و تفسیرش در سرویس انجام می‌شود
+    /// (نه با [EmailAddress]، چون آن شماره را رد می‌کند) — دورِ ۷۱.
+    /// </summary>
     [MaxLength(256)]
-    public string Email { get; set; } = "";
+    public string? Email { get; set; }
+
+    /// <summary>نامِ روشنِ همان شناسه؛ اگر پر باشد بر <see cref="Email"/> مقدم است.</summary>
+    [MaxLength(256)]
+    public string? Identifier { get; set; }
+
+    /// <summary>شناسه‌ای که واقعاً استفاده می‌شود (Identifier اگر بیاید، وگرنه Email).</summary>
+    public string RawIdentifier => string.IsNullOrWhiteSpace(Identifier) ? Email ?? "" : Identifier!;
 
     // در «ورود» حداقلِ طول بررسی نمی‌شود: پیامِ خطا نباید سیاستِ رمز را لو بدهد.
     // هر رمزی که درست نباشد پاسخِ یکسانِ «ایمیل یا رمز درست نیست» می‌گیرد.

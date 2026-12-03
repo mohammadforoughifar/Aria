@@ -960,12 +960,13 @@ public sealed class StoreApiRouter : IStoreApi
 
     // صفحه‌هایِ ورود/ثبت‌نام از AuthState استفاده می‌کنند؛ این دو متد برایِ
     // سازگاریِ IStoreApi مانده‌اند و همان قراردادِ نسخهٔ ۱ را صدا می‌زنند.
-    public async Task<UserDto?> LoginAsync(string email, string password)
+    public async Task<UserDto?> LoginAsync(string identifier, string password)
     {
         try
         {
+            // سرور هر دو را می‌پذیرد؛ کلیدِ JSON به احترامِ قراردادِ موجود «email» مانده است.
             var result = await _v1.SendAsync<V1AuthResult>("POST", "api/v1/auth/login",
-                new { email, password });
+                new { email = identifier, identifier, password });
             _v1.AccessToken = result.Token;
             return ToUser(result.User);
         }

@@ -86,8 +86,10 @@
                         <input class="input" @bind="company" />
                     </label>
                     <label class="field">
-                        <span class="field__label">تلفن</span>
-                        <input class="input input--ltr" style="text-align:left" @bind="phone" />
+                        <span class="field__label">شمارهٔ موبایل</span>
+                        <input class="input input--ltr" style="text-align:left" @bind="phone" inputmode="tel"
+                               placeholder="09123456789" />
+                        <span class="field__hint">با همین شماره هم می‌توانید وارد حساب شوید (همراهِ رمزِ عبور).</span>
                     </label>
                     <label class="field">
                         <span class="field__label">کشور</span>

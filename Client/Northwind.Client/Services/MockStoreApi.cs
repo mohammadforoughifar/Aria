@@ -980,9 +980,17 @@ public sealed class MockStoreApi : IStoreApi
 
     /* ------------------------------- Auth -------------------------------- */
 
-    public Task<UserDto?> LoginAsync(string email, string password)
+    public Task<UserDto?> LoginAsync(string identifier, string password)
     {
-        var user = _s.Users.FirstOrDefault(u => u.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+        var raw = (identifier ?? "").Trim();
+        var mobile = Models.AuthInputNormalizer.NormalizeIranMobile(raw);
+
+        var user = _s.Users.FirstOrDefault(u => u.Email.Equals(raw, StringComparison.OrdinalIgnoreCase))
+            ?? (string.IsNullOrWhiteSpace(mobile)
+                ? null
+                : _s.Users.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u.Phone)
+                    && Models.AuthInputNormalizer.NormalizeIranMobile(u.Phone) == mobile));
+
         if (user is null || !_s.Passwords.TryGetValue(user.Email, out var pw) || pw != password)
             return Task.FromResult<UserDto?>(null);
 

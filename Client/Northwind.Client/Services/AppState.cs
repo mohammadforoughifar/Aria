@@ -168,7 +168,8 @@ public sealed class AuthState
         catch { /* بی‌اهمیت — آیکونِ پیش‌فرض کافی است */ }
     }
 
-    public async Task<bool> LoginAsync(string email, string password, bool rememberMe = true)
+    /// <summary>ورود با ایمیل یا شمارهٔ موبایل — هر دو یک فیلدِ «شناسه» هستند.</summary>
+    public async Task<bool> LoginAsync(string identifier, string password, bool rememberMe = true)
     {
         LastError = null;
         LastErrorCode = null;
@@ -176,7 +177,7 @@ public sealed class AuthState
         try
         {
             var result = await _api.SendAsync<V1.V1AuthResult>("POST", "api/v1/auth/login",
-                new { email, password });
+                new { email = identifier, identifier, password });
             await ApplyAsync(result, rememberMe);
             return true;
         }
