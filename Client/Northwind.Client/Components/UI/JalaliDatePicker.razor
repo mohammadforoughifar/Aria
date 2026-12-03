@@ -136,6 +136,8 @@
 
 @inject Microsoft.JSInterop.IJSRuntime JS
 
+@implements IDisposable
+
 @code {
     /// <summary>مقدارِ انتخاب‌شده (به وقتِ محلی).</summary>
     [Parameter] public DateTime? Value { get; set; }
@@ -167,6 +169,9 @@
     private double popMaxHeight = 420;
 
     private ElementReference boxRef;
+
+    /// <summary>دستگیرهٔ کامپوننت برایِ صدا زدنِ OnViewportChanged از جاوااسکریپت.</summary>
+    private DotNetObjectReference<JalaliDatePicker>? selfRef;
 
     private string popStyle => $"max-height:{(int)popMaxHeight}px";
 
@@ -212,7 +217,23 @@
         hour = basis.Hour;
         minute = basis.Minute;
 
-        _ = FitPopupAsync();
+        _ = OpenAndFitAsync();
+    }
+
+    /// <summary>
+    /// باز شدن: اول اندازه‌گیری و جای‌گذاری، بعد روشن‌کردنِ شنوندهٔ اسکرول تا با
+    /// هر جابه‌جاییِ صفحه تقویم دوباره جا بگیرد یا بسته شود.
+    /// </summary>
+    private async Task OpenAndFitAsync()
+    {
+        await FitPopupAsync();
+
+        try
+        {
+            selfRef ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("nw.pickerWatch", selfRef);
+        }
+        catch { /* در بدترین حالت، رفتارِ پیش از این دور: بی‌واکنش به اسکرول */ }
     }
 
     /// <summary>
@@ -223,19 +244,38 @@
     /// </summary>
     private async Task FitPopupAsync()
     {
-        const double needed = 392;  // ارتفاعِ تقویم با ساعت و پاصفحه
+        const double needed = 392;   // ارتفاعِ تقویم با ساعت و پاصفحه
         const double margin = 12;
+        const double gap = 7;        // فاصلهٔ CSS میانِ کادر و تقویم (calc(100% + 6px) + ۱ پیکسل احتیاط)
 
         try
         {
             var rect = await JS.InvokeAsync<BoxRect?>("nw.rect", boxRef);
             if (rect is null) return;
 
-            var below = rect.Value.Vh - rect.Value.Bottom - margin;
-            var above = rect.Value.Top - margin;
+            // هدرِ چسبان بالای صفحه ایستاده است و بدنهٔ modal هم محتوایِ سرریز را
+            // می‌بُرد؛ تقویم باید درونِ هر دو بماند.
+            var safeTop = Math.Max(rect.Value.SafeTop, rect.Value.ClipTop) + (rect.Value.ClipTop > 0 ? 6 : 0);
+            safeTop = Math.Max(safeTop, margin);
+            var safeBottom = Math.Min(rect.Value.Vh, rect.Value.ClipBottom) - margin;
+
+            // اگر خودِ کادرِ تاریخ از کادرِ دید بیرون رفته، تقویمِ شناور بی‌معناست.
+            if (rect.Value.Bottom <= safeTop + 24 || rect.Value.Top >= safeBottom - 24)
+            {
+                Close();
+                return;
+            }
+
+            // فضایِ واقعیِ هر سمت، منهایِ فاصلهٔ تقویم از کادر
+            var below = safeBottom - rect.Value.Bottom - gap;
+            var above = rect.Value.Top - safeTop - gap;
+
+            // اگر هیچ سمتی حتی به‌اندازهٔ یک تقویمِ کوچک جا ندارد (مثلاً modalِ کوتاه)،
+            // اصرار نکنیم: بسته می‌شود تا کاربر اول صفحه را جا بیندازد.
+            if (Math.Max(below, above) < 160) { Close(); return; }
 
             openUp = below < needed && above > below;
-            popMaxHeight = Math.Max(220, Math.Min(needed + 40, openUp ? above : below));
+            popMaxHeight = Math.Max(160, Math.Min(needed + 40, openUp ? above : below));
 
             StateHasChanged();
         }
@@ -246,12 +286,39 @@
         }
     }
 
-    private readonly record struct BoxRect(double Top, double Bottom, double Height, double Vh);
+    /// <summary>
+    /// شنوندهٔ اسکرول/تغییرِ اندازه از app.js صدا زده می‌شود (با rAF، حداکثر
+    /// یک‌بار در هر فریم): دوباره جا می‌گیریم یا اگر کادر از دید بیرون رفت، می‌بندیم.
+    /// </summary>
+    [JSInvokable]
+    public async Task OnViewportChanged()
+    {
+        if (!open) { await UnwatchAsync(); return; }
+
+        await InvokeAsync(async () =>
+        {
+            if (!open) return;
+            await FitPopupAsync();
+            StateHasChanged();
+        });
+    }
+
+    private readonly record struct BoxRect(double Top, double Bottom, double Height, double Vh,
+        double SafeTop, double ClipTop, double ClipBottom);
 
     private void Close()
     {
         open = false;
         openUp = false;
+
+        _ = UnwatchAsync();
+        StateHasChanged();
+    }
+
+    private async Task UnwatchAsync()
+    {
+        try { await JS.InvokeVoidAsync("nw.pickerUnwatch"); }
+        catch { /* بی‌اهمیت */ }
     }
 
     private void OnFocus()
@@ -318,8 +385,7 @@
     private void PickDay(int day)
     {
         justPickedAt = Environment.TickCount64;
-        open = false;
-        openUp = false;
+        Close();   // شنوندهٔ اسکرول هم آزاد می‌شود
 
         Set(Jalali.ToGregorian(viewYear, viewMonth, day, hour, minute));
     }
@@ -359,7 +425,7 @@
     {
         text = "";
         lastFormatted = null;
-        open = false;
+        Close();
         await ValueChanged.InvokeAsync(null);
     }
 
@@ -398,4 +464,12 @@
 
     private static bool SameDay(DateTime a, DateTime b)
         => a.Date == b.Date;
+
+    /// <summary>هنگامِ رفتن از صفحه، شنوندهٔ اسکرول و دستگیرهٔ JS آزاد می‌شوند.</summary>
+    public void Dispose()
+    {
+        _ = UnwatchAsync();
+        selfRef?.Dispose();
+        selfRef = null;
+    }
 }

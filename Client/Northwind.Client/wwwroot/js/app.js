@@ -288,7 +288,68 @@ window.nw = {
 window.nw.rect = function (el) {
   if (!el) return null;
   var r = el.getBoundingClientRect();
-  return { top: r.top, bottom: r.bottom, height: r.height, vh: window.innerHeight };
+  // «safeTop» = پایینِ هدرِ چسبان (اگر باشد). تقویم نباید زیرِ هدر باز شود،
+  // وگرنه ردیف‌هایِ بالایش پشتِ نوار پنهان می‌مانَد (دورِ ۶۹).
+  var head = document.querySelector('.site-header, .dash-head, .topbar, header');
+  var safeTop = 0;
+  if (head) {
+    var hr = head.getBoundingClientRect();
+    if (hr.height > 0 && hr.top <= 1) safeTop = hr.bottom;   // فقط وقتی چسبیده است
+  }
+
+  // کادرِ برشیِ نزدیک‌ترین نیا(Nیا)یی که اسکرول/پنهان‌سازی دارد (مثلاً بدنهٔ modal)
+  var clipTop = 0, clipBottom = window.innerHeight;
+  var n = el.parentElement;
+  while (n && n !== document.body && n !== document.documentElement) {
+    var cs = getComputedStyle(n);
+    if (/(auto|scroll|hidden|clip)/.test(cs.overflowY)) {
+      var nr = n.getBoundingClientRect();
+      clipTop = Math.max(clipTop, nr.top);
+      clipBottom = Math.min(clipBottom, nr.bottom);
+    }
+    n = n.parentElement;
+  }
+
+  return {
+    top: r.top, bottom: r.bottom, height: r.height,
+    vh: window.innerHeight, safeTop: safeTop,
+    clipTop: clipTop, clipBottom: clipBottom
+  };
+};
+
+/* --------------------------------------------------------------------------
+   پرکردن/بستنِ تقویمِ شمسی با اسکرول (دورِ ۶۹)
+   پیش‌تر تقویم فقط لحظهٔ باز شدن جا می‌گرفت؛ با اسکرول، کادرِ تاریخ جابه‌جا
+   می‌شد ولی تقویم رویِ همان تصمیمِ اول می‌ماند و از کادرِ دید بیرون می‌زد.
+   حالا هر اسکرول/تغییرِ اندازه (با rAF، یک‌بار در فریم) به کامپوننت خبر
+   داده می‌شود تا دوباره اندازه بگیرد یا ببندد.
+   -------------------------------------------------------------------------- */
+window.nw.pickerWatch = function (dotnet) {
+  window.nw._pickerDotnet = dotnet;
+  if (window.nw._pickerScroll) return;
+
+  var pending = false;
+  window.nw._pickerScroll = function () {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () {
+      pending = false;
+      var d = window.nw._pickerDotnet;
+      if (d) { try { d.invokeMethodAsync('OnViewportChanged'); } catch (e) { } }
+    });
+  };
+
+  // capture: اسکرولِ کادرهایِ داخلی (مثلِ بدنهٔ modal) هم گرفته شود
+  window.addEventListener('scroll', window.nw._pickerScroll, { passive: true, capture: true });
+  window.addEventListener('resize', window.nw._pickerScroll, { passive: true });
+};
+
+window.nw.pickerUnwatch = function () {
+  window.nw._pickerDotnet = null;
+  if (!window.nw._pickerScroll) return;
+  window.removeEventListener('scroll', window.nw._pickerScroll, { capture: true });
+  window.removeEventListener('resize', window.nw._pickerScroll);
+  window.nw._pickerScroll = null;
 };
 
 window.ariaSegIntoView = function () {
