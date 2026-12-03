@@ -14,8 +14,8 @@
     <div>
         <h1 class="page-title">درخواست‌هایِ آموزشِ من</h1>
         <p class="page-sub">
-            هر درخواستی که از صفحهٔ «آموزش» فرستاده‌اید این‌جاست: وضعیت، زمانِ قطعی، مدرس و مبلغِ اعلامی.
-            درخواستِ تازه هم از همین صفحه ثبت می‌شود.
+            هر درخواستی که از صفحهٔ «آموزش» فرستاده‌اید این‌جاست: وضعیت، زمانِ قطعی و مدرس.
+            همهٔ دوره‌هایِ آکادمی رایگان است و درخواستِ تازه هم از همین صفحه ثبت می‌شود.
         </p>
     </div>
     <a class="btn btn--primary btn--sm" href="/training/request">
@@ -102,8 +102,8 @@ else
                         </div>
                     }
                     <div class="kv tiny">
-                        <span class="muted">مبلغِ اعلامی</span>
-                        <b class="num">@(r.QuotedPriceToman is null ? "هنوز اعلام نشده" : $"{Helpers.Fa.Money(r.QuotedPriceToman.Value)} تومان")</b>
+                        <span class="muted">هزینه</span>
+                        <b style="color:#059669">رایگان</b>
                     </div>
                 </div>
 

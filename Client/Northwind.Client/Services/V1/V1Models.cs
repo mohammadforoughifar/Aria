@@ -379,7 +379,7 @@ public sealed record V1TrainingRequest(
     TrainingMode Mode, TrainingLevel Level, int Participants,
     DateTime? PreferredAt, TrainingTimeSlot TimeSlot, string? Notes,
     TrainingStatus Status, DateTime? ScheduledAt, string? TrainerName,
-    decimal? QuotedPriceToman, string? AdminNote,
+    string? AdminNote,
     DateTime? ContactedAt, DateTime? CompletedAt, bool CanceledByCustomer,
     DateTime CreatedAt, string StatusLabel);
 

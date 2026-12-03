@@ -26,6 +26,7 @@
                 <h1 class="page-title">درخواستِ آموزش</h1>
                 <p class="page-sub">
                     سرفصل و زمان را کارشناسِ آکادمی با شما نهایی می‌کند؛ این فرم فقط چند فیلد لازم دارد.
+                    <b style="color:#059669">همهٔ دوره‌ها رایگان است.</b>
                     @if (!Auth.IsAuthenticated)
                     {
                         <text>
@@ -240,6 +241,7 @@
                 <div class="tr-form__foot">
                     <span class="tiny muted">
                         <Icon Name="lock" Size="12" /> شمارهٔ شما فقط برایِ هماهنگیِ همین دوره استفاده می‌شود.
+                        ثبتِ درخواست رایگان است و پرداختی در کار نیست.
                     </span>
                     <button class="btn btn--primary btn--lg" @onclick="Submit" disabled="@busy">
                         @if (busy)
@@ -267,6 +269,7 @@
                         <b class="num">@(preferredAt is null ? "هماهنگی با آکادمی" : Helpers.Fa.Date(preferredAt))</b>
                     </div>
                     <div class="kv tiny"><span class="muted">بازه</span><b>@TrainingCatalog.SlotText(slot)</b></div>
+                    <div class="kv tiny"><span class="muted">هزینه</span><b style="color:#059669">رایگان</b></div>
                 </div>
 
                 <div class="card card--pad tr-side__next">
@@ -377,7 +380,7 @@
 
     private string ModeHint => mode switch
     {
-        TrainingMode.InPerson => "آموزش در محلِ شما برگزار می‌شود؛ شهر را هم پر کنید تا هزینهٔ سفر در پیشنهاد لحاظ شود.",
+        TrainingMode.InPerson => "آموزش در محلِ شما برگزار می‌شود؛ شهر را هم پر کنید تا برایِ هماهنگیِ حضورِ مدرس بدانیم کجا هستید.",
         TrainingMode.Recorded => "دسترسیِ همیشگی به ویدیوها؛ مناسبِ استخدامِ نیرویِ جدید و مرورِ مطالب.",
         _ => "کلاسِ زنده با امکانِ پرسش و پاسخ؛ لینک پیش از برگزاری پیامک می‌شود."
     };

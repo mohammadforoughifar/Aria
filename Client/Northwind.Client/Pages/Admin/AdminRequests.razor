@@ -444,11 +444,10 @@ else
                     <span class="field__hint">برایِ وضعیتِ «زمان‌بندی‌شده» تاریخ و ساعت لازم است.</span>
                 </label>
 
-                <label class="field">
-                    <span class="field__label">مبلغِ اعلامی به مشتری (تومان)</span>
-                    <input class="input input--ltr" @bind="tPrice" inputmode="numeric" dir="ltr" placeholder="18000000" />
-                    <span class="field__hint">خالی = هنوز قیمتی اعلام نشده است.</span>
-                </label>
+                <div class="field">
+                    <span class="field__label">هزینه</span>
+                    <div class="tiny" style="color:#059669; font-weight:700">رایگان — آکادمی برایِ هیچ دوره‌ای مبلغی نمی‌گیرد.</div>
+                </div>
 
                 <label class="field">
                     <span class="field__label">یادداشتِ آکادمی (مشتری نمی‌بیند)</span>
@@ -522,7 +521,6 @@ else
     private TrainingStatus tStatus;
     private DateTime? tScheduledAt;
     private string? tTrainer;
-    private string? tPrice;
     private string? tNote;
     private bool busyTraining;
 
@@ -641,7 +639,6 @@ else
         tStatus = t.Status;
         tScheduledAt = t.ScheduledAt?.ToLocalTime();
         tTrainer = t.TrainerName;
-        tPrice = t.QuotedPriceToman is null ? null : ((long)t.QuotedPriceToman.Value).ToString();
         tNote = t.AdminNote;
     }
 
@@ -665,7 +662,6 @@ else
                 Status = tStatus,
                 ScheduledAt = tScheduledAt?.ToUniversalTime(),
                 TrainerName = tTrainer,
-                QuotedPriceToman = ParseToman(tPrice),
                 AdminNote = tNote,
                 Cancel = cancel
             });
@@ -685,21 +681,6 @@ else
         finally { busyTraining = false; }
     }
 
-    /// <summary>«۱۸٬۰۰۰٬۰۰۰» یا «۱۸۰۰۰۰۰۰» → مبلغِ تومان؛ خالی/نامعتبر ⇒ تهی.</summary>
-    private static decimal? ParseToman(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-
-        var sb = new System.Text.StringBuilder(raw.Length);
-        foreach (var ch in raw)
-        {
-            if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
-            else if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
-            else if (ch is >= '0' and <= '9') sb.Append(ch);
-        }
-
-        return decimal.TryParse(sb.ToString(), out var value) ? value : null;
-    }
 
     /* ------------------- تازه‌سازیِ خودکار از کانالِ بی‌درنگ -------------------
        اتصال را این صفحه نمی‌سازد (یک اتصال برایِ کلِ برنامه)؛ فقط به حوزه‌هایِ

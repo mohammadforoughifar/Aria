@@ -755,14 +755,14 @@ public sealed class MockStoreApi : IStoreApi
             "customer@northwindsoft.example", "بازرگانیِ نمونه", "تهران", "مدیریتِ انبار و گزارش‌هایِ تحلیلی",
             null, null, null, TrainingMode.Online, TrainingLevel.Intermediate, 4,
             DateTime.UtcNow.AddDays(4), TrainingTimeSlot.Morning,
-            "دو نفر از انبار و دو نفر از حسابداری.", TrainingStatus.New, null, null, null, null,
+            "دو نفر از انبار و دو نفر از حسابداری.", TrainingStatus.New, null, null, null,
             null, null, false, DateTime.UtcNow.AddDays(-1), "در انتظارِ تماس"),
         new("trn-demo-2", "TR-2026-0002", null, "شرکتِ پخشِ آریا", "09122222222",
             null, "پخشِ آریا", "اصفهان", "آموزشِ ویزیتورهایِ موبایل",
             null, null, null, TrainingMode.InPerson, TrainingLevel.Beginner, 12,
             DateTime.UtcNow.AddDays(2), TrainingTimeSlot.Afternoon,
             null, TrainingStatus.Scheduled, DateTime.UtcNow.AddDays(6), "سمیرا کاظمی",
-            18_000_000m, "سالنِ آموزشِ محلِ مشتری رزرو شد.", null, null, false,
+            "سالنِ آموزشِ محلِ مشتری رزرو شد.", null, null, false,
             DateTime.UtcNow.AddDays(-3), "زمان‌بندی‌شده")
     };
 
@@ -778,7 +778,7 @@ public sealed class MockStoreApi : IStoreApi
             Me.Id, input.FullName, input.Phone, input.Email, input.Company, input.City,
             input.Topic, product?.Id, product?.Name, product?.Slug,
             input.Mode, input.Level, input.Participants, input.PreferredAt, input.TimeSlot, input.Notes,
-            TrainingStatus.New, null, null, null, null, null, null, false,
+            TrainingStatus.New, null, null, null, null, null, false,
             DateTime.UtcNow, "در انتظارِ تماس");
 
         _training.Insert(0, row);
@@ -852,7 +852,6 @@ public sealed class MockStoreApi : IStoreApi
             Status = status,
             ScheduledAt = input.ScheduledAt,
             TrainerName = input.TrainerName,
-            QuotedPriceToman = input.QuotedPriceToman,
             AdminNote = input.AdminNote,
             ContactedAt = status is TrainingStatus.Contacted or TrainingStatus.Scheduled or TrainingStatus.Completed
                 ? (_training[idx].ContactedAt ?? DateTime.UtcNow) : _training[idx].ContactedAt,

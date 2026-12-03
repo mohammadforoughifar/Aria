@@ -54,7 +54,7 @@ public sealed class CreateTrainingRequestInput
     public string? Notes { get; set; }
 }
 
-/// <summary>تغییرِ وضعیت/زمان/مدرس/قیمت از پنلِ آکادمی.</summary>
+/// <summary>تغییرِ وضعیت/زمان/مدرس از پنلِ آکادمی (آموزش رایگان است؛ مبلغی در کار نیست).</summary>
 public sealed class UpdateTrainingRequestInput
 {
     public TrainingStatus Status { get; set; }
@@ -63,10 +63,6 @@ public sealed class UpdateTrainingRequestInput
 
     [StringLength(120)]
     public string? TrainerName { get; set; }
-
-    /// <summary>مبلغِ اعلام‌شده به مشتری؛ خالی = هنوز قیمت نداده‌ایم.</summary>
-    [Range(0, 10_000_000_000, ErrorMessage = "مبلغِ اعلام‌شده معتبر نیست.")]
-    public decimal? QuotedPriceToman { get; set; }
 
     [StringLength(1500)]
     public string? AdminNote { get; set; }
@@ -98,7 +94,6 @@ public sealed record TrainingRequestViewModel(
     TrainingStatus Status,
     DateTime? ScheduledAt,
     string? TrainerName,
-    decimal? QuotedPriceToman,
     /// <summary>یادداشتِ داخلی — فقط مدیر آن را می‌بیند.</summary>
     string? AdminNote,
     DateTime? ContactedAt,

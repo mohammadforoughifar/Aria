@@ -782,7 +782,6 @@ public sealed class StoreApiRouter : IStoreApi
             status = (int)(input.Cancel ? TrainingStatus.Canceled : input.Status),
             scheduledAt = input.ScheduledAt,
             trainerName = input.TrainerName,
-            quotedPriceToman = input.QuotedPriceToman,
             adminNote = input.AdminNote,
             cancel = input.Cancel
         });
@@ -795,7 +794,7 @@ public sealed class StoreApiRouter : IStoreApi
         t.Email, t.Company, t.City, t.Topic,
         t.ProductId?.ToString(), t.ProductName, t.ProductSlug,
         t.Mode, t.Level, t.Participants, t.PreferredAt, t.TimeSlot, t.Notes,
-        t.Status, t.ScheduledAt, t.TrainerName, t.QuotedPriceToman, t.AdminNote,
+        t.Status, t.ScheduledAt, t.TrainerName, t.AdminNote,
         t.ContactedAt, t.CompletedAt, t.CanceledByCustomer, t.CreatedAt, t.StatusLabel);
 
     /* =============================== نظرات ============================== */

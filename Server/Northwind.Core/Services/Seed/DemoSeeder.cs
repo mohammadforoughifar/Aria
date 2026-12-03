@@ -528,7 +528,6 @@ public static class DemoSeeder
                     Status = TrainingStatus.Scheduled,
                     ScheduledAt = now.AddDays(6).Date.AddHours(14),
                     TrainerName = "سمیرا کاظمی",
-                    QuotedPriceToman = 18_000_000m,
                     AdminNote = "سالنِ آموزشِ محلِ مشتری رزرو شد؛ پروژکتور هماهنگ شود."
                 });
 

@@ -598,7 +598,6 @@ public sealed record TrainingRequestDto(
     TrainingStatus Status,
     DateTime? ScheduledAt,
     string? TrainerName,
-    decimal? QuotedPriceToman,
     /// <summary>یادداشتِ داخلیِ آکادمی — برایِ مشتری همیشه تهی است.</summary>
     string? AdminNote,
     DateTime? ContactedAt,
@@ -642,7 +641,6 @@ public sealed class UpdateTrainingRequestDto
     public TrainingStatus Status { get; set; } = TrainingStatus.New;
     public DateTime? ScheduledAt { get; set; }
     public string? TrainerName { get; set; }
-    public decimal? QuotedPriceToman { get; set; }
     public string? AdminNote { get; set; }
     public bool Cancel { get; set; }
 }

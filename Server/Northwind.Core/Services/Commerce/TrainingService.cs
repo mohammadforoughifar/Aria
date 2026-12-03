@@ -261,7 +261,6 @@ public sealed class TrainingService : ITrainingService
         request.Status = next;
         request.ScheduledAt = input.ScheduledAt?.ToUniversalTime();
         request.TrainerName = string.IsNullOrWhiteSpace(input.TrainerName) ? null : input.TrainerName.Trim();
-        request.QuotedPriceToman = input.QuotedPriceToman;
         request.AdminNote = string.IsNullOrWhiteSpace(input.AdminNote) ? null : input.AdminNote.Trim();
 
         if (next is TrainingStatus.Contacted && request.ContactedAt is null)
@@ -280,7 +279,7 @@ public sealed class TrainingService : ITrainingService
         /* اعلانِ مشتری فقط وقتی چیزی عوض شده باشد و فقط برایِ درخواستی که
            حساب دارد؛ درخواستِ مهمان پیگیریِ تلفنی می‌شود.                  */
         if (request.UserId is { } userId && userId != Guid.Empty
-            && (previous != request.Status || input.ScheduledAt is not null || input.QuotedPriceToman is not null))
+            && (previous != request.Status || input.ScheduledAt is not null))
         {
             var when = request.ScheduledAt is { } at
                 ? $" — {RealtimeText.Date(at)} ساعتِ {RealtimeText.Date(at, "HH:mm")}"
@@ -346,7 +345,6 @@ public sealed class TrainingService : ITrainingService
             r.Status,
             r.ScheduledAt,
             r.TrainerName,
-            r.QuotedPriceToman,
             hideAdminNote ? null : r.AdminNote,
             r.ContactedAt,
             r.CompletedAt,
