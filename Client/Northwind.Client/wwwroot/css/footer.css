@@ -590,3 +590,9 @@ a.ft-contact__row:hover .ft-contact__ico {
     transition: none !important;
   }
 }
+
+/* پیوندهای اجتماعی فقط برای شبکه‌هایی که مدیر نشانی تعیین کرده است. */
+.ft-social { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+.ft-social__link { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid rgba(148,163,184,.28); border-radius: 11px; color: inherit; background: rgba(148,163,184,.08); transition: background .2s, color .2s, transform .2s; }
+.ft-social__link:hover { color: #fff; background: #2563eb; transform: translateY(-2px); }
+.ft-social__link:focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; }

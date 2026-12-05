@@ -173,7 +173,35 @@ public sealed record SiteSettingsViewModel(
     /// <summary>محتوایِ کاملِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageViewModel? About = null,
     /// <summary>فهرستِ نمایندگی‌ها برای صفحهٔ «نمایندگی‌ها»؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
-    IReadOnlyList<AgencyViewModel>? Agencies = null);
+    IReadOnlyList<AgencyViewModel>? Agencies = null, SocialLinksViewModel? SocialLinks = null);
+
+/// <summary>نشانی‌های اختیاری شبکه‌های اجتماعی؛ فقط لینک کامل HTTP یا HTTPS.</summary>
+public sealed record SocialLinksViewModel(string Instagram = "", string Telegram = "", string WhatsApp = "", string LinkedIn = "", string YouTube = "", string Aparat = "", string X = "");
+
+public sealed class SocialLinksInput : IValidatableObject
+{
+    [MaxLength(500)] public string? Instagram { get; set; }
+    [MaxLength(500)] public string? Telegram { get; set; }
+    [MaxLength(500)] public string? WhatsApp { get; set; }
+    [MaxLength(500)] public string? LinkedIn { get; set; }
+    [MaxLength(500)] public string? YouTube { get; set; }
+    [MaxLength(500)] public string? Aparat { get; set; }
+    [MaxLength(500)] public string? X { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    {
+        foreach (var (name, value) in new[] { (nameof(Instagram), Instagram), (nameof(Telegram), Telegram),
+            (nameof(WhatsApp), WhatsApp), (nameof(LinkedIn), LinkedIn), (nameof(YouTube), YouTube),
+            (nameof(Aparat), Aparat), (nameof(X), X) })
+        {
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp) ||
+                string.IsNullOrWhiteSpace(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo))
+                yield return new ValidationResult("نشانی شبکه اجتماعی باید یک لینک کامل http یا https باشد.", new[] { name });
+        }
+    }
+}
 
 /* ======================== محتوایِ صفحهٔ دربارهٔ ما ======================== */
 
@@ -262,6 +290,9 @@ public sealed class SiteSettingsInput
 
     /// <summary>نشانیِ تصویرِ نقشهٔ بارگذاری‌شده.</summary>
     [MaxLength(400)] public string? OfficeMapUrl { get; set; }
+
+    // null means omitted by an older client; an object with empty fields clears links.
+    public SocialLinksInput? SocialLinks { get; set; }
 }
 
 /// <summary>ورودیِ محتوایِ صفحهٔ دربارهٔ ما؛ اعتبارسنجی رویِ خودِ بخش‌هاست.</summary>

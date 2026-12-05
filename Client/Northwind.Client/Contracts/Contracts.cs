@@ -306,6 +306,8 @@ public sealed record AgencyDto(
     string City, string Name, string Manager, string Phone, string Email,
     string Address, IReadOnlyList<string> Services, bool IsActive = true);
 
+public sealed record SocialLinksDto(string Instagram = "", string Telegram = "", string WhatsApp = "", string LinkedIn = "", string YouTube = "", string Aparat = "", string X = "");
+
 public sealed record SiteSettingsDto(
     string SiteName, string SupportEmail, string SalesEmail, string SupportPhone,
     string HeroHeadline, string HeroSubheading, int TaxRateBps, int TrialDays,
@@ -323,7 +325,7 @@ public sealed record SiteSettingsDto(
     /// <summary>محتوایِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageDto? About = null,
     /// <summary>فهرستِ نمایندگی‌ها؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
-    IReadOnlyList<AgencyDto>? Agencies = null);
+    IReadOnlyList<AgencyDto>? Agencies = null, SocialLinksDto? SocialLinks = null);
 
 /// <summary>نوعِ تجربهٔ مشتری — همان مقادیرِ سمتِ سرور (رشته‌ای سریال می‌شود).</summary>
 public enum TestimonialKind { Text, Audio, Video }

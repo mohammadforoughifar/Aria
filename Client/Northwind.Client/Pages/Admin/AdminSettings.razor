@@ -137,6 +137,48 @@ else
             </section>
 
             <section class="card card--pad">
+                <div class="section-label">شبکه‌های اجتماعی</div>
+                <p class="field__hint">لینک کامل هر شبکه را با https:// وارد کنید؛ شبکه‌های بدون لینک در فوتر نمایش داده نمی‌شوند.</p>
+                <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
+                    <label class="field">
+                        <span class="field__label">اینستاگرام</span>
+                        <input class="input input--ltr" style="text-align:left" type="url" maxlength="500"
+                               placeholder="https://instagram.com/yourpage" @bind="f.InstagramUrl" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">تلگرام</span>
+                        <input class="input input--ltr" style="text-align:left" type="url" maxlength="500"
+                               placeholder="https://t.me/yourchannel" @bind="f.TelegramUrl" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">واتساپ</span>
+                        <input class="input input--ltr" style="text-align:left" type="url" maxlength="500"
+                               placeholder="https://wa.me/989000000000" @bind="f.WhatsAppUrl" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">لینکدین</span>
+                        <input class="input input--ltr" style="text-align:left" type="url" maxlength="500"
+                               placeholder="https://www.linkedin.com/company/yourcompany" @bind="f.LinkedInUrl" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">یوتیوب</span>
+                        <input class="input input--ltr" style="text-align:left" type="url" maxlength="500"
+                               placeholder="https://www.youtube.com/channel/yourchannel" @bind="f.YouTubeUrl" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">آپارات</span>
+                        <input class="input input--ltr" style="text-align:left" type="url" maxlength="500"
+                               placeholder="https://www.aparat.com/yourchannel" @bind="f.AparatUrl" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">ایکس</span>
+                        <input class="input input--ltr" style="text-align:left" type="url" maxlength="500"
+                               placeholder="https://x.com/youraccount" @bind="f.XUrl" />
+                    </label>
+                </div>
+            </section>
+
+            <section class="card card--pad">
                 <div class="section-label">نشانیِ شرکت</div>
                 <div class="stack-4" style="margin-top:var(--sp-2)">
                     <label class="field">
@@ -332,6 +374,13 @@ else
         public decimal InstallationFeeToman { get; set; }
         public string OfficeAddress { get; set; } = "";
         public string? OfficeMapUrl { get; set; }
+        public string InstagramUrl { get; set; } = "";
+        public string TelegramUrl { get; set; } = "";
+        public string WhatsAppUrl { get; set; } = "";
+        public string LinkedInUrl { get; set; } = "";
+        public string YouTubeUrl { get; set; } = "";
+        public string AparatUrl { get; set; } = "";
+        public string XUrl { get; set; } = "";
     }
 
     /// <summary>خالی یعنی «تنظیم نشده» (مجاز)؛ هر چیزِ دیگری باید ایمیل باشد.</summary>
@@ -367,6 +416,13 @@ else
             InstallationFeeToman = s.InstallationFeeToman,
             OfficeAddress = s.OfficeAddress,
             OfficeMapUrl = s.OfficeMapUrl,
+            InstagramUrl = s.SocialLinks?.Instagram ?? "",
+            TelegramUrl = s.SocialLinks?.Telegram ?? "",
+            WhatsAppUrl = s.SocialLinks?.WhatsApp ?? "",
+            LinkedInUrl = s.SocialLinks?.LinkedIn ?? "",
+            YouTubeUrl = s.SocialLinks?.YouTube ?? "",
+            AparatUrl = s.SocialLinks?.Aparat ?? "",
+            XUrl = s.SocialLinks?.X ?? "",
         };
 
         dbStatus = await Api.GetDatabaseStatusAsync();
@@ -428,6 +484,27 @@ else
             return;
         }
 
+        foreach (var (name, value) in new[]
+        {
+            ("اینستاگرام", f.InstagramUrl),
+            ("تلگرام", f.TelegramUrl),
+            ("واتساپ", f.WhatsAppUrl),
+            ("لینکدین", f.LinkedInUrl),
+            ("یوتیوب", f.YouTubeUrl),
+            ("آپارات", f.AparatUrl),
+            ("ایکس", f.XUrl),
+        })
+        {
+            var url = (value ?? "").Trim();
+            if (url.Length > 0 && (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+                string.IsNullOrWhiteSpace(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo)))
+            {
+                Toast.Push($"لینک {name} معتبر نیست", "نشانی کامل با http یا https وارد کنید یا کادر را خالی بگذارید.", ToastTone.Warn);
+                return;
+            }
+        }
+
         busy = true;
         try
         {
@@ -452,7 +529,8 @@ else
                 InstallationFeeEnabled = f.InstallationFeeEnabled,
                 InstallationFeeToman = f.InstallationFeeToman < 0 ? 0 : f.InstallationFeeToman,
                 OfficeAddress = f.OfficeAddress.Trim(),
-                OfficeMapUrl = f.OfficeMapUrl
+                OfficeMapUrl = f.OfficeMapUrl,
+                SocialLinks = new SocialLinksDto(f.InstagramUrl.Trim(), f.TelegramUrl.Trim(), f.WhatsAppUrl.Trim(), f.LinkedInUrl.Trim(), f.YouTubeUrl.Trim(), f.AparatUrl.Trim(), f.XUrl.Trim())
             });
 
             // آیکونِ تبِ مرورگر هم همان لحظه با لوگویِ تازه هم‌گام می‌شود.

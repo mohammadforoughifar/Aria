@@ -531,6 +531,9 @@ public sealed class ContentService : IContentService
         if (input.Agencies is not null)
             settings.AgenciesJson = AgenciesContentCodec.Write(AgenciesContentCodec.Normalize(input.Agencies));
 
+        if (input.SocialLinks is not null)
+            settings.SocialLinksJson = SocialLinksCodec.Write(input.SocialLinks);
+
         await _db.SaveChangesAsync(ct);
         return settings.ToViewModel();
     }

@@ -185,7 +185,7 @@ public static class Mappers
         new(s.SiteName, s.SupportEmail, s.SalesEmail, s.SupportPhone, s.HeroHeadline, s.HeroSubheading,
             s.TaxRateBps, s.TrialDays, s.MaintenanceMode, s.Announcement ?? "", s.LogoUrl, s.SupportHours ?? "",
             s.InstallationFeeEnabled, s.InstallationFeeToman, s.OfficeAddress, s.OfficeMapUrl,
-            AboutContentCodec.Read(s.AboutJson), AgenciesContentCodec.Read(s.AgenciesJson));
+            AboutContentCodec.Read(s.AboutJson), AgenciesContentCodec.Read(s.AgenciesJson), SocialLinksCodec.Read(s.SocialLinksJson));
 
     public static DemoRequestViewModel ToViewModel(this DemoRequest d) =>
         new(d.Id, d.ProductId, d.Product?.Name, d.Name, d.Email, d.Company, d.CompanySize,

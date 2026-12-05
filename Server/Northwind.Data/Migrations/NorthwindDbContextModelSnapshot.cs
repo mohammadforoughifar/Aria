@@ -1587,6 +1587,9 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("SocialLinksJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SupportEmail")
                         .IsRequired()
                         .HasMaxLength(256)

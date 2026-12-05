@@ -90,6 +90,18 @@
                         </span>
                     }
                 </div>
+                @if (SocialItems.Any())
+                {
+                    <nav class="ft-social" aria-label="شبکه‌های اجتماعی">
+                        @foreach (var social in SocialItems)
+                        {
+                            <a class="ft-social__link" href="@social.Url" target="_blank" rel="noopener noreferrer"
+                               aria-label="@($"{social.Label} (پنجرهٔ جدید)")" title="@social.Label">
+                                <Icon Name="@social.Icon" Size="18" />
+                            </a>
+                        }
+                    </nav>
+                }
             </div>
 
             @foreach (var col in Columns)
@@ -145,6 +157,27 @@
     {
         Settings = await Api.GetSettingsAsync();
     }
+
+    private IEnumerable<(string Label, string Icon, string Url)> SocialItems
+    {
+        get
+        {
+            var links = Settings.SocialLinks;
+            if (links is null) yield break;
+            if (SafeSocialUrl(links.Instagram)) yield return ("اینستاگرام", "social-instagram", links.Instagram);
+            if (SafeSocialUrl(links.Telegram)) yield return ("تلگرام", "social-telegram", links.Telegram);
+            if (SafeSocialUrl(links.WhatsApp)) yield return ("واتساپ", "social-whatsapp", links.WhatsApp);
+            if (SafeSocialUrl(links.LinkedIn)) yield return ("لینکدین", "social-linkedin", links.LinkedIn);
+            if (SafeSocialUrl(links.YouTube)) yield return ("یوتیوب", "social-youtube", links.YouTube);
+            if (SafeSocialUrl(links.Aparat)) yield return ("آپارات", "social-aparat", links.Aparat);
+            if (SafeSocialUrl(links.X)) yield return ("ایکس", "social-x", links.X);
+        }
+    }
+
+    private static bool SafeSocialUrl(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+        !string.IsNullOrWhiteSpace(uri.Host) && string.IsNullOrEmpty(uri.UserInfo);
 
     /// <summary>تعهدهایِ کوتاه؛ عددِ دمو از تنظیماتِ خودِ سایت می‌آید نه از متنِ ثابت.</summary>
     private IEnumerable<(string Icon, string Text)> Promises

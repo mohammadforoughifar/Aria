@@ -101,6 +101,7 @@ public class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteSettings>
         b.Property(x => x.HeroSubheading).HasMaxLength(600).IsRequired();
         b.Property(x => x.AboutJson).HasColumnType("nvarchar(max)");
         b.Property(x => x.AgenciesJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.SocialLinksJson).HasColumnType("nvarchar(max)");
         b.Property(x => x.Announcement).HasMaxLength(400);
 
         /* ---- پیامک (دورِ ۴۱) ---- */

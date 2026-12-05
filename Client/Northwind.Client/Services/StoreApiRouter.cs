@@ -51,7 +51,8 @@ public sealed class StoreApiRouter : IStoreApi
             installationFeeEnabled = settings.InstallationFeeEnabled,
             installationFeeToman = settings.InstallationFeeToman,
             officeAddress = settings.OfficeAddress,
-            officeMapUrl = settings.OfficeMapUrl
+            officeMapUrl = settings.OfficeMapUrl,
+            socialLinks = settings.SocialLinks
         });
         return ToSettings(saved);
     }
@@ -1466,7 +1467,7 @@ public sealed class StoreApiRouter : IStoreApi
         s.HeroHeadline, s.HeroSubheading, s.TaxRateBps, s.TrialDays,
         s.MaintenanceMode, s.Announcement, s.LogoUrl, s.SupportHours,
         s.InstallationFeeEnabled, s.InstallationFeeToman, s.OfficeAddress, s.OfficeMapUrl,
-        s.About, s.Agencies);
+        s.About, s.Agencies, s.SocialLinks);
 
     private static CategoryDto ToCategory(V1Category c) => new(
         c.Id.ToString(), c.Name, c.Slug, c.Description, c.Icon, c.ProductCount,
