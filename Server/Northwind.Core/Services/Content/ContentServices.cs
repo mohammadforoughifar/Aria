@@ -259,7 +259,7 @@ public sealed class ContentService : IContentService
         var item = new Testimonial
         {
             UserId = user.Id,
-            AuthorName = string.IsNullOrWhiteSpace(user.FullName) ? user.Email : user.FullName,
+            AuthorName = string.IsNullOrWhiteSpace(user.FullName) ? user.Email ?? "کاربر" : user.FullName,
             AuthorRole = "",
             Company = user.Company ?? "",
             Rating = 5,

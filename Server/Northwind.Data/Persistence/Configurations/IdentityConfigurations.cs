@@ -13,7 +13,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();   // شناسه سمتِ برنامه ساخته می‌شود
 
-        b.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(256);
+        b.Property(x => x.VerifiedPhone).HasMaxLength(11);
         b.Property(x => x.Phone).HasMaxLength(32);
         b.Property(x => x.FullName).HasMaxLength(200).IsRequired();
         b.Property(x => x.AvatarUrl).HasMaxLength(400);
@@ -30,7 +31,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
         b.Property(x => x.LastLoginAt).HasColumnType("datetime2(3)");
 
-        b.HasIndex(x => x.Email).IsUnique().HasDatabaseName("UX_Users_Email");
+        b.HasIndex(x => x.Email).IsUnique().HasFilter("[Email] IS NOT NULL").HasDatabaseName("UX_Users_Email");
+        b.HasIndex(x => x.VerifiedPhone).IsUnique().HasFilter("[VerifiedPhone] IS NOT NULL").HasDatabaseName("UX_Users_VerifiedPhone");
         b.HasIndex(x => new { x.Role, x.Locked }).HasDatabaseName("IX_Users_Role_Locked");
     }
 }

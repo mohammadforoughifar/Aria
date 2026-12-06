@@ -224,6 +224,29 @@ public sealed class AuthState
         }
     }
 
+    public async Task<(bool Ok, V1.V1MobileCodeRequestResult? Result, string? Error)> RequestMobileCodeAsync(string phone)
+    {
+        try
+        {
+            var result = await _api.SendAsync<V1.V1MobileCodeRequestResult>("POST", "api/v1/auth/mobile/request", new { phone });
+            return (true, result, null);
+        }
+        catch (V1.V1ApiException ex) { return (false, null, ex.Message); }
+        catch { return (false, null, "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید."); }
+    }
+
+    public async Task<(bool Ok, string? Error)> VerifyMobileCodeAsync(string phone, string code)
+    {
+        try
+        {
+            var result = await _api.SendAsync<V1.V1AuthResult>("POST", "api/v1/auth/mobile/verify", new { phone, code });
+            await ApplyAsync(result, true);
+            return (true, null);
+        }
+        catch (V1.V1ApiException ex) { return (false, ex.Message); }
+        catch { return (false, "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید."); }
+    }
+
     public async Task<(bool Ok, V1.V1ForgotPasswordRequestResult? Result, string? Error, int? RetryAfterSeconds)>
         RequestPasswordResetAsync(string identifier)
     {
@@ -341,7 +364,7 @@ public sealed class AuthState
 
     private static UserDto ToDto(V1.V1User u) => new(
         u.Id.ToString(), u.Email, u.FullName, u.Role,
-        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl);
+        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl, u.PhoneVerified);
 }
 
 /* -------------------------------- Cart --------------------------------- */

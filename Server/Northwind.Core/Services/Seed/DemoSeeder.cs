@@ -275,7 +275,7 @@ public static class DemoSeeder
                     PlacedAt = placedAt,
                     BillingName = customer.FullName,
                     BillingCompany = customer.Company,
-                    BillingEmail = customer.Email,
+                    BillingEmail = customer.Email ?? "",
                     BillingCountry = "Iran"
                 };
 

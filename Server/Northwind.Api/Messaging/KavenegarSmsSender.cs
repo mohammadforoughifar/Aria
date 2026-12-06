@@ -54,7 +54,7 @@ public sealed class KavenegarSmsSender : ISmsSender
 
         var url = string.IsNullOrWhiteSpace(request.PatternCode)
             ? KavenegarProtocol.PlainUrl(baseUrl, apiKey, receptor,
-                SmsPhone.Normalize(settings?.SmsSenderNumber) ?? _configuration["Sms:SenderNumber"],
+                settings?.SmsSenderNumber?.Trim() ?? _configuration["Sms:SenderNumber"],
                 request.Message)
             : KavenegarProtocol.PatternUrl(baseUrl, apiKey, receptor, request.PatternCode!, request.Tokens);
 

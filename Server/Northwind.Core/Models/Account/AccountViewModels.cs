@@ -10,7 +10,7 @@ public sealed record UserViewModel(
     string? Company, string? Phone, string? Country,
     DateTime CreatedAt, DateTime? LastLoginAt,
     /// <summary>نشانیِ تصویرِ پروفایل؛ خالی = نمایشِ حروفِ اولِ نام.</summary>
-    string? AvatarUrl = null);
+    string? AvatarUrl = null, bool PhoneVerified = false);
 
 /// <summary>سطرِ جدولِ مشتریان در پنلِ مدیر، با آمارِ خرید.</summary>
 public sealed record CustomerViewModel(
@@ -89,6 +89,19 @@ public sealed class RegisterInput
 public sealed record AuthResultViewModel(
     UserViewModel User, string Token, DateTime ExpiresAt);
 
+public sealed class MobileCodeRequestInput
+{
+    [Required, MaxLength(32)] public string Phone { get; set; } = "";
+}
+
+public sealed class MobileCodeVerifyInput
+{
+    [Required, MaxLength(32)] public string Phone { get; set; } = "";
+    [Required, MaxLength(16)] public string Code { get; set; } = "";
+}
+
+public sealed record MobileCodeRequestResult(string Message, int CooldownSeconds, int ExpiresInSeconds, string? DevCode = null);
+
 public sealed class ForgotPasswordRequestInput
 {
     [Required(ErrorMessage = "ایمیل یا شماره موبایل لازم است.")]
@@ -122,6 +135,8 @@ public sealed record ResetPasswordResultViewModel(string Message);
 
 public sealed class UpdateProfileInput
 {
+    // null/omitted preserves the existing email. Empty explicitly clears it.
+    [MaxLength(256)] public string? Email { get; set; }
     [Required(ErrorMessage = "نام و نامِ خانوادگی لازم است.")]
     [MaxLength(200)]
     public string FullName { get; set; } = "";

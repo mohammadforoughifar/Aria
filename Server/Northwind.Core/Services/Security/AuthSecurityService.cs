@@ -26,6 +26,7 @@ public interface IAuthSecurityService
 
     ResetChallengeIssueResult IssuePasswordResetChallenge(string normalizedIdentifier, string? clientIp, Guid? userId);
     Guid VerifyAndConsumeResetCode(string normalizedIdentifier, string code, string? clientIp);
+    void CancelResetChallenge(string normalizedIdentifier, string code);
 }
 
 public sealed class AuthSecurityService : IAuthSecurityService
@@ -191,6 +192,19 @@ public sealed class AuthSecurityService : IAuthSecurityService
                 (int)_resetCooldown.TotalSeconds,
                 (int)_resetCodeLifetime.TotalSeconds,
                 userId.HasValue);
+        }
+    }
+
+    // Remove only the failed delivery's own challenge; never erase a newer concurrent one.
+    // Request-rate buckets remain in place even when the SMS provider fails.
+    public void CancelResetChallenge(string normalizedIdentifier, string code)
+    {
+        lock (_gate)
+        {
+            var key = ResetCodeKey(normalizedIdentifier);
+            if (_cache.TryGetValue<ResetChallenge>(key, out var challenge) && challenge is not null
+                && CryptographicOperations.FixedTimeEquals(HashCode(code, challenge.Salt), challenge.CodeHash))
+                _cache.Remove(key);
         }
     }
 

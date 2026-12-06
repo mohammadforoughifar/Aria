@@ -169,7 +169,7 @@ public interface IStoreApi
     /// <summary>ورود با ایمیل **یا** شمارهٔ موبایل؛ هر دو در یک فیلد Accepted (دورِ ۷۱).</summary>
     Task<UserDto?> LoginAsync(string identifier, string password);
     Task<UserDto?> RegisterAsync(string fullName, string email, string password, string? company, string? country);
-    Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country);
+    Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country, string? email = null);
     Task<bool> ChangePasswordAsync(string current, string next);
 
     /// <summary>گذاشتنِ تصویرِ پروفایل (فایل به سرور می‌رود و نشانی‌اش ذخیره می‌شود).</summary>

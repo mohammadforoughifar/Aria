@@ -22,8 +22,19 @@ namespace Northwind.Api.Controllers;
 public sealed class AuthController : ControllerBase
 {
     private readonly IAccountService _accounts;
+    private readonly MobileRegistrationService _mobile;
 
-    public AuthController(IAccountService accounts) => _accounts = accounts;
+    public AuthController(IAccountService accounts, MobileRegistrationService mobile) { _accounts = accounts; _mobile = mobile; }
+
+    [HttpPost("mobile/request")]
+    [AllowAnonymous]
+    public Task<MobileCodeRequestResult> RequestMobileCode([FromBody] MobileCodeRequestInput input, CancellationToken ct)
+        => _mobile.RequestAsync(input.Phone, ct);
+
+    [HttpPost("mobile/verify")]
+    [AllowAnonymous]
+    public Task<AuthResultViewModel> VerifyMobileCode([FromBody] MobileCodeVerifyInput input, CancellationToken ct)
+        => _mobile.VerifyAsync(input.Phone, input.Code, ct);
 
     [HttpPost("register")]
     [AllowAnonymous]

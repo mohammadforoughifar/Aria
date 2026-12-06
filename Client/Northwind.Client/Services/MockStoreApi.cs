@@ -1012,9 +1012,9 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult<UserDto?>(user);
     }
 
-    public Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country)
+    public Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country, string? email = null)
     {
-        var user = Me with { FullName = fullName, Company = company, Phone = phone, Country = country };
+        var user = Me with { FullName = fullName, Company = company, Phone = phone, Country = country, Email = email ?? Me.Email };
         var idx = _s.Users.FindIndex(u => u.Id == user.Id);
         _s.Users[idx] = user;
         return Task.FromResult(user);

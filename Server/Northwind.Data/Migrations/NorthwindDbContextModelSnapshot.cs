@@ -1735,7 +1735,6 @@ namespace Northwind.Data.Migrations
                         .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
@@ -1774,11 +1773,21 @@ namespace Northwind.Data.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2(3)");
 
+                    b.Property<string>("VerifiedPhone")
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique()
-                        .HasDatabaseName("UX_Users_Email");
+                        .HasDatabaseName("UX_Users_Email")
+                        .HasFilter("[Email] IS NOT NULL");
+
+                    b.HasIndex("VerifiedPhone")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Users_VerifiedPhone")
+                        .HasFilter("[VerifiedPhone] IS NOT NULL");
 
                     b.HasIndex("Role", "Locked")
                         .HasDatabaseName("IX_Users_Role_Locked");

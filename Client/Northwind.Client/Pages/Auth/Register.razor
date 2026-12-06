@@ -2,313 +2,82 @@
 @layout AuthLayout
 @using Northwind.Client.Models
 @inject Services.AuthState Auth
-@inject Services.ApiHealth Health
-@inject Services.ToastService Toast
 @inject NavigationManager Nav
+@inject Services.ToastService Toast
 
-<PageTitle>ایجاد حساب کاربری — فروغ آریا پارسیان</PageTitle>
-
-<AuthCard Title="ایجاد حساب کاربری"
-          Subtitle="اطلاعات زیر را وارد کنید تا حساب کاربری شما ساخته شود."
-          BadgeText="عضویت سریع"
-          IsError="@_hasCardError"
-          ErrorNonce="@_errorNonce"
-          IsSuccess="@_isSuccess">
-
+<PageTitle>ثبت‌نام با موبایل — فروغ آریا پارسیان</PageTitle>
+<AuthCard Title="ثبت‌نام یا ورود با موبایل"
+          Subtitle="شمارهٔ موبایل خود را وارد کنید؛ کد تأیید برایتان پیامک می‌شود."
+          BadgeText="عضویت سریع">
     <ChildContent>
-        <EditForm EditContext="_editContext" OnSubmit="HandleSubmit" novalidate class="auth-form-stack">
-            @foreach (var field in _activeFields)
+        <form class="auth-form-stack" @onsubmit="Submit" @onsubmit:preventDefault>
+            <AuthField Id="register-phone" Label="شمارهٔ موبایل" Placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                       Icon="phone" Type="tel" Autocomplete="tel" InputMode="tel" Dir="ltr"
+                       Required="true" Disabled="@(_busy || _codeSent)" MaxLength="32"
+                       Value="@_phone" ValueChanged="PhoneChanged" ErrorMessage="@_phoneError" />
+            @if (_codeSent)
             {
-                var current = field;
-                var value = _model.GetValue(current.Key);
-                var fieldError = GetFieldError(current.Key);
-
-                @if (current.Kind == AuthFieldKind.Password)
+                <AuthField Id="register-code" Label="کد تأیید پیامکی" Placeholder="کد ۶ رقمی"
+                           Icon="shield" Type="text" Autocomplete="one-time-code" InputMode="numeric" Dir="ltr"
+                           Required="true" Disabled="@_busy" MaxLength="6"
+                           Value="@_code" ValueChanged="CodeChanged" ErrorMessage="@_codeError" />
+                <p class="small muted">کد را به شمارهٔ واردشده فرستادیم. <button type="button" class="btn btn--ghost btn--xs" @onclick="ChangePhone" disabled="@_busy">ویرایش شماره</button></p>
+                @if (!string.IsNullOrWhiteSpace(_devCode))
                 {
-                    <div class="reg-field-block" @key="current.Key">
-                        <PasswordField Id="@($"reg-{current.Key}")"
-                                       Label="@current.Label"
-                                       Placeholder="@current.Placeholder"
-                                       Autocomplete="@current.Autocomplete"
-                                       Required="@current.Required"
-                                       Disabled="@_busy"
-                                       MaxLength="@current.MaxLength"
-                                       Hint="@current.Hint"
-                                       Value="@value"
-                                       ValueChanged="@(v => OnFieldChanged(current, v))"
-                                       OnBlur="@(() => ValidateField(current.Key))"
-                                       ErrorMessage="@fieldError" />
-
-                        @if (current.ShowStrengthMeter)
-                        {
-                            <PasswordStrength Password="@value" />
-                        }
-                    </div>
+                    <div class="auth-alert auth-alert--warn">کد آزمایشی محیط توسعه: <b dir="ltr">@_devCode</b></div>
                 }
-                else
-                {
-                    <AuthField @key="current.Key"
-                               Id="@($"reg-{current.Key}")"
-                               Label="@current.Label"
-                               Placeholder="@current.Placeholder"
-                               Icon="@current.Icon"
-                               Type="@ResolveInputType(current.Kind)"
-                               Autocomplete="@current.Autocomplete"
-                               InputMode="@current.InputMode"
-                               Dir="@current.Dir"
-                               Required="@current.Required"
-                               Disabled="@_busy"
-                               MaxLength="@current.MaxLength"
-                               Hint="@current.Hint"
-                               Value="@value"
-                               ValueChanged="@(v => OnFieldChanged(current, v))"
-                               OnBlur="@(() => ValidateField(current.Key))"
-                               ErrorMessage="@fieldError" />
-                }
+                <button type="button" class="btn btn--ghost btn--sm" @onclick="RequestCode" disabled="@_busy">ارسال مجدد کد</button>
             }
-
-            <div class="reg-terms">
-                <label class="auth-check" for="reg-terms">
-                    <input id="reg-terms"
-                           type="checkbox"
-                           checked="@_model.AcceptTerms"
-                           disabled="@_busy"
-                           @onchange="OnAcceptTermsChanged" />
-                    <span class="auth-check__box" aria-hidden="true">
-                        <Icon Name="check" Size="12" StrokeWidth="2.8" />
-                    </span>
-                    <span class="auth-check__text">
-                        <a href="/legal/terms" target="_blank" rel="noopener">شرایط استفاده</a> و
-                        <a href="/legal/privacy" target="_blank" rel="noopener">حریم خصوصی</a> را می‌پذیرم.
-                    </span>
-                </label>
-
-                @if (!string.IsNullOrWhiteSpace(_termsError))
-                {
-                    <div class="reg-terms__error" role="alert" aria-live="polite">
-                        <Icon Name="alert" Size="13" StrokeWidth="2" />
-                        <span>@_termsError</span>
-                    </div>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(_serverError))
+            @if (!string.IsNullOrWhiteSpace(_error))
             {
-                <div class="auth-alert auth-alert--bad" role="alert" aria-live="polite">
-                    <Icon Name="alert" Size="16" StrokeWidth="2" />
-                    <span>@_serverError</span>
-                </div>
+                <div class="auth-alert auth-alert--bad" role="alert">@_error</div>
             }
-
-            <AuthButton Text="ثبت‌نام و ساخت حساب"
-                        LoadingText="در حال ایجاد حساب…"
-                        IsLoading="@_busy"
-                        Disabled="@(_busy || _isSuccess)" />
-        </EditForm>
+            <AuthButton Text="@(_codeSent ? "تأیید کد و ورود" : "دریافت کد تأیید")"
+                        LoadingText="در حال انجام…" IsLoading="@_busy" Disabled="@_busy" />
+            <p class="small muted">با ادامه، <a href="/legal/terms" target="_blank" rel="noopener noreferrer">شرایط استفاده</a> و <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">حریم خصوصی</a> را می‌پذیرید.</p>
+        </form>
     </ChildContent>
-
-    <FooterStart>
-        <a href="/login">قبلاً ثبت‌نام کرده‌اید؟ ورود</a>
-    </FooterStart>
-
-    <FooterEnd>
-        <a href="/">بازگشت به فروشگاه</a>
-    </FooterEnd>
+    <FooterStart><a href="/login">ورود با رمز عبور</a></FooterStart>
+    <FooterEnd><a href="/">بازگشت به فروشگاه</a></FooterEnd>
 </AuthCard>
 
 @code {
-    private readonly RegisterFormModel _model = new();
-    private readonly Dictionary<string, string?> _errors = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<RegisterFieldDefinition> _activeFields = Array.Empty<RegisterFieldDefinition>();
-    private EditContext _editContext = default!;
+    private string _phone = "", _code = "";
+    private string? _phoneError, _codeError, _error, _devCode;
+    private bool _busy, _codeSent;
 
-    private string? _termsError;
-    private string? _serverError;
-    private int _errorNonce;
-    private bool _hasCardError;
-    private bool _busy;
-    private bool _isSuccess;
+    private void PhoneChanged(string value) { _phone = AuthInputNormalizer.ToEnglishDigits(value); _phoneError = null; _error = null; }
+    private void CodeChanged(string value) { _code = AuthInputNormalizer.ToEnglishDigits(value); _codeError = null; _error = null; }
+    private void ChangePhone() { _codeSent = false; _code = ""; _devCode = null; _error = null; }
 
-    protected override void OnInitialized()
+    private async Task Submit()
     {
-        _activeFields = RegisterFieldCatalog.Default
-            .Where(f => f.Enabled)
-            .OrderBy(f => f.Order)
-            .ToArray();
-
-        _editContext = new EditContext(_model);
+        if (_busy) return;
+        if (!_codeSent) { await RequestCode(); return; }
+        if (_code.Length != 6 || _code.Any(c => c < '0' || c > '9')) { _codeError = "کد تأیید باید ۶ رقم باشد."; return; }
+        _busy = true; _error = null;
+        try
+        {
+            var result = await Auth.VerifyMobileCodeAsync(_phone, _code);
+            if (!result.Ok) { _error = result.Error; return; }
+            Toast.Push("ورود با موفقیت انجام شد", "می‌توانید اطلاعات تکمیلی را در پروفایل خود وارد کنید.", ToastTone.Ok);
+            Nav.NavigateTo("/dashboard");
+        }
+        finally { _busy = false; }
     }
 
-    private static string ResolveInputType(AuthFieldKind kind) => kind switch
+    private async Task RequestCode()
     {
-        AuthFieldKind.Email => "email",
-        AuthFieldKind.Mobile => "tel",
-        AuthFieldKind.Password => "password",
-        _ => "text"
-    };
-
-    private string? GetFieldError(string key)
-        => _errors.TryGetValue(key, out var msg) ? msg : null;
-
-    private void OnFieldChanged(RegisterFieldDefinition field, string rawValue)
-    {
-        var value = field.Kind switch
+        if (_busy) return;
+        var normalized = AuthInputNormalizer.NormalizeIranMobile(_phone);
+        if (!AuthInputNormalizer.IsValidIranMobile(normalized)) { _phoneError = "شمارهٔ موبایل معتبر وارد کنید."; return; }
+        _phone = normalized; _busy = true; _error = null;
+        try
         {
-            AuthFieldKind.Email => AuthInputNormalizer.ToEnglishDigits(rawValue),
-            AuthFieldKind.Mobile => AuthInputNormalizer.ToEnglishDigits(rawValue),
-            _ => rawValue
-        };
-
-        _model.SetValue(field.Key, value);
-        _errors.Remove(field.Key);
-        _serverError = null;
-        _hasCardError = false;
-
-        // اگر کاربر رمز را تغییر داد و خطای عدم تطابق تکرار رمز باز بود، آن هم بازنگری شود.
-        if (string.Equals(field.Key, "password", StringComparison.OrdinalIgnoreCase)
-            && !string.IsNullOrEmpty(_model.ConfirmPassword))
-        {
-            ValidateField("confirmPassword");
+            var result = await Auth.RequestMobileCodeAsync(_phone);
+            if (!result.Ok || result.Result is null) { _error = result.Error; return; }
+            _codeSent = true; _devCode = result.Result.DevCode;
         }
-    }
-
-    private void OnAcceptTermsChanged(ChangeEventArgs e)
-    {
-        _model.AcceptTerms = e.Value is bool b ? b : string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
-        _termsError = null;
-        _hasCardError = false;
-    }
-
-    private bool ValidateField(string key)
-    {
-        var field = _activeFields.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
-        if (field is null) return true;
-
-        var raw = _model.GetValue(key);
-        string? err = null;
-
-        switch (key.ToLowerInvariant())
-        {
-            case "fullname":
-                if (raw.Trim().Length < Math.Max(2, field.MinLength))
-                    err = "نام و نام خانوادگی باید دست‌کم ۲ نویسه باشد.";
-                break;
-
-            case "email":
-                if (string.IsNullOrWhiteSpace(raw))
-                    err = "نشانی ایمیل را وارد کنید.";
-                else if (!AuthInputNormalizer.IsValidEmail(raw))
-                    err = "نشانی ایمیل معتبر نیست.";
-                break;
-
-            case "mobile":
-                var normalizedMobile = AuthInputNormalizer.NormalizeIranMobile(raw);
-                if (field.Required && string.IsNullOrWhiteSpace(normalizedMobile))
-                    err = "شماره موبایل را وارد کنید.";
-                else if (!string.IsNullOrWhiteSpace(normalizedMobile) && !AuthInputNormalizer.IsValidIranMobile(normalizedMobile))
-                    err = "شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.";
-                else if (!string.IsNullOrWhiteSpace(normalizedMobile))
-                    _model.SetValue(key, normalizedMobile);
-                break;
-
-            case "password":
-                if (string.IsNullOrEmpty(raw))
-                    err = "رمز عبور را وارد کنید.";
-                else if (raw.Length < Math.Max(8, field.MinLength))
-                    err = $"رمز عبور باید حداقل {Helpers.Fa.Num(Math.Max(8, field.MinLength))} نویسه باشد.";
-                break;
-
-            case "confirmpassword":
-                if (string.IsNullOrEmpty(raw))
-                    err = "تکرار رمز عبور را وارد کنید.";
-                else if (!string.Equals(raw, _model.Password, StringComparison.Ordinal))
-                    err = "تکرار رمز عبور با رمز عبور یکسان نیست.";
-                break;
-
-            default:
-                if (field.Required && string.IsNullOrWhiteSpace(raw))
-                    err = $"{field.Label} الزامی است.";
-                else if (field.MinLength > 0 && raw.Trim().Length < field.MinLength)
-                    err = $"{field.Label} باید دست‌کم {Helpers.Fa.Num(field.MinLength)} نویسه باشد.";
-                break;
-        }
-
-        if (err is null)
-        {
-            _errors.Remove(key);
-            return true;
-        }
-
-        _errors[key] = err;
-        return false;
-    }
-
-    private bool ValidateAll()
-    {
-        var valid = true;
-        foreach (var field in _activeFields)
-        {
-            if (!ValidateField(field.Key))
-                valid = false;
-        }
-
-        if (!_model.AcceptTerms)
-        {
-            _termsError = "پذیرش شرایط استفاده و حریم خصوصی الزامی است.";
-            valid = false;
-        }
-        else
-        {
-            _termsError = null;
-        }
-
-        return valid;
-    }
-
-    private async Task HandleSubmit(EditContext _)
-    {
-        if (_busy || _isSuccess) return;
-
-        _serverError = null;
-        if (!ValidateAll())
-        {
-            TriggerErrorShake();
-            return;
-        }
-
-        _busy = true;
-        var registered = await Auth.RegisterAsync(
-            _model.FullName,
-            _model.Email,
-            _model.Password,
-            _model.Company,
-            country: null,
-            phone: string.IsNullOrWhiteSpace(_model.Mobile) ? null : _model.Mobile,
-            rememberMe: true);
-        _busy = false;
-
-        if (!registered)
-        {
-            _serverError = Auth.LastError
-                ?? (Health.Reachable
-                    ? "ثبت‌نام انجام نشد. لطفاً اطلاعات را بررسی کنید."
-                    : "ارتباط با سرور برقرار نیست؛ ثبت‌نام انجام نشد.");
-            TriggerErrorShake();
-            return;
-        }
-
-        _hasCardError = false;
-        _isSuccess = true;
-        StateHasChanged();
-
-        Toast.Push("حساب شما ساخته شد", "به فروغ آریا پارسیان خوش آمدید.", ToastTone.Ok);
-        await Task.Delay(380);
-        Nav.NavigateTo("/dashboard", forceLoad: false);
-    }
-
-    private void TriggerErrorShake()
-    {
-        _hasCardError = true;
-        _errorNonce++;
+        finally { _busy = false; }
     }
 }

@@ -87,7 +87,7 @@ public sealed class AccountService : IAccountService
     {
         var email = input.Email.Trim().ToLowerInvariant();
 
-        var existing = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
+        var existing = await _db.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email, ct);
 
         if (existing is not null)
         {
@@ -155,7 +155,7 @@ public sealed class AccountService : IAccountService
 
         if (isEmail)
         {
-            var byEmail = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == identifier, ct);
+            var byEmail = await _db.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == identifier, ct);
             if (byEmail is not null && _hasher.Verify(input.Password, byEmail.PasswordHash))
                 user = byEmail;
         }
@@ -201,7 +201,7 @@ public sealed class AccountService : IAccountService
         if (isEmail)
         {
             userId = await _db.Users.AsNoTracking()
-                .Where(u => u.Email.ToLower() == normalizedIdentifier)
+                .Where(u => u.Email != null && u.Email.ToLower() == normalizedIdentifier)
                 .Select(u => (Guid?)u.Id)
                 .FirstOrDefaultAsync(ct);
         }
@@ -249,7 +249,7 @@ public sealed class AccountService : IAccountService
         user.PasswordHash = _hasher.Hash(input.NewPassword);
         await _db.SaveChangesAsync(ct);
 
-        _security.ResetLoginFailures(user.Email.ToLowerInvariant(), clientIp);
+        if (!string.IsNullOrWhiteSpace(user.Email)) _security.ResetLoginFailures(user.Email.ToLowerInvariant(), clientIp);
         _logger.LogInformation("رمز عبور کاربر {UserId} با کد تأیید تغییر یافت.", user.Id);
 
         return new ResetPasswordResultViewModel("رمز عبور با موفقیت تغییر یافت. اکنون می‌توانید وارد شوید.");
@@ -359,13 +359,24 @@ public sealed class AccountService : IAccountService
             ?? throw new NotFoundException("کاربر", userId);
 
         user.FullName = input.FullName.Trim();
+        if (input.Email is not null)
+        {
+            var email = input.Email.Trim().ToLowerInvariant();
+            if (email.Length > 0 && !EmailValidator.IsValid(email))
+                throw new BadRequestException("ایمیل معتبر نیست.", "invalid_email");
+            if (email.Length > 0 && await _db.Users.AnyAsync(u => u.Id != userId && u.Email != null && u.Email.ToLower() == email, ct))
+                throw new ConflictException("این ایمیل قبلاً ثبت شده است.", "email_taken");
+            user.Email = email.Length == 0 ? null : email;
+        }
+        if (user.VerifiedPhone is not null && NormalizeOptionalPhone(input.Phone) != user.VerifiedPhone)
+            throw new BadRequestException("تغییر شمارهٔ تأییدشده نیاز به تأیید پیامکی دارد.", "verified_phone_change_requires_verification");
 
         // شماره‌ها یک‌شکل ذخیره می‌شوند؛ وگرنه «+۹۸…» و «۰۹…» دو حسابِ جدا دیده می‌شوند.
         user.Phone = NormalizeOptionalPhone(input.Phone);
         user.Company = input.Company;
         user.Country = input.Country;
-        user.EconomicCode = input.EconomicCode;
-        user.NationalId = input.NationalId;
+        if (input.EconomicCode is not null) user.EconomicCode = input.EconomicCode;
+        if (input.NationalId is not null) user.NationalId = input.NationalId;
 
         await _db.SaveChangesAsync(ct);
         return user.ToViewModel();

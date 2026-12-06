@@ -56,6 +56,7 @@ public static class DependencyInjection
         /* پیامک — سرویس‌دهنده (ISmsSender) در لایهٔ API ثبت می‌شود. */
         services.AddScoped<ISmsService, SmsService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<MobileRegistrationService>();
         services.AddScoped<IAdminService, AdminService>();
 
         return services;

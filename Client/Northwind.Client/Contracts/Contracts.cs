@@ -37,7 +37,7 @@ public sealed record UserDto(
     string? Company, string? Phone, string? Country,
     DateTime CreatedAt, DateTime? LastLoginAt,
     /// <summary>نشانیِ تصویرِ پروفایل؛ خالی = نمایشِ حروفِ اولِ نام.</summary>
-    string? AvatarUrl = null);
+    string? AvatarUrl = null, bool PhoneVerified = false);
 
 /* ------------------------------- Catalog -------------------------------- */
 

@@ -994,10 +994,10 @@ public sealed class StoreApiRouter : IStoreApi
         }
     }
 
-    public async Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country)
+    public async Task<UserDto> UpdateProfileAsync(string fullName, string? company, string? phone, string? country, string? email = null)
     {
         var user = await _v1.SendAsync<V1User>("PUT", "api/v1/account/me",
-            new { fullName, company, phone, country });
+            new { fullName, company, phone, country, email });
         return ToUser(user);
     }
 
@@ -1560,7 +1560,7 @@ public sealed class StoreApiRouter : IStoreApi
 
     private static UserDto ToUser(V1User u) => new(
         u.Id.ToString(), u.Email, u.FullName, u.Role,
-        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl);
+        u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl, u.PhoneVerified);
 
     private static LicenseDto ToLicense(V1License l) => new(
         l.Id.ToString(), l.LicenseKey, l.UserId.ToString(), l.UserName, l.UserEmail,

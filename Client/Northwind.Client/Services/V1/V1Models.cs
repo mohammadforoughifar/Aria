@@ -162,6 +162,8 @@ public sealed record V1Error(
     IDictionary<string, string[]>? Errors = null,
     int? RetryAfterSeconds = null);
 
+public sealed record V1MobileCodeRequestResult(string Message, int CooldownSeconds, int ExpiresInSeconds, string? DevCode = null);
+
 public sealed record V1ForgotPasswordRequestResult(
     string Message, int CooldownSeconds, int ExpiresInSeconds, string? DevCode = null);
 
@@ -172,7 +174,7 @@ public sealed record V1ResetPasswordResult(string Message);
 public sealed record V1User(
     Guid Id, string Email, string FullName, Role Role,
     string? Company, string? Phone, string? Country,
-    DateTime CreatedAt, DateTime? LastLoginAt, string? AvatarUrl = null);
+    DateTime CreatedAt, DateTime? LastLoginAt, string? AvatarUrl = null, bool PhoneVerified = false);
 
 /// <summary>پاسخِ ورود/ثبت‌نام: کاربر و توکنِ دسترسی.</summary>
 public sealed record V1AuthResult(V1User User, string Token, DateTime ExpiresAt);

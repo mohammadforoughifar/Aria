@@ -8,8 +8,11 @@ namespace Northwind.Data.Entities.Identity;
 /// <summary>کاربرِ سیستم — هم مشتری، هم مدیر.</summary>
 public class User : EntityBase
 {
-    public string Email { get; set; } = "";
+    public string? Email { get; set; }
     public string? Phone { get; set; }
+
+    /// <summary>شمارهٔ تأییدشدهٔ ورود پیامکی؛ تغییر آن مستلزم تأیید مجدد است.</summary>
+    public string? VerifiedPhone { get; set; }
     public string FullName { get; set; } = "";
 
     /// <summary>هشِ رمز (PBKDF2). هرگز رمزِ خام ذخیره نمی‌شود.</summary>

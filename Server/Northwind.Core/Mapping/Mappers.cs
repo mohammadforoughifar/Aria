@@ -197,9 +197,9 @@ public static class Mappers
     /* ------------------------------- کاربر ------------------------------- */
 
     public static UserViewModel ToViewModel(this User u) =>
-        new(u.Id, u.Email, u.FullName, u.Role, u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl);
+        new(u.Id, u.Email ?? "", u.FullName, u.Role, u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt, u.AvatarUrl, u.VerifiedPhone is not null);
 
     public static CustomerViewModel ToCustomer(this User u, int orderCount, decimal totalSpent, int licenseCount) =>
-        new(u.Id, u.Email, u.FullName, u.Role, u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt,
+        new(u.Id, u.Email ?? "", u.FullName, u.Role, u.Company, u.Phone, u.Country, u.CreatedAt, u.LastLoginAt,
             orderCount, totalSpent, licenseCount, u.AvatarUrl);
 }

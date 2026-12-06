@@ -1,11 +1,18 @@
 @page "/dashboard/profile"
 @layout Components.Layout.DashboardLayout
+@implements IDisposable
 @inject Services.IStoreApi Api
 @inject Services.AuthState Auth
 @inject Services.ToastService Toast
 
 <PageTitle>پروفایل — فروغ آریا پارسیان</PageTitle>
 
+@if (!profileLoaded)
+{
+    <p class="muted">در حال بارگذاری اطلاعات حساب…</p>
+}
+else
+{
 <div class="page-head">
     <div>
         <h1 class="page-title">تنظیماتِ حساب</h1>
@@ -79,7 +86,7 @@
                     </label>
                     <label class="field">
                         <span class="field__label">ایمیل</span>
-                        <input class="input input--ltr" style="text-align:left" value="@Auth.User?.Email" disabled />
+                        <input class="input input--ltr" style="text-align:left" type="email" @bind="email" placeholder="اختیاری" />
                     </label>
                     <label class="field">
                         <span class="field__label">شرکت</span>
@@ -87,9 +94,9 @@
                     </label>
                     <label class="field">
                         <span class="field__label">شمارهٔ موبایل</span>
-                        <input class="input input--ltr" style="text-align:left" @bind="phone" inputmode="tel"
+                        <input class="input input--ltr" style="text-align:left" @bind="phone" inputmode="tel" disabled="@(Auth.User?.PhoneVerified == true)"
                                placeholder="09123456789" />
-                        <span class="field__hint">با همین شماره هم می‌توانید وارد حساب شوید (همراهِ رمزِ عبور).</span>
+                        <span class="field__hint">@(Auth.User?.PhoneVerified == true ? "شمارهٔ تأییدشدهٔ ورود؛ تغییر آن نیازمند تأیید مجدد است." : "با همین شماره و رمزِ عبور می‌توانید وارد شوید.")</span>
                     </label>
                     <label class="field">
                         <span class="field__label">کشور</span>
@@ -105,6 +112,8 @@
             </div>
         </section>
 
+        @if (Auth.User?.PhoneVerified != true)
+        {
         <section class="card card--pad">
             <h2 style="font-size:var(--fs-md);margin-bottom:var(--sp-4)">تغییرِ رمز عبور</h2>
             <div class="stack-4">
@@ -137,11 +146,15 @@
                 <Icon Name="logout" Size="15" /> خروج
             </button>
         </section>
+        }
     </div>
 </div>
 
+}
+
 @code {
     private string fullName = "";
+    private string email = "";
     private string company = "";
     private string phone = "";
     private string country = "";
@@ -155,16 +168,34 @@
 
     [Inject] public NavigationManager Nav { get; set; } = default!;
 
+    private bool profileLoaded;
+
     protected override void OnInitialized()
     {
-        if (Auth.User is { } u)
+        Auth.OnChange += OnAuthChanged;
+        LoadProfileOnce();
+    }
+
+    private void OnAuthChanged()
+    {
+        LoadProfileOnce();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void LoadProfileOnce()
+    {
+        if (!profileLoaded && Auth.User is { } u)
         {
             fullName = u.FullName;
+            email = u.Email;
             company = u.Company ?? "";
             phone = u.Phone ?? "";
             country = u.Country ?? "";
+            profileLoaded = true;
         }
     }
+
+    public void Dispose() => Auth.OnChange -= OnAuthChanged;
 
     private async Task Save()
     {
@@ -177,7 +208,7 @@
         busy = true;
         try
         {
-            var updated = await Api.UpdateProfileAsync(fullName.Trim(), company, phone, country);
+            var updated = await Api.UpdateProfileAsync(fullName.Trim(), company, phone, country, email.Trim());
             await Auth.UpdateAsync(updated);
             Toast.Push("تغییرات ذخیره شد", null, ToastTone.Ok);
         }

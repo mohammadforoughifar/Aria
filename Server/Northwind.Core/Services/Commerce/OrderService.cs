@@ -75,7 +75,7 @@ public sealed class OrderService : IOrderService
 
         var email = input.BillingEmail.Trim().ToLowerInvariant();
 
-        var existing = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
+        var existing = await _db.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email, ct);
         if (existing is not null) return existing;
 
         var buyer = new User
@@ -623,7 +623,7 @@ public sealed class OrderService : IOrderService
                 AccountType = buyer.AccountType,
                 BillingName = string.IsNullOrWhiteSpace(input.BillingName) ? buyer.FullName : input.BillingName.Trim(),
                 BillingCompany = string.IsNullOrWhiteSpace(input.BillingCompany) ? buyer.Company : input.BillingCompany.Trim(),
-                BillingEmail = string.IsNullOrWhiteSpace(input.BillingEmail) ? buyer.Email : input.BillingEmail.Trim(),
+                BillingEmail = string.IsNullOrWhiteSpace(input.BillingEmail) ? buyer.Email ?? "" : input.BillingEmail.Trim(),
                 BillingCountry = buyer.Country,
                 Notes = string.IsNullOrWhiteSpace(input.Notes)
                     ? $"ثبتِ دستی توسطِ مدیر ({adminId})."
