@@ -534,6 +534,9 @@ public sealed class ContentService : IContentService
         if (input.SocialLinks is not null)
             settings.SocialLinksJson = SocialLinksCodec.Write(input.SocialLinks);
 
+        if (input.SiteRules is not null)
+            settings.SiteRules = input.SiteRules.Trim();
+
         await _db.SaveChangesAsync(ct);
         return settings.ToViewModel();
     }

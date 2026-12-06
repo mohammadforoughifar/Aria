@@ -130,7 +130,7 @@ public sealed record V1Settings(
     bool MaintenanceMode, string Announcement, string? LogoUrl = null, string SupportHours = "",
     bool InstallationFeeEnabled = false, decimal InstallationFeeToman = 0,
     string OfficeAddress = "", string? OfficeMapUrl = null,
-    AboutPageDto? About = null, IReadOnlyList<AgencyDto>? Agencies = null, SocialLinksDto? SocialLinks = null);
+    AboutPageDto? About = null, IReadOnlyList<AgencyDto>? Agencies = null, SocialLinksDto? SocialLinks = null, string? SiteRules = null);
 
 public sealed record V1Testimonial(
     Guid Id, string AuthorName, string AuthorRole, string Company, string Quote, int Rating,

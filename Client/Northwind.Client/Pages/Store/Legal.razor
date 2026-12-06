@@ -1,4 +1,5 @@
 @page "/legal/{slug}"
+@inject Services.V1.IV1Api LegalApi
 
 <PageTitle>@Title — فروغ آریا پارسیان</PageTitle>
 <SeoHead Title="@($"{Title} — فروغ آریا پارسیان")"
@@ -21,20 +22,40 @@
                     </a>
                 }
             </div>
-            <div class="divider" style="margin-block:var(--sp-4)"></div>
-            <p class="tiny muted">آخرین به‌روزرسانی: @Helpers.Fa.Date(new DateTime(2025, 9, 1))</p>
+
         </aside>
 
         <article class="card card--pad-lg legal-body">
             <h1 style="font-size:var(--fs-2xl);margin-bottom:var(--sp-2)">@Title</h1>
-            <p class="small muted" style="margin-bottom:var(--sp-5)">@Intro</p>
-
-            @foreach (var block in Sections)
+            @if (IsRules)
             {
-                <h3>@block.Heading</h3>
-                @foreach (var para in block.Paragraphs)
+                @if (loadingRules)
                 {
-                    <p>@para</p>
+                    <p class="muted">در حال دریافت قوانین سایت…</p>
+                }
+                else if (rulesLoadFailed)
+                {
+                    <p class="muted" role="alert">دریافت قوانین سایت انجام نشد؛ لطفاً دوباره تلاش کنید.</p>
+                }
+                else if (string.IsNullOrWhiteSpace(siteRules))
+                {
+                    <p class="muted">متن قوانین سایت هنوز توسط مدیریت ثبت نشده است.</p>
+                }
+                else
+                {
+                    <div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:2">@siteRules</div>
+                }
+            }
+            else
+            {
+                <p class="small muted" style="margin-bottom:var(--sp-5)">@Intro</p>
+                @foreach (var block in Sections)
+                {
+                    <h3>@block.Heading</h3>
+                    @foreach (var para in block.Paragraphs)
+                    {
+                        <p>@para</p>
+                    }
                 }
             }
 
@@ -50,9 +71,22 @@
 @code {
     [Parameter] public string Slug { get; set; } = "terms";
 
+    private string? siteRules;
+    private bool loadingRules = true;
+    private bool rulesLoadFailed;
+    private bool IsRules => Slug is not ("privacy" or "license" or "refund");
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = await LegalApi.GetAsync<Services.V1.V1Settings>("api/v1/settings");
+        rulesLoadFailed = settings is null;
+        siteRules = settings?.SiteRules;
+        loadingRules = false;
+    }
+
     private static readonly IReadOnlyList<(string Slug, string Title)> docs = new[]
     {
-        ("terms", "شرایط استفاده"),
+        ("terms", "قوانین و شرایط استفاده"),
         ("privacy", "حریم خصوصی"),
         ("license", "قرارداد لایسنس"),
         ("refund", "سیاست بازگشت وجه"),
@@ -63,40 +97,15 @@
         "privacy" => Privacy,
         "license" => License,
         "refund" => Refund,
-        _ => Terms,
+        _ => new Doc("", Array.Empty<Section>()),
     };
 
-    private string Title => docs.FirstOrDefault(d => d.Slug == Slug).Title ?? "شرایط استفاده";
+    private string Title => docs.FirstOrDefault(d => d.Slug == Slug).Title ?? "قوانین و شرایط استفاده";
     private string Intro => Current.Intro;
     private IReadOnlyList<Section> Sections => Current.Sections;
 
     private sealed record Section(string Heading, string[] Paragraphs);
     private sealed record Doc(string Intro, IReadOnlyList<Section> Sections);
-
-    private static readonly Doc Terms = new(
-        "این سند، شرایطِ استفاده از وب‌سایت و محصولاتِ فروغ آریا پارسیان را مشخص می‌کند. با خرید یا استفاده از هر یک از محصولات، این شرایط را پذیرفته‌اید.",
-        new[]
-        {
-            new Section("تعریف‌ها", new[]{
-                "«فروغ آریا پارسیان» به شخصیتِ حقوقیِ ارائه‌دهندهٔ محصولات اشاره دارد و «مشتری» به شخص یا سازمانی که لایسنس را خریداری کرده است.",
-                "«محصول» شامل ماژول‌های ERP، برنامه‌های دسکتاپ، افزونه‌ها و هر به‌روزرسانیِ ارائه‌شده در دورهٔ پشتیبانی است.",
-            }),
-            new Section("صدور لایسنس", new[]{
-                "لایسنس‌های دائمی برای تعدادِ مشخصی از کاربران یا دستگاه‌ها صادر می‌شوند و قابلِ انتقال به شخصِ ثالث نیستند، مگر با اجازهٔ کتبی.",
-                "اشتراک‌های سالانه با پایانِ دوره به‌طور خودکار تمدید نمی‌شوند؛ تمدید با صدور فاکتور و تأییدِ مشتری انجام می‌گیرد.",
-            }),
-            new Section("محدودیت‌ها", new[]{
-                "مهندسیِ معکوس، تغییرِ کد یا حذفِ نشانه‌های مالکیت مجاز نیست.",
-                "استفادهٔ همزمان بیش از تعدادِ صندلی‌های خریداری‌شده، نقضِ قرارداد محسوب می‌شود.",
-            }),
-            new Section("مسئولیت", new[]{
-                "مسئولیتِ فروغ آریا پارسیان در هر حال از مبلغِ پرداختیِ مشتری در دوازده ماهِ گذشته تجاوز نمی‌کند.",
-                "فروغ آریا پارسیان مسئولِ خساراتِ غیرمستقیم — از جمله از دست رفتنِ سود یا توقفِ عملیات — ناشی از استفاده یا عدمِ امکانِ استفاده از محصول نیست.",
-            }),
-            new Section("تغییرات", new[]{
-                "فروغ آریا پارسیان می‌تواند این شرایط را به‌روزرسانی کند. نسخهٔ جدید از تاریخِ انتشار لازم‌الاجراست و مشتریان از طریقِ ایمیل مطلع می‌شوند.",
-            }),
-        });
 
     private static readonly Doc Privacy = new(
         "ما تنها داده‌ای را جمع‌آوری می‌کنیم که برای ارائهٔ محصول و پشتیبانی لازم است — و هیچ‌گاه آن را نمی‌فروشیم.",

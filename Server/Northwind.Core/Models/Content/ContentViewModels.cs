@@ -173,7 +173,7 @@ public sealed record SiteSettingsViewModel(
     /// <summary>محتوایِ کاملِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageViewModel? About = null,
     /// <summary>فهرستِ نمایندگی‌ها برای صفحهٔ «نمایندگی‌ها»؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
-    IReadOnlyList<AgencyViewModel>? Agencies = null, SocialLinksViewModel? SocialLinks = null);
+    IReadOnlyList<AgencyViewModel>? Agencies = null, SocialLinksViewModel? SocialLinks = null, string? SiteRules = null);
 
 /// <summary>نشانی‌های اختیاری شبکه‌های اجتماعی؛ فقط لینک کامل HTTP یا HTTPS.</summary>
 public sealed record SocialLinksViewModel(string Instagram = "", string Telegram = "", string WhatsApp = "", string LinkedIn = "", string YouTube = "", string Aparat = "", string X = "");
@@ -290,6 +290,9 @@ public sealed class SiteSettingsInput
 
     /// <summary>نشانیِ تصویرِ نقشهٔ بارگذاری‌شده.</summary>
     [MaxLength(400)] public string? OfficeMapUrl { get; set; }
+
+    // null means omitted by an older client; empty explicitly clears the published text.
+    [MaxLength(30000)] public string? SiteRules { get; set; }
 
     // null means omitted by an older client; an object with empty fields clears links.
     public SocialLinksInput? SocialLinks { get; set; }

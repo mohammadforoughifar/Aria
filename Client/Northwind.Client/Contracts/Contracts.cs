@@ -325,7 +325,7 @@ public sealed record SiteSettingsDto(
     /// <summary>محتوایِ صفحهٔ «دربارهٔ ما»؛ تهی یعنی محتوایِ پیش‌فرض.</summary>
     AboutPageDto? About = null,
     /// <summary>فهرستِ نمایندگی‌ها؛ تهی یعنی فهرستِ پیش‌فرض.</summary>
-    IReadOnlyList<AgencyDto>? Agencies = null, SocialLinksDto? SocialLinks = null);
+    IReadOnlyList<AgencyDto>? Agencies = null, SocialLinksDto? SocialLinks = null, string? SiteRules = null);
 
 /// <summary>نوعِ تجربهٔ مشتری — همان مقادیرِ سمتِ سرور (رشته‌ای سریال می‌شود).</summary>
 public enum TestimonialKind { Text, Audio, Video }

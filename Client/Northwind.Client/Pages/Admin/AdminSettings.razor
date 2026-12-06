@@ -137,6 +137,17 @@ else
             </section>
 
             <section class="card card--pad">
+                <div class="section-label">قوانین و شرایط استفاده از سایت</div>
+                <label class="field" style="margin-top:var(--sp-3)">
+                    <span class="field__label">متن قوانین سایت</span>
+                    <textarea class="textarea" style="min-height:260px;line-height:var(--lh-relax)" maxlength="30000"
+                              @bind="f.SiteRules" placeholder="متن قوانین و شرایط استفاده از سایت را اینجا بنویسید."></textarea>
+                    <span class="field__hint">متن پس از ذخیره در صفحهٔ قوانین سایت، از طریق پیوند فوتر و ثبت‌نام، نمایش داده می‌شود. خطوط و پاراگراف‌ها حفظ می‌شوند؛ خالی‌گذاشتن متن آن را حذف می‌کند.</span>
+                </label>
+                <a href="/legal/terms" target="_blank" rel="noopener noreferrer" class="small">مشاهدهٔ صفحهٔ قوانین سایت</a>
+            </section>
+
+            <section class="card card--pad">
                 <div class="section-label">شبکه‌های اجتماعی</div>
                 <p class="field__hint">لینک کامل هر شبکه را با https:// وارد کنید؛ شبکه‌های بدون لینک در فوتر نمایش داده نمی‌شوند.</p>
                 <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
@@ -374,6 +385,7 @@ else
         public decimal InstallationFeeToman { get; set; }
         public string OfficeAddress { get; set; } = "";
         public string? OfficeMapUrl { get; set; }
+        public string SiteRules { get; set; } = "";
         public string InstagramUrl { get; set; } = "";
         public string TelegramUrl { get; set; } = "";
         public string WhatsAppUrl { get; set; } = "";
@@ -416,6 +428,7 @@ else
             InstallationFeeToman = s.InstallationFeeToman,
             OfficeAddress = s.OfficeAddress,
             OfficeMapUrl = s.OfficeMapUrl,
+            SiteRules = s.SiteRules ?? "",
             InstagramUrl = s.SocialLinks?.Instagram ?? "",
             TelegramUrl = s.SocialLinks?.Telegram ?? "",
             WhatsAppUrl = s.SocialLinks?.WhatsApp ?? "",
@@ -530,6 +543,7 @@ else
                 InstallationFeeToman = f.InstallationFeeToman < 0 ? 0 : f.InstallationFeeToman,
                 OfficeAddress = f.OfficeAddress.Trim(),
                 OfficeMapUrl = f.OfficeMapUrl,
+                SiteRules = f.SiteRules,
                 SocialLinks = new SocialLinksDto(f.InstagramUrl.Trim(), f.TelegramUrl.Trim(), f.WhatsAppUrl.Trim(), f.LinkedInUrl.Trim(), f.YouTubeUrl.Trim(), f.AparatUrl.Trim(), f.XUrl.Trim())
             });
 

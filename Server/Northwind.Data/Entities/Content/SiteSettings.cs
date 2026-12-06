@@ -55,6 +55,9 @@ public class SiteSettings
     /// </summary>
     public string? AgenciesJson { get; set; }
 
+    /// <summary>متن قوانین و شرایط استفاده که مدیر سایت تعریف می‌کند.</summary>
+    public string? SiteRules { get; set; }
+
     /// <summary>نشانی‌های عمومی شبکه‌های اجتماعی به صورت JSON.</summary>
     public string? SocialLinksJson { get; set; }
 
