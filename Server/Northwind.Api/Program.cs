@@ -32,13 +32,18 @@ using Northwind.Data.Persistence;
         if (!Directory.Exists(webRoot)) return (null, null, null);
 
         var publishedFramework = Path.Combine(webRoot, "_framework");
-        var hasFramework = File.Exists(Path.Combine(publishedFramework, "blazor.boot.json"));
+        var hasFramework = HasClientRuntime(publishedFramework);
         var hasScopedCss = File.Exists(Path.Combine(webRoot, "Northwind.Client.styles.css"));
 
         return (webRoot,
                 hasFramework ? publishedFramework : null,
                 hasScopedCss ? webRoot : null);
     }
+
+    static bool HasClientRuntime(string path) =>
+        File.Exists(Path.Combine(path, "blazor.boot.json")) &&
+        File.Exists(Path.Combine(path, "blazor.webassembly.js")) &&
+        File.Exists(Path.Combine(path, "dotnet.js"));
 
     static string? FindClientProjectDir()
     {
@@ -104,7 +109,7 @@ using Northwind.Data.Persistence;
             foreach (var www in binWwwrootCandidates)
             {
                 var fw = Path.Combine(www, "_framework");
-                if (File.Exists(Path.Combine(fw, "blazor.boot.json")))
+                if (HasClientRuntime(fw))
                 {
                     framework = fw;
                     break;

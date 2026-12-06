@@ -34,23 +34,31 @@
   <PropertyGroup>
     <_ClientProject>$(MSBuildThisFileDirectory)..\..\Client\Northwind.Client\Northwind.Client.csproj</_ClientProject>
     <_ClientDir>$(MSBuildThisFileDirectory)..\..\Client\Northwind.Client\</_ClientDir>
-    <_ClientBootJson>$(_ClientDir)bin\Debug\net9.0\wwwroot\_framework\blazor.boot.json</_ClientBootJson>
+    <_ClientFrameworkDir>$(_ClientDir)bin\Debug\net9.0\wwwroot\_framework\</_ClientFrameworkDir>
     <_ClientStylesCss>$(_ClientDir)obj\Debug\net9.0\scopedcss\bundle\Northwind.Client.styles.css</_ClientStylesCss>
+    <_ClientFrameworkDir Condition="'$(ARIA_SANDBOX)' == 'true'">$(ARIA_BUILD_DIR)bin/Northwind.Client/Debug/net9.0/wwwroot/_framework/</_ClientFrameworkDir>
+    <_ClientStylesCss Condition="'$(ARIA_SANDBOX)' == 'true'">$(ARIA_BUILD_DIR)obj/Northwind.Client/Debug/net9.0/scopedcss/bundle/Northwind.Client.styles.css</_ClientStylesCss>
+    <_ClientBootJson>$(_ClientFrameworkDir)blazor.boot.json</_ClientBootJson>
+    <_ClientRuntimeJs>$(_ClientFrameworkDir)dotnet.js</_ClientRuntimeJs>
+    <_ClientBlazorJs>$(_ClientFrameworkDir)blazor.webassembly.js</_ClientBlazorJs>
     <_ClientBuildForF5>dotnet build &quot;$(_ClientProject)&quot; -c Debug --nologo -v q</_ClientBuildForF5>
+    <_ClientRepairForF5>dotnet build &quot;$(_ClientProject)&quot; -c Debug -t:Rebuild --nologo -v q</_ClientRepairForF5>
+    <!-- VS must invoke Build even if only an output file of the separate client disappeared. -->
+    <DisableFastUpToDateCheck Condition="'$(Configuration)' == 'Debug'">true</DisableFastUpToDateCheck>
   </PropertyGroup>
 
   <!-- کلاینت هنوز بیلد نشده است -->
   <Target Name="BuildClientForF5"
           BeforeTargets="Build"
-          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and (!Exists('$(_ClientBootJson)') or !Exists('$(_ClientStylesCss)'))">
-    <Message Importance="high" Text="▸ کلاینت بیلد نشده بود؛ یک بار بیلد می‌شود تا F5 سایت را کامل بالا بیاورد…" />
-    <Exec Command="$(_ClientBuildForF5)" />
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and (!Exists('$(_ClientBootJson)') or !Exists('$(_ClientStylesCss)') or !Exists('$(_ClientRuntimeJs)') or !Exists('$(_ClientBlazorJs)'))">
+    <Message Importance="high" Text="▸ فایل‌های کلاینت ناقص‌اند؛ برای اجرای F5 بازسازی می‌شوند…" />
+    <Exec Command="$(_ClientRepairForF5)" />
   </Target>
 
   <!-- کلاینت بیلد شده، ولی سورسش تازه‌تر است (یعنی کهنه است) -->
   <Target Name="RebuildClientForF5"
           BeforeTargets="Build"
-          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and Exists('$(_ClientBootJson)') and Exists('$(_ClientStylesCss)')">
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and Exists('$(_ClientBootJson)') and Exists('$(_ClientStylesCss)') and Exists('$(_ClientRuntimeJs)') and Exists('$(_ClientBlazorJs)')">
     <ItemGroup>
       <_ClientSource Include="$(_ClientDir)**\*.cs;$(_ClientDir)**\*.razor;$(_ClientDir)**\*.csproj;$(_ClientDir)wwwroot\**\*"
                      Exclude="$(_ClientDir)bin\**;$(_ClientDir)obj\**" />
