@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.EntityFrameworkCore;
 using Northwind.Api;
 using Northwind.Api.Middleware;
@@ -19,7 +20,7 @@ using Northwind.Data.Persistence;
    نتیجه: http://localhost:5182 خودش سایت را کامل نشان می‌دهد و به اجرایِ
    هم‌زمانِ دو پروژه نیازی نیست. (ریشهٔ وب باید پیش از ساختِ builder تعیین
    شود، وگرنه ASP.NET Core خطایِ «web root changed» می‌دهد.)                 */
-(string? WebRoot, string? FrameworkRoot, string? ScopedCssRoot) ClientStaticRoots()
+(string? WebRoot, string? FrameworkRoot, string? ScopedCssRoot, string? ClientManifest) ClientStaticRoots()
 {
     var publishedWebRoot = Environment.GetEnvironmentVariable("ASPNETCORE_WEBROOT");
     if (!string.IsNullOrWhiteSpace(publishedWebRoot))
@@ -29,7 +30,7 @@ using Northwind.Data.Persistence;
         // حالا وجودِ boot.json و CSSِ ایزوله را در همان ریشه می‌سنجیم تا
         // انتشارِ سالم، صفحهٔ ۵۰۳ِ اشتباه نگیرد.
         var webRoot = Path.GetFullPath(publishedWebRoot);
-        if (!Directory.Exists(webRoot)) return (null, null, null);
+        if (!Directory.Exists(webRoot)) return (null, null, null, null);
 
         var publishedFramework = Path.Combine(webRoot, "_framework");
         var hasFramework = HasClientRuntime(publishedFramework);
@@ -37,7 +38,7 @@ using Northwind.Data.Persistence;
 
         return (webRoot,
                 hasFramework ? publishedFramework : null,
-                hasScopedCss ? webRoot : null);
+                hasScopedCss ? webRoot : null, null);
     }
 
     static bool HasClientRuntime(string path) =>
@@ -67,7 +68,7 @@ using Northwind.Data.Persistence;
 
     var client = FindClientProjectDir();
     if (client is null)
-        return (null, null, null);
+        return (null, null, null, null);
 
     var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
     var preferredConfig = string.IsNullOrEmpty(env) || env.Equals("Development", StringComparison.OrdinalIgnoreCase)
@@ -86,6 +87,7 @@ using Northwind.Data.Persistence;
 
     string? framework = null;
     string? scopedCss = null;
+    string? clientManifest = null;
 
     foreach (var cfg in configs)
     {
@@ -104,7 +106,7 @@ using Northwind.Data.Persistence;
             objBundleCandidates.Insert(0, Path.Combine(sandboxBuildRoot, "obj", "Northwind.Client", cfg, "net9.0", "scopedcss", "bundle"));
         }
 
-        if (framework is null)
+        if (framework is null && clientManifest is null)
         {
             foreach (var www in binWwwrootCandidates)
             {
@@ -113,6 +115,16 @@ using Northwind.Data.Persistence;
                 {
                     framework = fw;
                     break;
+                }
+            }
+            // SDK 10/11 may keep build assets in obj and expose them via this manifest.
+            // Prefer the active configuration's manifest over an older build of another config.
+            if (framework is null)
+            {
+                foreach (var www in binWwwrootCandidates)
+                {
+                    var manifest = Path.Combine(Directory.GetParent(www)!.FullName, "Northwind.Client.staticwebassets.runtime.json");
+                    if (File.Exists(manifest)) { clientManifest = manifest; break; }
                 }
             }
         }
@@ -129,11 +141,11 @@ using Northwind.Data.Persistence;
             }
         }
 
-        if (framework is not null && scopedCss is not null)
+        if ((framework is not null || clientManifest is not null) && scopedCss is not null)
             break;
     }
 
-    return (Directory.Exists(web) ? web : null, framework, scopedCss);
+    return (Directory.Exists(web) ? web : null, framework, scopedCss, clientManifest);
 }
 
 /* کنسولِ ویندوز (به‌ویژه پنجرهٔ Outputِ ویژوال استودیو) با کدپیجِ پیش‌فرض، متنِ
@@ -141,10 +153,27 @@ using Northwind.Data.Persistence;
    خوانا بمانند؛ اگر کنسول پشتیبانی نکند بی‌صدا رد می‌شویم. */
 try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { /* بی‌اهمیت */ }
 
-var (clientWebRoot, clientFrameworkRoot, clientScopedCssRoot) = ClientStaticRoots();
+var (clientWebRoot, clientFrameworkRoot, clientScopedCssRoot, clientManifest) = ClientStaticRoots();
 var builder = clientWebRoot is null
     ? WebApplication.CreateBuilder(args)
     : WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = clientWebRoot });
+
+// Load only the trusted local build manifest, never a request-supplied path.
+// This is needed when the SDK exposes framework files virtually instead of copying
+// them to bin/.../wwwroot/_framework. Published apps keep using their physical files.
+var clientFrameworkAvailable = clientFrameworkRoot is not null;
+if (!clientFrameworkAvailable && builder.Environment.IsDevelopment() && clientManifest is not null)
+{
+    var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        [WebHostDefaults.StaticWebAssetsKey] = clientManifest
+    }).Build();
+    StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, config);
+    var provider = builder.Environment.WebRootFileProvider;
+    clientFrameworkAvailable = provider.GetFileInfo("_framework/blazor.boot.json").Exists
+        && provider.GetFileInfo("_framework/blazor.webassembly.js").Exists
+        && provider.GetFileInfo("_framework/dotnet.js").Exists;
+}
 
 /* ------------------------------- پایگاه‌داده -------------------------------
    قاعده: پایگاه‌دادهٔ اصلی SQL Server است. اما اگر سورس را رویِ ماشینی اجرا
@@ -237,7 +266,7 @@ app.Logger.LogInformation("ریشهٔ فایل‌های کلاینت: {Path}", b
 
 /* اگر کاربر فقط API را اجرا کرده و کلاینت هنوز بیلد نشده باشد، به‌جایِ صفحهٔ
    سفید، صریح در لاگ می‌گوییم چه کاری لازم است.                                  */
-if (clientFrameworkRoot is null && clientWebRoot is not null)
+if (!clientFrameworkAvailable && clientWebRoot is not null)
     app.Logger.LogWarning(
         "خروجیِ بیلدِ کلاینت پیدا نشد — یک بار «dotnet build Client/Northwind.Client» " +
         "یا «run.cmd» / «run.sh» (یا start-windows.cmd) را اجرا کنید، وگرنه مرورگر فایل‌هایِ _framework را ۴۰۴ می‌گیرد.");
@@ -350,6 +379,25 @@ if (clientFrameworkRoot is not null)
             if (cc.Length > 0) ctx.Context.Response.Headers.CacheControl = cc;
         }
     });
+}
+
+// A development manifest may map framework assets to obj rather than wwwroot.
+// Unknown extensions (e.g. .pdb) must be served for Blazor, but only under
+// /_framework; never enable unknown-file serving for the whole site.
+if (clientFrameworkAvailable && clientFrameworkRoot is null)
+{
+    app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/_framework"), branch =>
+        branch.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = builder.Environment.WebRootFileProvider,
+            ServeUnknownFileTypes = true,
+            DefaultContentType = "application/octet-stream",
+            OnPrepareResponse = ctx =>
+            {
+                var cc = CacheControlFor(ctx.Context.Request.Path.Value ?? "");
+                if (cc.Length > 0) ctx.Context.Response.Headers.CacheControl = cc;
+            }
+        }));
 }
 
 // باندلِ استایل‌هایِ ایزوله‌شدهٔ کلاینت (Northwind.Client.styles.css) هنگامِ اجرایِ تک‌پروژه‌ای:
@@ -527,7 +575,7 @@ app.MapFallback("/api/{**slug}", (HttpContext ctx) =>
 /* اگر خروجیِ بیلدِ کلاینت نباشد، index.html را نمی‌فرستیم: مرورگر صفحهٔ
    بارگذاری را نشان می‌داد و چون _framework وجود نداشت، تا ابد رویِ اسپینر
    می‌ماند. به‌جایش یک صفحهٔ فارسیِ روشن با کدِ ۵۰۳ و دستورِ دقیق می‌فرستیم. */
-if (clientFrameworkRoot is null)
+if (!clientFrameworkAvailable)
 {
     app.MapFallback((HttpContext ctx) =>
     {

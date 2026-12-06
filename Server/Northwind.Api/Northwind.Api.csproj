@@ -40,6 +40,11 @@
     <_ClientStylesCss Condition="'$(ARIA_SANDBOX)' == 'true'">$(ARIA_BUILD_DIR)obj/Northwind.Client/Debug/net9.0/scopedcss/bundle/Northwind.Client.styles.css</_ClientStylesCss>
     <_ClientBootJson>$(_ClientFrameworkDir)blazor.boot.json</_ClientBootJson>
     <_ClientRuntimeJs>$(_ClientFrameworkDir)dotnet.js</_ClientRuntimeJs>
+    <!-- SDK 10/11 may keep runtime files behind the static-assets manifest in obj. -->
+    <_ClientVirtualRuntimeJs>$(_ClientDir)obj\Debug\net9.0\fx\Northwind.Client\_framework\dotnet.js</_ClientVirtualRuntimeJs>
+    <_ClientRuntimeManifest>$(_ClientDir)bin\Debug\net9.0\Northwind.Client.staticwebassets.runtime.json</_ClientRuntimeManifest>
+    <_ClientVirtualRuntimeJs Condition="'$(ARIA_SANDBOX)' == 'true'">$(ARIA_BUILD_DIR)obj/Northwind.Client/Debug/net9.0/fx/Northwind.Client/_framework/dotnet.js</_ClientVirtualRuntimeJs>
+    <_ClientRuntimeManifest Condition="'$(ARIA_SANDBOX)' == 'true'">$(ARIA_BUILD_DIR)bin/Northwind.Client/Debug/net9.0/Northwind.Client.staticwebassets.runtime.json</_ClientRuntimeManifest>
     <_ClientBlazorJs>$(_ClientFrameworkDir)blazor.webassembly.js</_ClientBlazorJs>
     <_ClientBuildForF5>dotnet build &quot;$(_ClientProject)&quot; -c Debug --nologo -v q</_ClientBuildForF5>
     <_ClientRepairForF5>dotnet build &quot;$(_ClientProject)&quot; -c Debug -t:Rebuild --nologo -v q</_ClientRepairForF5>
@@ -50,7 +55,7 @@
   <!-- کلاینت هنوز بیلد نشده است -->
   <Target Name="BuildClientForF5"
           BeforeTargets="Build"
-          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and (!Exists('$(_ClientBootJson)') or !Exists('$(_ClientStylesCss)') or !Exists('$(_ClientRuntimeJs)') or !Exists('$(_ClientBlazorJs)'))">
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and (!Exists('$(_ClientBootJson)') or !Exists('$(_ClientStylesCss)') or (!Exists('$(_ClientRuntimeJs)') and (!Exists('$(_ClientRuntimeManifest)') or !Exists('$(_ClientVirtualRuntimeJs)'))) or !Exists('$(_ClientBlazorJs)'))">
     <Message Importance="high" Text="▸ فایل‌های کلاینت ناقص‌اند؛ برای اجرای F5 بازسازی می‌شوند…" />
     <Exec Command="$(_ClientRepairForF5)" />
   </Target>
@@ -58,7 +63,7 @@
   <!-- کلاینت بیلد شده، ولی سورسش تازه‌تر است (یعنی کهنه است) -->
   <Target Name="RebuildClientForF5"
           BeforeTargets="Build"
-          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and Exists('$(_ClientBootJson)') and Exists('$(_ClientStylesCss)') and Exists('$(_ClientRuntimeJs)') and Exists('$(_ClientBlazorJs)')">
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(Configuration)' == 'Debug' and Exists('$(_ClientBootJson)') and Exists('$(_ClientStylesCss)') and (Exists('$(_ClientRuntimeJs)') or (Exists('$(_ClientRuntimeManifest)') and Exists('$(_ClientVirtualRuntimeJs)'))) and Exists('$(_ClientBlazorJs)')">
     <ItemGroup>
       <_ClientSource Include="$(_ClientDir)**\*.cs;$(_ClientDir)**\*.razor;$(_ClientDir)**\*.csproj;$(_ClientDir)wwwroot\**\*"
                      Exclude="$(_ClientDir)bin\**;$(_ClientDir)obj\**" />
