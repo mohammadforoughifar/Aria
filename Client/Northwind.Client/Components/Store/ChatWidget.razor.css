@@ -1,0 +1,392 @@
+/* ============================================================
+   ویجتِ شناورِ چت‌بات (دورِ ۷۲)
+   موقعیت: پایین و چپ (چون سایت RTL است و دکمه‌هایِ پشتیبانی
+   معمولاً گوشهٔ مخالفِ توست‌ها می‌نشینند).
+   لایهٔ z بالاتر از هدر و مودال نیست تا گفت‌وگو رویِ مودال‌ها نپرد.
+   ============================================================ */
+
+.nw-chat {
+    position: fixed;
+    inset: auto var(--sp-5) var(--sp-5) auto;   /* گوشهٔ پایینِ راست — هم‌جا با نمونهٔ خواسته‌شده، دور از توست‌ها */
+    z-index: var(--z-toast);
+    display: flex;
+    flex-direction: column-reverse;             /* پنل بالا، دکمه پایین */
+    align-items: flex-end;
+    gap: var(--sp-3);
+    font-family: var(--font-fa);
+}
+
+/* ------------------------------ دکمهٔ شناور ------------------------------ */
+
+.nw-chat__fab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    height: 52px;
+    padding: 0 var(--sp-4) 0 var(--sp-5);
+    border: 0;
+    border-radius: var(--r-full);
+    background: linear-gradient(135deg, var(--brand-700), var(--brand-500));
+    color: #fff;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semi);
+    box-shadow: var(--sh-brand);
+    cursor: pointer;
+    transition: transform var(--dur-2) var(--ease-spring), box-shadow var(--dur-2) var(--ease);
+}
+
+.nw-chat__fab:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 14px 34px -10px rgba(37, 99, 235, .5);
+}
+
+.nw-chat__fab:active { transform: translateY(0) scale(.98); }
+
+.nw-chat.is-open .nw-chat__fab {
+    width: 52px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.nw-chat__fab-label {
+    white-space: nowrap;
+}
+
+.nw-chat.is-open .nw-chat__fab-label { display: none; }
+
+.nw-chat__fab-dot {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--brand-700);
+}
+
+/* ------------------------------ پنجره ------------------------------ */
+
+.nw-chat__panel {
+    width: min(380px, calc(100vw - 32px));
+    max-height: min(560px, calc(100dvh - 140px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-2xl);
+    box-shadow: var(--sh-xl);
+    transform-origin: bottom right;
+    animation: nwChatIn var(--dur-3) var(--ease-out) both;
+}
+
+@keyframes nwChatIn {
+    from { opacity: 0; transform: translateY(16px) scale(.96); }
+    to { opacity: 1; transform: none; }
+}
+
+.nw-chat__head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    background: linear-gradient(135deg, var(--brand-900), var(--brand-700));
+    color: #fff;
+    flex: none;
+}
+
+.nw-chat__avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .2);
+    flex: none;
+}
+
+.nw-chat__name { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+
+.nw-chat__status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-xs);
+    opacity: .85;
+    margin-top: 2px;
+}
+
+.nw-chat__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok-500);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, .22);
+}
+
+.nw-chat__x {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+    cursor: pointer;
+    transition: background var(--dur-1) var(--ease);
+    flex: none;
+}
+
+.nw-chat__x:hover { background: rgba(255, 255, 255, .22); }
+
+/* ------------------------------ بدنه ------------------------------ */
+
+.nw-chat__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    padding: var(--sp-4);
+    background:
+        radial-gradient(1200px 300px at 100% 0%, var(--brand-50), transparent 60%),
+        var(--surface-sunk);
+    scrollbar-width: thin;
+}
+
+/* در RTL: پیامِ بات سمتِ راست (شروع) و پیامِ کاربر سمتِ چپ (پایان) — مثلِ تلگرامِ فارسی */
+.nw-chat__row { display: flex; flex-direction: column; gap: 6px; }
+.nw-chat__row.is-user { align-items: flex-end; }
+.nw-chat__row.is-bot { align-items: flex-start; }
+
+.nw-chat__bubble {
+    max-width: 86%;
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-relax);
+    border-radius: var(--r-lg);
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.nw-chat__bubble.is-user {
+    background: linear-gradient(135deg, var(--brand-600), var(--brand-500));
+    color: #fff;
+    border-bottom-left-radius: 4px;
+}
+
+.nw-chat__bubble.is-bot {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line-soft);
+    border-bottom-right-radius: 4px;
+    box-shadow: var(--sh-xs);
+}
+
+.nw-chat__text { display: block; }
+
+.nw-chat__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: var(--sp-2);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semi);
+    color: var(--brand-600);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--brand-200);
+    padding-bottom: 1px;
+}
+
+.nw-chat__link:hover { color: var(--brand-700); border-bottom-style: solid; }
+
+.nw-chat__ticket {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semi);
+    color: var(--warn-700);
+    background: var(--warn-50);
+    border: 1px solid var(--warn-200);
+    border-radius: var(--r-full);
+    padding: 5px 10px;
+    text-decoration: none;
+}
+
+.nw-chat__ticket:hover { background: var(--warn-100, var(--warn-50)); }
+
+/* نقطه‌هایِ تایپ */
+.nw-chat__typing {
+    display: inline-flex;
+    gap: 4px;
+    padding: var(--sp-3) var(--sp-4);
+}
+
+.nw-chat__typing span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink-400);
+    animation: nwChatBlink 1.1s infinite ease-in-out;
+}
+
+.nw-chat__typing span:nth-child(2) { animation-delay: .18s; }
+.nw-chat__typing span:nth-child(3) { animation-delay: .36s; }
+
+@keyframes nwChatBlink {
+    0%, 80%, 100% { opacity: .28; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* پیشنهادهایِ پیگیری */
+.nw-chat__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-start;
+}
+
+.nw-chat__chip {
+    border: 1px solid var(--brand-200);
+    background: var(--surface);
+    color: var(--brand-700);
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-med);
+    border-radius: var(--r-full);
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all var(--dur-1) var(--ease);
+}
+
+.nw-chat__chip:hover {
+    background: var(--brand-50);
+    border-color: var(--brand-300);
+}
+
+/* خطا */
+.nw-chat__error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--bad-50);
+    border: 1px solid var(--bad-200);
+    color: var(--bad-700);
+    font-size: var(--fs-xs);
+}
+
+.nw-chat__error .grow { flex: 1; }
+
+.nw-chat__retry {
+    border: 0;
+    background: none;
+    color: var(--bad-700);
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-bold);
+    text-decoration: underline;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* ------------------------------ نوارِ نوشتن ------------------------------ */
+
+.nw-chat__composer {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-3);
+    border-top: 1px solid var(--line-soft);
+    background: var(--surface);
+    flex: none;
+}
+
+.nw-chat__input {
+    flex: 1;
+    resize: none;
+    max-height: 96px;
+    min-height: 40px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--ink-25);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-snug);
+    transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+
+.nw-chat__input:focus {
+    outline: none;
+    border-color: var(--brand-400);
+    box-shadow: 0 0 0 3px var(--brand-100);
+    background: var(--surface);
+}
+
+.nw-chat__input::placeholder { color: var(--text-4); }
+
+.nw-chat__send {
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: var(--r-lg);
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--brand-700), var(--brand-500));
+    color: #fff;
+    cursor: pointer;
+    transition: transform var(--dur-1) var(--ease), opacity var(--dur-1) var(--ease);
+    flex: none;
+}
+
+.nw-chat__send:hover:not(:disabled) { transform: translateY(-1px); }
+.nw-chat__send:disabled { opacity: .45; cursor: default; }
+
+/* ------------------------------ پاصفحه ------------------------------ */
+
+.nw-chat__foot {
+    padding: 8px var(--sp-4) 10px;
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+    background: var(--surface);
+    border-top: 1px solid var(--line-soft);
+    text-align: center;
+    flex: none;
+}
+
+.nw-chat__foot a { color: var(--brand-600); font-weight: var(--fw-semi); }
+
+/* ------------------------------ موبایل ------------------------------ */
+
+@media (max-width: 560px) {
+    .nw-chat {
+        inset: auto var(--sp-3) var(--sp-3) var(--sp-3);
+        align-items: flex-end;
+    }
+
+    .nw-chat__panel {
+        width: 100%;
+        max-height: calc(100dvh - 100px);
+    }
+
+    /* رویِ موبایل متنِ «پرسش دارید؟» جا نمی‌شود — دکمه گرد می‌مانَد. */
+    .nw-chat__fab-label { display: none; }
+
+    .nw-chat__fab {
+        width: 54px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+    }
+}

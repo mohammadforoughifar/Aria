@@ -98,5 +98,27 @@ public class SiteSettings
     /// <summary>موبایلِ مدیر/پشتیبان برایِ خبرِ سفارش و درخواست‌ها.</summary>
     public string? SmsAdminNumber { get; set; }
 
+    /* ----------------------------- چت‌بات (دورِ ۷۲) -----------------------------
+       ویجتِ گفت‌وگویِ خودکار در همهٔ صفحاتِ فروشگاه. حالتِ «ترکیبی»: اول دانشِ
+       داخلی (پرسش‌های پرتکرار، محصولات و قیمت‌ها، مقالات، «دربارهٔ ما» و تماس)
+       و اگر جواب پیدا نشد و کلید تنظیم شده باشد، از سرویسِ هوش مصنوعیِ
+       سازگار با OpenAI. کلید مثلِ کلیدِ پیامک در پایگاه‌داده می‌مانَد و هرگز
+       در پاسخِ عمومیِ تنظیمات برنمی‌گردد.                                       */
+
+    /// <summary>کلیدِ روشن/خاموشِ کلیِ ویجت — خاموش یعنی دکمهٔ چت هم دیده نمی‌شود.</summary>
+    public bool ChatbotEnabled { get; set; } = true;
+
+    /// <summary>کلیدِ سرویسِ هوش مصنوعی (OpenAI-compatible)؛ تهی یعنی فقط دانشِ داخلی.</summary>
+    public string? ChatbotApiKey { get; set; }
+
+    /// <summary>نشانیِ پایهٔ API — پیش‌فرضِ خالی یعنی <c>https://api.openai.com/v1</c>.</summary>
+    public string? ChatbotBaseUrl { get; set; }
+
+    /// <summary>نامِ مدل، مثلِ <c>gpt-4o-mini</c>.</summary>
+    public string ChatbotModel { get; set; } = "gpt-4o-mini";
+
+    /// <summary>پیامِ خوش‌آمدِ ویجت؛ خالی یعنی متنِ پیش‌فرضِ برنامه.</summary>
+    public string? ChatbotWelcome { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

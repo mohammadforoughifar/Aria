@@ -76,6 +76,15 @@ public sealed class JsInterop
         catch { /* پیش‌رندر یا نبودِ JS — بی‌اهمیت */ }
     }
 
+    /// <summary>
+    /// اسکرولِ نرمِ یک کانتینر (مثلِ بدنهٔ ویجتِ چت) به انتهایش — با شناسه.
+    /// </summary>
+    public async Task ScrollElementToEnd(string id)
+    {
+        try { await _js.InvokeVoidAsync("nw.scrollElToEnd", id); }
+        catch { /* بی‌اهمیت */ }
+    }
+
     /// <summary>خواندنِ تمِ ذخیره‌شده (light/dark).</summary>
     public async Task<bool> GetThemeAsync()
     {

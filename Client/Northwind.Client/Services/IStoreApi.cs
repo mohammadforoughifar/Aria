@@ -253,4 +253,20 @@ public interface IStoreApi
     Task SubmitContactAsync(string name, string email, string? company, string topic, string message,
         string? phone = null);
     Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company, string? companySize, string? message, string? topic = null);
+
+    /* ------------------------------ چت‌بات (دورِ ۷۲ ------------------------------ */
+
+    /// <summary>پیامِ خوش‌آمدِ ویجت — سبک و بی‌نیاز به ورود.</summary>
+    Task<(bool Enabled, string Welcome)> GetChatWelcomeAsync();
+
+    /// <summary>پرسش به چت‌بات؛ <paramref name="sessionKey"/> برایِ مهمان لازم است.</summary>
+    Task<ChatReplyDto> AskChatbotAsync(string message, string? sessionKey, string? pageUrl = null);
+
+    Task<ChatbotSettingsDto> GetChatbotSettingsAsync();
+    Task<ChatbotSettingsDto> SaveChatbotSettingsAsync(ChatbotSettingsDto settings);
+    Task<Paged<ChatConversationDto>> GetChatConversationsAsync(int page = 1, int pageSize = 15, bool? unansweredOnly = null, string? search = null);
+    Task<ChatConversationDetailDto?> GetChatConversationAsync(string id);
+
+    /// <summary>پرسشِ بی‌پاسخ را به پرسشِ پرتکرار تبدیل می‌کند (مدیر).</summary>
+    Task PromoteChatMessageAsync(string messageId, string? question = null, string? answer = null);
 }

@@ -708,3 +708,34 @@ public sealed record SmsLogDto(
 }
 
 public sealed record SmsTestResultDto(bool Success, bool Skipped, string Message, string? ProviderMessageId);
+
+/* ============================== چت‌بات (دورِ ۷۲) ============================== */
+
+/// <summary>پاسخِ چت‌بات به یک پرسش — همه‌چیزِ لازم برایِ رندرِ حبابِ پاسخ.</summary>
+public sealed record ChatReplyDto(
+    string ConversationId, string Answer, string Source, bool Matched,
+    string? LinkUrl = null, string? LinkLabel = null,
+    IReadOnlyList<string>? Suggestions = null);
+
+/// <summary>تنظیماتِ چت‌بات در پنلِ مدیر؛ کلیدِ API فقط ماسک‌شده برمی‌گردد.</summary>
+public sealed record ChatbotSettingsDto(
+    bool Enabled, bool HasApiKey, string ApiKeyMasked,
+    string BaseUrl, string Model, string Welcome, DateTime? UpdatedAt);
+
+public sealed record ChatConversationDto(
+    string Id, string? UserName, string? GuestName, string? PageUrl,
+    int UserMessageCount, int UnansweredCount, DateTime LastActivityAt, DateTime CreatedAt)
+{
+    public string DisplayName => !string.IsNullOrWhiteSpace(UserName) ? UserName! :
+        !string.IsNullOrWhiteSpace(GuestName) ? GuestName! : "مهمان";
+}
+
+public sealed record ChatMessageDto(
+    string Id, string Role, string Body, string? Source, string? LinkUrl, DateTime CreatedAt)
+{
+    public bool IsUser => Role == "user";
+}
+
+public sealed record ChatConversationDetailDto(
+    string Id, string? UserName, string? GuestName, string? PageUrl,
+    DateTime CreatedAt, IReadOnlyList<ChatMessageDto> Messages);

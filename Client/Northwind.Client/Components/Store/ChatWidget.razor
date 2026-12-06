@@ -1,0 +1,319 @@
+@* ویجتِ شناورِ چت‌بات (دورِ ۷۲).
+   دکمهٔ گردِ پایینِ صفحه؛ با کلیک، پنجرهٔ گفت‌وگو باز می‌شود و کاربر بدونِ
+   ورود هم می‌تواند بپرسد. وضعیت در StoreLayout سوار می‌شود و بنابراین در همهٔ
+   صفحاتِ فروشگاه دیده می‌شود (اما نه در پنلِ داشبورد و صفحه‌هایِ ورود).
+
+   قواعدِ UX این ویجت:
+   · حالتِ کلید: Enter می‌فرستد، Shift+Enter خط می‌اندازد.
+   · پیام‌ها هنگامِ باز/بسته شدنِ پنجره حفظ می‌شوند (کامپوننت می‌مانَد).
+   · نقطه‌هایِ تایپ (سه نقطهٔ متحرک) تا رسیدنِ پاسخِ سرور.
+   · پاسخ‌هایِ ناموفق یک دکمهٔ «ثبت تیکت» با موضوعِ پیش‌پر دارند.
+   · «سبک» فارسی با ارقامِ فارسی در برچسب‌ها؛ متنِ پاسخ عیناً از سرور. *@
+
+@implements IDisposable
+@inject IStoreApi Api
+@inject JsInterop JS
+@inject NavigationManager Nav
+
+@if (!visible)
+{
+    return;
+}
+
+<div class="nw-chat @(open ? "is-open" : "")" dir="rtl">
+    @* دکمهٔ شناور *@
+    <button class="nw-chat__fab" type="button" aria-label="گفت‌وگو با دستیارِ هوشمند"
+            title="دستیارِ هوشمند — پاسخِ سریعِ پرسش‌ها"
+            @onclick="Toggle">
+        @if (open)
+        {
+            <Icon Name="chevron-down" Size="22" />
+        }
+        else if (unread)
+        {
+            <span class="nw-chat__fab-dot" aria-hidden="true"></span>
+            <Icon Name="message" Size="22" />
+        }
+        else
+        {
+            <Icon Name="message" Size="22" />
+        }
+        <span class="nw-chat__fab-label">پرسش دارید؟</span>
+    </button>
+
+    @* پنجرهٔ گفت‌وگو *@
+    @if (open)
+    {
+        <section class="nw-chat__panel" role="dialog" aria-modal="false" aria-label="گفت‌وگو با دستیارِ هوشمند">
+            <header class="nw-chat__head">
+                <div class="nw-chat__avatar" aria-hidden="true">
+                    <Icon Name="sparkles" Size="18" />
+                </div>
+                <div class="grow">
+                    <div class="nw-chat__name">دستیارِ هوشمند</div>
+                    <div class="nw-chat__status">
+                        <span class="nw-chat__dot"></span>
+                        پاسخ‌گویِ خودکار · زیرِ یک دقیقه
+                    </div>
+                </div>
+                <button class="nw-chat__x" type="button" @onclick="Minimize" aria-label="بستن">
+                    <Icon Name="x" Size="17" />
+                </button>
+            </header>
+
+            <div class="nw-chat__body" id="nw-chat-body" @ref="_bodyEl">
+                @foreach (var m in messages)
+                {
+                    @if (m.IsUser)
+                    {
+                        <div class="nw-chat__row is-user" @key="m.Key">
+                            <div class="nw-chat__bubble is-user">@m.Text</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="nw-chat__row is-bot" @key="m.Key">
+                            <div class="nw-chat__bubble is-bot">
+                                <div class="nw-chat__text">@m.Text</div>
+                                @if (!string.IsNullOrWhiteSpace(m.LinkUrl))
+                                {
+                                    <a class="nw-chat__link" href="@m.LinkUrl" @onclick="() => OnLink(m.LinkUrl)">
+                                        @(string.IsNullOrWhiteSpace(m.LinkLabel) ? "مشاهده" : m.LinkLabel)
+                                        <Icon Name="arrow-left" Size="12" />
+                                    </a>
+                                }
+                            </div>
+                            @if (m.Source == "fallback")
+                            {
+                                <a class="nw-chat__ticket" href="/dashboard/tickets">
+                                    <Icon Name="ticket" Size="13" /> ثبت تیکت با همین موضوع
+                                </a>
+                            }
+                        </div>
+                    }
+                }
+
+                @if (sending)
+                {
+                    <div class="nw-chat__row is-bot">
+                        <div class="nw-chat__bubble is-bot nw-chat__typing" aria-label="بات در حالِ نوشتن است">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                }
+                else if (lastSuggestions is { Count: > 0 })
+                {
+                    <div class="nw-chat__chips">
+                        @foreach (var s in lastSuggestions)
+                        {
+                            <button type="button" class="nw-chat__chip" @onclick="() => Quick(s)">@s</button>
+                        }
+                    </div>
+                }
+
+                @if (error is not null)
+                {
+                    <div class="nw-chat__error">
+                        <Icon Name="alert" Size="14" />
+                        <span>@error</span>
+                        <button type="button" class="nw-chat__retry" @onclick="Retry">تلاشِ دوباره</button>
+                    </div>
+                }
+            </div>
+
+            <form class="nw-chat__composer" @onsubmit="Send" @onsubmit:preventDefault>
+                <textarea class="nw-chat__input"
+                          rows="1"
+                          @ref="_inputEl"
+                          @bind="draft"
+                          @bind:event="oninput"
+                          @onkeydown="OnKey"
+                          placeholder="پرسش خود را بنویسید… (Enter = ارسال)"
+                          maxlength="1000"
+                          disabled="@sending"
+                          aria-label="متنِ پرسش"></textarea>
+                <button class="nw-chat__send" type="submit" disabled="@(sending || string.IsNullOrWhiteSpace(draft))" aria-label="ارسال">
+                    @if (sending) { <span class="btn__spinner"></span> } else { <Icon Name="arrow-left" Size="17" /> }
+                </button>
+            </form>
+
+            <footer class="nw-chat__foot">
+                <span>برایِ موضوعاتِ حساس، <a href="/support">مرکز پشتیبانی</a></span>
+            </footer>
+        </section>
+    }
+</div>
+
+@code {
+    /// <summary>یک حبابِ گفت‌وگو — کلاسِ ساده تا سریال‌سازیِ نشست هم بی‌دردسر باشد.</summary>
+    private sealed class Bubble
+    {
+        public string Key { get; set; } = "";
+        public bool IsUser { get; set; }
+        public string Text { get; set; } = "";
+        public string? Source { get; set; }
+        public string? LinkUrl { get; set; }
+        public string? LinkLabel { get; set; }
+    }
+
+    private bool visible;
+    private bool open;
+    private bool unread;
+    private bool sending;
+    private string draft = "";
+    private string? error;
+    private string? sessionKey;
+    private string? conversationId;
+    private IReadOnlyList<string>? lastSuggestions;
+    private string? lastQuestion;
+    private readonly List<Bubble> messages = new();
+
+    private ElementReference _bodyEl;
+    private ElementReference _inputEl;
+
+    private const string SessionStorageKey = "nw.chat.session";
+    private const string HistoryStorageKey = "nw.chat.history";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // کلیدِ نشست — مهمان‌ها یک‌بار ساخته می‌شود و در localStorage می‌مانَد.
+        sessionKey = await JS.Get(SessionStorageKey);
+        if (string.IsNullOrWhiteSpace(sessionKey) || sessionKey.Length < 8)
+        {
+            sessionKey = "c-" + Guid.NewGuid().ToString("N")[..16];
+            await JS.Set(SessionStorageKey, sessionKey);
+        }
+
+        // تاریخچهٔ سبکِ همین تب — تا بستنِ ویجت گفت‌وگو را پاک نکند.
+        var saved = await JS.SessionGet(HistoryStorageKey);
+        if (!string.IsNullOrWhiteSpace(saved))
+        {
+            try
+            {
+                var parsed = System.Text.Json.JsonSerializer.Deserialize<List<Bubble>>(saved);
+                if (parsed is { Count: > 0 }) messages.AddRange(parsed);
+            }
+            catch { /* تاریخچهٔ خراب مهم نیست */ }
+        }
+
+        var (enabled, welcome) = await Api.GetChatWelcomeAsync();
+        visible = enabled;
+
+        if (visible && messages.Count == 0 && !string.IsNullOrWhiteSpace(welcome))
+            messages.Add(new Bubble { Key = "w", Text = welcome, Source = "welcome" });
+    }
+
+    private async Task Toggle()
+    {
+        open = !open;
+        if (open)
+        {
+            unread = false;
+            await FocusInputAsync();
+            await ScrollToEndAsync();
+        }
+    }
+
+    private static Bubble NewBubble(string text, bool isUser, string? source, string? linkUrl, string? linkLabel)
+        => new()
+        {
+            Key = Guid.NewGuid().ToString("N"),
+            IsUser = isUser,
+            Text = text,
+            Source = source,
+            LinkUrl = linkUrl,
+            LinkLabel = linkLabel
+        };
+
+    private Task Minimize() => Task.FromResult(open = false);
+
+    private async Task Quick(string text)
+    {
+        draft = text;
+        await Send();
+    }
+
+    private async Task Retry()
+    {
+        if (lastQuestion is null) return;
+        draft = lastQuestion;
+        await Send();
+    }
+
+    private async Task Send()
+    {
+        var text = (draft ?? "").Trim();
+        if (text.Length == 0 || sending) return;
+
+        error = null;
+        lastQuestion = text;
+        lastSuggestions = null;
+        draft = "";
+        messages.Add(NewBubble(text, true, null, null, null));
+        sending = true;
+        await PersistHistoryAsync();
+        await ScrollToEndAsync();
+
+        try
+        {
+            var reply = await Api.AskChatbotAsync(text, sessionKey, Nav.ToBaseRelativePath(Nav.Uri));
+            conversationId = reply.ConversationId;
+            messages.Add(NewBubble(reply.Answer, false, reply.Source, reply.LinkUrl, reply.LinkLabel));
+            lastSuggestions = reply.Suggestions;
+            if (!open) unread = true;
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            error = ex.Message;
+            // پیامِ کاربر باید بماند تا با «تلاشِ دوباره» بدونِ تایپِ مجدد برود.
+            lastSuggestions = null;
+        }
+        catch
+        {
+            error = "ارتباط برقرار نشد؛ اینترنت را بررسی کنید.";
+        }
+        finally
+        {
+            sending = false;
+            await PersistHistoryAsync();
+            await ScrollToEndAsync();
+        }
+    }
+
+    private Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey)
+            return Send();
+        return Task.CompletedTask;
+    }
+
+    private void OnLink(string? url)
+    {
+        // لینک‌هایِ ساده، ناوبریِ نرم؛ منو بسته نمی‌شود تا کاربر برگردد.
+    }
+
+    private async Task PersistHistoryAsync()
+    {
+        try
+        {
+            // سقفِ ۳۰ حباب در sessionStorage کافی است و سبک می‌مانَد.
+            var keep = messages.Count > 30 ? messages.Skip(messages.Count - 30).ToList() : messages;
+            await JS.SessionSet(HistoryStorageKey, System.Text.Json.JsonSerializer.Serialize(keep));
+        }
+        catch { /* حافظهٔ کمکی — خرابی‌اش نباید گفت‌وگو را بشکند */ }
+    }
+
+    private async Task ScrollToEndAsync()
+    {
+        try { await JS.ScrollElementToEnd("nw-chat-body"); }
+        catch { /* نبودِ JS — بی‌اهمیت */ }
+    }
+
+    private async Task FocusInputAsync()
+    {
+        try { await _inputEl.FocusAsync(); }
+        catch { /* ممکن است هنوز رندر نشده باشد */ }
+    }
+
+    public void Dispose() { }
+}

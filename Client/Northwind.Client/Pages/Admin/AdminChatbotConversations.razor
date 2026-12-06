@@ -1,0 +1,318 @@
+@page "/dashboard/admin/chatbot/conversations"
+@layout Components.Layout.DashboardLayout
+
+@* گفت‌وگوهایِ چت‌بات (دورِ ۷۲) — مدیر این‌جا رشته‌ها را می‌بیند و
+   پرسش‌هایِ بی‌پاسخ را با یک دکمه به پرسشِ پرتکرار (FAQ) تبدیل می‌کند تا
+   چت‌بات دفعهٔ بعد خودش جواب بدهد؛ همان حلقهٔ «یادگیری بدونِ کلیدِ API». *@
+
+<PageTitle>گفت‌وگوهایِ چت‌بات — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">گفت‌وگوهایِ چت‌بات</h1>
+        <p class="page-sub">پرسش‌هایِ بازدیدکنندگان، منابعِ پاسخ، و تبدیلِ پرسشِ بی‌پاسخ به دانشِ سایت.</p>
+    </div>
+    <div class="row-2">
+        <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings/chatbot">
+            <Icon Name="settings" Size="15" /> تنظیماتِ چت‌بات
+        </a>
+        <button class="btn btn--secondary btn--sm" @onclick="LoadAsync" disabled="@loading">
+            <Icon Name="refresh" Size="14" /> تازه‌سازی
+        </button>
+    </div>
+</div>
+
+<div class="filters" style="margin-bottom:var(--sp-4)">
+    <div class="filters__search">
+        <SearchBox @bind-Value="q" OnSubmit="@(() => Go(1))" AriaLabel="جست‌وجو در نامِ کاربر" />
+    </div>
+    <span class="filters__sep"></span>
+    <Segmented TValue="string" Items="@tabs" Value="@TabValue" ValueChanged="OnTab" />
+</div>
+
+<div class="grid-2" style="gap:var(--sp-4);align-items:start">
+    <div class="card">
+        @if (loading)
+        {
+            <div style="padding:var(--sp-4)">
+                @for (var i = 0; i < 5; i++) { <Skeleton Kind="row" /> }
+            </div>
+        }
+        else if (error is not null)
+        {
+            <DataErrorState Title="گفت‌وگوها بارگیری نشد" Message="@error" OnRetry="LoadAsync" />
+        }
+        else if (paged is null || paged.Items.Count == 0)
+        {
+            <EmptyState Icon="message" Title="گفت‌وگویی نیست"
+                        Text="به‌محضِ اینکه کسی از ویجتِ چت بپرسد، گفت‌وگو این‌جا ظاهر می‌شود." />
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>کاربر</th>
+                            <th>صفحه</th>
+                            <th>پیام</th>
+                            <th>بی‌پاسخ</th>
+                            <th>آخرین فعالیت</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in paged.Items)
+                        {
+                            <tr class="@(selected?.Id == c.Id ? "is-selected" : "")" style="cursor:pointer" @onclick="() => Open(c)">
+                                <td>
+                                    <div class="heavy">@c.DisplayName</div>
+                                    <div class="tiny muted">@(string.IsNullOrWhiteSpace(c.UserName) ? "مهمان (بدونِ ورود)" : "کاربرِ واردشده")</div>
+                                </td>
+                                <td class="tiny muted num--lat" style="direction:ltr;text-align:right">@ShortPage(c.PageUrl)</td>
+                                <td class="num--lat">@Fa.Num(c.UserMessageCount)</td>
+                                <td>
+                                    @if (c.UnansweredCount > 0)
+                                    {
+                                        <span class="badge badge--warn">@Fa.Num(c.UnansweredCount)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--ok">۰</span>
+                                    }
+                                </td>
+                                <td class="tiny muted">@c.LastActivityAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                                <td style="text-align:left">
+                                    <button class="btn btn--ghost btn--xs" @onclick:stopPropagation="true" @onclick="() => Open(c)">
+                                        مشاهده <Icon Name="arrow-left" Size="12" />
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <Pager Meta="paged.Meta" OnPage="Go" />
+        }
+    </div>
+
+    <div class="card card--pad">
+        @if (detail is null)
+        {
+            <EmptyState Icon="message" Title="یک گفت‌وگو را انتخاب کنید"
+                        Text="فرایندِ گفت‌وگو و منبعِ هر پاسخ این‌جا دیده می‌شود." />
+        }
+        else
+        {
+            <div class="row-3" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+                <div>
+                    <div class="heavy">@DisplayName(detail)</div>
+                    <div class="tiny muted">
+                        شروع: @detail.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ·
+                        صفحه: <span class="num--lat" style="direction:ltr">@ShortPage(detail.PageUrl)</span>
+                    </div>
+                </div>
+                <button class="btn btn--ghost btn--xs" @onclick="() => detail = null">
+                    <Icon Name="x" Size="13" /> بستن
+                </button>
+            </div>
+
+            <div class="stack-3" style="margin-top:var(--sp-4);max-height:520px;overflow:auto;padding-inline-end:4px">
+                @foreach (var m in detail.Messages)
+                {
+                    <div style="display:flex;flex-direction:column;align-items:@(m.IsUser ? "flex-start" : "flex-end");gap:4px">
+                        <div style="max-width:88%;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-lg);
+                                    font-size:var(--fs-sm);line-height:var(--lh-relax);white-space:pre-wrap;
+                                    background:@(m.IsUser ? "var(--brand-600)" : "var(--surface-sunk)");
+                                    color:@(m.IsUser ? "#fff" : "var(--text)");
+                                    border:1px solid @(m.IsUser ? "transparent" : "var(--line-soft)")">
+                            @m.Body
+                            @if (!string.IsNullOrWhiteSpace(m.LinkUrl))
+                            {
+                                <div class="tiny" style="margin-top:6px;opacity:.85">
+                                    <span class="num--lat" style="direction:ltr">@ShortPage(m.LinkUrl)</span>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="row-2" style="gap:8px;align-items:center">
+                            <span class="tiny muted">@m.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
+                            @if (!m.IsUser && !string.IsNullOrWhiteSpace(m.Source))
+                            {
+                                <span class="badge @SourceBadgeClass(m.Source)">@SourceLabel(m.Source)</span>
+                            }
+                            @if (!m.IsUser && m.Source == "fallback")
+                            {
+                                <button class="btn btn--secondary btn--xs" @onclick="() => OpenPromote(m)">
+                                    <Icon Name="book" Size="12" /> تبدیل به FAQ
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<Modal IsOpen="@(promoteTarget is not null)" Title="تبدیلِ پرسشِ بی‌پاسخ به پرسشِ پرتکرار"
+       Subtitle="بعد از ذخیره، چت‌بات همین پرسش را از دانشِ داخلی جواب می‌دهد."
+       OnClose="@(() => promoteTarget = null)">
+    <ChildContent>
+    <div class="stack-3">
+        <label class="field">
+            <span class="field__label">پرسش</span>
+            <input class="input" @bind="promoteQuestion" />
+        </label>
+        <label class="field">
+            <span class="field__label">پاسخ</span>
+            <textarea class="textarea" rows="5" @bind="promoteAnswer"></textarea>
+        </label>
+    </div>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--primary btn--sm" @onclick="ConfirmPromoteAsync" disabled="@promoting">
+            @if (promoting) { <span class="btn__spinner"></span> } else { <Icon Name="check" Size="14" /> }
+            ذخیره
+        </button>
+        <button class="btn btn--secondary btn--sm" @onclick="() => promoteTarget = null">انصراف</button>
+    </Footer>
+</Modal>
+
+@code {
+    [Inject] private Services.IStoreApi Api { get; set; } = default!;
+    [Inject] private Services.ToastService Toast { get; set; } = default!;
+
+    private Paged<ChatConversationDto>? paged;
+    private ChatConversationDetailDto? detail;
+    private ChatConversationDto? selected;
+    private bool loading = true;
+    private string? error;
+    private int page = 1;
+    private string q = "";
+    private bool? unansweredOnly;
+
+    private ChatMessageDto? promoteTarget;
+    private string promoteQuestion = "";
+    private string promoteAnswer = "";
+    private bool promoting;
+
+    private IReadOnlyList<SegItem<string>> tabs => new[]
+    {
+        new SegItem<string>("همه", "all"),
+        new SegItem<string>("بی‌پاسخ", "un")
+    };
+
+    private string TabValue => unansweredOnly switch { true => "un", _ => "all" };
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private void OnTab(string v)
+    {
+        unansweredOnly = v == "un" ? true : null;
+        _ = Go(1);
+    }
+
+    private async Task Go(int p)
+    {
+        page = p < 1 ? 1 : p;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+        try
+        {
+            paged = await Api.GetChatConversationsAsync(page, 15, unansweredOnly,
+                string.IsNullOrWhiteSpace(q) ? null : q.Trim());
+        }
+        catch (Exception ex)
+        {
+            error = ex is Services.V1.V1ApiException api ? api.Message : "ارتباط با سرور برقرار نشد.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task Open(ChatConversationDto c)
+    {
+        selected = c;
+        detail = null;
+        try { detail = await Api.GetChatConversationAsync(c.Id); }
+        catch (Exception ex)
+        {
+            Toast.Push("گفت‌وگو بارگیری نشد",
+                ex is Services.V1.V1ApiException api ? api.Message : "ارتباط با سرور برقرار نشد.", ToastTone.Warn);
+        }
+    }
+
+    private void OpenPromote(ChatMessageDto m)
+    {
+        promoteTarget = m;
+        // متنِ پاسخِ بات را پیش‌فرضِ پاسخ نمی‌گذاریم؛ مدیر باید جوابِ قطعی بنویسد.
+        promoteQuestion = "";
+        promoteAnswer = "";
+    }
+
+    private async Task ConfirmPromoteAsync()
+    {
+        if (promoteTarget is null) return;
+        promoting = true;
+        try
+        {
+            await Api.PromoteChatMessageAsync(promoteTarget.Id,
+                string.IsNullOrWhiteSpace(promoteQuestion) ? null : promoteQuestion.Trim(),
+                string.IsNullOrWhiteSpace(promoteAnswer) ? null : promoteAnswer.Trim());
+            Toast.Push("به FAQ اضافه شد", "چت‌بات از این پس از دانشِ داخلی پاسخ می‌دهد.", ToastTone.Ok);
+            promoteTarget = null;
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Warn);
+        }
+        catch
+        {
+            Toast.Push("ذخیره نشد", "ارتباط با سرور برقرار نشد.", ToastTone.Warn);
+        }
+        finally
+        {
+            promoting = false;
+        }
+    }
+
+    private static string DisplayName(ChatConversationDetailDto d) =>
+        !string.IsNullOrWhiteSpace(d.UserName) ? d.UserName! :
+        !string.IsNullOrWhiteSpace(d.GuestName) ? d.GuestName! : "مهمان";
+
+    private static string ShortPage(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return "—";
+        var clean = url.Split('?')[0].Trim('/');
+        return "/" + (clean.Length > 40 ? clean[..40] + "…" : clean);
+    }
+
+    private static string SourceLabel(string source) => source switch
+    {
+        "faq" => "FAQ",
+        "product" => "محصول",
+        "article" => "مقاله",
+        "settings" => "تنظیمات سایت",
+        "ai" => "هوش مصنوعی",
+        "fallback" => "بدون پاسخ",
+        _ => source
+    };
+
+    private static string SourceBadgeClass(string source) => source switch
+    {
+        "ai" => "badge--violet",
+        "fallback" => "badge--bad",
+        "faq" => "badge--ok",
+        "product" => "badge--brand",
+        _ => "badge--info"
+    };
+}

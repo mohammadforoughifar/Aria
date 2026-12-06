@@ -404,3 +404,27 @@ public sealed record V1SmsLog(
     string? ProviderMessageId, string? Reference, DateTime CreatedAt);
 
 public sealed record V1SmsTestResult(bool Success, bool Skipped, string Message, string? ProviderMessageId);
+
+/* ============================ چت‌بات (دورِ ۷۲) ============================ */
+
+public sealed record V1ChatReply(
+    Guid ConversationId, string Answer, string Source, bool Matched,
+    string? LinkUrl = null, string? LinkLabel = null,
+    IReadOnlyList<string>? Suggestions = null);
+
+public sealed record V1ChatWelcome(bool Enabled, string Welcome);
+
+public sealed record V1ChatbotSettings(
+    bool Enabled, bool HasApiKey, string ApiKeyMasked,
+    string BaseUrl, string Model, string Welcome, DateTime? UpdatedAt);
+
+public sealed record V1ChatConversation(
+    Guid Id, string? UserName, string? GuestName, string? PageUrl,
+    int UserMessageCount, int UnansweredCount, DateTime LastActivityAt, DateTime CreatedAt);
+
+public sealed record V1ChatMessage(
+    Guid Id, string Role, string Body, string? Source, string? LinkUrl, DateTime CreatedAt);
+
+public sealed record V1ChatConversationDetail(
+    Guid Id, string? UserName, string? GuestName, string? PageUrl,
+    DateTime CreatedAt, IReadOnlyList<V1ChatMessage> Messages);

@@ -1480,4 +1480,27 @@ public sealed class MockStoreApi : IStoreApi
 
     public Task UpdateDemoRequestStatusAsync(string id, DemoRequestStatus status)
         => Task.CompletedTask;
+
+    /* ============================== چت‌بات (دورِ ۷۲) ============================== */
+
+    public Task<(bool Enabled, string Welcome)> GetChatWelcomeAsync()
+        => Task.FromResult((true, "سلام! دستیارِ هوشمندِ فروغ آریا پارسیان هستم — در حالتِ نمایشی."));
+
+    public Task<ChatReplyDto> AskChatbotAsync(string message, string? sessionKey, string? pageUrl = null)
+        => Task.FromResult(new ChatReplyDto(Guid.NewGuid().ToString(), "این پاسخِ نمایشی است؛ با اتصالِ سرور، از دانشِ واقعیِ سایت پاسخ داده می‌شود.", "fallback", false));
+
+    public Task<ChatbotSettingsDto> GetChatbotSettingsAsync()
+        => Task.FromResult(new ChatbotSettingsDto(true, false, "", "", "gpt-4o-mini", "", null));
+
+    public Task<ChatbotSettingsDto> SaveChatbotSettingsAsync(ChatbotSettingsDto settings)
+        => Task.FromResult(settings);
+
+    public Task<Paged<ChatConversationDto>> GetChatConversationsAsync(int page = 1, int pageSize = 15, bool? unansweredOnly = null, string? search = null)
+        => Task.FromResult(Paged<ChatConversationDto>.Empty(pageSize));
+
+    public Task<ChatConversationDetailDto?> GetChatConversationAsync(string id)
+        => Task.FromResult<ChatConversationDetailDto?>(null);
+
+    public Task PromoteChatMessageAsync(string messageId, string? question = null, string? answer = null)
+        => Task.CompletedTask;
 }

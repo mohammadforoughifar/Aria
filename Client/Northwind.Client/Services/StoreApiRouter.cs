@@ -1343,6 +1343,90 @@ public sealed class StoreApiRouter : IStoreApi
             : new SmsTestResultDto(result.Success, result.Skipped, result.Message, result.ProviderMessageId);
     }
 
+    /* ============================== چت‌بات (دورِ ۷۲) ============================== */
+
+    public async Task<(bool Enabled, string Welcome)> GetChatWelcomeAsync()
+    {
+        var w = await _v1.GetAsync<V1ChatWelcome>("api/v1/chat/welcome");
+        // نبودِ پاسخ (سرورِ خاموش) یعنی ویجت نباید مزاحم شود؛ متنِ پیش‌فرض هم لازم نیست.
+        return w is null ? (false, "") : (w.Enabled, w.Welcome);
+    }
+
+    public async Task<ChatReplyDto> AskChatbotAsync(string message, string? sessionKey, string? pageUrl = null)
+    {
+        var reply = await _v1.SendAsync<V1ChatReply>("POST", "api/v1/chat/ask", new
+        {
+            message,
+            sessionKey,
+            pageUrl
+        });
+
+        return new ChatReplyDto(reply.ConversationId.ToString(), reply.Answer, reply.Source, reply.Matched,
+            reply.LinkUrl, reply.LinkLabel, reply.Suggestions);
+    }
+
+    public async Task<ChatbotSettingsDto> GetChatbotSettingsAsync()
+    {
+        var s = await _v1.GetAsync<V1ChatbotSettings>("api/v1/admin/chat/settings");
+        if (s is null) MarkUnauthorized("تنظیماتِ چت‌بات");
+        return ToChatbotSettings(s);
+    }
+
+    public async Task<ChatbotSettingsDto> SaveChatbotSettingsAsync(ChatbotSettingsDto settings)
+    {
+        var saved = await _v1.SendAsync<V1ChatbotSettings>("PUT", "api/v1/admin/chat/settings", new
+        {
+            enabled = settings.Enabled,
+            // کلیدِ خالی/ماسک‌شده یعنی «دست نزن» — همان قاعدهٔ پیامک.
+            apiKey = settings.ApiKeyMasked.Contains('•') ? null : settings.ApiKeyMasked,
+            baseUrl = settings.BaseUrl,
+            model = settings.Model,
+            welcome = settings.Welcome
+        });
+
+        return ToChatbotSettings(saved);
+    }
+
+    public async Task<Paged<ChatConversationDto>> GetChatConversationsAsync(
+        int page = 1, int pageSize = 15, bool? unansweredOnly = null, string? search = null)
+    {
+        var url = "api/v1/admin/chat/conversations" + V1Query.Of(
+            ("page", page), ("pageSize", pageSize),
+            ("unansweredOnly", unansweredOnly == true ? "true" : null), ("search", search));
+
+        var result = await _v1.GetAsync<V1Paged<V1ChatConversation>>(url);
+        if (result is null)
+        {
+            MarkUnauthorized("گفت‌وگوهایِ چت‌بات");
+            return Paged<ChatConversationDto>.Empty(pageSize);
+        }
+
+        return new Paged<ChatConversationDto>(
+            result.Items.Select(c => new ChatConversationDto(
+                c.Id.ToString(), c.UserName, c.GuestName, c.PageUrl,
+                c.UserMessageCount, c.UnansweredCount, c.LastActivityAt, c.CreatedAt)).ToList(),
+            Meta(result.Meta));
+    }
+
+    public async Task<ChatConversationDetailDto?> GetChatConversationAsync(string id)
+    {
+        if (!Guid.TryParse(id, out var guid)) return null;
+        var c = await _v1.GetAsync<V1ChatConversationDetail>($"api/v1/admin/chat/conversations/{guid}");
+        if (c is null) return null;
+
+        return new ChatConversationDetailDto(c.Id.ToString(), c.UserName, c.GuestName, c.PageUrl, c.CreatedAt,
+            c.Messages.Select(m => new ChatMessageDto(
+                m.Id.ToString(), m.Role, m.Body, m.Source, m.LinkUrl, m.CreatedAt)).ToList());
+    }
+
+    public Task PromoteChatMessageAsync(string messageId, string? question = null, string? answer = null)
+        => _v1.SendAsync("POST", $"api/v1/admin/chat/messages/{Guid.Parse(messageId)}/promote",
+            new { question, answer });
+
+    private static ChatbotSettingsDto ToChatbotSettings(V1ChatbotSettings? s) => s is null
+        ? new ChatbotSettingsDto(true, false, "", "", "gpt-4o-mini", "", null)
+        : new ChatbotSettingsDto(s.Enabled, s.HasApiKey, s.ApiKeyMasked, s.BaseUrl, s.Model, s.Welcome, s.UpdatedAt);
+
     private static SmsSettingsDto ToSmsSettings(V1SmsSettings? s) => s is null
         ? new SmsSettingsDto(false, "kavenegar", false, "", "", "", null)
         : new SmsSettingsDto(s.Enabled, s.Provider, s.HasApiKey, s.ApiKeyMasked,

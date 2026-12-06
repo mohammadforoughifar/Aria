@@ -111,6 +111,12 @@ public class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteSettings>
         b.Property(x => x.SmsSenderNumber).HasMaxLength(20);
         b.Property(x => x.SmsAdminNumber).HasMaxLength(20);
 
+        /* ---- چت‌بات (دورِ ۷۲) ---- */
+        b.Property(x => x.ChatbotApiKey).HasMaxLength(200);
+        b.Property(x => x.ChatbotBaseUrl).HasMaxLength(300);
+        b.Property(x => x.ChatbotModel).HasMaxLength(80).IsRequired();
+        b.Property(x => x.ChatbotWelcome).HasMaxLength(600);
+
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
     }
 }

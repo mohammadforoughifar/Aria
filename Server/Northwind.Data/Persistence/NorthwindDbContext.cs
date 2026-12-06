@@ -62,6 +62,10 @@ public class NorthwindDbContext : DbContext
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    /// <summary>گفت‌وگوهایِ چت‌بات و پیام‌هایشان.</summary>
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+
     /* ---- پیامک (دورِ ۴۱) ---- */
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
     public DbSet<SmsLog> SmsLogs => Set<SmsLog>();
