@@ -94,6 +94,11 @@ public static class DependencyInjection
             c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         });
 
+        /* چت‌بات — کلاینتِ سرویسِ هوش مصنوعیِ سازگار با OpenAI؛ مهلتِ کوتاه‌تر،
+           چون پاسخِ چت نباید بیش از این منتظر بماند و در timeout به دانشِ
+           داخلی/پیامِ پیش‌فرض برمی‌گردیم. */
+        services.AddHttpClient("chatbot", c => c.Timeout = TimeSpan.FromSeconds(25));
+
         // نگهبانِ نشست نتیجهٔ بررسیِ وجودِ کاربر را کوتاه‌مدت کش می‌کند
         // تا هر درخواست یک پرس‌وجویِ اضافی به پایگاه‌داده نزند.
         services.AddMemoryCache();

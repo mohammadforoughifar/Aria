@@ -1,0 +1,188 @@
+@page "/dashboard/admin/settings/chatbot"
+@layout Components.Layout.DashboardLayout
+
+@* تنظیماتِ چت‌بات (دورِ ۷۲) — روشن/خاموشِ ویجت، کلیدِ هوش مصنوعی و
+   پیامِ خوش‌آمد. کلید مثلِ پیامک فقط ماسک‌شده برمی‌گردد؛ خالی گذاشتن =
+   «بدونِ تغییر». دانشِ داخلی (FAQ/محصولات/مقالات) همیشه فعال است و به کلید
+   نیازی ندارد. *@
+
+<PageTitle>تنظیماتِ چت‌بات — فروغ آریا پارسیان</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">تنظیماتِ چت‌بات</h1>
+        <p class="page-sub">ویجتِ گفت‌وگویِ شناور در فروشگاه — دانشِ داخلی + هوش مصنوعیِ اختیاری.</p>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/dashboard/admin/settings">
+        <Icon Name="arrow-right" Size="15" /> تنظیماتِ سایت
+    </a>
+</div>
+
+<section class="card card--pad">
+    <div class="row-3" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3)">
+        <div>
+            <div class="section-label" style="margin:0">وضعیت و کلیدِ سرویس</div>
+            <p class="tiny muted" style="margin:4px 0 0">
+                تا وقتی ویجت روشن باشد، همهٔ بازدیدکنندگان می‌توانند بپرسند. پاسخ‌ها اول از دانشِ سایت
+                (پرسش‌های پرتکرار، محصولات و قیمت‌ها، مقالات) و در صورتِ نبودِ جواب و وجودِ کلید، از هوش مصنوعی می‌آید.
+            </p>
+        </div>
+        <div class="row-2" style="align-items:center;gap:var(--sp-3)">
+            <span class="badge @(editEnabled ? "badge--ok" : "badge--neutral")">
+                @(editEnabled ? "روشن" : "خاموش")
+            </span>
+            <button class="btn btn--primary btn--sm" @onclick="SaveAsync" disabled="@busy">
+                <Icon Name="check" Size="15" /> ذخیرهٔ تنظیمات
+            </button>
+        </div>
+    </div>
+
+    @if (loading)
+    {
+        <div style="margin-top:var(--sp-4)"><Skeleton Kind="card" /></div>
+    }
+    else if (error is not null)
+    {
+        <DataErrorState Title="تنظیماتِ چت‌بات بارگیری نشد" Message="@error" OnRetry="LoadAsync" />
+    }
+    else if (settings is not null)
+    {
+        <div class="stack-4" style="margin-top:var(--sp-4)">
+            <Switch @bind-Value="editEnabled" Text="ویجتِ چت‌بات در فروشگاه فعال باشد" />
+
+            <div class="grid-2" style="gap:var(--sp-4)">
+                <label class="field">
+                    <span class="field__label">کلیدِ API هوش مصنوعی</span>
+                    <input class="input input--ltr" style="text-align:left" type="password"
+                           placeholder="@(settings.HasApiKey ? settings.ApiKeyMasked : "sk-… (اختیاری)")"
+                           @bind="apiKeyInput" autocomplete="new-password" />
+                    <span class="field__hint">
+                        @(settings.HasApiKey
+                            ? "کلید ذخیره شده است؛ برایِ تغییر، کلیدِ تازه را بنویسید. خالی گذاشتن = بدونِ تغییر."
+                            : "بدونِ کلید هم چت‌بات با دانشِ سایت کار می‌کند؛ کلید فقط برایِ پرسش‌هایِ خارج از دانش است.")
+                    </span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">نامِ مدل</span>
+                    <input class="input input--ltr" style="text-align:left" placeholder="gpt-4o-mini"
+                           @bind="editModel" />
+                    <span class="field__hint">هر نامی که سرویسِ سازگار با OpenAI پذیرفته باشد.</span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">نشانیِ پایهٔ API (اختیاری)</span>
+                    <input class="input input--ltr" style="text-align:left" placeholder="https://api.openai.com/v1"
+                           @bind="editBaseUrl" />
+                    <span class="field__hint">برایِ سرویس‌هایِ دیگر (OpenRouter، واسطِ داخلی…) تغییر دهید.</span>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">پیامِ خوش‌آمد (اختیاری)</span>
+                    <input class="input" placeholder="سلام! چه کمکی می‌توانم بکنم؟"
+                           @bind="editWelcome" />
+                    <span class="field__hint">خالی بمانَد، متنِ پیش‌فرضِ برنامه نمایش داده می‌شود.</span>
+                </label>
+            </div>
+
+            <div class="card" style="background:var(--bg-soft);border:0;padding:var(--sp-3) var(--sp-4)">
+                <div class="row-2" style="gap:var(--sp-2);align-items:flex-start">
+                    <span style="color:var(--brand-600);flex:none;margin-top:2px"><Icon Name="info" Size="16" /></span>
+                    <p class="small" style="margin:0;color:var(--text-2)">
+                        دانشِ داخلی به‌صورتِ خودکار از بخش‌هایِ سایت خوانده می‌شود: پرسش‌هایِ پرتکرارِ صفحهٔ
+                        پشتیبانی، محصولات و قیمت‌هایِ جاری، مقالاتِ منتشرشده، شماره‌ها و ساعتِ پاسخ‌گویی.
+                        برایِ گسترشِ دانش بدونِ کلیدِ API، پرسش‌هایِ بی‌پاسخ را در
+                        <a href="/dashboard/admin/chatbot/conversations" style="color:var(--brand-600);font-weight:var(--fw-semi)">گفت‌وگوها</a>
+                        به FAQ تبدیل کنید.
+                    </p>
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+@if (saved)
+{
+    <p class="small" style="color:var(--ok-600);margin-top:var(--sp-3)">
+        <Icon Name="check" Size="14" /> تنظیمات ذخیره شد.
+    </p>
+}
+
+@code {
+    [Inject] private Services.IStoreApi Api { get; set; } = default!;
+    [Inject] private Services.ToastService Toast { get; set; } = default!;
+
+    private ChatbotSettingsDto? settings;
+    private bool loading = true;
+    private bool busy;
+    private bool saved;
+    private string? error;
+
+    private bool editEnabled;
+    private string apiKeyInput = "";
+    private string editModel = "gpt-4o-mini";
+    private string editBaseUrl = "";
+    private string editWelcome = "";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+        try
+        {
+            settings = await Api.GetChatbotSettingsAsync();
+            editEnabled = settings.Enabled;
+            editModel = settings.Model;
+            editBaseUrl = settings.BaseUrl;
+            editWelcome = settings.Welcome;
+            apiKeyInput = "";
+        }
+        catch (Exception ex)
+        {
+            error = ex is Services.V1.V1ApiException api ? api.Message : "ارتباط با سرور برقرار نشد.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        saved = false;
+        try
+        {
+            settings = await Api.SaveChatbotSettingsAsync(new ChatbotSettingsDto(
+                editEnabled,
+                settings?.HasApiKey ?? false,
+                string.IsNullOrWhiteSpace(apiKeyInput) ? "" : apiKeyInput,
+                editBaseUrl.Trim(),
+                string.IsNullOrWhiteSpace(editModel) ? "gpt-4o-mini" : editModel.Trim(),
+                editWelcome.Trim(),
+                null));
+
+            apiKeyInput = "";
+            editEnabled = settings.Enabled;
+            editModel = settings.Model;
+            editBaseUrl = settings.BaseUrl;
+            editWelcome = settings.Welcome;
+            saved = true;
+            Toast.Push("ذخیره شد", "تنظیماتِ چت‌بات به‌روز شد.", ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            Toast.Push("ذخیره نشد", ex.Message, ToastTone.Warn);
+        }
+        catch
+        {
+            Toast.Push("ذخیره نشد", "ارتباط با سرور برقرار نشد.", ToastTone.Warn);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

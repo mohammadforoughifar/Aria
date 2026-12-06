@@ -91,6 +91,12 @@ window.nw = {
     } catch (e) { }
   },
   scrollTop: () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { } },
+  scrollElToEnd: (id) => {
+    try {
+      const el = document.getElementById(id);
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    } catch { }
+  },
 
   clearIntroBootFlags: () => {
     try {

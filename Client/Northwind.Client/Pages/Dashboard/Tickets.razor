@@ -228,6 +228,15 @@
 
     protected override void OnInitialized()
     {
+        /* اگر از ویجتِ چت‌بات با موضوعِ پیش‌پر آمده باشیم
+           (?subject=…)، مودالِ «تیکت جدید» همان‌جا با موضوعِ پرشده باز می‌شود. */
+        var prefill = Helpers.QueryString.Get(Nav.Uri, "subject");
+        if (!string.IsNullOrWhiteSpace(prefill))
+        {
+            subject = prefill.Trim();
+            open = true;
+        }
+
         realtimeSubscription = Realtime.OnDataChangedMany(
             new[] { RealtimeScopes.Tickets },
             () => InvokeAsync(async () => { await Load(); StateHasChanged(); }));

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Northwind.Core.Services.Admin;
+using Northwind.Core.Services.Chat;
 using Northwind.Core.Services.Catalog;
 using Northwind.Core.Services.Commerce;
 using Northwind.Core.Services.Content;
@@ -55,6 +56,9 @@ public static class DependencyInjection
 
         /* پیامک — سرویس‌دهنده (ISmsSender) در لایهٔ API ثبت می‌شود. */
         services.AddScoped<ISmsService, SmsService>();
+
+        /* چت‌بات — دانشِ داخلی + هوش مصنوعیِ اختیاری؛ کلید از پایگاه‌داده می‌آید. */
+        services.AddScoped<IChatbotService, ChatbotService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<MobileRegistrationService>();
         services.AddScoped<IAdminService, AdminService>();
