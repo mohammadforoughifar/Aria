@@ -9,6 +9,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Configuration;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
 using Northwind.Core.Models.Common;
@@ -93,12 +94,14 @@ public sealed class SmsService : ISmsService
     private readonly NorthwindDbContext _db;
     private readonly ISmsSender _sender;
     private readonly ILogger<SmsService> _logger;
+    private readonly IConfiguration _configuration;
 
-    public SmsService(NorthwindDbContext db, ISmsSender sender, ILogger<SmsService> logger)
+    public SmsService(NorthwindDbContext db, ISmsSender sender, ILogger<SmsService> logger, IConfiguration configuration)
     {
         _db = db;
         _sender = sender;
         _logger = logger;
+        _configuration = configuration;
     }
 
     /* ============================== پنلِ مدیر ============================== */
@@ -106,7 +109,7 @@ public sealed class SmsService : ISmsService
     public async Task<SmsSettingsViewModel> SettingsAsync(CancellationToken ct = default)
     {
         var s = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
-        if (s is null) return new SmsSettingsViewModel(false, "kavenegar", false, "", "", "", null);
+        if (s is null) return new SmsSettingsViewModel(false, "kavenegar", false, "", "", "", null, false);
 
         return new SmsSettingsViewModel(
             s.SmsEnabled,
@@ -115,7 +118,8 @@ public sealed class SmsService : ISmsService
             MaskKey(s.SmsApiKey),
             s.SmsSenderNumber ?? "",
             s.SmsAdminNumber ?? "",
-            s.UpdatedAt);
+            s.UpdatedAt,
+            s.SmsSdkSendEnabled ?? false);
     }
 
     public async Task<SmsSettingsViewModel> UpdateSettingsAsync(SmsSettingsInput input, CancellationToken ct = default)
@@ -128,6 +132,8 @@ public sealed class SmsService : ISmsService
         }
 
         settings.SmsEnabled = input.Enabled;
+        if (input.SdkSendEnabled.HasValue)
+            settings.SmsSdkSendEnabled = input.SdkSendEnabled.Value;
 
         // کلیدِ خالی = «دست نزن»؛ این‌طور پنل می‌تواند بقیهٔ فیلدها را ذخیره کند
         // بدونِ این‌که کلیدِ ماسک‌شده را بشناسد.
@@ -400,7 +406,7 @@ public sealed class SmsService : ISmsService
     /* ------------------------------ الگوها ------------------------------ */
 
     /// <summary>الگوهایِ شش‌گانه را اگر نبودند می‌سازد (بی‌خطر و تکرارپذیر).</summary>
-    public Task EnsureTemplatesAsync(CancellationToken ct = default) => SmsTemplatesSeeder.EnsureAsync(_db, ct);
+    public Task EnsureTemplatesAsync(CancellationToken ct = default) => SmsTemplatesSeeder.EnsureAsync(_db, _configuration, ct);
 
     private static SmsTemplateViewModel ToViewModel(SmsTemplate t) =>
         new(t.Id, t.Key, t.Title, t.Audience, t.PatternCode, t.Body, t.TokenHint, t.IsActive, t.UpdatedAt);
@@ -461,9 +467,10 @@ public sealed class SmsService : ISmsService
     /// <summary>مقدارِ هر جای‌نگهدار برایِ ارسالِ الگویی. همه به ۲۵ نویسه بریده می‌شوند.</summary>
     private static string? ValueOf(string placeholder, SmsContext c) => placeholder switch
     {
-        SmsTemplateCatalog.Tokens.Name => Clip(c.Name),
+        // token/token2/token3 do not allow spaces: use the first name part.
+        SmsTemplateCatalog.Tokens.Name => Clip(c.Name?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "مشتری"),
         SmsTemplateCatalog.Tokens.Reference => Clip(c.Reference),
-        SmsTemplateCatalog.Tokens.Amount => Clip(c.Amount?.ToString("N0")),
+        SmsTemplateCatalog.Tokens.Amount => Clip(c.Amount?.ToString("0", System.Globalization.CultureInfo.InvariantCulture)),
         SmsTemplateCatalog.Tokens.Phone => Clip(c.Phone),
         SmsTemplateCatalog.Tokens.Topic => Clip(c.Topic),
         SmsTemplateCatalog.Tokens.Store => Clip(c.StoreName),

@@ -36,6 +36,8 @@
     {
         <div class="stack-4" style="margin-top:var(--sp-4)">
             <Switch @bind-Value="editEnabled" Text="ارسالِ پیامک فعال باشد" />
+            <Switch @bind-Value="editSdkEnabled" Text="ارسال با SDK کاوه‌نگار" />
+            <p class="tiny muted" style="margin:0">SDK در این نسخه پیاده‌سازی نشده است؛ برای ارسال از API، این گزینه را خاموش نگه دارید.</p>
 
             <div class="grid-2" style="gap:var(--sp-4)">
                 <label class="field">
@@ -186,6 +188,7 @@
     private string? error;
     private string apiKeyInput = "";
     private bool editEnabled;
+    private bool editSdkEnabled;
     private string editAdminNumber = "";
     private string editSenderNumber = "";
     private string testPhone = "";
@@ -202,6 +205,7 @@
         {
             settings = await Api.GetSmsSettingsAsync();
             editEnabled = settings.Enabled;
+            editSdkEnabled = settings.SdkSendEnabled;
             editAdminNumber = settings.AdminNumber;
             editSenderNumber = settings.SenderNumber;
             templates.Clear();
@@ -244,15 +248,16 @@
         {
             settings = await Api.SaveSmsSettingsAsync(new SmsSettingsDto(
                 editEnabled, settings.Provider, settings.HasApiKey,
-                apiKeyInput, editSenderNumber, editAdminNumber, settings.UpdatedAt));
+                apiKeyInput, editSenderNumber, editAdminNumber, settings.UpdatedAt, editSdkEnabled));
 
             apiKeyInput = "";
             editEnabled = settings.Enabled;
+            editSdkEnabled = settings.SdkSendEnabled;
             editAdminNumber = settings.AdminNumber;
             editSenderNumber = settings.SenderNumber;
 
             Toast.Push("تنظیماتِ پیامک ذخیره شد",
-                settings.Enabled ? "از این پس پیامک‌ها فرستاده می‌شوند." : "پیامک همچنان خاموش است.",
+                settings.SdkSendEnabled ? "SDK پشتیبانی نمی‌شود؛ برای ارسال این گزینه را خاموش کنید." : settings.Enabled ? "تنظیمات ارسال فعال است؛ اتصال کاوه‌نگار را آزمایش کنید." : "پیامک همچنان خاموش است.",
                 ToastTone.Ok);
         }
         catch (Exception ex)

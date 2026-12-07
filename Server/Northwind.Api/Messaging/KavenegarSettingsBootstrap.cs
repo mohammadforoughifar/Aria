@@ -30,6 +30,11 @@ public static class KavenegarSettingsBootstrap
             settings.SmsApiKey = key;
             changed = true;
         }
+        if (settings.SmsSdkSendEnabled is null)
+        {
+            settings.SmsSdkSendEnabled = configuration.GetValue("KavenegarSms:SdkSendEnabled", false);
+            changed = true;
+        }
         if (changed) await db.SaveChangesAsync(ct);
     }
 }

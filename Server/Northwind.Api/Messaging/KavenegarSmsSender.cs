@@ -39,10 +39,9 @@ public sealed class KavenegarSmsSender : ISmsSender
 
     public async Task<SmsSendResult> SendAsync(SmsSendRequest request, CancellationToken ct = default)
     {
-        if (_configuration.GetValue<bool>("KavenegarSms:SdkSendEnabled"))
-            return SmsSendResult.Fail("ارسال با SDK در این پروژه پیاده‌سازی نشده است؛ SdkSendEnabled را false بگذارید.");
-
         var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
+        if (settings?.SmsSdkSendEnabled == true)
+            return SmsSendResult.Fail("ارسال با SDK در این پروژه پیاده‌سازی نشده است؛ SdkSendEnabled را در تنظیمات دیتابیس false بگذارید.");
         var apiKey = settings?.SmsApiKey?.Trim();
         if (string.IsNullOrWhiteSpace(apiKey))
             return SmsSendResult.Skip("کلیدِ API کاوه‌نگار ثبت نشده است.");
@@ -57,7 +56,7 @@ public sealed class KavenegarSmsSender : ISmsSender
 
         var url = string.IsNullOrWhiteSpace(request.PatternCode)
             ? KavenegarProtocol.PlainUrl(baseUrl, apiKey, receptor,
-                settings?.SmsSenderNumber?.Trim() ?? _configuration["Sms:SenderNumber"],
+                settings?.SmsSenderNumber?.Trim(),
                 request.Message)
             : KavenegarProtocol.PatternUrl(baseUrl, apiKey, receptor, request.PatternCode!, request.Tokens);
 

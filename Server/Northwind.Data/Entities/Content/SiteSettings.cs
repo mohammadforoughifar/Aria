@@ -95,6 +95,9 @@ public class SiteSettings
     /// <summary>شمارهٔ خطِ فرستنده (برایِ ارسالِ متنی؛ در ارسالِ الگویی لازم نیست).</summary>
     public string? SmsSenderNumber { get; set; }
 
+    /// <summary>مسیر SDK؛ null فقط برای مقداردهی اولیه از پیکربندی است.</summary>
+    public bool? SmsSdkSendEnabled { get; set; }
+
     /// <summary>موبایلِ مدیر/پشتیبان برایِ خبرِ سفارش و درخواست‌ها.</summary>
     public string? SmsAdminNumber { get; set; }
 

@@ -45,7 +45,8 @@ public sealed record SmsSettingsViewModel(
     string ApiKeyMasked,
     string SenderNumber,
     string AdminNumber,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    bool SdkSendEnabled);
 
 public sealed class SmsSettingsInput
 {
@@ -56,6 +57,9 @@ public sealed class SmsSettingsInput
     [MaxLength(20)] public string? SenderNumber { get; set; }
 
     [MaxLength(20)] public string? AdminNumber { get; set; }
+
+    // null preserves the existing setting for older clients.
+    public bool? SdkSendEnabled { get; set; }
 }
 
 public sealed record SmsTemplateViewModel(

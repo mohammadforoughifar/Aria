@@ -1582,13 +1582,13 @@ namespace Northwind.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
-                    b.Property<string>("SiteRules")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("SiteName")
                         .IsRequired()
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("SiteRules")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SmsAdminNumber")
                         .HasMaxLength(20)
@@ -1605,6 +1605,9 @@ namespace Northwind.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<bool?>("SmsSdkSendEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<string>("SmsSenderNumber")
                         .HasMaxLength(20)

@@ -1289,7 +1289,8 @@ public sealed class StoreApiRouter : IStoreApi
             // کلیدِ خالی/ماسک‌شده یعنی «دست نزن» — سرور همان را نگه می‌دارد.
             apiKey = settings.ApiKeyMasked.Contains('•') ? null : settings.ApiKeyMasked,
             senderNumber = settings.SenderNumber,
-            adminNumber = settings.AdminNumber
+            adminNumber = settings.AdminNumber,
+            sdkSendEnabled = settings.SdkSendEnabled
         });
 
         return ToSmsSettings(saved);
@@ -1430,7 +1431,7 @@ public sealed class StoreApiRouter : IStoreApi
     private static SmsSettingsDto ToSmsSettings(V1SmsSettings? s) => s is null
         ? new SmsSettingsDto(false, "kavenegar", false, "", "", "", null)
         : new SmsSettingsDto(s.Enabled, s.Provider, s.HasApiKey, s.ApiKeyMasked,
-            s.SenderNumber, s.AdminNumber, s.UpdatedAt);
+            s.SenderNumber, s.AdminNumber, s.UpdatedAt, s.SdkSendEnabled);
 
     private static SmsTemplateDto ToSmsTemplate(V1SmsTemplate t) => new(
         t.Id.ToString(), t.Key, t.Title, t.Audience, t.PatternCode,

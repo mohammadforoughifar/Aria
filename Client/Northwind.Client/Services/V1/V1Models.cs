@@ -392,7 +392,7 @@ public sealed record V1TrainingSummary(
 
 public sealed record V1SmsSettings(
     bool Enabled, string Provider, bool HasApiKey, string ApiKeyMasked,
-    string SenderNumber, string AdminNumber, DateTime? UpdatedAt);
+    string SenderNumber, string AdminNumber, DateTime? UpdatedAt, bool SdkSendEnabled = false);
 
 public sealed record V1SmsTemplate(
     Guid Id, string Key, string Title, string Audience, string PatternCode,

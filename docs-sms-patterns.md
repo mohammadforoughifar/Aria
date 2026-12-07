@@ -130,7 +130,9 @@
 
 ## در کد کجا نشسته‌اند
 
-همین شش متن در `Server/Northwind.Core/Services/Messaging/SmsTemplateCatalog.cs` هستند
+متن‌ها و ترتیب متغیرها در `Server/Northwind.Core/Services/Messaging/SmsTemplateCatalog.cs` و نام چهار الگوی تأییدشده در بخش `KavenegarSms` فایل appsettings هستند
 (`Brand` + `PatternNames` + `All`)، و ترتیبِ پارامترهایِ هر الگو در همان تعریف با
 `TokenOrder`. هنگامِ راه‌اندازی، `SmsTemplatesSeeder` متن و نام را در پایگاه‌داده هم‌گام
 می‌کند؛ پنل فقط «فعال/غیرفعال» و «ارسالِ آزمایشی» دارد.
+
+**نکته توکن:** در token، token2 و token3 فاصله مجاز نیست؛ برای نام‌های چندبخشی، بخش اول نام ارسال می‌شود و مبلغ بدون جداکننده فرستاده می‌شود.

@@ -1327,6 +1327,7 @@ public sealed class MockStoreApi : IStoreApi
 
     /* -------------------------------- پیامک -------------------------------- */
     private bool _smsEnabled;
+    private bool _smsSdkSendEnabled;
     private string _smsApiKeyMasked = "";
     private string _smsSender = "";
     private string _smsAdmin = "";
@@ -1343,11 +1344,12 @@ public sealed class MockStoreApi : IStoreApi
 
     public Task<SmsSettingsDto> GetSmsSettingsAsync()
         => Task.FromResult(new SmsSettingsDto(_smsEnabled, "kavenegar", _smsApiKeyMasked.Length > 0,
-            _smsApiKeyMasked, _smsSender, _smsAdmin, DateTime.UtcNow));
+            _smsApiKeyMasked, _smsSender, _smsAdmin, DateTime.UtcNow, _smsSdkSendEnabled));
 
     public Task<SmsSettingsDto> SaveSmsSettingsAsync(SmsSettingsDto settings)
     {
         _smsEnabled = settings.Enabled;
+        _smsSdkSendEnabled = settings.SdkSendEnabled;
         if (!settings.ApiKeyMasked.Contains('•')) _smsApiKeyMasked = settings.ApiKeyMasked.Length == 0 ? "" : "••••" + settings.ApiKeyMasked[^Math.Min(4, settings.ApiKeyMasked.Length)..];
         _smsSender = settings.SenderNumber;
         _smsAdmin = settings.AdminNumber;

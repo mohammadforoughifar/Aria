@@ -700,6 +700,9 @@ public sealed class OrderService : IOrderService
             await tx.CommitAsync(ct);
 
             await _db.Entry(order).Reference(o => o.User).LoadAsync(ct);
+            // The order is already committed; SMS failures must not undo it.
+            await _sms.NotifyOrderPlacedAsync(buyer.Id, buyer.Phone, buyer.FullName,
+                order.OrderNumber, order.TotalToman, ct);
             return order.ToViewModel();
         }
         catch

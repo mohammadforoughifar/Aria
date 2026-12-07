@@ -682,7 +682,7 @@ public sealed class ManualOrderLineDto
 /// <summary>تنظیماتِ پیامک؛ کلیدِ API فقط ماسک‌شده می‌آید (متنِ کامل هرگز به مرورگر نمی‌رود).</summary>
 public sealed record SmsSettingsDto(
     bool Enabled, string Provider, bool HasApiKey, string ApiKeyMasked,
-    string SenderNumber, string AdminNumber, DateTime? UpdatedAt);
+    string SenderNumber, string AdminNumber, DateTime? UpdatedAt, bool SdkSendEnabled = false);
 
 /// <summary>یک الگویِ پیامک — متن و «کدِ الگو» را مدیر از پنل ست می‌کند.</summary>
 public sealed record SmsTemplateDto(
