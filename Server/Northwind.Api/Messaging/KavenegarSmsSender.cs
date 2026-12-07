@@ -39,6 +39,9 @@ public sealed class KavenegarSmsSender : ISmsSender
 
     public async Task<SmsSendResult> SendAsync(SmsSendRequest request, CancellationToken ct = default)
     {
+        if (_configuration.GetValue<bool>("KavenegarSms:SdkSendEnabled"))
+            return SmsSendResult.Fail("ارسال با SDK در این پروژه پیاده‌سازی نشده است؛ SdkSendEnabled را false بگذارید.");
+
         var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
         var apiKey = settings?.SmsApiKey?.Trim();
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -75,7 +78,8 @@ public sealed class KavenegarSmsSender : ISmsSender
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "ارتباط با کاوه‌نگار برقرار نشد.");
+            // HttpClient exceptions may contain the URL, including the API key.
+            _logger.LogWarning("ارتباط با کاوه‌نگار برقرار نشد ({ErrorType}).", ex.GetType().Name);
             return SmsSendResult.Fail("ارتباط با سرویس‌دهندهٔ پیامک برقرار نشد.");
         }
     }

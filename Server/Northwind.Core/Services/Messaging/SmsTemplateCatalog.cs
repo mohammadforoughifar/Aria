@@ -111,11 +111,11 @@ public static class SmsTemplateCatalog
     /// </summary>
     public static class PatternNames
     {
-        public const string OrderCustomer = "order-created";
-        public const string OrderAdmin = "order-admin";
-        public const string ConsultCustomer = "consult-received";
+        public const string OrderCustomer = "Order-Created";
+        public const string OrderAdmin = "Admin-received";
+        public const string ConsultCustomer = "Consult-Received";
         public const string ConsultAdmin = "consult-admin";
-        public const string DemoCustomer = "demo-received";
+        public const string DemoCustomer = "Demo-Received";
         public const string DemoAdmin = "demo-admin";
         public const string TrainingCustomer = "training-received";
         public const string TrainingAdmin = "training-admin";
@@ -128,7 +128,7 @@ public static class SmsTemplateCatalog
             "ثبتِ سفارش — پیامکِ مشتری",
             "customer",
             PatternNames.OrderCustomer,
-            "%token% عزیز، سفارش %token2% ثبت شد. " + Brand,
+            "%token% عزیز، سفارش %token2% ثبت شد.\n" + Brand,
             new[] { Tokens.Name, Tokens.Reference },
             1),
 
@@ -137,7 +137,7 @@ public static class SmsTemplateCatalog
             "ثبتِ سفارش — پیامکِ مدیر",
             "admin",
             PatternNames.OrderAdmin,
-            "سفارش تازه %token% از %token2% به مبلغ %token3% تومان. " + Brand,
+            "سفارش تازه %token% از %token2% به مبلغ %token3% تومان.\n" + Brand,
             new[] { Tokens.Reference, Tokens.Name, Tokens.Amount },
             2),
 
@@ -146,7 +146,7 @@ public static class SmsTemplateCatalog
             "درخواستِ مشاوره — پیامکِ مشتری",
             "customer",
             PatternNames.ConsultCustomer,
-            "%token% عزیز، درخواست مشاوره شما ثبت شد. " + Brand,
+            "%token% عزیز، درخواست مشاوره شما ثبت شد.\n" + Brand,
             new[] { Tokens.Name },
             3),
 
@@ -164,7 +164,7 @@ public static class SmsTemplateCatalog
             "درخواستِ دمو — پیامکِ مشتری",
             "customer",
             PatternNames.DemoCustomer,
-            "%token% عزیز، درخواست دمو شما ثبت شد. " + Brand,
+            "%token% عزیز، درخواست دمو شما ثبت شد.\n" + Brand,
             new[] { Tokens.Name },
             5),
 

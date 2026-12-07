@@ -284,6 +284,9 @@ using (var scope = app.Services.CreateScope())
     if (dbOptions.SeedDemoData)
         await DemoSeeder.SeedAsync(apiDb, hasher, app.Logger);
 
+    // مقادیر اولیه فقط برای فیلدهای خالی؛ تنظیمات ذخیره‌شده مدیر بازنویسی نمی‌شود.
+    await Northwind.Api.Messaging.KavenegarSettingsBootstrap.EnsureAsync(apiDb, app.Configuration);
+
     /* الگوهایِ پیامک (دورِ ۴۱) — برایِ پایگاه‌دادهٔ موجود هم ساخته می‌شوند. */
     await Northwind.Core.Services.Messaging.SmsTemplatesSeeder.EnsureAsync(apiDb);
 

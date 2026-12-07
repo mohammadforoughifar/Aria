@@ -90,9 +90,9 @@ public static class DependencyInjection
            پاسخِ کاربر را معطل کند. */
         services.AddHttpClient<ISmsSender, Messaging.KavenegarSmsSender>(c =>
         {
-            c.Timeout = TimeSpan.FromSeconds(12);
+            c.Timeout = TimeSpan.FromSeconds(Math.Clamp(configuration.GetValue("KavenegarSms:TimeoutSeconds", 20), 1, 120));
             c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
-        });
+        }).RemoveAllLoggers(); // کاوه‌نگار کلید API را در مسیر URL می‌گیرد؛ URL نباید لاگ شود.
 
         /* چت‌بات — کلاینتِ سرویسِ هوش مصنوعیِ سازگار با OpenAI؛ مهلتِ کوتاه‌تر،
            چون پاسخِ چت نباید بیش از این منتظر بماند و در timeout به دانشِ

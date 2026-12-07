@@ -33,7 +33,9 @@ public static class SmsTemplatesSeeder
                     PatternCode = def.PatternName,
                     Body = def.Body,
                     TokenHint = def.TokenHint,
-                    IsActive = true,
+                    // Only the four patterns supplied as approved are enabled for new installations.
+                    IsActive = def.Key is SmsTemplateCatalog.OrderCustomer or SmsTemplateCatalog.OrderAdmin
+                        or SmsTemplateCatalog.ConsultCustomer or SmsTemplateCatalog.DemoCustomer,
                     SortOrder = def.SortOrder
                 });
 

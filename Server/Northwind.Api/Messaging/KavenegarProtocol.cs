@@ -90,9 +90,6 @@ public static class KavenegarProtocol
 
             if (status == 200) return SmsSendResult.Ok(messageId);
 
-            // پاسخِ بی‌ساختار ولی ۲۰۰ — سرویس‌دهنده پذیرفته است.
-            if (status == 0 && httpStatus == HttpStatusCode.OK) return SmsSendResult.Ok(messageId);
-
             return SmsSendResult.Fail(string.IsNullOrWhiteSpace(message)
                 ? $"سرویس‌دهندهٔ پیامک خطا داد (کدِ {(status == 0 ? (int)httpStatus : status)})."
                 : $"سرویس‌دهندهٔ پیامک: {message}");
