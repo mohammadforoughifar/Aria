@@ -89,10 +89,6 @@
                                     <input class="input" @bind="company" />
                                 </label>
                                 <label class="field">
-                                    <span class="field__label">کشور <span class="field__req">*</span></span>
-                                    <input class="input @(Invalid("country") ? "is-invalid" : "")" @bind="country" />
-                                </label>
-                                <label class="field">
                                     <span class="field__label">شناسهٔ مالیاتی (اختیاری)</span>
                                     <input class="input input--ltr" @bind="vatId" />
                                 </label>
@@ -193,7 +189,6 @@
                         <div class="kv" style="margin-bottom:var(--sp-4)">
                             <div class="kv__item"><span class="kv__k">صورتحساب به نام</span><span class="kv__v">@name</span></div>
                             <div class="kv__item"><span class="kv__k">ایمیل</span><span class="kv__v" style="direction:ltr;text-align:right">@email</span></div>
-                            <div class="kv__item"><span class="kv__k">کشور</span><span class="kv__v">@country</span></div>
                             <div class="kv__item"><span class="kv__k">روش پرداخت</span><span class="kv__v">@MethodLabel(method)</span></div>
                             <div class="kv__item">
                                 <span class="kv__k">نوعِ خریدار</span>
@@ -344,7 +339,7 @@
     private string name = "";
     private string email = "";
     private string company = "";
-    private string country = "";
+    private string? country;
     private string vatId = "";
     private string notes = "";
     private AccountType accountType = AccountType.Individual;
@@ -372,7 +367,7 @@
             name = u.FullName;
             email = u.Email;
             company = u.Company ?? "";
-            country = u.Country ?? "";
+            country = u.Country;
         }
     }
 
@@ -390,7 +385,6 @@
     {
         "name" => name,
         "email" => email,
-        "country" => country,
         "companyName" => accountType == AccountType.Organization ? companyName : "—",
         _ => ""
     }) || (touched && field == "email" && !email.Contains('@'));
@@ -400,9 +394,9 @@
         touched = true;
         if (current == 1)
         {
-            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(country) || !email.Contains('@'))
+            if (string.IsNullOrWhiteSpace(name) || !email.Contains('@'))
             {
-                Toast.Push("اطلاعات ناقص است", "نام، ایمیل معتبر و کشور را وارد کنید.", ToastTone.Warn);
+                Toast.Push("اطلاعات ناقص است", "نام و ایمیل معتبر را وارد کنید.", ToastTone.Warn);
                 return;
             }
             if (accountType == AccountType.Organization && string.IsNullOrWhiteSpace(companyName))

@@ -24,7 +24,7 @@ public sealed record ProductQuery
 public sealed record CheckoutInput(
     string SessionKey, string? DiscountCode, string PaymentMethod,
     string? CardName, string? CardNumber,
-    string BillingName, string? BillingCompany, string BillingEmail, string BillingCountry,
+    string BillingName, string? BillingCompany, string BillingEmail, string? BillingCountry,
     string? VatId, string? Notes,
     // فاکتورِ رسمی: خریدِ حقوقی یا حقیقی. پیش‌فرض همان رفتارِ قبلی است.
     Northwind.Client.Contracts.AccountType AccountType = Northwind.Client.Contracts.AccountType.Individual,

@@ -456,7 +456,7 @@ public sealed record PlanDetailDto(
 public sealed record CheckoutDto(
     string SessionKey, string? DiscountCode, string PaymentMethod,
     string? CardName, string? CardNumber,
-    string BillingName, string? BillingCompany, string BillingEmail, string BillingCountry,
+    string BillingName, string? BillingCompany, string BillingEmail, string? BillingCountry,
     string? VatId, string? Notes,
     AccountType AccountType, string? EconomicCode, string? NationalId, string? CompanyName);
 
