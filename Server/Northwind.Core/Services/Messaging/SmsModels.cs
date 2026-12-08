@@ -84,7 +84,7 @@ public sealed class SmsTestInput
     [MaxLength(20)]
     public string Phone { get; set; } = "";
 
-    /// <summary>کلیدِ الگویی که با آن آزمایش شود؛ تهی = ارسالِ متنیِ ساده.</summary>
+    /// <summary>کلید الگوی فعال؛ تهی یعنی الگوی پیش‌فرض ثبت سفارش مشتری.</summary>
     [MaxLength(48)] public string? TemplateKey { get; set; }
 }
 

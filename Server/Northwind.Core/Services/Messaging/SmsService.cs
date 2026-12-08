@@ -211,8 +211,12 @@ public sealed class SmsService : ISmsService
         if (receptor is null)
             return new(false, true, "شمارهٔ موبایل معتبر نیست (نمونه: ۰۹۱۲۱۲۳۴۵۶۷).", null);
 
+        var templateKey = string.IsNullOrWhiteSpace(input.TemplateKey)
+            ? SmsTemplateCatalog.OrderCustomer : input.TemplateKey.Trim();
         var template = await _db.SmsTemplates.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Key == input.TemplateKey, ct);
+            .FirstOrDefaultAsync(t => t.Key == templateKey, ct);
+        if (template is null || !template.IsActive || string.IsNullOrWhiteSpace(template.PatternCode))
+            return new(false, true, "الگوی فعال و معتبر برای آزمایش انتخاب کنید.", null);
 
         var context = new SmsContext(
             Name: "کاربرِ آزمایشی",
@@ -222,23 +226,22 @@ public sealed class SmsService : ISmsService
             Topic: "آزمایشِ سامانه",
             StoreName: settings.SiteName);
 
-        var body = Render(template?.Body ?? "پیامکِ آزمایشیِ {فروشگاه} — {نام}، {شماره}، {مبلغ} تومان",
-            context, template?.Key);
+        var body = Render(template.Body, context, template.Key);
 
         var result = await SafeSendAsync(new SmsSendRequest(
             receptor,
-            string.IsNullOrWhiteSpace(template?.PatternCode) ? null : template!.PatternCode!.Trim(),
+            template.PatternCode.Trim(),
             body,
-            BuildTokens(template?.Key ?? "test", context),
+            BuildTokens(template.Key, context),
             settings.SmsSenderNumber), ct);
 
-        await LogAsync(receptor, input.TemplateKey ?? "test", template?.PatternCode, body,
+        await LogAsync(receptor, template.Key, template.PatternCode, body,
             settings, result, null, "test", ct);
 
         return new SmsTestResultViewModel(
             result.Success,
             result.Skipped,
-            result.Success ? "پیامکِ آزمایشی فرستاده شد." : (result.Error ?? "ارسال ناموفق بود."),
+            result.Success ? "درخواست پیامک آزمایشی توسط کاوه‌نگار پذیرفته شد؛ تحویل را در گوشی یا پنل بررسی کنید." : (result.Error ?? "ارسال ناموفق بود."),
             result.MessageId);
     }
 

@@ -67,11 +67,19 @@
                 </label>
 
                 <div class="field">
-                    <span class="field__label">ارسالِ آزمایشی</span>
+                    <span class="field__label">ارسالِ آزمایشی الگویی</span>
+                    <select class="input" aria-label="انتخاب الگوی پیامک آزمایشی" @bind="testTemplateKey">
+                        <option value="">انتخاب الگوی فعال</option>
+                        @foreach (var template in templates.Where(t => t.IsActive && !string.IsNullOrWhiteSpace(t.PatternCode)))
+                        {
+                            <option value="@template.Key">@template.Title (@template.PatternCode)</option>
+                        }
+                    </select>
+                    <span class="field__hint">با داده‌های نمونه و الگوی انتخاب‌شده ارسال می‌شود و ممکن است هزینه داشته باشد.</span>
                     <div class="row-2" style="gap:var(--sp-2)">
                         <input class="input input--ltr" style="text-align:left" placeholder="09121234567"
                                @bind="testPhone" />
-                        <button class="btn btn--secondary btn--sm" @onclick="SendTestAsync" disabled="@testing">
+                        <button class="btn btn--secondary btn--sm" @onclick="SendTestAsync" disabled="@(testing || string.IsNullOrWhiteSpace(testTemplateKey))">
                             @if (testing) { <span class="btn__spinner"></span> } else { <Icon Name="message" Size="15" /> }
                             آزمایش
                         </button>
@@ -192,6 +200,7 @@
     private string editAdminNumber = "";
     private string editSenderNumber = "";
     private string testPhone = "";
+    private string testTemplateKey = "";
     private string? testResult;
     private string savingKey = "";
 
@@ -210,6 +219,9 @@
             editSenderNumber = settings.SenderNumber;
             templates.Clear();
             templates.AddRange(await Api.GetSmsTemplatesAsync());
+            if (!templates.Any(t => t.Key == testTemplateKey && t.IsActive && !string.IsNullOrWhiteSpace(t.PatternCode)))
+                testTemplateKey = templates.FirstOrDefault(t => t.Key == "order-customer" && t.IsActive && !string.IsNullOrWhiteSpace(t.PatternCode))?.Key
+                    ?? templates.FirstOrDefault(t => t.IsActive && !string.IsNullOrWhiteSpace(t.PatternCode))?.Key ?? "";
             await LoadLogsAsync();
         }
         catch (Exception ex)
@@ -276,7 +288,7 @@
         testResult = null;
         try
         {
-            var result = await Api.SendTestSmsAsync(testPhone);
+            var result = await Api.SendTestSmsAsync(testPhone, testTemplateKey);
             testResult = result.Message;
             Toast.Push(result.Success ? "پیامکِ آزمایشی" : "ارسالِ آزمایشی ناموفق",
                 result.Message, result.Success ? ToastTone.Ok : result.Skipped ? ToastTone.Warn : ToastTone.Bad);
@@ -318,6 +330,10 @@
             var saved = await Api.SaveSmsTemplateAsync(t);
             var index = templates.FindIndex(x => x.Key == t.Key);
             if (index >= 0) templates[index] = saved;
+            if (testTemplateKey == saved.Key && !saved.IsActive)
+                testTemplateKey = templates.FirstOrDefault(x => x.IsActive && !string.IsNullOrWhiteSpace(x.PatternCode))?.Key ?? "";
+            else if (string.IsNullOrWhiteSpace(testTemplateKey) && saved.IsActive && !string.IsNullOrWhiteSpace(saved.PatternCode))
+                testTemplateKey = saved.Key;
             Toast.Push("الگو ذخیره شد", saved.Title, ToastTone.Ok);
         }
         catch (Exception ex)

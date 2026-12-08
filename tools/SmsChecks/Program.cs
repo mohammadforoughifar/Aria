@@ -39,6 +39,14 @@ Check(recorder.Requests[0].PatternCode=="Order-Created" && recorder.Requests[0].
 Check(recorder.Requests[1].PatternCode=="Admin-received" && recorder.Requests[1].Tokens.SequenceEqual(new[]{"A-123","علی","1234567"}), "admin tokens");
 Check(recorder.Requests[2].PatternCode=="Consult-Received" && recorder.Requests[3].PatternCode=="Demo-Received", "consult/demo");
 Check((await db.SmsLogs.CountAsync())==4, "send logs");
+var before = recorder.Requests.Count;
+var defaultTest = await service.SendTestAsync(new SmsTestInput {Phone="09120000001"});
+Check(defaultTest.Success && recorder.Requests[^1].PatternCode == "Order-Created" && recorder.Requests[^1].Tokens.SequenceEqual(new[]{"کاربرِ", "TEST-1001"}), "default test uses approved pattern");
+var adminTest = await service.SendTestAsync(new SmsTestInput {Phone="09120000001", TemplateKey=SmsTemplateCatalog.OrderAdmin});
+Check(adminTest.Success && recorder.Requests[^1].PatternCode == "Admin-received" && recorder.Requests[^1].Tokens.SequenceEqual(new[]{"TEST-1001", "کاربرِ", "1250000"}), "selected pattern test tokens");
+var invalidTest = await service.SendTestAsync(new SmsTestInput {Phone="09120000001", TemplateKey="nonexistent"});
+var disabledTest = await service.SendTestAsync(new SmsTestInput {Phone="09120000001", TemplateKey=SmsTemplateCatalog.ConsultAdmin});
+Check(invalidTest.Skipped && disabledTest.Skipped && recorder.Requests.Count == before + 2, "invalid or disabled test must not fall back to plain SMS");
 var fake = new FakeHandler();
 var sender = new KavenegarSmsSender(new HttpClient(fake), db, NullLogger<KavenegarSmsSender>.Instance, config);
 var result = await sender.SendAsync(recorder.Requests[1]);
