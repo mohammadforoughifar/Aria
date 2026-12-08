@@ -133,6 +133,7 @@ public sealed class CheckoutInput
     [MaxLength(256)]
     public string BillingEmail { get; set; } = "";
 
+    [MaxLength(32)] public string? BillingMobile { get; set; }
     [MaxLength(80)] public string? BillingCountry { get; set; }
 
     /// <summary>شناسهٔ مالیاتی/اقتصادی برایِ فاکتورِ رسمی.</summary>

@@ -98,6 +98,12 @@ public sealed class OrderService : IOrderService
     public async Task<CheckoutResultViewModel> CheckoutAsync(CheckoutInput input, Guid? userId, CancellationToken ct = default)
     {
         var user = await ResolveBuyerAsync(input, userId, ct);
+        // For older signed-in clients only, use their profile when no mobile was supplied.
+        // A guest must provide their own number, not inherit another account's phone via email.
+        var mobile = SmsPhone.Normalize(input.BillingMobile)
+            ?? (string.IsNullOrWhiteSpace(input.BillingMobile) && userId is { } id && id != Guid.Empty
+                ? SmsPhone.Normalize(user.Phone) : null)
+            ?? throw new BadRequestException("شماره موبایل معتبر برای دریافت پیامک سفارش لازم است.", "invalid_mobile");
 
         if (user.Locked)
             throw new ForbiddenException("حسابِ شما قفل است.");
@@ -319,8 +325,8 @@ public sealed class OrderService : IOrderService
                فروش اثری ندارد (NotifyOrderPlacedAsync خودش همه را می‌گیرد). */
             await _sms.NotifyOrderPlacedAsync(
                 buyerId,
-                await MobileOfAsync(buyerId, ct),
-                order.User?.FullName,
+                mobile,
+                input.BillingName,
                 order.OrderNumber,
                 total,
                 ct);
@@ -334,10 +340,6 @@ public sealed class OrderService : IOrderService
             throw;
         }
     }
-
-    /// <summary>موبایلِ خریدار برایِ پیامکِ تأیید (اگر در پروفایل ثبت شده باشد).</summary>
-    private Task<string?> MobileOfAsync(Guid userId, CancellationToken ct) =>
-        _db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Phone).FirstOrDefaultAsync(ct);
 
     public async Task<PagedViewModel<OrderViewModel>> ListMineAsync(Guid userId, ListQuery query,
         OrderStatus? status = null, CancellationToken ct = default)

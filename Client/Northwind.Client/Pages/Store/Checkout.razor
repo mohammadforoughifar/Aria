@@ -85,6 +85,10 @@
                                     <input class="input input--ltr @(Invalid("email") ? "is-invalid" : "")" @bind="email" placeholder="name@company.com" />
                                 </label>
                                 <label class="field">
+                                    <span class="field__label">شماره موبایل برای پیامک سفارش <span class="field__req">*</span></span>
+                                    <input type="tel" autocomplete="tel" class="input input--ltr @(Invalid("mobile") ? "is-invalid" : "")" @bind="mobile" placeholder="09121234567" />
+                                </label>
+                                <label class="field">
                                     <span class="field__label">شرکت</span>
                                     <input class="input" @bind="company" />
                                 </label>
@@ -188,6 +192,7 @@
 
                         <div class="kv" style="margin-bottom:var(--sp-4)">
                             <div class="kv__item"><span class="kv__k">صورتحساب به نام</span><span class="kv__v">@name</span></div>
+                            <div class="kv__item"><span class="kv__k">موبایل دریافت پیامک</span><span class="kv__v" dir="ltr">@mobile</span></div>
                             <div class="kv__item"><span class="kv__k">ایمیل</span><span class="kv__v" style="direction:ltr;text-align:right">@email</span></div>
                             <div class="kv__item"><span class="kv__k">روش پرداخت</span><span class="kv__v">@MethodLabel(method)</span></div>
                             <div class="kv__item">
@@ -338,6 +343,7 @@
 
     private string name = "";
     private string email = "";
+    private string mobile = "";
     private string company = "";
     private string? country;
     private string vatId = "";
@@ -366,6 +372,7 @@
         {
             name = u.FullName;
             email = u.Email;
+            mobile = u.Phone ?? "";
             company = u.Company ?? "";
             country = u.Country;
         }
@@ -385,9 +392,11 @@
     {
         "name" => name,
         "email" => email,
+        "mobile" => mobile,
         "companyName" => accountType == AccountType.Organization ? companyName : "—",
         _ => ""
-    }) || (touched && field == "email" && !email.Contains('@'));
+    }) || (touched && field == "email" && !email.Contains('@'))
+      || (touched && field == "mobile" && !Northwind.Client.Models.AuthInputNormalizer.IsValidIranMobile(mobile));
 
     private void Next()
     {
@@ -397,6 +406,11 @@
             if (string.IsNullOrWhiteSpace(name) || !email.Contains('@'))
             {
                 Toast.Push("اطلاعات ناقص است", "نام و ایمیل معتبر را وارد کنید.", ToastTone.Warn);
+                return;
+            }
+            if (!Northwind.Client.Models.AuthInputNormalizer.IsValidIranMobile(mobile))
+            {
+                Toast.Push("شماره موبایل لازم است", "شماره موبایل معتبر برای دریافت پیامک سفارش وارد کنید.", ToastTone.Warn);
                 return;
             }
             if (accountType == AccountType.Organization && string.IsNullOrWhiteSpace(companyName))
@@ -431,7 +445,8 @@
                 accountType,
                 string.IsNullOrWhiteSpace(economicCode) ? null : economicCode,
                 string.IsNullOrWhiteSpace(nationalId) ? null : nationalId,
-                string.IsNullOrWhiteSpace(companyName) ? null : companyName));
+                string.IsNullOrWhiteSpace(companyName) ? null : companyName,
+                Northwind.Client.Models.AuthInputNormalizer.NormalizeIranMobile(mobile)));
 
             await Cart.RefreshAsync();
             Toast.Push("پرداخت موفق بود", $"سفارش {placed.OrderNumber} ثبت شد.", ToastTone.Ok);

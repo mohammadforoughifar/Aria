@@ -455,6 +455,7 @@ public sealed class StoreApiRouter : IStoreApi
             billingName = input.BillingName,
             billingCompany = input.BillingCompany,
             billingEmail = input.BillingEmail,
+            billingMobile = input.BillingMobile,
             billingCountry = input.BillingCountry,
             vatId = input.VatId,
             notes = input.Notes,

@@ -28,7 +28,7 @@ public sealed record CheckoutInput(
     string? VatId, string? Notes,
     // فاکتورِ رسمی: خریدِ حقوقی یا حقیقی. پیش‌فرض همان رفتارِ قبلی است.
     Northwind.Client.Contracts.AccountType AccountType = Northwind.Client.Contracts.AccountType.Individual,
-    string? EconomicCode = null, string? NationalId = null, string? CompanyName = null);
+    string? EconomicCode = null, string? NationalId = null, string? CompanyName = null, string? BillingMobile = null);
 
 public interface IStoreApi
 {
