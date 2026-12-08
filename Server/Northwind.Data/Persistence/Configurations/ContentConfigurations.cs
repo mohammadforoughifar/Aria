@@ -144,6 +144,8 @@ public class DemoRequestConfiguration : IEntityTypeConfiguration<DemoRequest>
             .HasForeignKey(x => x.ProductId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+        b.HasIndex(x => new { x.UserId, x.CreatedAt }).HasDatabaseName("IX_DemoRequests_User_Date");
         b.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("IX_DemoRequests_Status_Date");
     }
 }

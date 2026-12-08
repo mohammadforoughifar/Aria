@@ -319,6 +319,10 @@
                             <input class="input input--ltr sys-input" style="text-align:left" @bind="form.Email" placeholder="name@company.com" />
                         </label>
                         <label class="field">
+                            <span class="field__label sys-form-label">شماره موبایل <span class="field__req">*</span></span>
+                            <input class="input input--ltr sys-input" type="tel" inputmode="tel" style="text-align:left" @bind="form.Phone" placeholder="0912..." />
+                        </label>
+                        <label class="field">
                             <span class="field__label sys-form-label">نامِ شرکت <span class="sys-form-opt">(اختیاری)</span></span>
                             <input class="input sys-input" @bind="form.Company" placeholder="نام شرکت یا کسب‌وکار" />
                         </label>
@@ -399,6 +403,7 @@
     {
         public string Name { get; set; } = "";
         public string Email { get; set; } = "";
+        public string? Phone { get; set; }
         public string? Company { get; set; }
         public string? Size { get; set; }
         public string? Message { get; set; }
@@ -446,6 +451,11 @@
             return;
         }
 
+        if (!Models.AuthInputNormalizer.IsValidIranMobile(form.Phone))
+        {
+            Toast.Push("شماره موبایل نامعتبر است", "برای دریافت پیامک، شماره موبایل معتبر وارد کنید.", ToastTone.Warn);
+            return;
+        }
         busy = true;
         try
         {
@@ -454,7 +464,7 @@
                 string.IsNullOrWhiteSpace(form.Company) ? null : form.Company.Trim(),
                 form.Size is "" or "انتخاب کنید" ? null : form.Size,
                 string.IsNullOrWhiteSpace(form.Message) ? "درخواستِ مشاوره از صفحهٔ سیستم‌های ابری" : form.Message.Trim(),
-                form.Topic ?? topics[0]);
+                form.Topic ?? topics[0], form.Phone);
             sent = true;
             form = new ConsultForm();
             Toast.Push("ثبت شد", "به‌زودی با شما تماس می‌گیریم.", ToastTone.Ok);

@@ -154,6 +154,7 @@ else if (tab == "demo")
                                         <span class="cell-user__meta">
                                             <span class="cell-user__name">@d.Name</span>
                                             <span class="tiny muted num--lat">@d.Email</span>
+                                            @if (!string.IsNullOrWhiteSpace(d.Phone)) { <span class="tiny muted num--lat">@d.Phone</span> }
                                         </span>
                                     </div>
                                 </td>

@@ -678,7 +678,7 @@ static bool IsKnownClientRoute(string? rawPath)
         "/cart", "/checkout", "/login", "/register", "/forgot-password",
         "/dashboard", "/dashboard/orders", "/dashboard/tickets", "/dashboard/installations",
         "/dashboard/notifications", "/dashboard/my-testimonials", "/dashboard/profile",
-        "/dashboard/downloads", "/dashboard/invoices", "/dashboard/training",
+        "/dashboard/downloads", "/dashboard/invoices", "/dashboard/training", "/dashboard/demo-requests",
         "/dashboard/admin", "/dashboard/admin/products", "/dashboard/admin/products/new",
         "/dashboard/admin/categories", "/dashboard/admin/customers", "/dashboard/admin/orders",
         "/dashboard/admin/discounts", "/dashboard/admin/campaigns", "/dashboard/admin/campaigns/report",

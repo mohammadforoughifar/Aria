@@ -39,6 +39,16 @@ Check(recorder.Requests[0].PatternCode=="Order-Created" && recorder.Requests[0].
 Check(recorder.Requests[1].PatternCode=="Admin-received" && recorder.Requests[1].Tokens.SequenceEqual(new[]{"A-123","علی","1234567"}), "admin tokens");
 Check(recorder.Requests[2].PatternCode=="Consult-Received" && recorder.Requests[3].PatternCode=="Demo-Received", "consult/demo");
 Check((await db.SmsLogs.CountAsync())==4, "send logs");
+var demoAdmin = await db.SmsTemplates.SingleAsync(x=>x.Key==SmsTemplateCatalog.DemoAdmin);
+var beforeDemo = recorder.Requests.Count;
+await service.NotifyDemoRequestAsync("09120000001", "سارا محمدی", "حسابداری");
+Check(recorder.Requests.Count == beforeDemo + 1 && recorder.Requests[^1].PatternCode == "Demo-Received", "disabled admin demo must not affect customer");
+demoAdmin.IsActive = true; await db.SaveChangesAsync();
+await service.NotifyDemoRequestAsync("09120000001", "سارا محمدی", "حسابداری");
+Check(recorder.Requests.Count == beforeDemo + 3 && recorder.Requests[^1].PatternCode == "demo-admin"
+    && recorder.Requests[^1].Receptor == "09120000002"
+    && recorder.Requests[^1].Tokens.SequenceEqual(new[]{"سارا", "09120000001", "حسابداری"}), "admin demo enabled and tokens");
+demoAdmin.IsActive = false; await db.SaveChangesAsync();
 var before = recorder.Requests.Count;
 var defaultTest = await service.SendTestAsync(new SmsTestInput {Phone="09120000001"});
 Check(defaultTest.Success && recorder.Requests[^1].PatternCode == "Order-Created" && recorder.Requests[^1].Tokens.SequenceEqual(new[]{"کاربرِ", "TEST-1001"}), "default test uses approved pattern");

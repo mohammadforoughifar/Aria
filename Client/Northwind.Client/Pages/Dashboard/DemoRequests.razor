@@ -1,0 +1,53 @@
+@page "/dashboard/demo-requests"
+@layout Components.Layout.DashboardLayout
+@inject Services.IStoreApi Api
+@inject Services.AuthState Auth
+
+<PageTitle>درخواست‌های دموی من — فروغ آریا پارسیان</PageTitle>
+<div class="page-head">
+    <div><h1 class="page-title">درخواست‌های دموی من</h1><p class="page-sub">درخواست‌هایی که هنگام ورود به حساب خود ثبت کرده‌اید.</p></div>
+    <a class="btn btn--primary btn--sm" href="/contact?mode=demo">درخواست دمو</a>
+</div>
+@if (loading)
+{
+    <Skeleton Kind="card" />
+}
+else if (error is not null)
+{
+    <DataErrorState Title="دریافت درخواست‌ها ناموفق بود" Message="@error" OnRetry="LoadAsync" />
+}
+else if (requests.Count == 0)
+{
+    <div class="card"><EmptyState Icon="monitor" Title="درخواستی ثبت نشده" Text="برای ثبت درخواست دمو از فرم سایت استفاده کنید." /></div>
+}
+else
+{
+    <div class="stack-4">
+        @foreach (var r in requests)
+        {
+            <article class="card card--pad">
+                <div class="between"><b>@(r.Topic ?? "درخواست دمو")</b><span class="badge badge--neutral">@StatusText(r.Status)</span></div>
+                <p class="small muted">ثبت: @Helpers.Fa.DateTime(r.CreatedAt)</p>
+                @if (!string.IsNullOrWhiteSpace(r.ProductName)) { <p class="small">محصول: @r.ProductName</p> }
+                @if (!string.IsNullOrWhiteSpace(r.Message)) { <p class="small">@r.Message</p> }
+            </article>
+        }
+    </div>
+}
+@code {
+    private bool loading = true;
+    private string? error;
+    private IReadOnlyList<DemoRequestDto> requests = Array.Empty<DemoRequestDto>();
+    protected override async Task OnInitializedAsync() { await Auth.Ready; await LoadAsync(); }
+    private async Task LoadAsync()
+    {
+        loading = true; error = null;
+        try { requests = await Api.GetMyDemoRequestsAsync(); }
+        catch (Exception ex) { error = ex.Message; }
+        finally { loading = false; }
+    }
+    private static string StatusText(DemoRequestStatus status) => status switch {
+        DemoRequestStatus.New => "جدید", DemoRequestStatus.Contacted => "تماس گرفته‌شده",
+        DemoRequestStatus.Qualified => "واجد شرایط", DemoRequestStatus.Closed => "بسته‌شده", _ => "نامشخص"
+    };
+}

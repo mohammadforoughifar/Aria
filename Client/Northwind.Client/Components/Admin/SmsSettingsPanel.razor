@@ -118,7 +118,7 @@
                                 @t.AudienceText
                             </span>
                         </div>
-                        <Switch Value="t.IsActive" ValueChanged="v => ToggleAsync(t, v)" Text="فعال" />
+                        <Switch Value="t.IsActive" ValueChanged="v => ToggleAsync(t, v)" Text="@(t.IsCustomer ? "ارسال به مشتری" : "ارسال به مدیر")" />
                     </div>
 
                     <div class="grid-2" style="gap:var(--sp-3)">

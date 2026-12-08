@@ -100,9 +100,10 @@
                     </label>
 
                     <label class="field ct-field">
-                        <span class="field__label ct-label">شمارهٔ تماس <span class="ct-opt">(اختیاری)</span></span>
+                        <span class="field__label ct-label">شمارهٔ تماس <span class="ct-opt">@(mode == "demo" ? "(موبایل الزامی است)" : "(اختیاری)")</span></span>
                         <input class="input ct-input input--ltr" style="text-align:left" type="tel" autocomplete="tel"
                                inputmode="tel" placeholder="۰۹۱۲…" @bind="phone" />
+                        @if (errorPhone is not null) { <span class="field__error">@errorPhone</span> }
                     </label>
                 </div>
 
@@ -396,7 +397,7 @@
     private string? _lastUri;
 
     // خطاهایِ هر فیلد، جداگانه تا کاربر بداند کدام را اصلاح کند.
-    private string? errorName, errorEmail, errorMessage, errorCity, formError;
+    private string? errorName, errorEmail, errorMessage, errorCity, errorPhone, formError;
 
     /// <summary>شهر/استان — فقط در حالتِ «درخواستِ نمایندگی» پرسیده می‌شود.</summary>
     private string city = "";
@@ -504,6 +505,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Auth.Ready;
         settings = await Api.GetSettingsAsync();
 
         if (Auth.User is { } u)
@@ -570,6 +572,7 @@
     private bool Validate()
     {
         ClearErrors();
+        errorPhone = null;
 
         if (name.Trim().Length < 3) errorName = "نام را کامل بنویسید (حداقل ۳ نویسه).";
 
@@ -579,10 +582,13 @@
         if (message.Trim().Length < MinMessage)
             errorMessage = $"توضیح را کمی کامل‌تر بنویسید (حداقل {Helpers.Fa.Num(MinMessage)} نویسه).";
 
+        if (mode == "demo" && !Models.AuthInputNormalizer.IsValidIranMobile(phone))
+            errorPhone = "برای دریافت پیامک، شماره موبایل معتبر وارد کنید.";
+
         if (mode == "agency" && city.Trim().Length < 2)
             errorCity = "شهر یا استانِ محلِ فعالیت را بنویسید.";
 
-        var ok = errorName is null && errorEmail is null && errorMessage is null && errorCity is null;
+        var ok = errorName is null && errorEmail is null && errorMessage is null && errorCity is null && errorPhone is null;
 
         if (!ok) formError = "چند مورد نیاز به اصلاح دارد؛ فیلدهایِ علامت‌خورده را ببینید.";
 
@@ -600,7 +606,7 @@
 
             if (mode == "demo")
                 await Api.SubmitDemoRequestAsync(null, name.Trim(), email.Trim(), Blank(company),
-                    sized, message.Trim(), topic);
+                    sized, message.Trim(), topic, Blank(phone));
             else if (mode == "agency")
                 /* درخواستِ نمایندگی با همان مسیرِ پیام می‌رود، ولی موضوع و متن طوری
                    علامت‌گذاری می‌شوند که در پنلِ مدیریت از پیام‌هایِ عمومی جدا باشد:

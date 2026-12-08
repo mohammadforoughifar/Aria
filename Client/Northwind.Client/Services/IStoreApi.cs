@@ -247,12 +247,13 @@ public interface IStoreApi
     Task DeleteArticleAsync(string id);
 
     // درخواست‌های دمو (مدیریت)
+    Task<IReadOnlyList<DemoRequestDto>> GetMyDemoRequestsAsync();
     Task<IReadOnlyList<DemoRequestDto>> GetDemoRequestsAsync(string? status = null);
     Task UpdateDemoRequestStatusAsync(string id, DemoRequestStatus status);
 
     Task SubmitContactAsync(string name, string email, string? company, string topic, string message,
         string? phone = null);
-    Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company, string? companySize, string? message, string? topic = null);
+    Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company, string? companySize, string? message, string? topic = null, string? phone = null);
 
     /* ------------------------------ چت‌بات (دورِ ۷۲ ------------------------------ */
 

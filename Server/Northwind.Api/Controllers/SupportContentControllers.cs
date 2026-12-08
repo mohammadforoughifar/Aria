@@ -256,8 +256,9 @@ public sealed class ContentController : ControllerBase
 public sealed class ContactController : ControllerBase
 {
     private readonly IContactService _contact;
+    private readonly ICurrentUser _current;
 
-    public ContactController(IContactService contact) => _contact = contact;
+    public ContactController(IContactService contact, ICurrentUser current) { _contact = contact; _current = current; }
 
     [HttpPost("contact")]
     [AllowAnonymous]
@@ -283,9 +284,14 @@ public sealed class ContactController : ControllerBase
     [ProducesResponseType<DemoRequestViewModel>(StatusCodes.Status201Created)]
     public async Task<ActionResult<DemoRequestViewModel>> RequestDemo([FromBody] DemoRequestInput input, CancellationToken ct)
     {
-        var request = await _contact.RequestDemoAsync(input, ct);
+        var request = await _contact.RequestDemoAsync(input, _current.IsAuthenticated ? _current.Id : null, ct);
         return Created($"/api/v1/admin/demo-requests/{request.Id}", request);
     }
+
+    [HttpGet("account/demo-requests")]
+    [Authorize]
+    public Task<PagedViewModel<DemoRequestViewModel>> MyDemoRequests([FromQuery] ListQuery query, CancellationToken ct)
+        => _contact.MyDemoRequestsAsync(_current.RequireId(), query, ct);
 
     [HttpGet("admin/demo-requests")]
     [Authorize(Roles = "Admin")]

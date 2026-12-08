@@ -1462,12 +1462,18 @@ namespace Northwind.Data.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId");
 
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("IX_DemoRequests_Status_Date");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("IX_DemoRequests_User_Date");
 
                     b.ToTable("DemoRequests", "dbo");
                 });
@@ -2422,7 +2428,14 @@ namespace Northwind.Data.Migrations
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Northwind.Data.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Product");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Northwind.Data.Entities.Content.Testimonial", b =>

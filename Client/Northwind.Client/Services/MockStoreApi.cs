@@ -1399,7 +1399,7 @@ public sealed class MockStoreApi : IStoreApi
         => Task.CompletedTask;
 
     public Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company,
-        string? companySize, string? message, string? topic = null) => Task.CompletedTask;
+        string? companySize, string? message, string? topic = null, string? phone = null) => Task.CompletedTask;
 
     /* ------------------------------ helpers ------------------------------ */
 
@@ -1476,6 +1476,9 @@ public sealed class MockStoreApi : IStoreApi
         _articles.RemoveAll(a => a.Id == id);
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<DemoRequestDto>> GetMyDemoRequestsAsync()
+        => Task.FromResult<IReadOnlyList<DemoRequestDto>>(Array.Empty<DemoRequestDto>());
 
     public Task<IReadOnlyList<DemoRequestDto>> GetDemoRequestsAsync(string? status = null)
         => Task.FromResult<IReadOnlyList<DemoRequestDto>>(Array.Empty<DemoRequestDto>());

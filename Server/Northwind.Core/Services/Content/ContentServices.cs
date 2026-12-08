@@ -562,7 +562,8 @@ public interface IContactService
     Task<PagedViewModel<ContactMessageViewModel>> ListAsync(ListQuery query, bool? unreadOnly, CancellationToken ct = default);
     Task<ContactMessageViewModel> MarkReadAsync(Guid id, CancellationToken ct = default);
 
-    Task<DemoRequestViewModel> RequestDemoAsync(DemoRequestInput input, CancellationToken ct = default);
+    Task<DemoRequestViewModel> RequestDemoAsync(DemoRequestInput input, Guid? userId, CancellationToken ct = default);
+    Task<PagedViewModel<DemoRequestViewModel>> MyDemoRequestsAsync(Guid userId, ListQuery query, CancellationToken ct = default);
     Task<PagedViewModel<DemoRequestViewModel>> DemoRequestsAsync(ListQuery query, DemoRequestStatus? status, CancellationToken ct = default);
     Task<DemoRequestViewModel> SetDemoStatusAsync(Guid id, DemoRequestStatus status, CancellationToken ct = default);
 }
@@ -622,20 +623,23 @@ public sealed class ContactService : IContactService
         return message.ToViewModel();
     }
 
-    public async Task<DemoRequestViewModel> RequestDemoAsync(DemoRequestInput input, CancellationToken ct = default)
+    public async Task<DemoRequestViewModel> RequestDemoAsync(DemoRequestInput input, Guid? userId, CancellationToken ct = default)
     {
+        var phone = SmsPhone.Normalize(input.Phone)
+            ?? throw new BadRequestException("شماره موبایل معتبر برای ثبت درخواست دمو لازم است.", "invalid_mobile");
         if (input.ProductId is not null && !await _db.Products.AnyAsync(p => p.Id == input.ProductId, ct))
             throw new BadRequestException("محصولِ انتخاب‌شده وجود ندارد.", "product_not_found");
 
         var request = new DemoRequest
         {
+            UserId = userId,
             ProductId = input.ProductId,
             Name = input.Name.Trim(),
             Email = input.Email.Trim(),
             Company = input.Company,
             CompanySize = input.CompanySize,
             Topic = string.IsNullOrWhiteSpace(input.Topic) ? "عمومی" : input.Topic.Trim(),
-            Phone = input.Phone,
+            Phone = phone,
             Message = input.Message,
             Status = DemoRequestStatus.New
         };
@@ -659,6 +663,13 @@ public sealed class ContactService : IContactService
             .Where(d => d.Id == request.Id)
             .Select(d => d.ToViewModel())
             .FirstAsync(ct);
+    }
+
+    public async Task<PagedViewModel<DemoRequestViewModel>> MyDemoRequestsAsync(Guid userId, ListQuery query, CancellationToken ct = default)
+    {
+        var q = _db.DemoRequests.AsNoTracking().Include(d => d.Product)
+            .Where(d => d.UserId == userId).OrderByDescending(d => d.CreatedAt);
+        return await q.ToPagedAsync(query, d => d.ToViewModel(), ct);
     }
 
     public async Task<PagedViewModel<DemoRequestViewModel>> DemoRequestsAsync(ListQuery query, DemoRequestStatus? status, CancellationToken ct = default)

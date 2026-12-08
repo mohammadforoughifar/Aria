@@ -1,12 +1,17 @@
 using Northwind.Data.Common;
 using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Enums;
+using Northwind.Data.Entities.Identity;
 
 namespace Northwind.Data.Entities.Content;
 
 /// <summary>درخواستِ نمایشِ دمویِ نرم‌افزار از سویِ سازمان.</summary>
 public class DemoRequest : EntityBase
 {
+    /// <summary>Authenticated owner at submission time; never inferred from an unverified email.</summary>
+    public Guid? UserId { get; set; }
+    public User? User { get; set; }
+
     public Guid? ProductId { get; set; }
     public Product? Product { get; set; }
 

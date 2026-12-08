@@ -292,7 +292,8 @@ public sealed record V1Bundle(Guid ProductId, string Mode, IReadOnlyList<V1Bundl
 /// <summary>درخواستِ دمو — <c>GET /api/v1/admin/demo-requests</c>.</summary>
 public sealed record V1DemoRequest(
     Guid Id, string Name, string Email, string? Company, DemoRequestStatus Status, DateTime CreatedAt,
-    string? Topic = null);
+    string? Topic = null, Guid? ProductId = null, string? ProductName = null,
+    string? CompanySize = null, string? Phone = null, string? Message = null);
 
 /// <summary>پیامِ فرمِ تماس — <c>GET /api/v1/admin/contact-messages</c>.</summary>
 public sealed record V1ContactMessage(

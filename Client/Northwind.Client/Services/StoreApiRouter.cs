@@ -1507,6 +1507,14 @@ public sealed class StoreApiRouter : IStoreApi
     public Task DeleteArticleAsync(string id)
         => _v1.SendAsync("DELETE", $"api/v1/admin/articles/{RequireGuid(id, "مقاله")}");
 
+    public async Task<IReadOnlyList<DemoRequestDto>> GetMyDemoRequestsAsync()
+    {
+        var result = await _v1.GetAsync<V1Paged<V1DemoRequest>>("api/v1/account/demo-requests?pageSize=100");
+        if (result is null) { MarkUnauthorized("درخواست‌های دمو"); return Array.Empty<DemoRequestDto>(); }
+        return result.Items.Select(d => new DemoRequestDto(d.Id.ToString(), d.ProductId?.ToString(), d.ProductName,
+            d.Name, d.Email, d.Company, d.CompanySize, d.Phone, d.Message, d.Status, d.CreatedAt, d.Topic)).ToList();
+    }
+
     public async Task<IReadOnlyList<DemoRequestDto>> GetDemoRequestsAsync(string? status = null)
     {
         var url = "api/v1/admin/demo-requests" + V1Query.Of(("pageSize", 100), ("status", StatusFilter(status)));
@@ -1518,8 +1526,8 @@ public sealed class StoreApiRouter : IStoreApi
         }
 
         return result.Items.Select(d => new DemoRequestDto(
-            d.Id.ToString(), null, null, d.Name, d.Email, d.Company,
-            null, null, null, d.Status, d.CreatedAt, d.Topic)).ToList();
+            d.Id.ToString(), d.ProductId?.ToString(), d.ProductName, d.Name, d.Email, d.Company,
+            d.CompanySize, d.Phone, d.Message, d.Status, d.CreatedAt, d.Topic)).ToList();
     }
 
     public Task UpdateDemoRequestStatusAsync(string id, DemoRequestStatus status)
@@ -1533,11 +1541,11 @@ public sealed class StoreApiRouter : IStoreApi
         => _v1.SendAsync("POST", "api/v1/contact", new { name, email, company, topic, message, phone });
 
     public Task SubmitDemoRequestAsync(string? productId, string name, string email, string? company,
-        string? companySize, string? message, string? topic = null)
+        string? companySize, string? message, string? topic = null, string? phone = null)
         => _v1.SendAsync("POST", "api/v1/demo-requests", new
         {
             productId = Guid.TryParse(productId, out var pid) ? pid : (Guid?)null,
-            name, email, company, companySize, message, topic
+            name, email, company, companySize, message, topic, phone
         });
 
     /* ============================== نگاشت‌ها ============================== */
