@@ -40,11 +40,8 @@ public sealed class AuthController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType<AuthResultViewModel>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<AuthResultViewModel>> Register([FromBody] RegisterInput input, CancellationToken ct)
-    {
-        var result = await _accounts.RegisterAsync(input, ct);
-        return Created($"/api/v1/account/me", result);
-    }
+    public ActionResult<AuthResultViewModel> Register([FromBody] RegisterInput input, CancellationToken ct)
+        => throw new BadRequestException("ثبت‌نام از طریق تأیید شماره موبایل انجام می‌شود.", "mobile_verification_required");
 
     [HttpPost("login")]
     [AllowAnonymous]

@@ -1,8 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Northwind.Core.Mapping;
 using Northwind.Core.Models.Account;
 using Northwind.Core.Services.Common;
@@ -15,31 +13,25 @@ using Northwind.Data.Persistence;
 namespace Northwind.Core.Services.Identity;
 
 public sealed class MobileRegistrationService(
-    NorthwindDbContext db, IAuthSecurityService security, ISmsSender sender,
-    IPasswordHasher hasher, ITokenService tokens, IHttpContextAccessor http,
-    IHostEnvironment environment, IConfiguration config)
+    NorthwindDbContext db, IAuthSecurityService security, AuthOtpDeliveryService otp,
+    IPasswordHasher hasher, ITokenService tokens, IHttpContextAccessor http)
 {
     public async Task<MobileCodeRequestResult> RequestAsync(string rawPhone, CancellationToken ct)
     {
         var phone = SmsPhone.Normalize(rawPhone) ?? throw new BadRequestException("شمارهٔ موبایل معتبر وارد کنید.", "invalid_mobile");
-        // A development stub is explicit and never enabled outside Development.
-        var useDevCode = environment.IsDevelopment() && config.GetValue<bool>("AuthSecurity:EnableDevelopmentSmsCode");
-        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
-        if (!useDevCode && (settings is null || !settings.SmsEnabled || string.IsNullOrWhiteSpace(settings.SmsApiKey)))
-            throw new BadRequestException("ارسال پیامک در حال حاضر فعال نیست؛ لطفاً بعداً تلاش کنید.", "sms_unavailable");
-
+        await otp.EnsureAvailableAsync(ct);
         var challenge = security.IssuePasswordResetChallenge(Key(phone), ClientIp(), Guid.Empty);
-        if (!useDevCode)
+        try
         {
-            var pattern = config["Sms:OtpPattern"]?.Trim();
-            var result = await sender.SendAsync(new SmsSendRequest(phone, pattern,
-                $"کد تأیید فروغ آریا پارسیان: {challenge.Code}", new[] { challenge.Code }, settings?.SmsSenderNumber), ct);
-            if (!result.Success)
-            {
-                security.CancelResetChallenge(Key(phone), challenge.Code);
-                throw new BadRequestException("ارسال پیامک انجام نشد؛ تنظیمات سرویس پیامک را بررسی کنید یا بعداً تلاش کنید.", "sms_send_failed");
-            }
+            if (!await otp.SendAsync(phone, challenge.Code, ct))
+                throw new BadRequestException("ارسال کد تأیید ممکن نشد؛ لطفاً بعداً تلاش کنید.", "sms_send_failed");
         }
+        catch
+        {
+            security.CancelResetChallenge(Key(phone), challenge.Code);
+            throw;
+        }
+        var useDevCode = otp.DevelopmentStub;
         return new MobileCodeRequestResult(useDevCode ? "حالت آزمایشی: کد پیامک در همین صفحه نمایش داده می‌شود." : "کد تأیید به شمارهٔ شما ارسال شد.",
             challenge.CooldownSeconds, challenge.ExpiresInSeconds, useDevCode ? challenge.Code : null);
     }

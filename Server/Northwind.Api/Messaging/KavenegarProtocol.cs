@@ -92,7 +92,7 @@ public static class KavenegarProtocol
 
             return SmsSendResult.Fail(string.IsNullOrWhiteSpace(message)
                 ? $"سرویس‌دهندهٔ پیامک خطا داد (کدِ {(status == 0 ? (int)httpStatus : status)})."
-                : $"سرویس‌دهندهٔ پیامک: {message}");
+                : $"سرویس‌دهندهٔ پیامک: {message}", status == 0 ? (int)httpStatus : status);
         }
         catch
         {

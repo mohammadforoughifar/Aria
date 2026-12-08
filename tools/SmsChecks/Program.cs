@@ -62,6 +62,7 @@ var sender = new KavenegarSmsSender(new HttpClient(fake), db, NullLogger<Kaveneg
 var result = await sender.SendAsync(recorder.Requests[1]);
 Check(result.Success && fake.Uri is not null && fake.Uri.AbsolutePath.Contains("database-key/verify/lookup") && fake.Uri.Query.Contains("template=Admin-received") && fake.Uri.Query.Contains("token3=1234567"), "HTTP pattern request");
 Check(!KavenegarProtocol.Parse("{}", HttpStatusCode.OK).Success, "unstructured response must not count as sent");
+Check(KavenegarProtocol.Parse("{\"return\":{\"status\":427,\"message\":\"test\"}}", HttpStatusCode.Forbidden).ProviderCode == 427, "provider code must be available for safe diagnostics");
 var sdkConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{["KavenegarSms:SdkSendEnabled"]="true"}).Build();
 // The stored flag wins over a later configuration change.
 await KavenegarSettingsBootstrap.EnsureAsync(db, sdkConfig);

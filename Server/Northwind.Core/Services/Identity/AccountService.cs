@@ -2,12 +2,11 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
 using Northwind.Core.Services.Security;
+using Northwind.Core.Services.Messaging;
 using Northwind.Core.Models.Account;
 using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Common;
@@ -57,9 +56,8 @@ public sealed class AccountService : IAccountService
     private readonly ITokenService _tokens;
     private readonly IAuthSecurityService _security;
     private readonly IHttpContextAccessor _http;
-    private readonly IHostEnvironment _env;
-    private readonly IConfiguration _config;
     private readonly ILogger<AccountService> _logger;
+    private readonly AuthOtpDeliveryService _otp;
 
     public AccountService(
         NorthwindDbContext db,
@@ -67,18 +65,16 @@ public sealed class AccountService : IAccountService
         ITokenService tokens,
         IAuthSecurityService security,
         IHttpContextAccessor http,
-        IHostEnvironment env,
-        IConfiguration config,
-        ILogger<AccountService> logger)
+        ILogger<AccountService> logger,
+        AuthOtpDeliveryService otp)
     {
         _db = db;
         _hasher = hasher;
         _tokens = tokens;
         _security = security;
         _http = http;
-        _env = env;
-        _config = config;
         _logger = logger;
+        _otp = otp;
     }
 
     /* ------------------------------ احراز هویت ------------------------------ */
@@ -197,39 +193,39 @@ public sealed class AccountService : IAccountService
         var (normalizedIdentifier, isEmail) = ParseResetIdentifier(input.Identifier);
         var clientIp = ResolveClientIp();
 
-        Guid? userId = null;
+        // Only a number previously verified by OTP may authorize a password reset.
+        // Never trust an arbitrary editable profile phone or an unverified guest email.
+        await _otp.EnsureAvailableAsync(ct);
+        User? user;
         if (isEmail)
-        {
-            userId = await _db.Users.AsNoTracking()
-                .Where(u => u.Email != null && u.Email.ToLower() == normalizedIdentifier)
-                .Select(u => (Guid?)u.Id)
-                .FirstOrDefaultAsync(ct);
-        }
+            user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(
+                u => u.Email != null && u.Email.ToLower() == normalizedIdentifier && u.VerifiedPhone != null && !u.Locked, ct);
         else
-        {
-            var candidates = await _db.Users.AsNoTracking()
-                .Where(u => u.Phone != null && u.Phone != "")
-                .Select(u => new { u.Id, u.Phone })
-                .ToListAsync(ct);
+            user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(
+                u => u.VerifiedPhone == normalizedIdentifier && !u.Locked, ct);
 
-            var matched = candidates.FirstOrDefault(u => NormalizeMobileOrRaw(u.Phone) == normalizedIdentifier);
-            userId = matched?.Id;
+        var phone = SmsPhone.Normalize(user?.VerifiedPhone);
+        var challenge = _security.IssuePasswordResetChallenge(normalizedIdentifier, clientIp, phone is null ? null : user!.Id);
+        if (phone is not null)
+        {
+            try
+            {
+                if (!await _otp.SendAsync(phone, challenge.Code, ct))
+                    _security.CancelResetChallenge(normalizedIdentifier, challenge.Code);
+            }
+            catch
+            {
+                _security.CancelResetChallenge(normalizedIdentifier, challenge.Code);
+                throw;
+            }
         }
 
-        var challenge = _security.IssuePasswordResetChallenge(normalizedIdentifier, clientIp, userId);
-
-        if (challenge.HasUser)
-        {
-            _logger.LogInformation("کد بازیابی رمز برای {Identifier} صادر شد.", normalizedIdentifier);
-        }
-
-        var exposeDevCode = _env.IsDevelopment() || _config.GetValue("AuthSecurity:ExposeDevResetCode", false);
-
+        // Identical response for existing and unknown accounts; never disclose codes in production.
         return new ForgotPasswordRequestResultViewModel(
-            "اگر حسابی با این مشخصات ثبت شده باشد، کدِ تأیید ۶ رقمی برایتان ارسال شد.",
+            "اگر حساب دارای موبایل تأییدشده باشد، کد برای آن شماره ارسال می‌شود. در صورت عدم دریافت، با پشتیبانی تماس بگیرید.",
             challenge.CooldownSeconds,
             challenge.ExpiresInSeconds,
-            exposeDevCode ? challenge.Code : null);
+            _otp.DevelopmentStub && phone is not null ? challenge.Code : null);
     }
 
     public async Task<ResetPasswordResultViewModel> ResetPasswordAsync(
@@ -246,6 +242,7 @@ public sealed class AccountService : IAccountService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
             ?? throw new BusinessRuleException("کدِ تأیید معتبر نیست یا منقضی شده است.", "invalid_reset_code");
 
+        if (user.Locked) throw new BusinessRuleException("کدِ تأیید معتبر نیست یا منقضی شده است.", "invalid_reset_code");
         user.PasswordHash = _hasher.Hash(input.NewPassword);
         await _db.SaveChangesAsync(ct);
 

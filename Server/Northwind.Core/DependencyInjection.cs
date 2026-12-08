@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<IChatbotService, ChatbotService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<MobileRegistrationService>();
+        services.AddScoped<AuthOtpDeliveryService>();
         services.AddScoped<IAdminService, AdminService>();
 
         return services;

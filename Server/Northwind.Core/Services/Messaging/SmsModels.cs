@@ -16,10 +16,10 @@ public sealed record SmsSendRequest(
     string? SenderNumber);
 
 /// <summary>نتیجهٔ یک ارسال. <paramref name="Skipped"/> یعنی اصلاً فرستاده نشد.</summary>
-public sealed record SmsSendResult(bool Success, string? MessageId = null, string? Error = null, bool Skipped = false)
+public sealed record SmsSendResult(bool Success, string? MessageId = null, string? Error = null, bool Skipped = false, int? ProviderCode = null)
 {
     public static SmsSendResult Ok(string? messageId) => new(true, messageId);
-    public static SmsSendResult Fail(string error) => new(false, null, error);
+    public static SmsSendResult Fail(string error, int? providerCode = null) => new(false, null, error, false, providerCode);
     public static SmsSendResult Skip(string reason) => new(false, null, reason, true);
 }
 
