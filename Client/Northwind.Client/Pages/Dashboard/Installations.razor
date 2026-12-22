@@ -16,12 +16,34 @@
             برایِ هر ماژولِ خریداری‌شده، کارشناسِ پشتیبانی — حضوری یا آنلاین — نصب و راه‌اندازی را انجام می‌دهد.
         </p>
     </div>
-    <button class="btn btn--primary btn--sm" @onclick="OpenForm" disabled="@(installable.Count == 0)">
+    <button class="btn btn--primary btn--sm" @onclick="OpenForm" disabled="@(loading || loadError is not null || installable.Count == 0)">
         <Icon Name="plus" Size="14" /> درخواستِ نصبِ تازه
     </button>
 </div>
 
-@if (summary is not null && (summary.Pending + summary.Scheduled + summary.InProgress) > 0)
+@if (loadError is not null)
+{
+    <div class="alert alert--bad" role="alert" style="margin-bottom:var(--sp-4)">
+        @loadError
+        <button class="btn btn--secondary btn--sm" @onclick="Reload">تلاشِ دوباره</button>
+    </div>
+}
+else if (!loading && installable.Count == 0)
+{
+    <div class="alert alert--warn" role="status" style="margin-bottom:var(--sp-4)">
+        برای ثبت درخواست، باید در همین حساب دست‌کم یک محصول با سفارش پرداخت‌شده یا مجوز فعال داشته باشید.
+        @if (Auth.IsAdmin)
+        {
+            <a href="/dashboard/admin/requests/installations">مشاهده و مدیریت درخواست‌های مشتریان</a>
+        }
+        else
+        {
+            <a href="/catalog">مشاهدهٔ محصولات</a>
+        }
+    </div>
+}
+
+@if (!loading && loadError is null && summary is not null && (summary.Pending + summary.Scheduled + summary.InProgress) > 0)
 {
     <div class="card card--pad" style="margin-bottom:var(--sp-4);background:var(--surface-sunk)">
         <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-4)">
@@ -37,7 +59,7 @@
 {
     <div class="stack-3">@for (var i = 0; i < 3; i++) { <Skeleton Kind="card" /> }</div>
 }
-else
+else if (loadError is null)
 {
     @if (requests.Count == 0)
     {
@@ -212,6 +234,7 @@ else
 
 @code {
     private bool loading = true;
+    private string? loadError;
     private bool busy;
     private bool open;
 
@@ -227,22 +250,33 @@ else
     private string? notes;
     private DateTime? preferredAt;
 
-    protected override async Task OnInitializedAsync() => await Reload();
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.Ready;
+        if (Auth.IsAuthenticated) await Reload();
+    }
 
     private async Task Reload()
     {
-        var productsTask = Api.GetInstallableProductsAsync();
-        var requestsTask = Api.GetMyInstallationsAsync();
-        var summaryTask = Api.GetInstallationSummaryAsync();
-
-        installable = await productsTask;
-        requests = await requestsTask;
-        summary = await summaryTask;
-
-        if (string.IsNullOrEmpty(productId) || installable.All(p => p.ProductId != productId))
-            productId = installable.FirstOrDefault()?.ProductId ?? "";
-
-        loading = false;
+        loading = true;
+        loadError = null;
+        try
+        {
+            // Sequential reads avoid treating an API failure as an empty list.
+            var products = await Api.GetInstallableProductsAsync();
+            var newRequests = await Api.GetMyInstallationsAsync();
+            var newSummary = await Api.GetInstallationSummaryAsync();
+            installable = products;
+            requests = newRequests;
+            summary = newSummary;
+            if (string.IsNullOrEmpty(productId) || installable.All(p => p.ProductId != productId))
+                productId = installable.FirstOrDefault()?.ProductId ?? "";
+        }
+        catch (Exception ex)
+        {
+            loadError = ex is V1ApiException ? ex.Message : "اطلاعات نصب دریافت نشد؛ دوباره تلاش کنید.";
+        }
+        finally { loading = false; }
     }
 
     private void OpenForm()

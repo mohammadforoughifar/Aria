@@ -17,9 +17,6 @@
         <a class="btn btn--secondary btn--sm" href="/dashboard/admin/campaigns/report">
             <Icon Name="chart" Size="15" /> گزارشِ فروشِ کمپین‌ها
         </a>
-        <button class="btn btn--primary btn--sm" @onclick="New">
-            <Icon Name="plus" Size="15" /> کمپین جدید
-        </button>
     </div>
 </div>
 
@@ -123,7 +120,7 @@
                 </label>
                 <label class="field">
                     <span class="field__label">درصدِ تخفیف <span class="field__req">*</span></span>
-                    <input class="input input--ltr num" type="number" min="1" max="90" @bind="form.PercentOff" />
+                    <input class="input input--ltr num" type="number" min="1" max="90" @bind="form.PercentOff" @bind:after="RebuildPreview" />
                     <span class="field__hint">۱ تا ۹۰ درصد.</span>
                 </label>
             </div>
@@ -131,17 +128,17 @@
             <div class="grid-2" style="gap:var(--sp-4)">
                 <div class="field">
                     <span class="field__label">شروع (شمسی)</span>
-                    <JalaliDatePicker Value="form.StartsAt" ValueChanged="OnStartPicked" IncludeTime="true" />
+                    <JalaliDatePicker @key="(formVersion, 1)" Value="form.StartsAt" ValueChanged="OnStartPicked" IncludeTime="true" />
                 </div>
                 <div class="field">
                     <span class="field__label">پایان (شمسی)</span>
-                    <JalaliDatePicker Value="form.EndsAt" ValueChanged="OnEndPicked" IncludeTime="true" />
+                    <JalaliDatePicker @key="(formVersion, 2)" Value="form.EndsAt" ValueChanged="OnEndPicked" IncludeTime="true" />
                 </div>
             </div>
 
             <label class="field">
                 <span class="field__label">سقفِ تخفیفِ هر کالا (تومان)</span>
-                <input class="input input--ltr num" type="number" min="0" @bind="maxDiscount" placeholder="بی‌سقف" />
+                <input class="input input--ltr num" type="number" min="0" @bind="maxDiscount" @bind:after="RebuildPreview" placeholder="بی‌سقف" />
                 <span class="field__hint">خالی بگذارید تا سقفی نباشد؛ برایِ پک‌هایِ گران توصیه می‌شود.</span>
             </label>
 
@@ -151,8 +148,8 @@
             </label>
 
             <label class="check">
-                <input type="checkbox" @bind="form.StackWithCodes" />
-                <span>با کدِ تخفیف جمع شود (اول کمپین، بعد کد رویِ باقی‌مانده)</span>
+                <input type="checkbox" @bind="form.StackWithCodes" disabled />
+                <span>جمع‌شدن با کد تخفیف (در حال حاضر کد تخفیف روی مبلغ پس از کمپین اعمال می‌شود؛ این تنظیم در محاسبه مؤثر نیست.)</span>
             </label>
 
             <label class="check">
@@ -255,7 +252,7 @@
             @if (form.PercentOff is > 0 && previews.Count > 0)
             {
                 <div class="card card--pad" style="background:var(--surface-2,#F8FAFC)">
-                    <div class="section-label" style="margin-bottom:var(--sp-2)">پیش‌نمایشِ قیمت</div>
+                    <div class="section-label" style="margin-bottom:var(--sp-2)">پیش‌نمایشِ تقریبی قیمت پایه (بدون بررسی سایر کمپین‌ها)</div>
                     @foreach (var line in previews)
                     {
                         <div class="row-between tiny" style="padding:3px 0">
@@ -294,6 +291,7 @@
     private string? editingId;
     private string? error;
     private bool saving;
+    private int formVersion;
     private string? productSearch;
 
     private CampaignForm form = new();
@@ -436,6 +434,9 @@
         selectedProducts.Clear();
         selectedCategories.Clear();
         previews.Clear();
+        productSearch = null;
+        ApplyProductFilter();
+        formVersion++;
     }
 
     private void Edit(CampaignDto c)
@@ -453,6 +454,7 @@
             StackWithCodes = c.StackWithCodes
         };
         maxDiscount = c.MaxDiscountPerUnitToman;
+        formVersion++;
 
         selectedProducts.Clear();
         foreach (var t in c.Targets.Where(t => t.ProductId is not null))
@@ -497,9 +499,9 @@
         {
             if (p.BasePriceToman <= 0) continue;
 
-            var net = Math.Floor(p.BasePriceToman * (1 - form.PercentOff / 100m) / 1000m) * 1000m;
-            if (maxDiscount is > 0 && p.BasePriceToman - net > maxDiscount) net = p.BasePriceToman - maxDiscount.Value;
-
+            var discount = p.BasePriceToman * form.PercentOff / 100m;
+            if (maxDiscount is > 0 && discount > maxDiscount.Value) discount = maxDiscount.Value;
+            var net = Math.Floor((p.BasePriceToman - discount) / 1000m) * 1000m;
             previews.Add((p.Name, p.BasePriceToman, net < 0 ? 0 : net));
         }
     }
@@ -515,6 +517,12 @@
         if (form.PercentOff is < 1 or > 90)
         {
             Toast.Push("درصد نامعتبر", "درصد باید بین ۱ و ۹۰ باشد.", ToastTone.Warn);
+            return;
+        }
+
+        if (maxDiscount is < 0 or > 10_000_000_000m)
+        {
+            Toast.Push("سقف تخفیف نامعتبر", "سقف باید بین صفر و ۱۰ میلیارد تومان باشد.", ToastTone.Warn);
             return;
         }
 
@@ -563,19 +571,26 @@
 
     private async Task ToggleActive(CampaignDto c)
     {
-        var updated = await Api.SetCampaignActiveAsync(c.Id, !c.IsActive);
-        if (updated is not null)
-            Toast.Push(updated.IsActive ? "روشن شد" : "خاموش شد", updated.Title, ToastTone.Info);
-
-        await Reload();
+        try
+        {
+            var updated = await Api.SetCampaignActiveAsync(c.Id, !c.IsActive);
+            if (updated is not null)
+                Toast.Push(updated.IsActive ? "روشن شد" : "خاموش شد", updated.Title, ToastTone.Info);
+            await Reload();
+        }
+        catch (Exception ex) { Toast.Push("تغییر وضعیت انجام نشد", ex.Message, ToastTone.Bad); }
     }
 
     private async Task Remove(CampaignDto c)
     {
-        await Api.DeleteCampaignAsync(c.Id);
-        if (editingId == c.Id) New();
-        Toast.Push("حذف شد", c.Title, ToastTone.Info);
-        await Reload();
+        try
+        {
+            await Api.DeleteCampaignAsync(c.Id);
+            if (editingId == c.Id) New();
+            Toast.Push("حذف شد", c.Title, ToastTone.Info);
+            await Reload();
+        }
+        catch (Exception ex) { Toast.Push("حذف نشد", ex.Message, ToastTone.Bad); }
     }
 
     private static string? Nullify(string? value)

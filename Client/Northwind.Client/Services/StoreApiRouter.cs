@@ -68,6 +68,7 @@ public sealed class StoreApiRouter : IStoreApi
             ("search", query.Search),
             ("sort", SortKey(query.SortBy)),
             ("category", query.Category),
+            ("type", StatusFilter(query.Type)),
             ("featured", query.Featured == true ? "true" : null));
 
         var page = await _v1.GetAsync<V1Paged<V1ProductListItem>>(url);
@@ -606,7 +607,7 @@ public sealed class StoreApiRouter : IStoreApi
         if (list is null)
         {
             MarkUnauthorized("ماژول‌هایِ قابلِ نصب");
-            return Array.Empty<InstallableProductDto>();
+            throw new V1ApiException(LastError ?? "دریافت اطلاعات ممکن نشد.", status: _v1.LastStatus);
         }
 
         return list.Select(p => new InstallableProductDto(
@@ -621,7 +622,7 @@ public sealed class StoreApiRouter : IStoreApi
         if (list is null)
         {
             MarkUnauthorized("درخواست‌هایِ نصب");
-            return Array.Empty<InstallationDto>();
+            throw new V1ApiException(LastError ?? "دریافت اطلاعات ممکن نشد.", status: _v1.LastStatus);
         }
         return list.Select(ToInstallation).ToList();
     }
@@ -629,9 +630,12 @@ public sealed class StoreApiRouter : IStoreApi
     public async Task<InstallationSummaryDto?> GetInstallationSummaryAsync()
     {
         var s = await _v1.GetAsync<V1InstallationSummary>("api/v1/installations/summary");
-        return s is null
-            ? null
-            : new InstallationSummaryDto(s.Pending, s.Scheduled, s.InProgress, s.Completed, s.Canceled);
+        if (s is null)
+        {
+            MarkUnauthorized("خلاصهٔ درخواست‌های نصب");
+            throw new V1ApiException(LastError ?? "دریافت اطلاعات ممکن نشد.", status: _v1.LastStatus);
+        }
+        return new InstallationSummaryDto(s.Pending, s.Scheduled, s.InProgress, s.Completed, s.Canceled);
     }
 
     public async Task<InstallationDto> CreateInstallationAsync(CreateInstallationDto input)
@@ -1761,7 +1765,12 @@ public sealed class StoreApiRouter : IStoreApi
     public async Task<IReadOnlyList<CampaignDto>> GetCampaignsAsync()
     {
         var page = await _v1.GetAsync<V1Paged<V1Campaign>>("api/v1/admin/campaigns?pageSize=100");
-        return page?.Items.Select(ToCampaign).ToList() ?? new List<CampaignDto>();
+        if (page is null)
+        {
+            MarkUnauthorized("فهرست کمپین‌ها");
+            throw new V1ApiException(LastError ?? "دریافت فهرست کمپین‌ها ممکن نشد.", status: _v1.LastStatus);
+        }
+        return page.Items.Select(ToCampaign).ToList();
     }
 
     public async Task<CampaignDto?> SaveCampaignAsync(CampaignInputDto input, string? id = null)

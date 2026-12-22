@@ -25,6 +25,14 @@
     </div>
     <span class="filters__sep"></span>
     <Segmented TValue="string" Items="@tabs" Value="@type" ValueChanged="OnTab" />
+    <label class="sr-only" for="product-category-filter">دسته‌بندی محصول</label>
+    <select id="product-category-filter" class="select" style="width:auto;min-width:150px" @bind="category" @bind:after="Filter">
+        <option value="">همهٔ دسته‌ها</option>
+        @foreach (var c in categories)
+        {
+            <option value="@c.Slug">@c.Name</option>
+        }
+    </select>
 </div>
 
 <div class="table-wrap">
@@ -117,6 +125,9 @@
     private ProductListItemDto? askDelete;
     private string q = "";
     private string type = "all";
+    private string category = "";
+    private IReadOnlyList<CategoryDto> categories = Array.Empty<CategoryDto>();
+    private int loadVersion;
     private int current = 1;
 
     private IReadOnlyList<SegItem<string>> tabs => new[]
@@ -127,21 +138,28 @@
         new SegItem<string>("افزونه", "AddOn"),
     };
 
-    protected override async Task OnInitializedAsync() => await Load();
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Api.GetCategoriesAsync(true);
+        await Load();
+    }
 
     private async Task Load()
     {
-        paged = await Api.GetProductsAsync(new ProductQuery
+        var version = ++loadVersion;
+        var result = await Api.GetProductsAsync(new ProductQuery
         {
             Page = current,
             PageSize = 12,
             Search = string.IsNullOrWhiteSpace(q) ? null : q,
             Type = type,
+            Category = string.IsNullOrWhiteSpace(category) ? null : category,
             IncludeInactive = true,
             // تازه‌ترین‌ها اول: محصولی که همین حالا ساخته شده باید در صفحهٔ اولِ
             // همین فهرست دیده شود، نه آخرِ صفحه‌ها (که شبیهِ ناپدیدشدن است).
             SortBy = "newest",
         });
+        if (version == loadVersion) paged = result;
     }
 
     private async Task Filter() { current = 1; await Load(); }
