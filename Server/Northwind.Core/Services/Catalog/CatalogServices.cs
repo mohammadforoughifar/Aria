@@ -36,6 +36,7 @@ public interface IProductService
     Task<IReadOnlyList<PlanViewModel>> ListPlansAsync(Guid productId, CancellationToken ct = default);
     Task<PlanViewModel> AddPlanAsync(Guid productId, PlanInput input, CancellationToken ct = default);
     Task<PlanViewModel> UpdatePlanAsync(Guid planId, PlanInput input, CancellationToken ct = default);
+    Task<PlanViewModel> FixAnnualPlanDurationAsync(Guid planId, CancellationToken ct = default);
     Task DeletePlanAsync(Guid planId, CancellationToken ct = default);
 
     Task<IReadOnlyList<ProductVersionViewModel>> ListVersionsAsync(Guid productId, CancellationToken ct = default);
@@ -436,6 +437,7 @@ public sealed class ProductService : IProductService
 
     public async Task<PlanViewModel> AddPlanAsync(Guid productId, PlanInput input, CancellationToken ct = default)
     {
+        ValidateAnnualDuration(input);
         if (!await _db.Products.AnyAsync(p => p.Id == productId, ct))
             throw new NotFoundException("محصول", productId);
 
@@ -461,6 +463,7 @@ public sealed class ProductService : IProductService
 
     public async Task<PlanViewModel> UpdatePlanAsync(Guid planId, PlanInput input, CancellationToken ct = default)
     {
+        ValidateAnnualDuration(input);
         var plan = await _db.Plans.FirstOrDefaultAsync(p => p.Id == planId, ct)
             ?? throw new NotFoundException("طرح", planId);
 
@@ -475,6 +478,25 @@ public sealed class ProductService : IProductService
         plan.Features = input.Features;
         plan.SortOrder = input.SortOrder;
 
+        await _db.SaveChangesAsync(ct);
+        return plan.ToViewModel();
+    }
+
+    private static void ValidateAnnualDuration(PlanInput input)
+    {
+        if (input.BillingType == BillingType.Annual && input.LicenseMonths != 12)
+            throw new BadRequestException("مدت اعتبار اشتراک سالانه باید ۱۲ ماه باشد.", "annual_duration_invalid");
+    }
+
+    // Explicit, targeted repair: do not replace the plan or alter its price,
+    // features, ordering, seats or links to carts and historical orders.
+    public async Task<PlanViewModel> FixAnnualPlanDurationAsync(Guid planId, CancellationToken ct = default)
+    {
+        var plan = await _db.Plans.FirstOrDefaultAsync(p => p.Id == planId, ct)
+            ?? throw new NotFoundException("طرح", planId);
+        if (plan.BillingType != BillingType.Annual)
+            throw new BadRequestException("فقط مدت اشتراک سالانه با این روش اصلاح می‌شود.", "not_annual_plan");
+        plan.LicenseMonths = 12;
         await _db.SaveChangesAsync(ct);
         return plan.ToViewModel();
     }

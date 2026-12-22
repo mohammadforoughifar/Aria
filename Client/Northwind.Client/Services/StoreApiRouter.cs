@@ -1043,7 +1043,7 @@ public sealed class StoreApiRouter : IStoreApi
 
     /// <summary>سبدِ خالیِ صادق — برایِ وقتی سرور پاسخ نمی‌دهد.</summary>
     private static CartDto EmptyCart
-        => new("", Array.Empty<CartItemDto>(), 0, 0, 0, 0, 0, null, "IRR");
+        => new("", Array.Empty<CartItemDto>(), 0, 0, 0, 0, 0, null, "IRT");
 
     /// <summary>
     /// زبانهٔ «همه» در رابط یعنی «بی‌فیلتر». نسخهٔ ۱ مقدار را به enum تبدیل می‌کند و
@@ -1217,6 +1217,9 @@ public sealed class StoreApiRouter : IStoreApi
             platform = product.Platform,
             version = product.Version,
             basePriceToman = product.BasePriceToman,
+            cloudEnabled = product.CloudEnabled,
+            cloudMonthlyPriceToman = product.CloudMonthlyPriceToman,
+            cloudAnnualPriceToman = product.CloudAnnualPriceToman,
             accentColor = product.AccentColor,
             heroImage = product.HeroImage,
             isFeatured = product.IsFeatured,
@@ -1268,6 +1271,11 @@ public sealed class StoreApiRouter : IStoreApi
 
         foreach (var old in product.Plans.Where(e => !keep.Contains(e.Id)))
             await _v1.SendAsync("DELETE", $"api/v1/plans/{RequireGuid(old.Id, "طرح")}");
+    }
+
+    public async Task FixAnnualPlanDurationAsync(string planId)
+    {
+        await _v1.SendAsync<V1Plan>("PUT", $"api/v1/plans/{RequireGuid(planId, "طرح")}/annual-duration", new { });
     }
 
     public Task DeleteProductAsync(string id)

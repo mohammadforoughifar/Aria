@@ -1316,6 +1316,18 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(product);
     }
 
+    public Task FixAnnualPlanDurationAsync(string planId)
+    {
+        var product = _s.Products.FirstOrDefault(p => p.Plans.Any(x => x.Id == planId))
+            ?? throw new InvalidOperationException("طرح پیدا نشد.");
+        var plan = product.Plans.First(p => p.Id == planId);
+        if (plan.BillingType != BillingType.Annual)
+            throw new InvalidOperationException("فقط اشتراک سالانه را می‌توان اصلاح کرد.");
+        var updated = product with { Plans = product.Plans.Select(p => p.Id == planId ? p with { LicenseMonths = 12 } : p).ToList() };
+        _s.Products[_s.Products.IndexOf(product)] = updated;
+        return Task.CompletedTask;
+    }
+
     public Task DeleteProductAsync(string id)
     {
         var p = _s.Products.FirstOrDefault(x => x.Id == id);

@@ -114,6 +114,7 @@ public sealed class CartService : ICartService
                     UserId = userId,
                     PlanId = planId,
                     Quantity = Math.Clamp(input.Quantity, 1, 99),
+                    Users = cloudMonths == 0 ? Math.Max(1, plan.Seats) : 1,
                     CloudMonths = cloudMonths,
                     ConfiguredUnitPriceToman = unitPrice
                 });
@@ -575,7 +576,8 @@ public sealed class CartService : ICartService
                 product.Name, product.Slug, i.Plan.Name,
                 i.Plan.Tier, i.Plan.BillingType, product.AccentColor,
                 quote.UnitPriceToman, quote.UnitPriceToman * i.Quantity,
-                i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, summary,
+                i.CloudMonths == 0 && i.ConfiguredUnitPriceToman is null ? Math.Max(1, i.Plan.Seats) : i.Users,
+                i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, summary,
                 product.Category?.Icon,
                 product.Category?.Slug,
                 product.Category?.Name,

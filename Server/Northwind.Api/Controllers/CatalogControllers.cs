@@ -161,6 +161,11 @@ public sealed class PlansController : ControllerBase
     public Task<PlanViewModel> Update(Guid id, [FromBody] PlanInput input, CancellationToken ct)
         => _products.UpdatePlanAsync(id, input, ct);
 
+    [HttpPut("{id:guid}/annual-duration")]
+    [ProducesResponseType<PlanViewModel>(StatusCodes.Status200OK)]
+    public Task<PlanViewModel> FixAnnualDuration(Guid id, CancellationToken ct)
+        => _products.FixAnnualPlanDurationAsync(id, ct);
+
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status409Conflict)]

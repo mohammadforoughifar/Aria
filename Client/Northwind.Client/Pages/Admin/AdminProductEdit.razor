@@ -3,6 +3,7 @@
 @layout Components.Layout.DashboardLayout
 @inject Services.IStoreApi Api
 @inject Services.ToastService Toast
+@inject IJSRuntime JS
 @inject NavigationManager Nav
 
 <PageTitle>@(isNew ? "محصول جدید" : product?.Name ?? "ویرایش محصول") — فروغ آریا پارسیان</PageTitle>
@@ -15,7 +16,7 @@
             <span>@(isNew ? "جدید" : "ویرایش")</span>
         </div>
         <h1 class="page-title">@(isNew ? "محصول جدید" : product?.Name)</h1>
-        <p class="page-sub">قیمت‌ها را با <b>ریال</b> وارد کنید؛ معادلِ تومان همان‌جا نشان داده می‌شود.</p>
+        <p class="page-sub">همهٔ قیمت‌ها را به <b>تومان</b> وارد کنید.</p>
     </div>
     <div class="row-2">
         <a class="btn btn--ghost btn--sm" href="/dashboard/admin/products">انصراف</a>
@@ -142,7 +143,7 @@ else
                         <div class="row-2" style="flex-wrap:nowrap">
                             <select class="select" @bind="typeValue" style="flex:1">
                                 <option value="Module">ماژول</option>
-                                <option value="DesktopApp">برنامهٔ دسکتاپ</option>
+                                <option value="DesktopApp">برنامهٔ وب</option>
                                 <option value="AddOn">افزونه</option>
                             </select>
                             <button class="btn btn--soft btn--sm" @onclick="() => showTypeHelp = !showTypeHelp"
@@ -169,7 +170,7 @@ else
                         <div class="card" style="grid-column:1/-1;padding:var(--sp-3);box-shadow:none;background:var(--surface-sunk)">
                             <div class="stack-2">
                                 <div class="small"><b>ماژول</b> — بخشی از نرم‌افزارِ اصلیِ ما (مثلِ حسابداریِ سپیدار) که جدا نصب نمی‌شود.</div>
-                                <div class="small"><b>برنامهٔ دسکتاپ</b> — برنامه‌ای مستقل که مشتری رویِ ویندوز نصب می‌کند.</div>
+                                <div class="small"><b>برنامهٔ وب</b> — نرم‌افزاری که از طریق مرورگر در دسترس است.</div>
                                 <div class="small"><b>افزونه</b> — قابلیتِ جانبی برایِ محصولِ دیگر (مثلِ گزارش‌ساز) که به‌تنهایی معنا ندارد.</div>
                                 <div class="tiny muted">
                                     این سه نوع، بخشی از منطقِ سیستم‌اند (رویِ برچسبَ‌ها و فیلترهایِ فروشگاه اثر دارند)
@@ -180,7 +181,7 @@ else
                     }
 
                     @* سکوها چند انتخابی‌اند (دورِ ۵۸): یک محصول می‌تواند هم
-                       ویندوز داشته باشد هم وب. دسکتاپ پیش‌فرض است. *@
+                       ویندوز داشته باشد هم وب. برای محصول جدید وب پیش‌فرض است. *@
                     <div class="field">
                         <span class="field__label">سکوها (چند مورد را می‌توانید انتخاب کنید)</span>
                         <div class="row-2" style="flex-wrap:wrap;gap:var(--sp-2);margin-top:4px">
@@ -304,9 +305,9 @@ else
                 <h2 style="font-size:var(--fs-md);margin-bottom:var(--sp-4)">قیمت و فروش</h2>
                 <div class="grid-2" style="gap:var(--sp-4)">
                     <label class="field">
-                        <span class="field__label">قیمتِ پایه (ریال)</span>
-                        <MoneyInput @bind-Value="basePriceRial" Unit="ریال" Placeholder="۱۸۹٬۰۰۰٬۰۰۰" />
-                        <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(basePriceRial))</b></span>
+                        <span class="field__label">قیمتِ پایه (تومان)</span>
+                        <MoneyInput @bind-Value="basePriceToman" Unit="تومان" Placeholder="۱۸٬۹۰۰٬۰۰۰" />
+                        <span class="field__hint">مبلغ به تومان ذخیره می‌شود.</span>
                     </label>
                     <label class="field">
                         <span class="field__label">روزهای آزمایشی</span>
@@ -325,18 +326,18 @@ else
                 {
                     <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
                         <label class="field">
-                            <span class="field__label">اشتراکِ ماهانه (ریال)</span>
-                            <MoneyInput @bind-Value="cloudMonthlyRial" Unit="ریال" Placeholder="۵۰٬۰۰۰٬۰۰۰" />
-                            <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(cloudMonthlyRial))</b> در ماه</span>
+                            <span class="field__label">اشتراکِ ماهانه (تومان)</span>
+                            <MoneyInput @bind-Value="cloudMonthlyToman" Unit="تومان" Placeholder="۵٬۰۰۰٬۰۰۰" />
+                            <span class="field__hint">مبلغ اشتراک برای یک ماه.</span>
                         </label>
                         <label class="field">
-                            <span class="field__label">اشتراکِ سالانه (ریال)</span>
-                            <MoneyInput @bind-Value="cloudAnnualRial" Unit="ریال" Placeholder="۵۰۰٬۰۰۰٬۰۰۰" />
-                            <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(cloudAnnualRial))</b> در سال</span>
+                            <span class="field__label">اشتراکِ سالانه (تومان)</span>
+                            <MoneyInput @bind-Value="cloudAnnualToman" Unit="تومان" Placeholder="۵۰٬۰۰۰٬۰۰۰" />
+                            <span class="field__hint">مبلغ اشتراک برای یک سال.</span>
                         </label>
                     </div>
 
-                    @if (RialToToman(cloudMonthlyRial) <= 0 && RialToToman(cloudAnnualRial) <= 0)
+                    @if (cloudMonthlyToman <= 0 && cloudAnnualToman <= 0)
                     {
                         <div class="alert alert--warn" style="margin-top:var(--sp-3)">
                             <Icon Name="alert" Size="15" />
@@ -585,12 +586,19 @@ else
                             <div class="row-2" style="margin-top:6px;flex-wrap:wrap">
                                 <StatusBadge Status="@plan.Tier.ToString()" Kind="tier" Small="true" />
                                 <StatusBadge Status="@plan.BillingType.ToString()" Kind="billing" Small="true" />
-                                <span class="tiny muted">@Helpers.Fa.Num(plan.Seats) صندلی</span>
+                                <span class="tiny muted">@Helpers.Fa.Num(plan.Seats) کاربر</span>
                                 @if (plan.LicenseMonths > 0)
                                 {
                                     <span class="tiny muted">اعتبارِ @Helpers.Fa.Num(plan.LicenseMonths) ماه</span>
                                 }
                             </div>
+                            @if (plan.BillingType == BillingType.Annual && plan.LicenseMonths != 12)
+                            {
+                                <div class="alert alert--warn" style="margin-top:8px">
+                                    این طرح سالانه است، ولی مدت ذخیره‌شدهٔ آن ۱۲ ماه نیست. پیش از اصلاح، تأثیر آن بر توافق‌های قبلی را بررسی کنید.
+                                    <button type="button" class="btn btn--soft btn--sm" disabled="@busy" @onclick="() => FixAnnualDuration(plan)">اصلاح به ۱۲ ماه</button>
+                                </div>
+                            }
                         </div>
                     }
 
@@ -622,7 +630,7 @@ else
                     </label>
 
                     <label class="field">
-                        <select class="select" @bind="newPlanBilling">
+                        <select class="select" @bind="newPlanBilling" @bind:after="OnBillingChanged">
                             <option value="OneTime">خرید دائمی</option>
                             <option value="Annual">اشتراک سالانه</option>
                         </select>
@@ -630,20 +638,22 @@ else
                     </label>
 
                     <label class="field">
-                        <MoneyInput @bind-Value="newPlanRial" Unit="ریال" Placeholder="قیمتِ طرح (ریال)" />
-                        <span class="field__hint">معادل: <b>@Helpers.Fa.Money(RialToToman(newPlanRial))</b></span>
+                        <MoneyInput @bind-Value="newPlanToman" Unit="تومان" Placeholder="قیمتِ طرح (تومان)" />
+                        <span class="field__hint">مبلغ به تومان ذخیره می‌شود.</span>
                     </label>
 
                     <div class="grid-2" style="gap:8px">
                         <label class="field">
-                            <input class="input input--ltr" style="text-align:left" type="number" min="1"
-                                   placeholder="صندلی" @bind="newPlanSeats" />
-                            <span class="field__hint">تعدادِ کاربرِ مجاز.</span>
+                            <span class="field__label">تعداد کاربران مجاز</span>
+                            <input class="input input--ltr" style="text-align:left" type="number" min="1" max="10000"
+                                   placeholder="تعداد کاربران" @bind="newPlanSeats" />
+                            <span class="field__hint">این عدد تعداد کاربران است، نه مدت اعتبار.</span>
                         </label>
                         <label class="field">
+                            <span class="field__label">مدت اعتبار (ماه)</span>
                             <input class="input input--ltr" style="text-align:left" type="number" min="0" max="120"
-                                   placeholder="مدتِ اعتبار (ماه)" @bind="newPlanMonths" />
-                            <span class="field__hint">۰ = بی‌پایان.</span>
+                                   placeholder="مدت اعتبار به ماه" @bind="newPlanMonths" disabled="@(newPlanBilling == "Annual")" />
+                            <span class="field__hint">@(newPlanBilling == "Annual" ? "اشتراک سالانه دقیقاً ۱۲ ماه است." : "۰ = بی‌پایان.")</span>
                         </label>
                     </div>
 
@@ -773,24 +783,24 @@ else
     private string featureInput = "";
     private string requirementInput = "";
 
-    private string typeValue = "Module";
+    private string typeValue = "DesktopApp";
     private bool showTypeHelp;
     private bool showNewCat;
     private string newCatName = "";
     private string newCatIcon = "automation";
     private bool catBusy;
 
-    private decimal basePriceRial;
+    private decimal basePriceToman;
 
-    /* قیمت‌هایِ اشتراکِ ابری در پنل هم ریالی وارد می‌شوند (مثلِ قیمتِ پایه). */
-    private decimal cloudMonthlyRial;
-    private decimal cloudAnnualRial;
+    /* قیمت‌های اشتراک ابری مانند قیمت پایه به تومان هستند. */
+    private decimal cloudMonthlyToman;
+    private decimal cloudAnnualToman;
     private bool busy;
 
     private string newPlanName = "";
     private string newPlanTier = "SingleUser";
     private string newPlanBilling = "OneTime";
-    private decimal newPlanRial;
+    private decimal newPlanToman;
     private int newPlanSeats = 1;
     private int newPlanMonths = 12;
 
@@ -803,7 +813,7 @@ else
         public string Description { get; set; } = "";
         public string CategoryId { get; set; } = "";
         /// <summary>سکوهایِ انتخابی به نامِ لاتین — مثلِ Windows و Web.</summary>
-        public List<string> Platforms { get; set; } = new() { "Windows" };
+        public List<string> Platforms { get; set; } = new() { "Web" };
         public string Version { get; set; } = "1.0.0";
         public string AccentColor { get; set; } = "#4f46e5";
         public string? DemoVideoUrl { get; set; }
@@ -848,11 +858,6 @@ else
         }
     }
 
-    /* ---------------------------- نمایشِ تومان --------------------------- */
-
-    /// <summary>ورودیِ پنل ریال است و پایگاه‌داده تومان نگه می‌دارد (هر تومان = ۱۰ ریال).</summary>
-    private static decimal RialToToman(decimal rial) => decimal.Round(rial / 10m, 0);
-
     /* ---------------------------- راهنماها ------------------------------ */
 
     /// <summary>پیامِ خطایِ لینکِ ویدیو (null = سالم یا خالی).</summary>
@@ -861,7 +866,7 @@ else
     private static string TypeLabel(string t) => t switch
     {
         "Module" => "ماژول",
-        "DesktopApp" => "برنامهٔ دسکتاپ",
+        "DesktopApp" => "برنامهٔ وب",
         "AddOn" => "افزونه",
         _ => t
     };
@@ -869,7 +874,7 @@ else
     private static string TypeHint(string t) => t switch
     {
         "Module" => "بخشی از نرم‌افزارِ اصلیِ خودمان؛ جدا نصب نمی‌شود.",
-        "DesktopApp" => "برنامهٔ مستقل که مشتری رویِ ویندوز نصب می‌کند.",
+        "DesktopApp" => "نرم‌افزاری که از طریق مرورگر در دسترس است.",
         "AddOn" => "قابلیتِ جانبی برایِ محصولِ دیگر.",
         _ => ""
     };
@@ -902,7 +907,7 @@ else
         {
             draft = new ProductEdit { CategoryId = categories.FirstOrDefault()?.Id ?? "" };
             product = new ProductDetailDto(Guid.NewGuid().ToString(), "", "", "", "",
-                ProductType.Module, Audience.Both, "ویندوز ۱۰/۱۱", "1.0.0", 0, 0, 0, 0, "#4f46e5", null, true,
+                ProductType.DesktopApp, Audience.Both, "وب", "1.0.0", 0, 0, 0, 0, "#4f46e5", null, true,
                 false, 30, DateTime.UtcNow, categories.FirstOrDefault()?.Id ?? "", "", "",
                 Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), null,
                 Array.Empty<PlanDto>(), Array.Empty<ProductVersionDto>(), Array.Empty<ReviewDto>());
@@ -940,9 +945,9 @@ else
             features = product.Features.ToList();
             requirements = product.SystemRequirements.ToList();
             typeValue = product.Type.ToString();
-            basePriceRial = product.BasePriceToman * 10m;
-            cloudMonthlyRial = product.CloudMonthlyPriceToman * 10m;
-            cloudAnnualRial = product.CloudAnnualPriceToman * 10m;
+            basePriceToman = product.BasePriceToman;
+            cloudMonthlyToman = product.CloudMonthlyPriceToman;
+            cloudAnnualToman = product.CloudAnnualPriceToman;
         }
     }
 
@@ -1004,22 +1009,51 @@ else
 
     /* -------------------------------- طرح -------------------------------- */
 
+    private async Task FixAnnualDuration(PlanDto plan)
+    {
+        if (busy || plan.BillingType != BillingType.Annual || plan.LicenseMonths == 12) return;
+        bool confirmed;
+        try
+        {
+            confirmed = await JS.InvokeAsync<bool>("confirm", "مدت این طرح به ۱۲ ماه تغییر می‌کند. پیش از ادامه، تأثیر آن بر توافق‌های قبلی را بررسی کنید. ادامه می‌دهید؟");
+        }
+        catch { return; }
+        if (!confirmed) return;
+
+        busy = true;
+        try
+        {
+            if (Guid.TryParse(plan.Id, out _)) await Api.FixAnnualPlanDurationAsync(plan.Id);
+            var index = plans.FindIndex(p => p.Id == plan.Id);
+            if (index >= 0) plans[index] = plans[index] with { LicenseMonths = 12 };
+            Toast.Push("مدت طرح اصلاح شد", "اعتبار اشتراک سالانه ۱۲ ماه است.", ToastTone.Ok);
+        }
+        catch (Services.V1.V1ApiException ex) { Toast.Push("اصلاح انجام نشد", ex.Message, ToastTone.Warn); }
+        catch { Toast.Push("اصلاح انجام نشد", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.", ToastTone.Warn); }
+        finally { busy = false; }
+    }
+
+    private void OnBillingChanged()
+    {
+        if (newPlanBilling == "Annual") newPlanMonths = 12;
+    }
+
     private void AddPlan()
     {
-        if (string.IsNullOrWhiteSpace(newPlanName) || newPlanRial <= 0)
+        if (string.IsNullOrWhiteSpace(newPlanName) || newPlanToman <= 0)
         {
-            Toast.Push("طرح ناقص است", "نام و قیمتِ طرح (ریال) لازم است.", ToastTone.Warn);
+            Toast.Push("طرح ناقص است", "نام و قیمتِ طرح (تومان) لازم است.", ToastTone.Warn);
             return;
         }
 
         plans.Add(new PlanDto(
             $"new-{Guid.NewGuid():N}", newPlanName.Trim(),
             Enum.Parse<PlanTier>(newPlanTier), Enum.Parse<BillingType>(newPlanBilling),
-            RialToToman(newPlanRial), Math.Max(1, newPlanSeats), null, false,
-            Math.Clamp(newPlanMonths, 0, 120)));
+            newPlanToman, Math.Max(1, newPlanSeats), null, false,
+            newPlanBilling == "Annual" ? 12 : Math.Clamp(newPlanMonths, 0, 120)));
 
         newPlanName = "";
-        newPlanRial = 0;
+        newPlanToman = 0;
         newPlanSeats = 1;
         newPlanMonths = 12;
     }
@@ -1085,10 +1119,10 @@ else
                 IsActive = draft.IsActive,
                 Type = Enum.Parse<ProductType>(typeValue),
                 Audience = draft.Audience,
-                BasePriceToman = RialToToman(basePriceRial),
+                BasePriceToman = basePriceToman,
                 CloudEnabled = draft.CloudEnabled,
-                CloudMonthlyPriceToman = draft.CloudEnabled ? RialToToman(cloudMonthlyRial) : 0m,
-                CloudAnnualPriceToman = draft.CloudEnabled ? RialToToman(cloudAnnualRial) : 0m,
+                CloudMonthlyPriceToman = draft.CloudEnabled ? cloudMonthlyToman : 0m,
+                CloudAnnualPriceToman = draft.CloudEnabled ? cloudAnnualToman : 0m,
                 Features = features.ToList(),
                 SystemRequirements = requirements.ToList(),
                 Plans = plans.ToList(),

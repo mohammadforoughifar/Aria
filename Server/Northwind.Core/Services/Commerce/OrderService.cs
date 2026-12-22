@@ -248,7 +248,8 @@ public sealed class OrderService : IOrderService
                     UnitPriceToman = line.UnitPrice,
                     Quantity = line.Item.Quantity,
                     LineTotalToman = line.LineTotal,
-                    Users = line.Item.Users,
+                    Users = line.Item.CloudMonths == 0 && line.Item.ConfiguredUnitPriceToman is null
+                        ? Math.Max(1, line.Plan.Seats) : line.Item.Users,
                     ExtraCompanies = line.Item.ExtraCompanies,
                     IncludeAndroid = line.Item.IncludeAndroid,
                     IncludeIos = line.Item.IncludeIos,

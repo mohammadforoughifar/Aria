@@ -225,6 +225,7 @@ public interface IStoreApi
 
     /* --------------------- Admin: catalog mutations ---------------------- */
     Task<ProductDetailDto> UpsertProductAsync(ProductDetailDto product);
+    Task FixAnnualPlanDurationAsync(string planId);
     Task DeleteProductAsync(string id);
 
     /* ------------------------------ پیامک (مدیر) ------------------------------ */

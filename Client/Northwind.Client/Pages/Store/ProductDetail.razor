@@ -281,7 +281,11 @@ else if (product is { } item)
 
                                 <div class="plan__meta">
                                     <StatusBadge Status="@plan.BillingType.ToString()" Kind="billing" Small="true" />
-                                    <span class="badge badge--neutral badge--sm">@Helpers.Fa.Num(plan.Seats) صندلی</span>
+                                    <span class="badge badge--neutral badge--sm">@Helpers.Fa.Num(plan.Seats) کاربر</span>
+                                    @if (plan.LicenseMonths > 0)
+                                    {
+                                        <span class="badge badge--neutral badge--sm">اعتبار @Helpers.Fa.Num(plan.LicenseMonths) ماه</span>
+                                    }
                                 </div>
 
                                 @* کهرباییِ «افزودن به سبد» طبقِ قاعدهٔ رنگِ سایت دست نمی‌خورد؛
@@ -632,7 +636,7 @@ else if (product is { } item)
     private string TypeLabel => product?.Type switch
     {
         ProductType.Module => "ماژولِ ERP",
-        ProductType.DesktopApp => "برنامهٔ دسکتاپ",
+        ProductType.DesktopApp => "برنامهٔ وب",
         _ => "افزونه",
     };
 
