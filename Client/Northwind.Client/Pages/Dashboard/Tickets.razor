@@ -3,11 +3,14 @@
 @implements IDisposable
 @inject Services.RealtimeService Realtime
 @inject Services.IStoreApi Api
+@inject Services.AuthState Auth
 @inject Services.ToastService Toast
 @inject NavigationManager Nav
 
 <PageTitle>تیکت‌ها — فروغ آریا پارسیان</PageTitle>
 
+@if (Auth.IsReady && Auth.IsAuthenticated && !Auth.IsAdmin)
+{
 <div class="page-head">
     <div>
         <h1 class="page-title">تیکت‌های پشتیبانی</h1>
@@ -147,6 +150,8 @@
     </Footer>
 </Modal>
 
+}
+
 @code {
     private Paged<TicketDto>? paged;
     private IReadOnlyList<ProductListItemDto> products = Array.Empty<ProductListItemDto>();
@@ -173,6 +178,13 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Auth.Ready;
+        if (Auth.IsAdmin)
+        {
+            Nav.NavigateTo("/dashboard/admin/tickets", replace: true);
+            return;
+        }
+        if (!Auth.IsAuthenticated) return;
         products = (await Api.GetProductsAsync(new ProductQuery { PageSize = 100 })).Items;
         await Load();
     }

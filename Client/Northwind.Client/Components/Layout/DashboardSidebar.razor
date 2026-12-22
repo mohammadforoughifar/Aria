@@ -36,10 +36,12 @@
                             <span class="side__icon"><Icon Name="grid" Size="17" /></span> پیشخوان
                         </NavLink>
                     }
-                    <NavLink class="side__link" href="/dashboard/orders">
-                        <span class="side__icon"><Icon Name="file" Size="17" /></span> سفارش‌ها
-                        @if (Auth.IsAdmin) { <span class="side__count">@Helpers.Fa.Num(orderCount)</span> }
-                    </NavLink>
+                    @if (!Auth.IsAdmin)
+                    {
+                        <NavLink class="side__link" href="/dashboard/orders">
+                            <span class="side__icon"><Icon Name="file" Size="17" /></span> سفارش‌ها
+                        </NavLink>
+                    }
                     <NavLink class="side__link" href="/dashboard/invoices">
                         <span class="side__icon"><Icon Name="receipt" Size="17" /></span> فاکتورها
                     </NavLink>
@@ -52,10 +54,13 @@
                     <NavLink class="side__link" href="/dashboard/training">
                         <span class="side__icon"><Icon Name="book" Size="17" /></span> آموزش‌هایِ من
                     </NavLink>
-                    <NavLink class="side__link" href="/dashboard/tickets">
-                        <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
-                        @if (ticketCount > 0) { <span class="side__count">@Helpers.Fa.Num(ticketCount)</span> }
-                    </NavLink>
+                    @if (!Auth.IsAdmin)
+                    {
+                        <NavLink class="side__link" href="/dashboard/tickets">
+                            <span class="side__icon"><Icon Name="ticket" Size="17" /></span> تیکت‌ها
+                            @if (ticketCount > 0) { <span class="side__count">@Helpers.Fa.Num(ticketCount)</span> }
+                        </NavLink>
+                    }
                     <NavLink class="side__link" href="/dashboard/my-testimonials">
                         <span class="side__icon"><Icon Name="message" Size="17" /></span> تجربهٔ من
                     </NavLink>
@@ -214,7 +219,7 @@
     /// <summary>گروه‌هایی که کاربر باز کرده است (یا گروهِ صفحهٔ جاری).</summary>
     private readonly HashSet<string> openGroups = new();
     // لایسنس از فهرستِ کنار برداشته شد، پس شمارنده‌اش هم لازم نیست.
-    private int ticketCount, orderCount, reviewCount;
+    private int ticketCount, reviewCount;
 
     // هویتِ برند از تنظیماتِ فروشگاه خوانده می‌شود؛ تا رسیدنِ پاسخ همان
     // نام و نشانِ پیش‌فرض نمایش داده می‌شود.
@@ -280,14 +285,12 @@
         {
             var o = await Api.GetAdminOverviewAsync();
             ticketCount = o.OpenTickets;
-            orderCount = o.TotalProducts;
             reviewCount = o.PendingReviews;
         }
         else if (Auth.IsAuthenticated)
         {
             var o = await Api.GetCustomerOverviewAsync();
             ticketCount = o.OpenTickets;
-            orderCount = o.OrderCount;
         }
         StateHasChanged();
     }

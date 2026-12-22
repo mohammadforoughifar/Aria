@@ -366,7 +366,15 @@
         new SegItem<string>("لغو/مسترد", "Cancelled"),
     };
 
-    protected override async Task OnInitializedAsync() => await Load();
+    [SupplyParameterFromQuery(Name = "search")]
+    public string? SearchTerm { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        search = SearchTerm ?? "";
+        current = 1;
+        await Load();
+    }
 
     private async Task Load()
     {

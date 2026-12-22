@@ -7,6 +7,8 @@
 
 <PageTitle>سفارش‌ها — فروغ آریا پارسیان</PageTitle>
 
+@if (Auth.IsReady && Auth.IsAuthenticated && !Auth.IsAdmin)
+{
 <div class="page-head">
     <div>
         <h1 class="page-title">سفارش‌های من</h1>
@@ -204,6 +206,8 @@
     </Footer>
 </Modal>
 
+}
+
 @code {
     private Paged<OrderDto>? paged;
     private OrderDto? selected;
@@ -225,7 +229,15 @@
 
     protected override async Task OnInitializedAsync()
     {
-        isAdmin = Auth.IsAdmin;
+        await Auth.Ready;
+        if (Auth.IsAdmin)
+        {
+            var query = new Uri(Nav.Uri).Query;
+            Nav.NavigateTo("/dashboard/admin/orders" + query, replace: true);
+            return;
+        }
+        if (!Auth.IsAuthenticated) return;
+        isAdmin = false;
         var q = Helpers.QueryString.Parse(Nav.Uri);
         if (q.TryGetValue("search", out var s)) search = s;
         await Load();

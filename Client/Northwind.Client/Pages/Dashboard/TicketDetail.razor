@@ -18,7 +18,7 @@ else if (ticket is null)
 {
     <div class="card">
         <EmptyState Icon="ticket" Title="تیکت پیدا نشد" Text="این تیکت حذف شده یا به حسابِ شما تعلق ندارد.">
-            <a class="btn btn--primary btn--sm" href="/dashboard/tickets">بازگشت به تیکت‌ها</a>
+            <a class="btn btn--primary btn--sm" href="@(Auth.IsAdmin ? "/dashboard/admin/tickets" : "/dashboard/tickets")">بازگشت به تیکت‌ها</a>
         </EmptyState>
     </div>
 }
@@ -26,7 +26,7 @@ else
 {
     <div class="breadcrumb" style="margin-bottom:var(--sp-4)">
         <a href="/dashboard">پیشخوان</a> <Icon Name="chevron-left" Size="13" />
-        <a href="/dashboard/tickets">تیکت‌ها</a> <Icon Name="chevron-left" Size="13" />
+        <a href="@(Auth.IsAdmin ? "/dashboard/admin/tickets" : "/dashboard/tickets")">تیکت‌ها</a> <Icon Name="chevron-left" Size="13" />
         <span class="num--lat">@ticket.Reference</span>
     </div>
 
@@ -113,13 +113,16 @@ else
             else
             {
                 <div class="card card--pad" style="text-align:center">
-                    <p class="small muted">این تیکت بسته شده است. برای ادامه، تیکتِ جدیدی باز کنید.</p>
+                    <p class="small muted">@(Auth.IsAdmin ? "این تیکت بسته شده است." : "این تیکت بسته شده است. برای ادامه، تیکتِ جدیدی باز کنید.")</p>
                     <div class="row-2" style="justify-content:center;margin-top:var(--sp-3)">
                         @if (Auth.IsAdmin)
                         {
                             <button class="btn btn--secondary btn--sm" @onclick="Reopen" disabled="@closing">بازگشاییِ تیکت</button>
                         }
-                        <a class="btn btn--secondary btn--sm" href="/dashboard/tickets">تیکت جدید</a>
+                        @if (!Auth.IsAdmin)
+                        {
+                            <a class="btn btn--secondary btn--sm" href="/dashboard/tickets">تیکت جدید</a>
+                        }
                     </div>
                 </div>
             }

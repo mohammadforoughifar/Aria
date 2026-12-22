@@ -19,13 +19,13 @@
                 <SearchBox Size="sm"
                            @bind-Value="search"
                            OnSubmit="SubmitSearch"
-                           AriaLabel="جست‌وجو در سفارش‌ها، فاکتورها" />
+                           AriaLabel="@(Auth.IsAdmin ? "جست‌وجو در سفارش‌های مشتریان" : "جست‌وجو در سفارش‌ها، فاکتورها")" />
             </div>
 
             <div class="topbar__actions">
                 <NotificationBell />
                 <ThemeToggle />
-                <a class="icon-btn" href="/dashboard/tickets" title="تیکت‌ها">
+                <a class="icon-btn" href="@(Auth.IsAdmin ? "/dashboard/admin/tickets" : "/dashboard/tickets")" title="تیکت‌ها">
                     <Icon Name="ticket" Size="18" />
                 </a>
                 <a class="icon-btn" href="/cart" title="سبد خرید">
@@ -45,7 +45,14 @@
                     {
                         <div class="dropdown__menu">
                             <a class="dropdown__item" href="/dashboard/profile"><Icon Name="user" Size="15" /> پروفایل من</a>
-                            <a class="dropdown__item" href="/dashboard/orders"><Icon Name="file" Size="15" /> سفارش‌ها</a>
+                            @if (Auth.IsAdmin)
+                            {
+                                <a class="dropdown__item" href="/dashboard/admin/orders"><Icon Name="file" Size="15" /> مدیریت سفارش‌ها</a>
+                            }
+                            else
+                            {
+                                <a class="dropdown__item" href="/dashboard/orders"><Icon Name="file" Size="15" /> سفارش‌ها</a>
+                            }
                             <div class="dropdown__sep"></div>
                             <a class="dropdown__item" href="/"><Icon Name="globe" Size="15" /> نمای فروشگاه</a>
                             <div class="dropdown__sep"></div>
@@ -128,7 +135,7 @@
     private void SubmitSearch()
     {
         if (!string.IsNullOrWhiteSpace(search))
-            Nav.NavigateTo($"/dashboard/orders?search={Uri.EscapeDataString(search)}");
+            Nav.NavigateTo($"{(Auth.IsAdmin ? "/dashboard/admin/orders" : "/dashboard/orders")}?search={Uri.EscapeDataString(search)}");
     }
 
     private async Task Logout()
