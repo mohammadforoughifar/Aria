@@ -128,6 +128,9 @@ public sealed class OrderService : IOrderService
         if (cartItems.Count == 0)
             throw new BusinessRuleException("سبدِ خرید خالی است.", "cart_empty");
 
+        foreach (var item in cartItems)
+            CartPricing.ValidateCheckout(_pricing, item);
+
         var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
         var taxBps = settings?.TaxRateBps ?? 0;
 
@@ -136,30 +139,20 @@ public sealed class OrderService : IOrderService
         /* تخفیفِ کمپین (مناسبت) پیش از کدِ تخفیف می‌نشیند و همین‌جا در سفارش
            «عکس» می‌شود: درصد، مبلغ و نامِ کمپین در ردیفِ سفارش می‌مانند تا
            کارتابلِ مشتری و مدیر همیشه نشان دهد کالا با چند درصد خریده شده. */
-        var campaignRefs = cartItems
-            .Where(c => c.Plan?.Product is not null)
-            .Select(c => new CampaignProductRef(
-                c.Plan!.ProductId,
-                c.Plan.Product!.CategoryId,
-                c.ConfiguredUnitPriceToman ?? c.Plan.PriceToman,
-                string.Equals(c.Plan.Product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-
-        var quotes = await _campaigns.QuoteManyAsync(campaignRefs, ct);
+        var quotes = new Dictionary<Guid, CampaignQuote>();
+        foreach (var item in cartItems.Where(c => c.Plan?.Product is not null))
+        {
+            var product = item.Plan!.Product!;
+            quotes[item.Id] = await _campaigns.QuoteAsync(new CampaignProductRef(product.Id, product.CategoryId,
+                CartPricing.BaseUnitPrice(item), string.Equals(product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase)), ct);
+        }
 
         var lines = cartItems
             .Where(c => c.Plan?.Product is not null)
             .Select(c =>
             {
-                /* قیمتِ واحد: ردیفِ ابری از قیمتِ دورهٔ خودِ محصول، ردیفِ لوکال از
-                   پیکربندیِ ذخیره‌شده در سبد یا از طرحِ قیمت (دورِ ۵۶). */
-                var baseUnit = c.CloudMonths != 0
-                    ? (CloudPricing.UnitPrice(c.Plan!.Product!, c.CloudMonths) is var cp && cp > 0
-                        ? cp
-                        : c.ConfiguredUnitPriceToman ?? 0m)
-                    : c.ConfiguredUnitPriceToman ?? c.Plan!.PriceToman;
-
-                var quote = quotes.TryGetValue(c.Plan!.ProductId, out var q) && q.HasDiscount
+                var baseUnit = CartPricing.BaseUnitPrice(c);
+                var quote = quotes.TryGetValue(c.Id, out var q) && q.HasDiscount
                     ? q
                     : CampaignQuote.None(baseUnit);
 

@@ -66,6 +66,9 @@ public interface IModulePricingService
     /// <summary>قیمتِ یک ماژول را با پیکربندیِ داده‌شده حساب می‌کند (بدونِ دسترسی به پایگاه‌داده).</summary>
     ModulePriceView Calculate(Product product, Category category, ModuleSelection selection);
 
+    /// <summary>Price changes on top of an explicitly selected plan.</summary>
+    ModulePriceView CalculateForPlan(Product product, Category category, Plan plan, ModuleSelection selection);
+
     /// <summary>چند انتخاب را یک‌جا قیمت می‌زند؛ قیمتِ هر ردیف مستقل است.</summary>
     Task<ModuleQuoteView> QuoteAsync(IReadOnlyList<ModuleSelection> selections, CancellationToken ct = default);
 }
@@ -77,11 +80,19 @@ public sealed class ModulePricingService : IModulePricingService
     public ModulePricingService(NorthwindDbContext db) => _db = db;
 
     public ModulePriceView Calculate(Product product, Category category, ModuleSelection selection)
+        => CalculateCore(product, category, selection, product.BasePriceToman, Math.Max(1, category.UsersIncluded), false);
+
+    public ModulePriceView CalculateForPlan(Product product, Category category, Plan plan, ModuleSelection selection)
+        => CalculateCore(product, category, selection, plan.PriceToman, Math.Max(1, plan.Seats), true);
+
+    private static ModulePriceView CalculateCore(Product product, Category category, ModuleSelection selection,
+        decimal basePrice, int includedUsers, bool enforcePlanMinimum)
     {
-        var includedUsers = Math.Max(1, category.UsersIncluded);
         var includedCompanies = Math.Max(1, category.CompaniesIncluded);
 
         var users = selection.Users <= 0 ? includedUsers : selection.Users;
+        if (enforcePlanMinimum && users < includedUsers)
+            throw new BadRequestException($"این طرح حداقل {includedUsers} کاربر دارد؛ برای تعداد کمتر طرح دیگری انتخاب کنید.", "users_below_plan");
         var maxUsers = Math.Max(includedUsers, category.MaxUsers);
         if (users > maxUsers)
             throw new BadRequestException(
@@ -117,7 +128,6 @@ public sealed class ModulePricingService : IModulePricingService
         var billableUsers = Math.Max(0, users - includedUsers);
         var billableCompanies = Math.Max(0, extraCompanies - (includedCompanies - 1));
 
-        var basePrice = product.BasePriceToman;
         var usersPrice = billableUsers * category.PricePerUserToman;
         var companiesPrice = billableCompanies * category.PricePerExtraCompanyToman;
         var androidPrice = selection.IncludeAndroid ? category.PriceAndroidToman : 0m;

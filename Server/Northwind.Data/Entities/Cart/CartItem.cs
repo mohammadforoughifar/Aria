@@ -1,5 +1,6 @@
 using Northwind.Data.Common;
 using Northwind.Data.Entities.Catalog;
+using Northwind.Data.Enums;
 
 namespace Northwind.Data.Entities.Cart;
 
@@ -16,6 +17,9 @@ public class CartItem : EntityBase
     public Plan? Plan { get; set; }
 
     public int Quantity { get; set; } = 1;
+
+    /// <summary>How the item was selected; old ambiguous rows remain Legacy.</summary>
+    public CartPricingOrigin PricingOrigin { get; set; } = CartPricingOrigin.Legacy;
 
     /* -------------------- پیکربندیِ ماژول در سبد --------------------
        مشتری رویِ صفحهٔ نرم‌افزارها تعدادِ کاربر، شرکتِ اضافه و نسخهٔ موبایل

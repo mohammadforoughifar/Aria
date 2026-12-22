@@ -104,6 +104,7 @@ public sealed class CartService : ICartService
 
             if (existing is not null)
             {
+                CartPricing.EnsureCompatibleOrigin(existing, CartPricingOrigin.Plan);
                 existing.Quantity = Math.Min(99, existing.Quantity + input.Quantity);
             }
             else
@@ -113,6 +114,7 @@ public sealed class CartService : ICartService
                     SessionKey = sessionKey,
                     UserId = userId,
                     PlanId = planId,
+                    PricingOrigin = CartPricingOrigin.Plan,
                     Quantity = Math.Clamp(input.Quantity, 1, 99),
                     Users = cloudMonths == 0 ? Math.Max(1, plan.Seats) : 1,
                     CloudMonths = cloudMonths,
@@ -179,12 +181,18 @@ public sealed class CartService : ICartService
                     continue;
                 }
 
+                CartPricing.EnsureCompatibleOrigin(stored, line.PricingOrigin);
                 stored.Quantity = Math.Min(99, stored.Quantity + line.Quantity);
-                stored.Users = line.Users;
-                stored.ExtraCompanies = line.ExtraCompanies;
-                stored.IncludeAndroid = line.IncludeAndroid;
-                stored.IncludeIos = line.IncludeIos;
-                stored.ConfiguredUnitPriceToman = line.ConfiguredUnitPriceToman;
+                // A normal plan add only increments quantity; a retry must not
+                // erase an existing plan's configured options or pricing origin.
+                if (line.PricingOrigin == CartPricingOrigin.Module || line.CloudMonths != 0)
+                {
+                    stored.Users = line.Users;
+                    stored.ExtraCompanies = line.ExtraCompanies;
+                    stored.IncludeAndroid = line.IncludeAndroid;
+                    stored.IncludeIos = line.IncludeIos;
+                    stored.ConfiguredUnitPriceToman = line.ConfiguredUnitPriceToman;
+                }
             }
 
             await _db.SaveChangesAsync(ct);
@@ -272,6 +280,7 @@ public sealed class CartService : ICartService
 
         if (existing is not null)
         {
+            CartPricing.EnsureCompatibleOrigin(existing, CartPricingOrigin.Module);
             existing.Quantity = Math.Min(99, existing.Quantity + input.Quantity);
             existing.Users = price.Users;
             existing.ExtraCompanies = price.ExtraCompanies;
@@ -286,6 +295,7 @@ public sealed class CartService : ICartService
                 SessionKey = sessionKey,
                 UserId = userId,
                 PlanId = plan.Id,
+                PricingOrigin = CartPricingOrigin.Module,
                 Quantity = Math.Clamp(input.Quantity, 1, 99),
                 Users = price.Users,
                 ExtraCompanies = price.ExtraCompanies,
@@ -322,7 +332,7 @@ public sealed class CartService : ICartService
 
         try
         {
-            var p = _pricing.Calculate(product, product.Category, new ModuleSelection
+            var p = CartPricing.Calculate(_pricing, product, product.Category, item.Plan!, item, new ModuleSelection
             {
                 ProductId = product.Id,
                 Users = item.Users,
@@ -330,7 +340,8 @@ public sealed class CartService : ICartService
                 IncludeAndroid = item.IncludeAndroid,
                 IncludeIos = item.IncludeIos
             });
-
+            // A stored snapshot can differ after an administrator changes prices.
+            if (p.TotalToman != unitPrice) return (unitPrice, 0m, 0m, 0m, 0m);
             return (p.BaseToman, p.UsersToman, p.CompaniesToman, p.AndroidToman, p.IosToman);
         }
         catch (Exception)
@@ -400,7 +411,7 @@ public sealed class CartService : ICartService
                 "cloud_not_configurable");
 
         var product = await _db.Products
-                .Include(p => p.Category)
+                .Include(p => p.Category).Include(p => p.Plans)
                 .FirstOrDefaultAsync(p => p.Plans.Any(pl => pl.Id == item.PlanId), ct)
             ?? throw new NotFoundException("ماژول", item.PlanId);
 
@@ -408,7 +419,9 @@ public sealed class CartService : ICartService
             ?? throw new BadRequestException("این ماژول به هیچ دسته‌ای وصل نیست.", "category_missing");
 
         // اعتبارسنجی و قیمت، هر دو در همین یک فراخوانی (خطاهایش فارسی و روشن است).
-        var price = _pricing.Calculate(product, category, new ModuleSelection
+        var plan = product.Plans.First(p => p.Id == item.PlanId);
+        var origin = CartPricing.EffectiveOrigin(item);
+        var price = CartPricing.Calculate(_pricing, product, category, plan, item, new ModuleSelection
         {
             ProductId = product.Id,
             Users = input.Users,
@@ -417,6 +430,7 @@ public sealed class CartService : ICartService
             IncludeIos = input.IncludeIos
         });
 
+        item.PricingOrigin = origin;
         item.Users = price.Users;
         item.ExtraCompanies = price.ExtraCompanies;
         item.IncludeAndroid = price.IncludeAndroid;
@@ -521,38 +535,16 @@ public sealed class CartService : ICartService
     {
         var priced = items.Where(i => i.Plan?.Product is not null).ToList();
 
-        var refs = priced.Select(i =>
-        {
-            var product = i.Plan!.Product!;
-            var unit = i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
-            return new CampaignProductRef(
-                product.Id,
-                product.CategoryId,
-                unit,
-                string.Equals(product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase));
-        }).ToList();
-
-        var quotes = await _campaigns.QuoteManyAsync(refs, ct);
-
         var rows = new List<CartItemViewModel>(priced.Count);
 
         foreach (var i in priced)
         {
             var product = i.Plan!.Product!;
 
-            /* قیمتِ واحد: دورهٔ ابری از خودِ محصول خوانده می‌شود (اگر مدیر
-               قیمت را عوض کرده باشد، سبد هم همان را نشان می‌دهد)؛ لوکال از
-               پیکربندی یا از طرحِ قیمت.                                    */
-            var baseUnit = i.CloudMonths != 0
-                ? CloudPricing.UnitPrice(product, i.CloudMonths)
-                : i.ConfiguredUnitPriceToman ?? i.Plan.PriceToman;
-
-            if (i.CloudMonths != 0 && baseUnit <= 0)
-                baseUnit = i.ConfiguredUnitPriceToman ?? 0m;   // عکسِ لحظهٔ افزودن به سبد
-
-            var quote = quotes.TryGetValue(product.Id, out var q) && q.HasDiscount
-                ? q
-                : CampaignQuote.None(baseUnit);
+            var baseUnit = CartPricing.BaseUnitPrice(i);
+            // Quote each line independently: two plans of one product can have different prices.
+            var quote = await _campaigns.QuoteAsync(new CampaignProductRef(product.Id, product.CategoryId, baseUnit,
+                string.Equals(product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase)), ct);
 
             /* برچسبِ ابری در فیلدِ جدا (CloudLabel) می‌رود؛ خلاصهٔ پیکربندی فقط
                برایِ ردیفِ لوکالِ قیمت‌گذاری‌شده پر می‌شود تا در سبد دوبار
@@ -587,7 +579,9 @@ public sealed class CartService : ICartService
                 i.CloudMonths, CloudPricing.Label(i.CloudMonths),
                 Northwind.Core.Services.Catalog.Platforms.Names(product.Platforms),
                 breakdown.Base, breakdown.Users, breakdown.Companies,
-                breakdown.Android, breakdown.Ios));
+                breakdown.Android, breakdown.Ios,
+                i.PricingOrigin == CartPricingOrigin.Module ? Math.Max(1, product.Category?.UsersIncluded ?? 1) : Math.Max(1, i.Plan.Seats),
+                i.PricingOrigin.ToString(), CartPricing.RequiresReconfiguration(i)));
         }
 
         var subtotal = rows.Sum(r => r.LineBaseTotalToman);

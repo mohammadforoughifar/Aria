@@ -1649,7 +1649,8 @@ public sealed class StoreApiRouter : IStoreApi
             i.ConfigurationSummary, i.CategoryIcon, i.CategorySlug, i.CategoryName,
             i.BaseUnitPriceToman, i.LineBaseTotalToman, i.DiscountPercent, i.LineDiscountToman,
             i.CampaignTitle, i.CampaignEndsAt, i.CloudMonths, i.CloudLabel,
-            i.Platforms, i.BaseToman, i.UsersToman, i.CompaniesToman, i.AndroidToman, i.IosToman)).ToList(),
+            i.Platforms, i.BaseToman, i.UsersToman, i.CompaniesToman, i.AndroidToman, i.IosToman,
+            i.IncludedUsers, i.PricingOrigin, i.RequiresReconfiguration)).ToList(),
         c.ItemCount, c.SubtotalToman, c.DiscountToman, c.TaxToman, c.TotalToman,
         c.DiscountCode, c.Currency, c.CampaignDiscountToman, c.CampaignTitle,
         c.InstallationFeeToman);

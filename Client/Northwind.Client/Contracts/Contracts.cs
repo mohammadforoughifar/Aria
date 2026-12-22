@@ -132,7 +132,8 @@ public sealed record CartItemDto(
     IReadOnlyList<string>? Platforms = null,
     // ریزِ قیمتِ همین ردیف (دورِ ۶۳) — پیش از تخفیفِ کمپین
     decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
-    decimal AndroidToman = 0, decimal IosToman = 0);
+    decimal AndroidToman = 0, decimal IosToman = 0,
+    int IncludedUsers = 1, string PricingOrigin = "Legacy", bool RequiresReconfiguration = false);
 
 /// <summary>
 /// سبد. Subtotal جمعِ قیمت‌هایِ پیش از تخفیف است؛ CampaignDiscountToman تخفیفِ

@@ -85,7 +85,8 @@ public sealed record V1CartItem(
     int CloudMonths = 0, string? CloudLabel = null,
     IReadOnlyList<string>? Platforms = null,
     decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
-    decimal AndroidToman = 0, decimal IosToman = 0);
+    decimal AndroidToman = 0, decimal IosToman = 0,
+    int IncludedUsers = 1, string PricingOrigin = "Legacy", bool RequiresReconfiguration = false);
 
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,

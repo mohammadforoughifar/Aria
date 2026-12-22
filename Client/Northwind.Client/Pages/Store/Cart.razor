@@ -70,6 +70,8 @@
                     var pricing = PricingOf(item);
                     var isCloud = item.CloudMonths != 0;
                     var busyLine = saving.Contains(item.Id);
+                    var configDisabled = busyLine || item.RequiresReconfiguration;
+                    var includedUsers = Math.Max(1, item.IncludedUsers);
 
                     <article class="card card--pad cart-item" @key="item.Id">
                         <header class="cart-item__head">
@@ -136,6 +138,10 @@
                             </div>
                         </header>
 
+                        @if (item.RequiresReconfiguration)
+                        {
+                            <div class="alert alert--warn" role="alert" style="margin-top:8px">قیمت این قلم قدیمی باید دوباره بررسی شود؛ برای ادامه آن را حذف و از صفحه محصول دوباره به سبد اضافه کنید.</div>
+                        }
                         <div class="config" style="margin-top:var(--sp-3)">
                             @* تعداد *@
                             <div class="config__row">
@@ -162,19 +168,16 @@
                                         <b class="small">تعدادِ کاربر</b>
                                         <div class="tiny muted">
                                             هر کاربرِ اضافه <span class="num">@Helpers.Fa.Money(pricing.PricePerUserToman)</span>
-                                            @if (pricing.UsersIncluded > 1)
-                                            {
-                                                <text> · @Helpers.Fa.Num(pricing.UsersIncluded) کاربر شاملِ قیمتِ پایه</text>
-                                            }
+                                            <text> · @Helpers.Fa.Num(includedUsers) کاربر در قیمت پایه شامل است</text>
                                         </div>
                                     </div>
                                     <div class="stepper">
                                         <button class="stepper__btn" type="button"
-                                                disabled="@(busyLine || draft.Users <= Math.Max(1, pricing.UsersIncluded))"
+                                                disabled="@(configDisabled || draft.Users <= includedUsers)"
                                                 @onclick="() => StepUsersAsync(item, -1)" aria-label="کاهشِ کاربر">−</button>
                                         <span class="stepper__value num">@Helpers.Fa.Num(draft.Users)</span>
                                         <button class="stepper__btn" type="button"
-                                                disabled="@(busyLine || draft.Users >= Math.Max(Math.Max(1, pricing.UsersIncluded), pricing.MaxUsers))"
+                                                disabled="@(configDisabled || draft.Users >= Math.Max(includedUsers, pricing.MaxUsers))"
                                                 @onclick="() => StepUsersAsync(item, +1)" aria-label="افزایشِ کاربر">+</button>
                                     </div>
                                 </div>
@@ -199,11 +202,11 @@
                                     </div>
                                     <div class="stepper">
                                         <button class="stepper__btn" type="button"
-                                                disabled="@(busyLine || draft.Companies <= 0 || !pricing.AllowMultiCompany)"
+                                                disabled="@(configDisabled || draft.Companies <= 0 || !pricing.AllowMultiCompany)"
                                                 @onclick="() => StepCompaniesAsync(item, -1)" aria-label="کاهشِ شرکت">−</button>
                                         <span class="stepper__value num">@Helpers.Fa.Num(draft.Companies)</span>
                                         <button class="stepper__btn" type="button"
-                                                disabled="@(busyLine || !pricing.AllowMultiCompany || draft.Companies >= Math.Max(0, pricing.MaxExtraCompanies))"
+                                                disabled="@(configDisabled || !pricing.AllowMultiCompany || draft.Companies >= Math.Max(0, pricing.MaxExtraCompanies))"
                                                 @onclick="() => StepCompaniesAsync(item, +1)" aria-label="افزایشِ شرکت">+</button>
                                     </div>
                                 </div>
@@ -235,7 +238,7 @@
                                         @if (PlatformAvailable(item, "Android"))
                                         {
                                             <button class="toggle-chip @(draft.Android ? "is-on" : "")"
-                                                    type="button" disabled="@busyLine"
+                                                    type="button" disabled="@configDisabled"
                                                     aria-pressed="@(draft.Android ? "true" : "false")"
                                                     @onclick='() => TogglePlatformAsync(item, "Android")'>
                                                 <Icon Name="phone" Size="13" /> اندروید
@@ -246,7 +249,7 @@
                                         @if (PlatformAvailable(item, "Ios"))
                                         {
                                             <button class="toggle-chip @(draft.Ios ? "is-on" : "")"
-                                                    type="button" disabled="@busyLine"
+                                                    type="button" disabled="@configDisabled"
                                                     aria-pressed="@(draft.Ios ? "true" : "false")"
                                                     @onclick='() => TogglePlatformAsync(item, "Ios")'>
                                                 <Icon Name="phone" Size="13" /> iOS
@@ -261,7 +264,7 @@
                             <div class="config__breakdown">
                                 @if (!isCloud)
                                 {
-                                    <span>پایهٔ ماژول <b class="num">@Helpers.Fa.Money(item.BaseToman)</b></span>
+                                    <span>@(item.PricingOrigin == "Module" ? "پایهٔ ماژول" : "قیمت طرح") <b class="num">@Helpers.Fa.Money(item.BaseToman)</b></span>
                                     <span>کاربران <b class="num">@Helpers.Fa.Money(item.UsersToman)</b></span>
                                     <span>شرکت‌ها <b class="num">@Helpers.Fa.Money(item.CompaniesToman)</b></span>
                                     @if (item.AndroidToman > 0)
@@ -352,9 +355,9 @@
                         <span class="num">@Helpers.Fa.Money(CartState.Cart.TotalToman)</span>
                     </div>
 
-                    <a class="btn btn--buy btn--block btn--lg @(CartState.IsBusy ? "is-disabled" : "")"
+                    <a class="btn btn--buy btn--block btn--lg @(CartState.IsBusy || CartState.Cart.Items.Any(i => i.RequiresReconfiguration) ? "is-disabled" : "")"
                        style="margin-top:var(--sp-4)"
-                       href="@(CartState.IsBusy ? null : "/checkout")">
+                       href="@(CartState.IsBusy || CartState.Cart.Items.Any(i => i.RequiresReconfiguration) ? null : "/checkout")">
                         <Icon Name="lock" Size="16" /> ادامه و تسویه
                     </a>
                     <p class="tiny muted" style="margin-top:var(--sp-2);text-align:center">
@@ -487,7 +490,7 @@
     private async Task StepUsersAsync(CartItemDto item, int delta)
     {
         var pricing = PricingOf(item);
-        var min = Math.Max(1, pricing.UsersIncluded);
+        var min = Math.Max(1, item.IncludedUsers);
         var max = Math.Max(min, pricing.MaxUsers);
 
         var draft = DraftOf(item);
