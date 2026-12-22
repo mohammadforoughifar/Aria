@@ -125,6 +125,11 @@ public interface IStoreApi
 
     Task<InstallationDto> CreateInstallationAsync(CreateInstallationDto input);
 
+    Task<Paged<CustomerDto>> SearchInstallationCustomersAsync(int page, string? search);
+    Task<IReadOnlyList<InstallableProductDto>> GetCustomerInstallableProductsAsync(string customerId);
+    Task<InstallationDto> CreateCustomerInstallationAsync(string customerId, CreateInstallationDto input);
+
+
     Task<InstallationDto> CancelInstallationAsync(string id);
 
     Task<Paged<InstallationDto>> GetInstallationsAsync(

@@ -616,6 +616,46 @@ public sealed class StoreApiRouter : IStoreApi
             p.CategoryIcon, p.CategorySlug)).ToList();
     }
 
+    public async Task<Paged<CustomerDto>> SearchInstallationCustomersAsync(int page, string? search)
+    {
+        var url = "api/v1/admin/customers" + V1Query.Of(("page", page), ("pageSize", 20),
+            ("search", search), ("role", "Customer"));
+        var result = await _v1.GetAsync<V1Paged<V1Customer>>(url);
+        if (result is null)
+        {
+            MarkUnauthorized("مشتریان");
+            throw new V1ApiException(LastError ?? "دریافت مشتریان ممکن نشد.", status: _v1.LastStatus);
+        }
+        return new Paged<CustomerDto>(result.Items.Select(ToCustomer).ToList(), Meta(result.Meta));
+    }
+
+    public async Task<IReadOnlyList<InstallableProductDto>> GetCustomerInstallableProductsAsync(string customerId)
+    {
+        var id = RequireGuid(customerId, "مشتری");
+        var list = await _v1.GetAsync<List<V1InstallableProduct>>($"api/v1/admin/customers/{id}/installable-products");
+        if (list is null)
+        {
+            MarkUnauthorized("محصولات قابل نصب مشتری");
+            throw new V1ApiException(LastError ?? "دریافت محصولات ممکن نشد.", status: _v1.LastStatus);
+        }
+        return list.Select(p => new InstallableProductDto(p.ProductId.ToString(), p.ProductName, p.ProductSlug,
+            p.ProductImage, p.AccentColor, p.Platform, p.LastRequestStatus, p.LastRequestedAt,
+            p.CategoryIcon, p.CategorySlug)).ToList();
+    }
+
+    public async Task<InstallationDto> CreateCustomerInstallationAsync(string customerId, CreateInstallationDto input)
+    {
+        var customer = RequireGuid(customerId, "مشتری");
+        var product = RequireGuid(input.ProductId, "محصول");
+        var created = await _v1.SendAsync<V1Installation>("POST", $"api/v1/admin/customers/{customer}/installations", new
+        {
+            productId = product, method = (int)input.Method, preferredAt = input.PreferredAt,
+            address = input.Address, city = input.City, phone = input.Phone, notes = input.Notes,
+            orderId = string.IsNullOrWhiteSpace(input.OrderId) ? (Guid?)null : RequireGuid(input.OrderId, "سفارش")
+        });
+        return ToInstallation(created);
+    }
+
     public async Task<IReadOnlyList<InstallationDto>> GetMyInstallationsAsync()
     {
         var list = await _v1.GetAsync<List<V1Installation>>("api/v1/installations");

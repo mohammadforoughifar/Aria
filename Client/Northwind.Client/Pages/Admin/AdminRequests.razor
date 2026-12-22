@@ -37,6 +37,11 @@
 @* ======================= تبِ نصب و راه‌اندازی ======================= *@
 @if (tab == "installations")
 {
+    <div class="row" style="margin-bottom:var(--sp-3)">
+        <button class="btn btn--primary btn--sm" @onclick="OpenCreateInstallation">
+            <Icon Name="plus" Size="14" /> ثبت درخواست نصب برای مشتری
+        </button>
+    </div>
     <div class="toolbar">
         <div class="seg seg--sm">
             <button class="seg__btn @(status is null ? "is-active" : "")" @onclick="() => Pick(null)">همه</button>
@@ -289,6 +294,84 @@ else
         }
     </div>
 }
+
+<!-- درخواست جدید به نام مشتری، نه به نام مدیر -->
+<Modal IsOpen="createOpen" Title="ثبت درخواست نصب برای مشتری"
+       Subtitle="محصولات دارای خرید پرداخت‌شده یا مجوز فعال مشتری نمایش داده می‌شوند."
+       Wide="true" OnClose="CloseCreateInstallation">
+    <ChildContent>
+        <div class="stack-3">
+            @if (createError is not null)
+            {
+                <div class="alert alert--bad" role="alert">@createError</div>
+            }
+            <div class="field">
+                <span class="field__label">جست‌وجوی مشتری (نام، ایمیل یا شرکت)</span>
+                <div class="row-2">
+                    <input class="input" @bind="customerSearch" placeholder="نام یا ایمیل مشتری" aria-label="جست‌وجوی مشتری" />
+                    <button class="btn btn--secondary" type="button" @onclick="() => SearchCustomers(1)" disabled="@createBusy">جست‌وجو</button>
+                </div>
+            </div>
+            <label class="field">
+                <span class="field__label">مشتری <span class="field__req">*</span></span>
+                <select class="select" value="@createCustomerId" @onchange="ChooseCustomer" disabled="@(customersLoading || createBusy)">
+                    <option value="">— انتخاب مشتری —</option>
+                    @foreach (var c in customerPage?.Items ?? Array.Empty<CustomerDto>())
+                    {
+                        <option value="@c.Id">@c.FullName — @c.Email @(string.IsNullOrWhiteSpace(c.Company) ? "" : "— " + c.Company)</option>
+                    }
+                </select>
+            </label>
+            @if (customerPage is { Meta.TotalPages: > 1 })
+            {
+                <div class="row-2 tiny">
+                    <button class="btn btn--ghost btn--sm" type="button" disabled="@(customerPage.Meta.Page <= 1 || customersLoading || createBusy)" @onclick="() => SearchCustomers(customerPage.Meta.Page - 1)">صفحه قبل</button>
+                    <span>صفحه @Helpers.Fa.Num(customerPage.Meta.Page) از @Helpers.Fa.Num(customerPage.Meta.TotalPages)</span>
+                    <button class="btn btn--ghost btn--sm" type="button" disabled="@(customerPage.Meta.Page >= customerPage.Meta.TotalPages || customersLoading || createBusy)" @onclick="() => SearchCustomers(customerPage.Meta.Page + 1)">صفحه بعد</button>
+                </div>
+            }
+            @if (customerPage is { Items.Count: 0 } && !customersLoading)
+            {
+                <p class="tiny muted">مشتری‌ای با این جست‌وجو پیدا نشد.</p>
+            }
+            <label class="field">
+                <span class="field__label">محصول واجد شرایط <span class="field__req">*</span></span>
+                <select class="select" @bind="createProductId" disabled="@(string.IsNullOrEmpty(createCustomerId) || productsLoading || createBusy)">
+                    <option value="">— انتخاب محصول —</option>
+                    @foreach (var p in eligibleProducts)
+                    {
+                        <option value="@p.ProductId">@p.ProductName @(p.LastRequestStatus is InstallationStatus.Pending or InstallationStatus.Scheduled or InstallationStatus.InProgress ? "— درخواست باز دارد" : "")</option>
+                    }
+                </select>
+            </label>
+            @if (!string.IsNullOrEmpty(createCustomerId) && !productsLoading && eligibleProducts.Count == 0 && createError is null)
+            {
+                <p class="tiny muted">برای این مشتری محصولی با خرید پرداخت‌شده یا مجوز فعال پیدا نشد.</p>
+            }
+            <label class="field">
+                <span class="field__label">روش نصب</span>
+                <select class="select" @bind="createMethod" disabled="@createBusy">
+                    <option value="@InstallationMethod.Online">آنلاین</option>
+                    <option value="@InstallationMethod.InPerson">حضوری</option>
+                </select>
+            </label>
+            @if (createMethod == InstallationMethod.InPerson)
+            {
+                <label class="field"><span class="field__label">شهر *</span><input class="input" @bind="createCity" maxlength="80" /></label>
+                <label class="field"><span class="field__label">نشانی *</span><input class="input" @bind="createAddress" maxlength="400" /></label>
+            }
+            <label class="field"><span class="field__label">شماره تماس</span><input class="input input--ltr" @bind="createPhone" maxlength="32" /></label>
+            <div class="field"><span class="field__label">زمان دلخواه (اختیاری)</span><JalaliDatePicker Value="createPreferredAt" ValueChanged="v => createPreferredAt = v" IncludeTime="true" /></div>
+            <label class="field"><span class="field__label">توضیحات</span><textarea class="input" rows="3" @bind="createNotes" maxlength="1200"></textarea></label>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn--secondary" @onclick="CloseCreateInstallation" disabled="@createBusy">انصراف</button>
+        <button class="btn btn--primary" @onclick="SubmitCreateInstallation" disabled="@(createBusy || customersLoading || productsLoading || string.IsNullOrEmpty(createCustomerId) || string.IsNullOrEmpty(createProductId))">
+            @(createBusy ? "در حال ثبت…" : "ثبت درخواست")
+        </button>
+    </Footer>
+</Modal>
 
 <!-- ══════════════════ پنجرهٔ مدیریتِ درخواستِ نصب ══════════════════ -->
 <Modal IsOpen="current is not null" Title="مدیریتِ درخواستِ نصب"
@@ -561,6 +644,104 @@ else
 
         tab = next;
         Nav.NavigateTo($"/dashboard/admin/requests/{next}");
+    }
+
+    private bool createOpen, createBusy, customersLoading, productsLoading;
+    private string? createError;
+    private string customerSearch = "", createCustomerId = "", createProductId = "";
+    private Paged<CustomerDto>? customerPage;
+    private IReadOnlyList<InstallableProductDto> eligibleProducts = Array.Empty<InstallableProductDto>();
+    private InstallationMethod createMethod = InstallationMethod.Online;
+    private string? createCity, createAddress, createPhone, createNotes;
+    private DateTime? createPreferredAt;
+    private int customerLoadVersion, productLoadVersion;
+
+    private async Task OpenCreateInstallation()
+    {
+        createOpen = true;
+        createError = null;
+        customerSearch = createCustomerId = createProductId = "";
+        customerPage = null;
+        eligibleProducts = Array.Empty<InstallableProductDto>();
+        createMethod = InstallationMethod.Online;
+        createCity = createAddress = createPhone = createNotes = null;
+        createPreferredAt = null;
+        await SearchCustomers(1);
+    }
+
+    private void CloseCreateInstallation()
+    {
+        if (createBusy) return;
+        createOpen = false;
+        customerLoadVersion++;
+        productLoadVersion++;
+    }
+
+    private async Task SearchCustomers(int page)
+    {
+        var version = ++customerLoadVersion;
+        productLoadVersion++;
+        createCustomerId = createProductId = "";
+        eligibleProducts = Array.Empty<InstallableProductDto>();
+        productsLoading = false;
+        customersLoading = true;
+        createError = null;
+        try
+        {
+            var result = await Api.SearchInstallationCustomersAsync(page, string.IsNullOrWhiteSpace(customerSearch) ? null : customerSearch.Trim());
+            if (version == customerLoadVersion) customerPage = result;
+        }
+        catch (Exception ex)
+        {
+            if (version == customerLoadVersion) { customerPage = null; createError = ex.Message; }
+        }
+        finally { if (version == customerLoadVersion) customersLoading = false; }
+    }
+
+    private async Task ChooseCustomer(ChangeEventArgs e)
+    {
+        createCustomerId = e.Value?.ToString() ?? "";
+        createProductId = "";
+        eligibleProducts = Array.Empty<InstallableProductDto>();
+        createError = null;
+        var version = ++productLoadVersion;
+        if (string.IsNullOrEmpty(createCustomerId)) { productsLoading = false; return; }
+        productsLoading = true;
+        try
+        {
+            var result = await Api.GetCustomerInstallableProductsAsync(createCustomerId);
+            if (version == productLoadVersion) eligibleProducts = result;
+        }
+        catch (Exception ex) { if (version == productLoadVersion) createError = ex.Message; }
+        finally { if (version == productLoadVersion) productsLoading = false; }
+    }
+
+    private async Task SubmitCreateInstallation()
+    {
+        if (createBusy || string.IsNullOrWhiteSpace(createCustomerId) || string.IsNullOrWhiteSpace(createProductId)) return;
+        if (createMethod == InstallationMethod.InPerson && (string.IsNullOrWhiteSpace(createCity) || string.IsNullOrWhiteSpace(createAddress)))
+        {
+            createError = "برای نصب حضوری، شهر و نشانی لازم است.";
+            return;
+        }
+        createBusy = true;
+        createError = null;
+        try
+        {
+            var result = await Api.CreateCustomerInstallationAsync(createCustomerId, new CreateInstallationDto
+            {
+                ProductId = createProductId, Method = createMethod, City = createCity, Address = createAddress,
+                Phone = createPhone, Notes = createNotes, PreferredAt = createPreferredAt?.ToUniversalTime()
+            });
+            createOpen = false;
+            Toast.Push("درخواست نصب ثبت شد", result.ProductName, ToastTone.Ok);
+            // Reset filters so the newly-created request is visible.
+            status = null;
+            method = null;
+            await Reload();
+        }
+        catch (Exception ex) { createError = ex.Message; }
+        finally { createBusy = false; }
     }
 
     /* ------------------------- کارهایِ درخواستِ نصب ------------------------- */

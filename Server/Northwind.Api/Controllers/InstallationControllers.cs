@@ -69,6 +69,22 @@ public sealed class InstallationsController : ControllerBase
 
     /* ---------------------------- بخشِ پشتیبانی ---------------------------- */
 
+    /// <summary>محصولات واجد شرایط یک مشتری؛ فقط مدیر.</summary>
+    [HttpGet("/api/v1/admin/customers/{customerId:guid}/installable-products")]
+    [Authorize(Roles = "Admin")]
+    public Task<IReadOnlyList<InstallableProductViewModel>> AdminInstallable(Guid customerId, CancellationToken ct)
+        => _installations.AdminInstallableAsync(customerId, ct);
+
+    /// <summary>ثبت درخواست به نام مشتری، با همان شرایط خرید و اعتبارسنجی درخواست مشتری.</summary>
+    [HttpPost("/api/v1/admin/customers/{customerId:guid}/installations")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<InstallationRequestViewModel>> AdminCreate(
+        Guid customerId, [FromBody] CreateInstallationInput input, CancellationToken ct)
+    {
+        var created = await _installations.AdminCreateAsync(customerId, input, ct);
+        return Created($"/api/v1/admin/installations/{created.Id}", created);
+    }
+
     /// <summary>فهرستِ همهٔ درخواست‌ها با صافیِ وضعیت و روش (فقط مدیر/پشتیبانی).</summary>
     [HttpGet("/api/v1/admin/installations")]
     [Authorize(Roles = "Admin")]

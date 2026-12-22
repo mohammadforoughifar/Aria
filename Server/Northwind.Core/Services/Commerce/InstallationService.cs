@@ -25,6 +25,9 @@ public interface IInstallationService
 
     Task<InstallationRequestViewModel> CreateAsync(Guid userId, CreateInstallationInput input, CancellationToken ct = default);
 
+    Task<IReadOnlyList<InstallableProductViewModel>> AdminInstallableAsync(Guid customerId, CancellationToken ct = default);
+    Task<InstallationRequestViewModel> AdminCreateAsync(Guid customerId, CreateInstallationInput input, CancellationToken ct = default);
+
     Task<InstallationRequestViewModel> CancelAsync(Guid userId, Guid id, CancellationToken ct = default);
 
     Task<PagedViewModel<InstallationRequestViewModel>> AdminListAsync(
@@ -117,6 +120,34 @@ public sealed class InstallationService : IInstallationService
                 p.Id, p.Name, p.Slug, p.HeroImage, p.AccentColor, p.Platform,
                 last?.Status, last?.CreatedAt, p.CategoryIcon, p.CategorySlug);
         }).ToList();
+    }
+
+    // Only the admin endpoint calls these methods; retain customer ownership and duplicate checks.
+    private async Task RequireCustomerAsync(Guid customerId, CancellationToken ct)
+    {
+        if (!_current.IsAdmin) throw new ForbiddenException("این کار فقط برای مدیر مجاز است.");
+        var customer = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == customerId, ct)
+            ?? throw new NotFoundException("مشتری", customerId);
+        if (customer.Role != Role.Customer)
+            throw new BadRequestException("برای درخواست نصب، حساب مشتری را انتخاب کنید.", "customer_required");
+    }
+
+    public async Task<IReadOnlyList<InstallableProductViewModel>> AdminInstallableAsync(Guid customerId, CancellationToken ct = default)
+    {
+        await RequireCustomerAsync(customerId, ct);
+        return await InstallableAsync(customerId, ct);
+    }
+
+    public async Task<InstallationRequestViewModel> AdminCreateAsync(Guid customerId, CreateInstallationInput input, CancellationToken ct = default)
+    {
+        await RequireCustomerAsync(customerId, ct);
+        if (!Enum.IsDefined(input.Method))
+            throw new BadRequestException("روش نصب معتبر نیست.", "invalid_installation_method");
+        if (input.OrderId is { } orderId && !await _db.OrderItems.AnyAsync(i =>
+                i.OrderId == orderId && i.ProductId == input.ProductId && i.Order!.UserId == customerId &&
+                i.Order.Payment != null && i.Order.Payment.Status == PaymentStatus.Succeeded, ct))
+            throw new BadRequestException("سفارش پرداخت‌شده برای این مشتری و محصول معتبر نیست.", "invalid_order");
+        return await CreateAsync(customerId, input, ct);
     }
 
     /* ------------------------- درخواست‌هایِ من ------------------------- */

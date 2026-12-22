@@ -662,6 +662,41 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult<IReadOnlyList<InstallableProductDto>>(list);
     }
 
+    public Task<Paged<CustomerDto>> SearchInstallationCustomersAsync(int page, string? search)
+    {
+        if (!IsAdmin) throw new V1ApiException("این کار فقط برای مدیر مجاز است.", "forbidden", 403);
+        return GetCustomersAsync(page, 20, search, Role.Customer);
+    }
+
+    public Task<IReadOnlyList<InstallableProductDto>> GetCustomerInstallableProductsAsync(string customerId)
+    {
+        if (!IsAdmin) throw new V1ApiException("این کار فقط برای مدیر مجاز است.", "forbidden", 403);
+        if (!_s.Users.Any(u => u.Id == customerId && u.Role == Role.Customer))
+            throw new V1ApiException("مشتری پیدا نشد.", "not_found", 404);
+        var ids = _s.Licenses.Where(l => l.UserId == customerId && l.Status == LicenseStatus.Active).Select(l => l.ProductId)
+            .Concat(_s.Orders.Where(o => o.UserId == customerId && o.Payment?.Status == PaymentStatus.Succeeded)
+                .SelectMany(o => o.Items.Select(i => i.ProductId))).ToHashSet();
+        return Task.FromResult<IReadOnlyList<InstallableProductDto>>(_s.Products.Where(p => ids.Contains(p.Id))
+            .Select(p => new InstallableProductDto(p.Id, p.Name, p.Slug, p.HeroImage, p.AccentColor, p.Platform, null, null)).ToList());
+    }
+
+    public async Task<InstallationDto> CreateCustomerInstallationAsync(string customerId, CreateInstallationDto input)
+    {
+        var eligible = await GetCustomerInstallableProductsAsync(customerId);
+        if (!eligible.Any(p => p.ProductId == input.ProductId))
+            throw new V1ApiException("برای این محصول خرید یا مجوز فعال ثبت نشده است.", "not_purchased", 422);
+        var user = _s.Users.First(u => u.Id == customerId);
+        if (_installations.Any(i => i.CustomerEmail == user.Email && i.ProductId == input.ProductId &&
+            i.Status is InstallationStatus.Pending or InstallationStatus.Scheduled or InstallationStatus.InProgress))
+            throw new V1ApiException("برای این محصول درخواست باز وجود دارد.", "installation_already_open", 422);
+        if (input.Method == InstallationMethod.InPerson && (string.IsNullOrWhiteSpace(input.City) || string.IsNullOrWhiteSpace(input.Address)))
+            throw new V1ApiException("برای نصب حضوری، نشانی و شهر لازم است.", "address_required", 400);
+        var row = await CreateInstallationAsync(input);
+        var updated = row with { CustomerName = user.FullName, CustomerEmail = user.Email };
+        _installations[_installations.IndexOf(row)] = updated;
+        return updated;
+    }
+
     public Task<IReadOnlyList<InstallationDto>> GetMyInstallationsAsync()
         => Task.FromResult<IReadOnlyList<InstallationDto>>(
             _installations.OrderByDescending(i => i.CreatedAt).ToList());
