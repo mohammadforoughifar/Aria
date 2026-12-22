@@ -29,6 +29,13 @@ public sealed class ConflictException : AppException
     public override int StatusCode => StatusCodes.Status409Conflict;
 }
 
+/// <summary>۴۰۱ — کاربر برای انجام این کار باید وارد حساب خود شود.</summary>
+public sealed class AuthenticationRequiredException : AppException
+{
+    public AuthenticationRequiredException() : base("unauthorized", "ورود لازم است.") { }
+    public override int StatusCode => StatusCodes.Status401Unauthorized;
+}
+
 /// <summary>۴۰۳ — کاربر شناخته شده اما اجازه ندارد.</summary>
 public sealed class ForbiddenException : AppException
 {

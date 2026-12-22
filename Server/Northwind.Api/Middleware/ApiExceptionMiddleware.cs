@@ -61,8 +61,11 @@ public sealed class ApiExceptionMiddleware
         }
         catch (UnauthorizedAccessException ex)
         {
-            _logger.LogInformation("دسترسیِ غیرمجاز {Path}: {Message}", context.Request.Path, ex.Message);
-            await WriteAsync(context, StatusCodes.Status401Unauthorized, "unauthorized", ex.Message);
+            // This exception can mean OS/file-system permissions, not an unauthenticated user.
+            // Never return its message: it can contain a private server file path.
+            _logger.LogError(ex, "دسترسی سیستم‌عامل به منبع مورد نیاز در {Path} رد شد", context.Request.Path);
+            await WriteAsync(context, StatusCodes.Status500InternalServerError, "server_access_denied",
+                "سرور به فایل یا پوشهٔ مورد نیاز دسترسی ندارد. مدیر سایت باید مجوزهای ذخیره‌سازی را بررسی کند.");
         }
         catch (BadHttpRequestException ex)
         {

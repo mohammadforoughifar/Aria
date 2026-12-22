@@ -40,7 +40,7 @@ public sealed class CurrentUser : ICurrentUser
 
     public bool IsAdmin => Principal?.IsInRole("Admin") == true;
 
-    public Guid RequireId() => Id ?? throw new UnauthorizedAccessException("ورود لازم است.");
+    public Guid RequireId() => Id ?? throw new Services.Common.AuthenticationRequiredException();
 
     public void RequireAdmin()
     {
