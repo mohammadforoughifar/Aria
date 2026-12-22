@@ -11,6 +11,23 @@ window.nw = {
   sset: (key, value) => { try { sessionStorage.setItem(key, value); } catch { } },
   sremove: (key) => { try { sessionStorage.removeItem(key); } catch { } },
 
+  // Only the login identifier is kept by the app. Password storage is delegated
+  // to the browser's password manager after a successful, opted-in login.
+  loginFields: () => {
+    const username = document.getElementById('login-identifier');
+    const password = document.getElementById('login-password');
+    return username && password ? { identifier: username.value, password: password.value } : null;
+  },
+  offerPasswordSave: (identifier, password) => {
+    try {
+      if (!window.isSecureContext || !window.PasswordCredential || !navigator.credentials?.store) return;
+      const credential = new PasswordCredential({ id: identifier, password });
+      // A browser may decline, prompt asynchronously, or not support this API.
+      // Never block the completed login on a password-manager prompt.
+      Promise.resolve(navigator.credentials.store(credential)).catch(() => {});
+    } catch { /* Normal login still succeeds without password-manager support. */ }
+  },
+
   /* --- فاوآیکونِ داینامیک ---------------------------------------------------
      لوگویی که مدیر در تنظیماتِ فروشگاه بارگذاری می‌کند، همان آیکونِ تبِ
      مرورگر می‌شود. اگر نشانی تهی باشد، فاوآیکونِ پیش‌فرضِ سایت برمی‌گردد.

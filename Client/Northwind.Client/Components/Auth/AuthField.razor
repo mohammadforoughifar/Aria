@@ -15,6 +15,7 @@
         </span>
 
         <input id="@InputId"
+               name="@Name"
                class="af-input @(IsLtr ? "af-input--ltr" : "af-input--rtl")"
                type="@Type"
                value="@Value"
@@ -49,6 +50,7 @@
 
 @code {
     [Parameter] public string? Id { get; set; }
+    [Parameter] public string? Name { get; set; }
     [Parameter] public required string Label { get; set; }
     [Parameter] public string Placeholder { get; set; } = "";
     [Parameter] public string Icon { get; set; } = "user";

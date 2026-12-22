@@ -5,6 +5,8 @@
 @inject Services.AuthState Auth
 @inject Services.ApiHealth Health
 @inject Services.ToastService Toast
+@inject Services.JsInterop Browser
+@inject IJSRuntime JS
 @inject NavigationManager Nav
 
 <PageTitle>ورود به حساب — فروغ آریا پارسیان</PageTitle>
@@ -21,6 +23,7 @@
             @* یک فیلد برایِ هر دو راهِ ورود (دورِ ۷۱)؛ type=email عمداً کنار گذاشته شد
                چون صفحه‌کلیدِ موبایل و اعتبارسنجیِ مرورگر عدد را «ایمیلِ نامعتبر» می‌دید. *@
             <AuthField Id="login-identifier"
+                       Name="username"
                        Label="ایمیل یا شمارهٔ موبایل"
                        Placeholder="ایمیل یا ۰۹۱۲۳۴۵۶۷۸۹"
                        Icon="user"
@@ -38,6 +41,7 @@
                        Hint="با هر کدام که حساب ساخته‌اید وارد شوید؛ هر دو با همان رمزِ عبور کار می‌کنند." />
 
             <PasswordField Id="login-password"
+                           Name="password"
                            Label="رمز عبور"
                            Placeholder="رمز عبور خود را وارد کنید"
                            Autocomplete="current-password"
@@ -62,6 +66,7 @@
                     <span class="auth-check__text">مرا به خاطر بسپار</span>
                 </label>
             </div>
+            <p class="tiny muted" style="margin:0">با انتخاب این گزینه، شناسهٔ ورود در این دستگاه به خاطر سپرده می‌شود. برای ذخیرهٔ رمز، در صورت نمایش پیام مرورگر، آن را تأیید کنید. در دستگاه مشترک این گزینه را انتخاب نکنید.</p>
 
             @if (!string.IsNullOrWhiteSpace(_serverError))
             {
@@ -119,8 +124,15 @@
 </AuthCard>
 
 @code {
+    private const string RememberedIdentifierKey = "nw.login.identifier";
     private readonly LoginFormModel _model = new();
     private EditContext _editContext = default!;
+
+    private sealed class LoginFields
+    {
+        public string Identifier { get; set; } = "";
+        public string Password { get; set; } = "";
+    }
 
     private string? _identifierError;
     private string? _passwordError;
@@ -139,6 +151,28 @@
     protected override void OnInitialized()
     {
         _editContext = new EditContext(_model);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var savedIdentifier = await Browser.Get(RememberedIdentifierKey);
+        // Prefer browser autofill or user input over an older saved identifier.
+        var fields = await ReadLoginFieldsAsync();
+        if (fields is not null)
+        {
+            if (!string.IsNullOrEmpty(fields.Identifier)) _model.Identifier = fields.Identifier;
+            if (!string.IsNullOrEmpty(fields.Password)) _model.Password = fields.Password;
+        }
+        if (string.IsNullOrEmpty(_model.Identifier) && !string.IsNullOrWhiteSpace(savedIdentifier))
+            _model.Identifier = savedIdentifier;
+        StateHasChanged();
+    }
+
+    private async Task<LoginFields?> ReadLoginFieldsAsync()
+    {
+        try { return await JS.InvokeAsync<LoginFields?>("nw.loginFields"); }
+        catch { return null; }
     }
 
     private void OnIdentifierChanged(string value)
@@ -194,7 +228,16 @@
     }
 
     private async Task HandleSubmit(EditContext _)
-        => await ExecuteLoginAsync();
+    {
+        // Password managers can fill inputs without firing the usual change events.
+        var fields = await ReadLoginFieldsAsync();
+        if (fields is not null)
+        {
+            _model.Identifier = AuthInputNormalizer.ToEnglishDigits(fields.Identifier);
+            _model.Password = fields.Password;
+        }
+        await ExecuteLoginAsync();
+    }
 
     private async Task QuickLoginAsync(string demoEmail)
     {
@@ -203,10 +246,10 @@
         _model.Password = "Password123!";
         _identifierError = null;
         _passwordError = null;
-        await ExecuteLoginAsync();
+        await ExecuteLoginAsync(isDemo: true);
     }
 
-    private async Task ExecuteLoginAsync()
+    private async Task ExecuteLoginAsync(bool isDemo = false)
     {
         if (_busy || _isSuccess || IsLockedOut) return;
 
@@ -237,6 +280,22 @@
             return;
         }
 
+        if (!isDemo)
+        {
+            if (_model.RememberMe)
+            {
+                await Browser.Set(RememberedIdentifierKey, _model.Identifier.Trim());
+                // The browser may offer to save; never persist the password ourselves.
+                try { await JS.InvokeVoidAsync("nw.offerPasswordSave", _model.Identifier.Trim(), _model.Password); }
+                catch { /* Password managers are optional. */ }
+            }
+            else
+            {
+                await Browser.Remove(RememberedIdentifierKey);
+            }
+        }
+
+        _model.Password = "";
         _hasCardError = false;
         _isSuccess = true;
         StateHasChanged();
