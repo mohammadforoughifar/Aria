@@ -315,7 +315,7 @@ window.nw.rect = function (el) {
   // وگرنه ردیف‌هایِ بالایش پشتِ نوار پنهان می‌مانَد (دورِ ۶۹).
   var head = document.querySelector('.site-header, .dash-head, .topbar, header');
   var safeTop = 0;
-  if (head) {
+  if (head && !el.closest('.backdrop')) {
     var hr = head.getBoundingClientRect();
     if (hr.height > 0 && hr.top <= 1) safeTop = hr.bottom;   // فقط وقتی چسبیده است
   }
@@ -330,6 +330,8 @@ window.nw.rect = function (el) {
       clipTop = Math.max(clipTop, nr.top);
       clipBottom = Math.min(clipBottom, nr.bottom);
     }
+    // لایهٔ fixed پنجره از نیاهای پشت آن بریده نمی‌شود.
+    if (n.classList.contains('backdrop')) break;
     n = n.parentElement;
   }
 
@@ -338,6 +340,23 @@ window.nw.rect = function (el) {
     vh: window.innerHeight, safeTop: safeTop,
     clipTop: clipTop, clipBottom: clipBottom
   };
+};
+
+// در modal کوتاه، کادر گاهی وسطِ ناحیهٔ اسکرول است و هیچ سمتِ آن جا ندارد.
+// فقط هنگام باز کردن، آن را نزدیک یکی از لبه‌ها می‌بریم تا تقویم قابل استفاده شود.
+window.nw.pickerPrepare = function (el) {
+  if (!el || !el.closest('.backdrop')) return;
+  var body = el.closest('.modal__body');
+  if (!body) return;
+  var r = window.nw.rect(el);
+  var top = Math.max(r.safeTop, r.clipTop) + 6;
+  var bottom = Math.min(r.vh, r.clipBottom) - 12;
+  if (Math.max(bottom - r.bottom - 7, r.top - top - 7) >= 160) return;
+  // اول نزدیکِ لبهٔ بالا و اگر اسکرول ممکن نبود، نزدیکِ لبهٔ پایین.
+  body.scrollTop += r.top - top - 2;
+  r = window.nw.rect(el);
+  if (Math.max(bottom - r.bottom - 7, r.top - top - 7) < 160)
+    body.scrollTop += r.bottom - bottom + 2;
 };
 
 /* --------------------------------------------------------------------------
@@ -352,7 +371,9 @@ window.nw.pickerWatch = function (dotnet) {
   if (window.nw._pickerScroll) return;
 
   var pending = false;
-  window.nw._pickerScroll = function () {
+  window.nw._pickerScroll = function (event) {
+    // اسکرولِ محتوای خودِ تقویم جایِ کادر را تغییر نمی‌دهد.
+    if (event.type === 'scroll' && event.target instanceof Element && event.target.closest('.jdp__pop')) return;
     if (pending) return;
     pending = true;
     requestAnimationFrame(function () {

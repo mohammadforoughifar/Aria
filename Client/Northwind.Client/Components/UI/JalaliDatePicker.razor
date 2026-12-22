@@ -9,7 +9,7 @@
     · مقدارها همیشه DateTime محلی‌اند؛ تبدیل به UTC کارِ صفحه‌ای است که ذخیره می‌کند.
 *@
 
-<div class="jdp @(Disabled ? "is-disabled" : "")" @ref="boxRef">
+<div class="jdp @(Disabled ? "is-disabled" : "") @(open ? "is-open" : "")" @ref="boxRef">
     <div class="jdp__field @(open ? "is-open" : "")">
         <button type="button" class="jdp__trigger" @onclick="Toggle" disabled="@Disabled"
                 aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
@@ -37,7 +37,7 @@
 
     @if (open)
     {
-        <div class="jdp__scrim" @onclick="() => Close()" aria-hidden="true"></div>
+        <div class="jdp__scrim" @onclick="() => Close()" @onclick:preventDefault="true" aria-hidden="true"></div>
 
         <div class="jdp__pop @(openUp ? "jdp__pop--up" : "")" style="@popStyle"
              role="dialog" aria-label="تقویمِ شمسی" @onkeydown="OnKeyDown" tabindex="-1">
@@ -226,7 +226,11 @@
     /// </summary>
     private async Task OpenAndFitAsync()
     {
+        try { await JS.InvokeVoidAsync("nw.pickerPrepare", boxRef); }
+        catch { /* جاگذاریِ معمول همچنان انجام می‌شود */ }
+        if (!open) return;
         await FitPopupAsync();
+        if (!open) return;
 
         try
         {
@@ -260,7 +264,7 @@
             var safeBottom = Math.Min(rect.Value.Vh, rect.Value.ClipBottom) - margin;
 
             // اگر خودِ کادرِ تاریخ از کادرِ دید بیرون رفته، تقویمِ شناور بی‌معناست.
-            if (rect.Value.Bottom <= safeTop + 24 || rect.Value.Top >= safeBottom - 24)
+            if (rect.Value.Top < safeTop || rect.Value.Top >= safeBottom - 24)
             {
                 Close();
                 return;

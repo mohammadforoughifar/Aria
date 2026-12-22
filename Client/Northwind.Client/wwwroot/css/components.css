@@ -1799,9 +1799,10 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
    انتخاب‌گرِ تاریخِ شمسی (JalaliDatePicker)
    تقویمِ ماهانه، ستون‌ها از شنبه، ارقامِ فارسی. در RTL با همان نشانه‌هایِ رنگ.
    ========================================================================== */
-/* z-index لازم است: پوششِ تمام‌صفحهٔ تقویم (scrim) نباید خودِ کادر را بپوشانَد،
-   وگرنه بعد از باز شدن، دکمهٔ تقویم برایِ بستن دوباره کلیک نمی‌خورد (دورِ ۶۴). */
-.jdp{position:relative; z-index:62; width:100%}
+/* فقط تقویمِ باز لایه می‌سازد؛ زیرِ هدر می‌ماند، ولی در modal به‌واسطهٔ
+   لایهٔ خودِ modal همچنان بالای هدر است. کادر بالاتر از scrim کلیک‌پذیر می‌ماند. */
+.jdp{position:relative; width:100%}
+.jdp.is-open{z-index:calc(var(--z-header) - 1)}
 .jdp.is-disabled{opacity:.6}
 
 .jdp__field{
@@ -1850,7 +1851,7 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
 
 .jdp__pop{
   position:absolute; z-index:61; top:calc(100% + 6px); inset-inline-start:0;
-  width:288px; padding:10px;
+  width:min(288px, 100%); padding:10px;
   background:var(--surface); border:1px solid var(--line);
   border-radius:var(--r-lg); box-shadow:var(--sh-lg);
   overflow-y:auto; overscroll-behavior:contain;
@@ -1921,7 +1922,7 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
 .jdp__preview{font-size:11px; color:var(--text-3)}
 
 @media (max-width:480px){
-  .jdp__pop{width:min(282px, calc(100vw - 32px)); inset-inline-start:0}
+  .jdp__pop{width:min(282px, 100%); inset-inline-start:0}
 }
 
 /* ==========================================================================
