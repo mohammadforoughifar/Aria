@@ -1,0 +1,143 @@
+@implements IDisposable
+
+<div class="search-select">
+    <button type="button" class="search-select__trigger" aria-label="@Label"
+            aria-expanded="@(open ? "true" : "false")" aria-controls="@panelId" aria-describedby="@valueId"
+            @onclick="ToggleAsync">
+        <span id="@valueId">@(string.IsNullOrWhiteSpace(SelectedLabel) ? EmptyLabel : SelectedLabel)</span>
+        <Icon Name="chevron-down" Size="16" />
+    </button>
+    @if (open)
+    {
+        <div id="@panelId" class="search-select__panel">
+            <input type="search" class="input search-select__search" aria-label="@SearchLabel"
+                   placeholder="@SearchLabel" value="@query" @oninput="SearchChangedAsync" />
+            <button type="button" class="search-select__clear" @onclick="ClearAsync">@EmptyLabel</button>
+            @if (loading)
+            {
+                <div class="search-select__message" role="status">در حال جست‌وجو…</div>
+            }
+            else if (error)
+            {
+                <div class="search-select__message" role="alert">دریافت فهرست ممکن نشد.</div>
+                <button type="button" class="btn btn--secondary btn--sm" @onclick="() => LoadAsync(page)">تلاش دوباره</button>
+            }
+            else if (result is { Items.Count: > 0 })
+            {
+                <div class="search-select__list" role="group" aria-label="@ResultsLabel">
+                    @foreach (var item in result.Items)
+                    {
+                        <button type="button" class="search-select__option" @onclick="() => ChooseAsync(item)">@item.Label</button>
+                    }
+                </div>
+                @if (result.Meta.TotalPages > 1)
+                {
+                    <div class="search-select__pages">
+                        <button type="button" class="btn btn--secondary btn--sm" disabled="@(page <= 1)" @onclick="() => LoadAsync(page - 1)">قبلی</button>
+                        <span class="tiny">صفحه @Helpers.Fa.Num(page) از @Helpers.Fa.Num(result.Meta.TotalPages)</span>
+                        <button type="button" class="btn btn--secondary btn--sm" disabled="@(page >= result.Meta.TotalPages)" @onclick="() => LoadAsync(page + 1)">بعدی</button>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="search-select__message" role="status">موردی پیدا نشد.</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    public sealed record Option(string Id, string Label, object? Data = null);
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string SearchLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string ResultsLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string EmptyLabel { get; set; } = "";
+    [Parameter] public string? SelectedLabel { get; set; }
+    [Parameter, EditorRequired] public Func<string, int, Task<Paged<Option>>> Search { get; set; } = default!;
+    [Parameter] public EventCallback<Option?> Selected { get; set; }
+
+    private readonly string panelId = $"search-select-{Guid.NewGuid():N}";
+    private readonly string valueId = $"search-value-{Guid.NewGuid():N}";
+    private string query = "";
+    private bool open, loading, error, disposed;
+    private int page = 1, generation;
+    private Paged<Option>? result;
+    private CancellationTokenSource? delay;
+
+    private async Task ToggleAsync()
+    {
+        if (open) { Close(); return; }
+        open = true;
+        query = "";
+        await LoadAsync(1);
+    }
+
+    private async Task SearchChangedAsync(ChangeEventArgs args)
+    {
+        query = args.Value?.ToString() ?? "";
+        delay?.Cancel();
+        var localDelay = delay = new CancellationTokenSource();
+        ++generation; // پاسخِ جست‌وجوی قبلی دیگر معتبر نیست.
+        loading = true;
+        error = false;
+        try
+        {
+            await Task.Delay(300, localDelay.Token);
+            await LoadAsync(1);
+        }
+        catch (OperationCanceledException) { }
+        finally { localDelay.Dispose(); if (delay == localDelay) delay = null; }
+    }
+
+    private async Task LoadAsync(int requestedPage)
+    {
+        var current = ++generation;
+        loading = true;
+        error = false;
+        try
+        {
+            var found = await Search(query.Trim(), requestedPage);
+            if (disposed || !open || current != generation) return;
+            result = found;
+            page = requestedPage;
+        }
+        catch
+        {
+            if (disposed || !open || current != generation) return;
+            error = true;
+        }
+        finally
+        {
+            if (!disposed && current == generation) loading = false;
+        }
+    }
+
+    private async Task ChooseAsync(Option chosen)
+    {
+        Close();
+        await Selected.InvokeAsync(chosen);
+    }
+
+    private async Task ClearAsync()
+    {
+        Close();
+        await Selected.InvokeAsync(null);
+    }
+
+    private void Close()
+    {
+        open = false;
+        ++generation;
+        delay?.Cancel();
+        loading = false;
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        ++generation;
+        delay?.Cancel();
+    }
+}

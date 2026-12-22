@@ -1162,6 +1162,12 @@ public sealed class MockStoreApi : IStoreApi
 
     /* -------------------------- Admin: customers ------------------------- */
 
+    public Task<Paged<CustomerDto>> SearchStoryCustomersAsync(int page, string? search)
+        => GetCustomersAsync(page, 20, search);
+
+    public Task<Paged<ProductListItemDto>> SearchStoryProductsAsync(int page, string? search)
+        => GetProductsAsync(new ProductQuery { Page = page, PageSize = 20, Search = search, SortBy = "name", SortDir = "asc" });
+
     public Task<Paged<CustomerDto>> GetCustomersAsync(
         int page = 1, int pageSize = 10, string? search = null, Role? role = null)
     {

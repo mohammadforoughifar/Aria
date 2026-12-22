@@ -540,38 +540,20 @@ else
 </Modal>
 
 @* فرمِ تجربه (ساخت/ویرایش) *@
-<Modal IsOpen="editorOpen" Wide="true"
+<Modal IsOpen="editorOpen" Wide="true" CssClass="modal--story-editor"
        Title="@(editingStoryId is null ? "تجربهٔ تازه" : "ویرایشِ تجربه")"
        Subtitle="@(storyForCustomer is null ? "می‌شود از این‌جا منتشر یا به یک مشتری وصل کرد" : storyForCustomer.Email)"
        OnClose="CloseEditor">
     <div class="stack-4">
 
-        <div class="field">
-            <span class="field__label">نوعِ تجربه <span class="field__req">*</span></span>
-            <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
-                @foreach (var k in kinds)
-                {
-                    <button type="button"
-                            class="chip @(storyForm.Kind == k.Kind ? "chip--active" : "")"
-                            @onclick="() => SetKind(k.Kind)">
-                        <Icon Name="@k.Icon" Size="14" /> @k.Label
-                    </button>
-                }
-            </div>
-        </div>
-
         @* مشتری از فهرستِ مشتریان انتخاب می‌شود؛ نام و شرکتش خودکار پر می‌شود.
            گزینهٔ «بدونِ مشتری» برایِ تجربه‌هایِ دستی می‌مانَد (مشتریِ ثبت‌نام‌نکرده). *@
         <div class="field">
             <span class="field__label">مشتری <span class="field__req">*</span></span>
-            <select class="select" @bind="storyForm.UserId" @bind:after="OnStoryCustomerPicked"
-                    aria-label="انتخابِ مشتری از فهرست">
-                <option value="">— بدونِ مشتری (نام و شرکت را خودم می‌نویسم) —</option>
-                @foreach (var c in customerOptions)
-                {
-                    <option value="@c.Id">@c.FullName — @c.Email</option>
-                }
-            </select>
+            <SearchableSelect Label="انتخابِ مشتری از فهرست" SearchLabel="جست‌وجوی مشتری"
+                              ResultsLabel="نتایج مشتریان" EmptyLabel="بدونِ مشتری (نام و شرکت را خودم می‌نویسم)"
+                              SelectedLabel="@(pickedCustomer is null ? null : $"{pickedCustomer.FullName} — {pickedCustomer.Email}")"
+                              Search="SearchStoryCustomers" Selected="ChooseStoryCustomer" />
 
             @if (pickedCustomer is { } pc)
             {
@@ -603,21 +585,17 @@ else
            دیده می‌شود. «بدونِ محصول» یعنی تجربهٔ عمومیِ صفحهٔ اصلی. *@
         <div class="field">
             <span class="field__label">محصولِ مرتبط</span>
-            <select class="select" @bind="storyForm.ProductId" aria-label="انتخابِ محصولِ مرتبط">
-                <option value="">— بدونِ محصول (تجربهٔ عمومیِ صفحهٔ اصلی) —</option>
-                @foreach (var p in productOptions)
-                {
-                    <option value="@p.Id">@p.Name</option>
-                }
-            </select>
+            <SearchableSelect Label="انتخابِ محصولِ مرتبط" SearchLabel="جست‌وجوی محصول"
+                              ResultsLabel="نتایج محصولات" EmptyLabel="بدونِ محصول (تجربهٔ عمومیِ صفحهٔ اصلی)"
+                              SelectedLabel="@storyProductName" Search="SearchStoryProducts" Selected="ChooseStoryProduct" />
             <span class="field__hint">
                 اگر محصولی انتخاب شود، تجربه در بخشِ «تجربهٔ مشتریان» پایینِ صفحهٔ همان محصول می‌آید.
             </span>
         </div>
 
-        <div class="grid-2" style="gap:var(--sp-4)">
-            @if (pickedCustomer is null)
-            {
+        @if (pickedCustomer is null)
+        {
+            <div class="grid-2" style="gap:var(--sp-4)">
                 <label class="field">
                     <span class="field__label">نامِ مشتری <span class="field__req">*</span></span>
                     <input class="input" @bind="storyForm.AuthorName" placeholder="مثلاً سعید مرادی" />
@@ -626,20 +604,38 @@ else
                     <span class="field__label">شرکت</span>
                     <input class="input" @bind="storyForm.Company" placeholder="زعفرانِ خراسان" />
                 </label>
-            }
-            <label class="field">
-                <span class="field__label">سمت</span>
-                <input class="input" @bind="storyForm.AuthorRole" placeholder="مدیر مالی" />
-            </label>
-            <label class="field">
-                <span class="field__label">امتیاز</span>
-                <select class="select" @bind="storyForm.Rating">
-                    @for (var r = 5; r >= 1; r--)
+            </div>
+        }
+
+        <div class="story-editor__details">
+            <div class="story-editor__details-grid">
+                <label class="field">
+                    <span class="field__label">سمت</span>
+                    <input class="input" @bind="storyForm.AuthorRole" placeholder="مدیر مالی" />
+                </label>
+                <label class="field">
+                    <span class="field__label">امتیاز</span>
+                    <select class="select" @bind="storyForm.Rating">
+                        @for (var r = 5; r >= 1; r--)
+                        {
+                            <option value="@r">@Helpers.Fa.Num(r) از ۵</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <div class="field">
+                <span class="field__label">نوعِ تجربه <span class="field__req">*</span></span>
+                <div class="row-2" style="gap:var(--sp-2);flex-wrap:wrap">
+                    @foreach (var k in kinds)
                     {
-                        <option value="@r">@Helpers.Fa.Num(r) از ۵</option>
+                        <button type="button"
+                                class="chip @(storyForm.Kind == k.Kind ? "chip--active" : "")"
+                                @onclick="() => SetKind(k.Kind)">
+                            <Icon Name="@k.Icon" Size="14" /> @k.Label
+                        </button>
                     }
-                </select>
-            </label>
+                </div>
+            </div>
         </div>
 
         <label class="field">
@@ -778,8 +774,8 @@ else
     private CustomerDto? storyForCustomer;
     private TestimonialForm storyForm = new();
 
-    /// <summary>فهرستِ محصولات برایِ انتخابِ «محصولِ مرتبط» در فرمِ تجربه.</summary>
-    private List<ProductListItemDto> productOptions = new();
+    /// <summary>نام محصول انتخاب‌شده، مستقل از صفحهٔ نتایج جست‌وجو.</summary>
+    private string? storyProductName;
 
     private sealed class CustomerForm
     {
@@ -842,18 +838,7 @@ else
         var q = Helpers.QueryString.Get(Nav.Uri, "tab");
         if (q == "stories") tab = "stories";
 
-        await Task.WhenAll(LoadCustomers(), LoadStories(), LoadProductOptions());
-    }
-
-    /// <summary>محصولات برایِ انتخابِ «محصولِ مرتبط» در فرمِ تجربه.</summary>
-    private async Task LoadProductOptions()
-    {
-        try
-        {
-            var list = await Api.FetchAsync(new ProductQuery { PageSize = 500, SortBy = "name", SortDir = "asc" });
-            productOptions = list.ToList();
-        }
-        catch (Exception ex) { Console.WriteLine("[stories] " + ex.Message); }
+        await Task.WhenAll(LoadCustomers(), LoadStories());
     }
 
     /* ----------------------------- بارگذاری ----------------------------- */
@@ -871,7 +856,7 @@ else
         paged = await Api.GetCustomersAsync(
             current, 12, string.IsNullOrWhiteSpace(search) ? null : search.Trim(), roleFilter);
 
-        // فهرستِ کامل برایِ کمبویِ «اتصال به مشتری» — یک‌بار کافی است.
+        // کش اولیه برای نمایش مشتریان انتخاب‌شده؛ جست‌وجوی فرم صفحه‌بندی‌شده و مستقل است.
         if (customerOptions.Count == 0)
         {
             var all = await Api.GetCustomersAsync(1, 100, null);
@@ -1185,6 +1170,9 @@ else
     {
         editingStoryId = null;
         storyForCustomer = customer;
+        storyProductName = null;
+        if (customer is not null && !customerOptions.Any(c => c.Id == customer.Id))
+            customerOptions = customerOptions.Append(customer).ToList();
 
         storyForm = new TestimonialForm
         {
@@ -1202,6 +1190,7 @@ else
     {
         editingStoryId = t.Id;
         storyForCustomer = null;
+        storyProductName = t.ProductId is null ? null : (t.ProductName ?? "محصول انتخاب‌شده");
 
         /* اگر مشتریِ این تجربه در فهرستِ کش‌شده نبود (مثلاً صفحهٔ دومِ مشتریان)،
            همان‌جا اضافه می‌شود تا فهرستِ انتخاب او را نشان دهد. */
@@ -1252,6 +1241,35 @@ else
 
         storyForm.AuthorName = c.FullName;
         storyForm.Company = c.Company ?? "";
+    }
+
+    private async Task<Paged<SearchableSelect.Option>> SearchStoryCustomers(string search, int page)
+    {
+        var found = await Api.SearchStoryCustomersAsync(page, Blank(search));
+        return new Paged<SearchableSelect.Option>(found.Items
+            .Select(c => new SearchableSelect.Option(c.Id, $"{c.FullName} — {c.Email}", c)).ToList(), found.Meta);
+    }
+
+    private async Task<Paged<SearchableSelect.Option>> SearchStoryProducts(string search, int page)
+    {
+        var found = await Api.SearchStoryProductsAsync(page, Blank(search));
+        return new Paged<SearchableSelect.Option>(found.Items
+            .Select(p => new SearchableSelect.Option(p.Id, p.Name)).ToList(), found.Meta);
+    }
+
+    private void ChooseStoryCustomer(SearchableSelect.Option? option)
+    {
+        if (option?.Data is CustomerDto customer)
+            customerOptions = customerOptions.Where(c => c.Id != customer.Id).Append(customer).ToList();
+        storyForm.UserId = option?.Id;
+        OnStoryCustomerPicked();
+        storyForCustomer = pickedCustomer;
+    }
+
+    private void ChooseStoryProduct(SearchableSelect.Option? option)
+    {
+        storyForm.ProductId = option?.Id;
+        storyProductName = option?.Label;
     }
 
     private void SetKind(TestimonialKind kind)

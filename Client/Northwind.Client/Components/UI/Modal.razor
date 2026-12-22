@@ -5,7 +5,7 @@
 @if (IsOpen)
 {
     <div class="backdrop">
-        <div class="modal @(Wide ? "modal--wide" : "")" role="dialog" aria-modal="true">
+        <div class="modal @(Wide ? "modal--wide" : "") @CssClass" role="dialog" aria-modal="true">
             <div class="modal__head">
                 <div class="grow">
                     <div class="modal__title">@Title</div>
@@ -30,6 +30,7 @@
     [Parameter] public string Title { get; set; } = "";
     [Parameter] public string? Subtitle { get; set; }
     [Parameter] public bool Wide { get; set; }
+    [Parameter] public string? CssClass { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }

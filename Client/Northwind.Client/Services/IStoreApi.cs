@@ -201,6 +201,9 @@ public interface IStoreApi
     /// <summary>فهرستِ کاربران؛ <paramref name="role"/> = فقط مشتری یا فقط مدیر (تهی = همه).</summary>
     Task<Paged<CustomerDto>> GetCustomersAsync(
         int page = 1, int pageSize = 10, string? search = null, Role? role = null);
+    /// <summary>جست‌وجوی صفحه‌بندی‌شده برای فرم تجربه؛ خطای دریافت پنهان نمی‌شود.</summary>
+    Task<Paged<CustomerDto>> SearchStoryCustomersAsync(int page, string? search);
+    Task<Paged<ProductListItemDto>> SearchStoryProductsAsync(int page, string? search);
     Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked);
     Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input);
 

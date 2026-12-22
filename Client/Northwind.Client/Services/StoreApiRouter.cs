@@ -1177,6 +1177,30 @@ public sealed class StoreApiRouter : IStoreApi
         return new Paged<CustomerDto>(result.Items.Select(ToCustomer).ToList(), Meta(result.Meta));
     }
 
+    public async Task<Paged<CustomerDto>> SearchStoryCustomersAsync(int page, string? search)
+    {
+        var url = "api/v1/admin/customers" + V1Query.Of(("page", page), ("pageSize", 20), ("search", search));
+        var result = await _v1.GetAsync<V1Paged<V1Customer>>(url);
+        if (result is null)
+        {
+            MarkUnauthorized("مشتریان");
+            throw new V1ApiException(LastError ?? "دریافت مشتریان ممکن نشد.", status: _v1.LastStatus);
+        }
+        return new Paged<CustomerDto>(result.Items.Select(ToCustomer).ToList(), Meta(result.Meta));
+    }
+
+    public async Task<Paged<ProductListItemDto>> SearchStoryProductsAsync(int page, string? search)
+    {
+        var url = "api/v1/products" + V1Query.Of(("page", page), ("pageSize", 20), ("search", search), ("sort", SortKey("name")));
+        var result = await _v1.GetAsync<V1Paged<V1ProductListItem>>(url);
+        if (result is null)
+        {
+            MarkUnauthorized("محصولات");
+            throw new V1ApiException(LastError ?? "دریافت محصولات ممکن نشد.", status: _v1.LastStatus);
+        }
+        return new Paged<ProductListItemDto>(result.Items.Select(ToListItem).ToList(), Meta(result.Meta));
+    }
+
     public async Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked)
     {
         var user = await _v1.SendAsync<V1Customer>("PUT",
