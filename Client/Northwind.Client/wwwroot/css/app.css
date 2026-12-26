@@ -71,7 +71,8 @@ main { min-height: calc(100dvh - var(--header-h)); }
 .announce {
   display: flex; align-items: center; justify-content: center; gap: var(--sp-2);
   padding: 9px var(--sp-4);
-  background: linear-gradient(90deg, var(--brand-600), var(--violet-600));
+  background: linear-gradient(rgba(8,27,56,.63), rgba(8,27,56,.63)),
+              linear-gradient(90deg, var(--brand-600), var(--violet-600));
   color: #fff; font-size: var(--fs-sm); font-weight: var(--fw-med);
 }
 .announce a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
@@ -81,7 +82,7 @@ main { min-height: calc(100dvh - var(--header-h)); }
   position: relative; overflow: hidden;
   padding: var(--sp-13) 0 var(--sp-11);
   background:
-    radial-gradient(900px 420px at 88% -8%, rgba(99, 102, 241, .10), transparent 60%),
+    radial-gradient(900px 420px at 88% -8%, rgba(245, 158, 11, .10), transparent 60%),
     radial-gradient(700px 380px at 6% 12%, rgba(139, 92, 246, .08), transparent 62%),
     linear-gradient(180deg, #ffffff 0%, var(--ink-50) 100%);
   border-bottom: 1px solid var(--line-soft);
@@ -127,7 +128,7 @@ main { min-height: calc(100dvh - var(--header-h)); }
 }
 :root[data-theme="dark"] .hero {
   background:
-    radial-gradient(900px 420px at 88% -8%, rgba(99, 102, 241, .16), transparent 60%),
+    radial-gradient(900px 420px at 88% -8%, rgba(245, 158, 11, .16), transparent 60%),
     radial-gradient(700px 380px at 6% 12%, rgba(139, 92, 246, .12), transparent 62%),
     linear-gradient(180deg, #0A1128 0%, #0E1730 100%);
 }
@@ -144,7 +145,7 @@ main { min-height: calc(100dvh - var(--header-h)); }
   border-color: rgba(165, 180, 252, .45);
 }
 :root[data-theme="dark"] .hero .btn--outline-light:hover:not(:disabled) {
-  background: rgba(99, 102, 241, .16);
+  background: rgba(245, 158, 11, .16);
   color: #EEF2FA;
   border-color: #C7D2FE;
 }
@@ -930,7 +931,8 @@ main { min-height: calc(100dvh - var(--header-h)); }
 .auth__aside {
   position: relative; overflow: hidden; display: grid; align-content: center; gap: var(--sp-5);
   padding: var(--sp-11);
-  background: linear-gradient(160deg, var(--brand-700), var(--violet-600) 70%, #6d28d9);
+  background: linear-gradient(rgba(8,27,56,.63), rgba(8,27,56,.63)),
+              linear-gradient(160deg, var(--brand-700), var(--violet-600) 70%, #6d28d9);
   color: #fff;
 }
 .auth__aside::after {
@@ -1210,7 +1212,7 @@ button.side__label.is-open svg { transform: rotate(180deg); }
 .api-method--get    { background: var(--ok-50);   color: var(--ok-700); }
 .api-method--post   { background: var(--info-50); color: var(--info-700); }
 .api-method--patch  { background: var(--warn-50); color: var(--warn-700); }
-.api-method--put    { background: var(--violet-50); color: var(--violet-600); }
+.api-method--put    { background: var(--violet-contrast-bg); color: var(--violet-600); }
 .api-method--delete { background: var(--bad-50);  color: var(--bad-700); }
 .api-path { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--ink-800); direction: ltr; }
 
@@ -1319,7 +1321,7 @@ button.side__label.is-open svg { transform: rotate(180deg); }
   margin-top: auto; padding-top: var(--sp-3);
   font-size: var(--fs-xs); font-weight: var(--fw-semi); color: var(--blue-600);
 }
-[data-theme="dark"] .cat-card__icon { background: rgba(99, 102, 241, .16); color: #A5B4FC; }
+[data-theme="dark"] .cat-card__icon { background: rgba(245, 158, 11, .16); color: #A5B4FC; }
 [data-theme="dark"] .cat-card__icon:has(.mi-icon, .cat-icon-box--img) { background: rgba(255, 255, 255, .07); border-color: var(--line); }
 [data-theme="dark"] .cat-card__count { color: #A5B4FC; }
 
@@ -1740,7 +1742,7 @@ button.side__label.is-open svg { transform: rotate(180deg); }
   color: #BFDBFE;
 }
 :root[data-theme="dark"] .compare-tier__col--pop {
-  background: rgba(99, 102, 241, 0.09);
+  background: rgba(245, 158, 11, 0.09);
 }
 :root[data-theme="dark"] .compare-tier__price {
   color: #93C5FD;
@@ -1889,3 +1891,7 @@ button.side__label.is-open svg { transform: rotate(180deg); }
   box-shadow: -8px 0 12px -12px rgba(15, 23, 42, .45);
 }
 .table--training thead th:last-child { background: var(--surface-sunk, var(--surface)); }
+
+/* نوشتهٔ تیره برای عناصر با پس‌زمینهٔ کهربایی در تم تاریک. */
+:root[data-theme="dark"] .compare-tier__badge,
+:root[data-theme="dark"] .estimator-chip.is-active { color: #221703; }

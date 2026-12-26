@@ -23,49 +23,8 @@
              ModulesTargetSelector="#modulesSection"
              OnFinished="OnIntroFinished" />
 
-<!-- ============ Hero فروشگاه (متن در راست، تصویر مجموعه در چپ هنگام اسکرول به بالا) ============ -->
-<section class="hero hero--split hero--home" id="heroSection">
-    <div class="wrap hero__inner">
-        <div class="hero__copy">
-            <span class="hero__eyebrow">
-                <b>نسخهٔ ۲۰۲۵٫۲</b>
-                منتشر شد — موتور قواعد مغایرت‌گیری و API نسخهٔ ۲
-            </span>
-
-            <h1 class="hero__title">
-                نرم‌افزار کسب‌وکاری که <span>واقعاً منتشر می‌شود</span>، مقیاس می‌یابد و می‌ماند
-            </h1>
-
-            <p class="hero__sub">
-                @(settings?.HeroSubheading ?? "از حسابداری و فروش تا منابع انسانی — یک اکوسیستم، یک زبان مشترک.")
-            </p>
-
-            <div class="hero__cta">
-                <a class="btn btn--buy btn--lg" href="#demo">
-                    <Icon Name="play" Size="18" /> درخواست دمو
-                </a>
-                <a class="btn btn--outline-light btn--lg" href="/catalog">
-                    <Icon Name="package" Size="18" /> مشاهدهٔ محصولات
-                </a>
-            </div>
-        </div>
-
-        <div class="hero__visual">
-            <figure class="hero-suite-frame">
-                <img src="images/foroogh-suite-showcase.jpg"
-                     alt="تصویر مجموعه نرم‌افزارهای یکپارچه فروغ آریا"
-                     class="hero-suite-frame__img"
-                     width="1200"
-                     height="800" />
-                <figcaption class="hero-suite-frame__bar">
-                    <span class="hero-suite-frame__dot" aria-hidden="true"></span>
-                    <span>مجموعه نرم‌افزارهای یکپارچه فروغ آریا</span>
-                    <small>هفت ماژول متصل روی یک هستهٔ مشترک</small>
-                </figcaption>
-            </figure>
-        </div>
-    </div>
-</section>
+<!-- بخش اصلی صفحه: معرفی ویدیویی و دسترسی به دمو و محصولات -->
+<HomeMotionHero />
 
 <!-- ============ بخش کدام بخشِ کسب‌وکارتان را سامان می‌دهید؟ (چیدمان ماژول‌ها + انتخاب‌گر کامل) ============ -->
 <section class="section modules-showcase @(introRevealed ? "is-ready" : "")" id="modulesSection" aria-labelledby="modulesHeading">
@@ -984,15 +943,17 @@ else
     <section class="section" id="demo">
         <div class="wrap">
             <div class="card card--pad-lg" style="background:linear-gradient(135deg,var(--brand-700),var(--violet-600));border:0;color:#fff;text-align:center">
-                <h2 style="color:#fff;font-size:var(--fs-3xl)">یک دموی اختصاصی برای تیم خود ببینید</h2>
-                <p style="color:rgba(255,255,255,.82);margin-top:12px;max-width:60ch;margin-inline:auto;line-height:var(--lh-relax)">
-                    ۴۵ دقیقه، روی داده‌های واقعیِ خودتان — بدون اسلایدِ فروش.
-                </p>
+                <div class="demo-cta__copy">
+                    <h2 style="color:#fff;font-size:var(--fs-3xl)">یک دموی اختصاصی برای تیم خود ببینید</h2>
+                    <p style="color:#fff;margin-top:12px;max-width:60ch;margin-inline:auto;line-height:var(--lh-relax)">
+                        ۴۵ دقیقه، روی داده‌های واقعیِ خودتان — بدون اسلایدِ فروش.
+                    </p>
+                </div>
                 <div class="row-3" style="justify-content:center;margin-top:24px;flex-wrap:wrap">
-                    <a class="btn btn--lg" style="background:#fff;color:var(--brand-700)" href="/contact?mode=demo">
+                    <a class="btn btn--lg" style="background:#fff;color:#1E3A8A" href="/contact?mode=demo">
                         <Icon Name="calendar" Size="18" /> درخواست دمو
                     </a>
-                    <a class="btn btn--lg" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)" href="/compare">
+                    <a class="btn btn--lg" style="background:rgba(8,27,56,.88);color:#fff;border:1px solid rgba(255,255,255,.38)" href="/compare">
                         <Icon Name="sliders" Size="18" /> مقایسهٔ محصولات
                     </a>
                 </div>
@@ -1226,7 +1187,12 @@ else
     protected override void OnInitialized()
     {
         Compare.OnChange += HandleCompareChanged;
-        _shouldPlayIntro = IntroState.TryConsumeInitialPlay(Nav.Uri);
+        // Hero ویدیویی در ورود عادی فوراً دیده می‌شود؛ اینتروی قبلی فقط
+        // با درخواست صریح (?intro=replay) یا دکمهٔ پخش مجدد اجرا می‌شود.
+        var replayRequested = new Uri(Nav.Uri).Query.TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Any(part => string.Equals(part, "intro=replay", StringComparison.OrdinalIgnoreCase));
+        _shouldPlayIntro = replayRequested && IntroState.TryConsumeInitialPlay(Nav.Uri);
         introRevealed = !_shouldPlayIntro;
     }
 

@@ -109,7 +109,7 @@
 .badge--warn    { background: var(--warn-50); color: var(--warn-700); }
 .badge--bad     { background: var(--bad-50);  color: var(--bad-700); }
 .badge--info    { background: var(--info-50); color: var(--info-700); }
-.badge--violet  { background: var(--violet-50); color: var(--violet-600); }
+.badge--violet  { background: var(--violet-contrast-bg); color: var(--violet-600); }
 .badge--teal    { background: var(--teal-50);  color: var(--teal-600); }
 .badge--solid   { background: var(--ink-900); color: #fff; }
 .badge--sm      { height: 20px; font-size: 10.5px; padding: 0 8px; }
@@ -128,7 +128,7 @@
 
 /* چیپِ چندانتخابی (سکوهایِ محصول در پنل — دورِ ۵۸) */
 .chip--on {
-  border-color: var(--brand-500, #6366f1);
+  border-color: var(--brand-500, #F59E0B);
   background: var(--brand-50, #eef2ff);
   color: var(--brand-700, #4338ca);
   font-weight: 600;
@@ -512,8 +512,8 @@
 
 /* کارتِ ماژولِ انتخاب‌شده */
 .card--selected {
-  border-color: var(--brand-500, #6366f1);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
+  border-color: var(--brand-500, #F59E0B);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, .12);
 }
 
 /* دکمهٔ گزینش (چک‌باکسِ گرد) */
@@ -531,7 +531,7 @@
   cursor: pointer;
   transition: background .15s, border-color .15s, color .15s;
 }
-.pick:hover { border-color: var(--brand-500, #6366f1); }
+.pick:hover { border-color: var(--brand-500, #F59E0B); }
 .pick.is-on {
   background: var(--brand-600, #4f46e5);
   border-color: var(--brand-600, #4f46e5);
@@ -613,11 +613,11 @@
   cursor: pointer;
   transition: background .15s, border-color .15s, color .15s;
 }
-.toggle-chip:hover:not(:disabled) { border-color: var(--brand-500, #6366f1); }
+.toggle-chip:hover:not(:disabled) { border-color: var(--brand-500, #F59E0B); }
 .toggle-chip:disabled { opacity: .45; cursor: not-allowed; }
 .toggle-chip.is-on {
   background: var(--brand-50, #eef2ff);
-  border-color: var(--brand-500, #6366f1);
+  border-color: var(--brand-500, #F59E0B);
   color: var(--brand-700, #4338ca);
   font-weight: 700;
 }
@@ -875,7 +875,7 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
   position: relative;
   padding-block: var(--sp-6) var(--sp-5);
   background:
-    radial-gradient(700px 300px at 90% -20%, rgba(99, 102, 241, .10), transparent 60%),
+    radial-gradient(700px 300px at 90% -20%, rgba(245, 158, 11, .10), transparent 60%),
     linear-gradient(180deg, #ffffff 0%, var(--ink-50, #f6f8fc) 100%);
   border-bottom: 1px solid var(--line-soft, #eef2f8);
 }
@@ -1263,13 +1263,13 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
   color: var(--ink-800, #dce4f2);
 }
 :root[data-theme="dark"] .cat-hero .hero__eyebrow b {
-  background: color-mix(in srgb, var(--brand-500, #6366f1) 34%, transparent);
+  background: color-mix(in srgb, var(--brand-500, #F59E0B) 34%, transparent);
   color: #dbeafe;
 }
 :root[data-theme="dark"] .cat-hero__stats { background: rgba(255, 255, 255, .05); border-color: var(--line, #22304f); }
 :root[data-theme="dark"] .builder__side { border-color: var(--line, #22304f); box-shadow: none; }
 :root[data-theme="dark"] .cat-item:hover { background: rgba(255, 255, 255, .04); }
-:root[data-theme="dark"] .cat-item.is-active { background: color-mix(in srgb, var(--brand-500, #6366f1) 22%, transparent); border-color: color-mix(in srgb, var(--brand-500, #6366f1) 40%, transparent); }
+:root[data-theme="dark"] .cat-item.is-active { background: color-mix(in srgb, var(--brand-500, #F59E0B) 22%, transparent); border-color: color-mix(in srgb, var(--brand-500, #F59E0B) 40%, transparent); }
 :root[data-theme="dark"] .buy-bar { background: color-mix(in srgb, var(--surface, #14213d) 92%, transparent); border-top-color: var(--line, #22304f); }
 
 /* ═══════════════════ بارگذاریِ فایل (انتخاب از سیستم) ═══════════════════ */
@@ -1279,19 +1279,19 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
 .upload__drop {
   display: grid; justify-items: center; gap: 4px;
   padding: 22px 16px;
-  border: 1.5px dashed color-mix(in srgb, var(--brand-500, #6366f1) 40%, var(--line, #e2e8f0));
+  border: 1.5px dashed color-mix(in srgb, var(--brand-500, #F59E0B) 40%, var(--line, #e2e8f0));
   border-radius: var(--r-lg, 14px);
-  background: color-mix(in srgb, var(--brand-500, #6366f1) 5%, var(--surface, #fff));
+  background: color-mix(in srgb, var(--brand-500, #F59E0B) 5%, var(--surface, #fff));
   cursor: pointer; text-align: center;
   transition: border-color .15s, background .15s, transform .15s;
 }
-.upload__drop:hover { border-color: var(--brand-500, #6366f1); background: color-mix(in srgb, var(--brand-500, #6366f1) 9%, var(--surface, #fff)); }
+.upload__drop:hover { border-color: var(--brand-500, #F59E0B); background: color-mix(in srgb, var(--brand-500, #F59E0B) 9%, var(--surface, #fff)); }
 .upload__drop.is-busy { opacity: .7; pointer-events: none; }
 .upload__drop-body { display: grid; gap: 3px; justify-items: center; }
 .upload__ico {
   width: 42px; height: 42px; border-radius: 12px;
   display: grid; place-items: center;
-  background: color-mix(in srgb, var(--brand-500, #6366f1) 15%, transparent);
+  background: color-mix(in srgb, var(--brand-500, #F59E0B) 15%, transparent);
   color: var(--brand-700, #4338ca);
   margin-bottom: 2px;
 }
@@ -1362,7 +1362,7 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
 .upload__manual:hover { color: var(--brand-700, #4338ca); }
 
 :root[data-theme="dark"] .upload__drop {
-  background: color-mix(in srgb, var(--brand-500, #6366f1) 12%, var(--surface-sunk, #0f1830));
+  background: color-mix(in srgb, var(--brand-500, #F59E0B) 12%, var(--surface-sunk, #0f1830));
   border-color: color-mix(in srgb, var(--brand-400, #5b76c4) 55%, transparent);
 }
 :root[data-theme="dark"] .upload__title { color: var(--ink-800, #dce4f2); }
@@ -2103,3 +2103,12 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
   .story-editor__details-grid { grid-template-columns: minmax(0, 1fr); }
   .story-editor__details { padding: var(--sp-3); }
 }
+
+/* خوانایی روی تأکید کهربایی در حالت تاریک. */
+:root[data-theme="dark"] .btn:not(.btn--secondary):not(.btn--ghost):not(.btn--soft):not(.btn--outline):not(.btn--outline-light):not(.btn--danger) { --btn-fg: #221703; }
+:root[data-theme="dark"] .pick.is-on,
+:root[data-theme="dark"] .step-badge,
+:root[data-theme="dark"] .cat-item.is-active .cat-item__icon,
+:root[data-theme="dark"] .progress-steps__item.is-active .progress-steps__dot,
+:root[data-theme="dark"] .jdp__cell.is-selected,
+:root[data-theme="dark"] .jdp__cell.is-selected.is-holiday { color: #221703; }

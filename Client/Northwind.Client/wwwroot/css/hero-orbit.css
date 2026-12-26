@@ -101,7 +101,7 @@
 }
 :root[data-theme="dark"] .hero--split .btn--outline-light:hover:not(:disabled),
 :root[data-theme="dark"] .hero--split .hero__cta .btn--ghost:hover:not(:disabled) {
-  background: rgba(99, 102, 241, .16);
+  background: rgba(245, 158, 11, .16);
   color: #EEF2FA;
   border-color: #C7D2FE;
 }
@@ -295,7 +295,7 @@
 :root[data-theme="dark"] .hero--split {
   background-color: #0A1128;
   background-image:
-    radial-gradient(900px 420px at 88% -8%, rgba(99, 102, 241, .16), transparent 60%),
+    radial-gradient(900px 420px at 88% -8%, rgba(245, 158, 11, .16), transparent 60%),
     radial-gradient(700px 380px at 6% 12%, rgba(139, 92, 246, .12), transparent 62%),
     linear-gradient(180deg, #0A1128 0%, #0E1730 100%);
 }
@@ -303,7 +303,7 @@
   :root:not([data-theme="light"]) .hero--split {
     background-color: #0A1128;
     background-image:
-      radial-gradient(900px 420px at 88% -8%, rgba(99, 102, 241, .16), transparent 60%),
+      radial-gradient(900px 420px at 88% -8%, rgba(245, 158, 11, .16), transparent 60%),
       radial-gradient(700px 380px at 6% 12%, rgba(139, 92, 246, .12), transparent 62%),
       linear-gradient(180deg, #0A1128 0%, #0E1730 100%);
   }

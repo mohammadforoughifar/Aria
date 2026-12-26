@@ -769,7 +769,7 @@
   background:
     radial-gradient(48% 58% at 50% 48%, rgba(59, 130, 246, 0.22) 0%, transparent 72%),
     radial-gradient(36% 44% at 24% 62%, rgba(245, 158, 11, 0.14) 0%, transparent 74%),
-    radial-gradient(36% 44% at 76% 40%, rgba(99, 102, 241, 0.18) 0%, transparent 72%);
+    radial-gradient(36% 44% at 76% 40%, rgba(245, 158, 11, 0.18) 0%, transparent 72%);
 }
 
 :root[data-theme="dark"] .cf-edge-arrow {
