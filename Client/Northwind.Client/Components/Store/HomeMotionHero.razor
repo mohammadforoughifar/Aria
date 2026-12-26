@@ -2,30 +2,15 @@
 @inject IJSRuntime JS
 
 <section class="home-motion" id="heroSection" aria-labelledby="home-motion-title">
-    <div class="wrap home-motion__inner">
-        <div class="home-motion__heading" aria-hidden="true">
-            <span class="home-motion__eyebrow"><i></i> راهکار یکپارچه فروغ آریا</span>
-            <span class="home-motion__heading-note">از اطلاعات پراکنده تا رشد یکپارچه</span>
-        </div>
-
-        <div class="home-motion__frame">
-            <div class="home-motion__stage">
-                <video @ref="_video" class="home-motion__video" muted loop playsinline controls
-                       preload="metadata" poster="images/forough-aria-home-poster-v1.jpg"
-                       aria-label="معرفی تصویری نرم‌افزارهای یکپارچه فروغ آریا">
-                    <source src="videos/forough-aria-home-v1.webm" type="video/webm" />
-                    مرورگر شما از پخش این ویدیو پشتیبانی نمی‌کند.
-                </video>
-            </div>
-            <div class="home-motion__toolbar">
-                <span class="home-motion__hint"><i></i> معرفی تصویری اکوسیستم یکپارچه</span>
-                <div class="home-motion__tools" @ref="_tools" hidden>
-                    <button @ref="_toggle" type="button" class="home-motion__tool" aria-pressed="true">پخش ویدیو</button>
-                    <button @ref="_fullscreen" type="button" class="home-motion__tool">تمام‌صفحه</button>
-                </div>
-            </div>
-        </div>
-
+    <div class="home-motion__stage">
+        <video @ref="_video" class="home-motion__video" muted loop playsinline disableRemotePlayback disablePictureInPicture
+               preload="metadata" poster="images/forough-aria-home-poster-v1.jpg"
+               aria-label="معرفی تصویری نرم‌افزارهای یکپارچه فروغ آریا">
+            <source src="videos/forough-aria-home-v1.webm" type="video/webm" />
+            مرورگر شما از پخش این ویدیو پشتیبانی نمی‌کند.
+        </video>
+    </div>
+    <div class="home-motion__inner">
         <div class="home-motion__caption">
             <h1 id="home-motion-title">از اطلاعات پراکنده تا رشد یکپارچه</h1>
             <p>از حسابداری و فروش تا منابعِ انسانی — یک اکوسیستم، یک زبانِ مشترک.</p>
@@ -34,7 +19,7 @@
             <a class="btn btn--buy btn--lg" href="#demo">
                 <Icon Name="play" Size="18" /> درخواست دمو
             </a>
-            <a class="btn btn--outline btn--lg" href="/catalog">
+            <a class="btn btn--outline btn--lg home-motion__products" href="/catalog">
                 <Icon Name="package" Size="18" /> مشاهده محصولات
             </a>
         </div>
@@ -43,9 +28,6 @@
 
 @code {
     private ElementReference _video;
-    private ElementReference _tools;
-    private ElementReference _toggle;
-    private ElementReference _fullscreen;
     private IJSObjectReference? _module;
     private bool _disposed;
 
@@ -54,17 +36,17 @@
         if (!firstRender || _disposed) return;
         try
         {
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/home-motion-hero.js?v=1");
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/home-motion-hero.js?v=2");
             if (_disposed)
             {
                 await module.DisposeAsync();
                 return;
             }
             _module = module;
-            await module.InvokeVoidAsync("mount", _video, _tools, _toggle, _fullscreen);
+            await module.InvokeVoidAsync("mount", _video);
         }
         catch (JSDisconnectedException) { }
-        catch (JSException) { /* کنترل‌های پیش‌فرض مرورگر در دسترس می‌مانند. */ }
+        catch (JSException) { /* تصویر ثابتِ جایگزین در دسترس می‌ماند. */ }
     }
 
     public async ValueTask DisposeAsync()

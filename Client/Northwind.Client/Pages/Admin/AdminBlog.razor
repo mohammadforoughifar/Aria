@@ -10,7 +10,7 @@
         <h1 class="page-title">وبلاگ و مقالات</h1>
         <p class="page-sub">نوشتن، ویرایش و انتشارِ مطالبِ مرکزِ راهنما.</p>
     </div>
-    <button class="btn btn--primary btn--sm" @onclick="New"><Icon Name="plus" Size="15" /> مقالهٔ جدید</button>
+    <button type="button" class="btn btn--primary btn--sm" @onclick="New"><Icon Name="plus" Size="15" /> مقالهٔ جدید</button>
 </div>
 
 <div class="card table-wrap">
@@ -65,42 +65,49 @@
     <div class="stack-4">
         <label class="field">
             <span class="field__label">عنوان <span class="field__req">*</span></span>
-            <input class="input" @bind="form.Title" placeholder="مثلاً چگونه طرحِ مناسب را انتخاب کنیم؟" />
+            <input class="input" @bind="form.Title" maxlength="240" placeholder="مثلاً چگونه طرحِ مناسب را انتخاب کنیم؟" />
         </label>
 
         <div class="grid-2" style="gap:var(--sp-4)">
             <label class="field">
                 <span class="field__label">نشانیِ یکتا (Slug)</span>
-                <input class="input input--ltr" style="text-align:left" @bind="form.Slug" placeholder="choosing-a-plan" />
+                <input class="input input--ltr" style="text-align:left" @bind="form.Slug" maxlength="160" placeholder="choosing-a-plan" />
                 <span class="field__hint">اگر خالی بماند، از روی عنوان ساخته می‌شود.</span>
             </label>
             <label class="field">
                 <span class="field__label">دسته‌بندی</span>
-                <input class="input" @bind="form.Category" placeholder="راهنما" />
+                <input class="input" @bind="form.Category" maxlength="80" placeholder="راهنما" />
             </label>
         </div>
 
         <label class="field">
             <span class="field__label">چکیده <span class="field__req">*</span></span>
-            <input class="input" @bind="form.Excerpt" placeholder="یک یا دو جمله که در فهرست نمایش داده می‌شود." />
+            <input class="input" @bind="form.Excerpt" maxlength="600" placeholder="یک یا دو جمله که در فهرست نمایش داده می‌شود." />
         </label>
 
         <label class="field">
-            <span class="field__label">متنِ مقاله</span>
+            <span class="field__label">متنِ مقاله <span class="field__req">*</span></span>
             <textarea class="textarea" rows="10" @bind="form.Body" placeholder="هر پاراگراف را در یک خطِ جداگانه بنویسید."></textarea>
         </label>
 
         <div class="grid-2" style="gap:var(--sp-4);align-items:end">
             <label class="field">
                 <span class="field__label">زمانِ مطالعه (دقیقه)</span>
-                <input class="input input--ltr" style="text-align:left" type="number" min="1" max="60" @bind="form.ReadMinutes" />
+                <input class="input input--ltr" style="text-align:left" type="number" min="1" max="120" @bind="form.ReadMinutes" />
             </label>
             <Switch @bind-Value="form.IsPublished" Text="منتشر شود" />
         </div>
 
+        @if (!string.IsNullOrWhiteSpace(saveError))
+        {
+            <div class="alert alert--bad" role="alert">@saveError</div>
+        }
         <div class="row-2">
-            <button class="btn btn--primary" style="flex:1" @onclick="Save">ذخیره</button>
-            <button class="btn btn--secondary" @onclick="Close">انصراف</button>
+            <button type="button" class="btn btn--primary" style="flex:1" @onclick="Save" disabled="@saving">
+                @if (saving) { <span class="btn__spinner" aria-hidden="true"></span> <span>در حال ذخیره…</span> }
+                else { <span>ذخیره</span> }
+            </button>
+            <button type="button" class="btn btn--secondary" @onclick="Close" disabled="@saving">انصراف</button>
         </div>
     </div>
 </Modal>
@@ -109,6 +116,8 @@
     private Paged<ArticleDto>? paged;
     private ArticleDto? editing;
     private bool editorOpen;
+    private bool saving;
+    private string? saveError;
     private int page = 1;
 
     private ArticleForm form = new();
@@ -129,11 +138,12 @@
 
     private async Task Reload() => paged = await Api.GetArticlesAsync(page, 12, publishedOnly: false);
 
-    private void New() { editing = null; form = new ArticleForm(); editorOpen = true; }
+    private void New() { editing = null; form = new ArticleForm(); saveError = null; editorOpen = true; }
 
     private void Edit(ArticleDto a)
     {
         editing = a;
+        saveError = null;
         form = new ArticleForm
         {
             Id = a.Id, Title = a.Title, Slug = a.Slug, Excerpt = a.Excerpt, Body = a.Body,
@@ -142,28 +152,54 @@
         editorOpen = true;
     }
 
-    private void Close() { editorOpen = false; }
+    private void Close() { if (!saving) editorOpen = false; }
 
     private async Task Save()
     {
+        if (saving) return;
+        saveError = null;
         if (string.IsNullOrWhiteSpace(form.Title))
+            saveError = "لطفاً عنوانِ مقاله را بنویسید.";
+        else if (string.IsNullOrWhiteSpace(form.Excerpt))
+            saveError = "لطفاً چکیدهٔ مقاله را بنویسید.";
+        else if (string.IsNullOrWhiteSpace(form.Body))
+            saveError = "لطفاً متنِ مقاله را بنویسید.";
+        else if (form.ReadMinutes is < 1 or > 120)
+            saveError = "زمانِ مطالعه باید بین ۱ تا ۱۲۰ دقیقه باشد.";
+
+        if (saveError is not null) return;
+
+        saving = true;
+        try
         {
-            Toast.Push("عنوان لازم است", "لطفاً عنوانِ مقاله را بنویسید.", ToastTone.Warn);
+            await Api.UpsertArticleAsync(new ArticleInput(
+                editing?.Id, form.Title.Trim(), form.Slug?.Trim() ?? "", form.Excerpt.Trim(),
+                form.Body, string.IsNullOrWhiteSpace(form.Category) ? null : form.Category.Trim(),
+                form.IsPublished, form.ReadMinutes));
+        }
+        catch (Services.V1.V1ApiException ex)
+        {
+            saveError = editing is null && (ex.Status == 0 || ex.Status >= 500)
+                ? $"{ex.Message} پیش از تلاش دوباره، فهرست مقاله‌ها را بررسی کنید تا مطلب تکراری نشود."
+                : ex.Message;
             return;
         }
-        if (string.IsNullOrWhiteSpace(form.Excerpt))
+        catch (Exception)
         {
-            Toast.Push("چکیده لازم است", "چکیده در فهرستِ وبلاگ نمایش داده می‌شود.", ToastTone.Warn);
+            // An interrupted response does not prove the server failed to save.
+            saveError = "پاسخِ ذخیره دریافت نشد. پیش از تلاش دوباره، فهرست مقاله‌ها را بررسی کنید تا مطلب تکراری نشود.";
             return;
         }
+        finally
+        {
+            saving = false;
+        }
 
-        await Api.UpsertArticleAsync(new ArticleInput(
-            editing?.Id, form.Title.Trim(), form.Slug.Trim(), form.Excerpt.Trim(),
-            form.Body ?? "", string.IsNullOrWhiteSpace(form.Category) ? null : form.Category.Trim(),
-            form.IsPublished, form.ReadMinutes <= 0 ? 4 : form.ReadMinutes));
-
-        Toast.Push(editing is null ? "منتشر شد" : "ویرایش شد", form.Title, ToastTone.Ok);
+        var wasNew = editing is null;
+        var message = form.IsPublished ? "مقاله منتشر شد" : "پیش‌نویس ذخیره شد";
         editorOpen = false;
+        if (wasNew) page = 1;
+        Toast.Push(wasNew ? message : "مقاله ویرایش شد", form.Title, ToastTone.Ok);
         await Reload();
     }
 

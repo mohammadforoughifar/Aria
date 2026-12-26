@@ -150,7 +150,10 @@ public sealed class ContentController : ControllerBase
     public async Task<ActionResult<ArticleViewModel>> CreateArticle([FromBody] ArticleInput input, CancellationToken ct)
     {
         var created = await _content.CreateArticleAsync(input, ct);
-        return Created($"/api/v1/articles/{created.Slug}", created);
+        // Slugs may contain Persian or other Unicode characters. Location is an HTTP
+        // header and must contain a percent-encoded path, otherwise Kestrel rejects
+        // the response after the article has already been saved.
+        return Created($"/api/v1/articles/{Uri.EscapeDataString(created.Slug)}", created);
     }
 
     [HttpPut("admin/articles/{id:guid}")]

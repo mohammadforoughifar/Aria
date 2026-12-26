@@ -543,12 +543,19 @@ public sealed class ContentService : IContentService
 
     private async Task<string> UniqueSlugAsync(string? slug, string title, Guid? exceptId, CancellationToken ct)
     {
+        const int maxSlugLength = 160; // Article.Slug database column
         var baseSlug = Slug.From(string.IsNullOrWhiteSpace(slug) ? title : slug);
+        if (baseSlug.Length > maxSlugLength)
+            baseSlug = baseSlug[..maxSlugLength].TrimEnd('-');
+
         var candidate = baseSlug;
         var i = 2;
-
         while (await _db.Articles.AnyAsync(a => a.Slug == candidate && a.Id != exceptId, ct))
-            candidate = $"{baseSlug}-{i++}";
+        {
+            var suffix = $"-{i++}";
+            var prefix = baseSlug[..Math.Min(baseSlug.Length, maxSlugLength - suffix.Length)].TrimEnd('-');
+            candidate = prefix + suffix;
+        }
 
         return candidate;
     }
