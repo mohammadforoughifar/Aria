@@ -20,7 +20,7 @@ assert.match(css, /object-fit:\s*cover/);
 assert.doesNotMatch(component, /class="wrap home-motion__inner"/);
 assert.match(css, /@media\s*\(max-width:\s*790px\)/);
 assert.match(css, /@media\s*\(max-width:\s*380px\)/);
-for (const asset of ['Client/Northwind.Client/wwwroot/videos/forough-aria-home-v1.webm', 'Client/Northwind.Client/wwwroot/images/forough-aria-home-poster-v1.jpg']) {
+for (const asset of ['Client/Northwind.Client/wwwroot/videos/forough-aria-home-hd-v2.webm', 'Client/Northwind.Client/wwwroot/images/forough-aria-home-poster-hd-v2.jpg']) {
   assert.ok((await readFile(new URL(asset, root))).length > 1000, `${asset} exists`);
 }
 const js = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));

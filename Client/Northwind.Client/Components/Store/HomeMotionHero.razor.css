@@ -4,7 +4,7 @@
   width: 100%;
   height: max(450px, calc(100svh - var(--header-h, 68px)));
   overflow: hidden;
-  background: #eae8df;
+  background: #eff4fb;
 }
 .home-motion__stage { position: absolute; inset: 0; overflow: hidden; }
 .home-motion__video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
@@ -28,7 +28,7 @@
    the text and server. The action area follows directly below the full-width video. */
 @media (max-width: 790px) {
   .home-motion { height: auto; overflow: hidden; }
-  .home-motion__stage { position: relative; aspect-ratio: 1096 / 612; }
+  .home-motion__stage { position: relative; aspect-ratio: 16 / 9; }
   .home-motion__video { object-fit: contain; }
   .home-motion__inner { height: auto; padding: 20px 15px 25px; background: #f3f6fc; }
   .home-motion__caption { position: static; width: auto; height: auto; margin: 0; padding: 0 0 16px; overflow: visible; clip-path: none; white-space: normal; }
