@@ -49,6 +49,7 @@ public class Order : EntityBase
     public string? NationalId { get; set; }
     public string? Notes { get; set; }
 
+    public ICollection<OrderCategoryCapacity> CategoryCapacities { get; set; } = new List<OrderCategoryCapacity>();
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     public Payment? Payment { get; set; }
     public Invoice? Invoice { get; set; }

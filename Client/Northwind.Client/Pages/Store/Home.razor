@@ -285,7 +285,7 @@ else
 
                     <div class="cf-pcard__foot">
                         <div class="cf-pcard__pricing">
-                            <span class="cf-pcard__from">شروع از · @Helpers.Fa.Num(p.PlanCount) طرح</span>
+                            <span class="cf-pcard__from">قیمت پایه</span>
                             <strong class="cf-pcard__price">
                                 <DiscountPrice Base="p.BasePriceToman" Final="p.FinalPriceToman"
                                                Percent="p.DiscountPercent" Title="@p.CampaignTitle" />
@@ -709,8 +709,6 @@ else
                     <div class="bundle-grid">
                         @foreach (var b in bundles)
                         {
-                            var p6 = b.Plans.FirstOrDefault(x => x.LicenseMonths == 6);
-                            var p12 = b.Plans.FirstOrDefault(x => x.LicenseMonths == 12) ?? b.Plans.FirstOrDefault();
                             <article class="bundle">
                                 <div class="bundle__stripe" style="background:@b.AccentColor"></div>
                                 <div class="bundle__head">
@@ -718,30 +716,10 @@ else
                                     <p class="bundle__tagline">@b.Tagline</p>
                                 </div>
 
-                                <div class="bundle__prices">
-                                    <button class="bundle__price @(Sel(b.Id) == 6 ? "is-active" : "")"
-                                            @onclick="() => Pick(b.Id, 6)">
-                                        <span class="bundle__period">۶ ماهه</span>
-                                        <span class="bundle__amount num">
-                                            @Helpers.Fa.Money(PlanFinalPrice(b, p6))
-                                        </span>
-                                        @if (b.DiscountPercent > 0 && p6 is not null && p6.FinalPriceToman > 0)
-                                        {
-                                            <span class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(p6.PriceToman)</span>
-                                        }
-                                    </button>
-                                    <button class="bundle__price @(Sel(b.Id) == 12 ? "is-active" : "")"
-                                            @onclick="() => Pick(b.Id, 12)">
-                                        <span class="bundle__period">۱۲ ماهه</span>
-                                        <span class="bundle__amount num">
-                                            @Helpers.Fa.Money(PlanFinalPrice(b, p12))
-                                        </span>
-                                        @if (b.DiscountPercent > 0 && p12 is not null && p12.FinalPriceToman > 0)
-                                        {
-                                            <span class="tiny muted num" style="text-decoration:line-through">@Helpers.Fa.Money(p12.PriceToman)</span>
-                                        }
-                                    </button>
-                                </div>
+                                <div class="bundle__prices"><div class="bundle__price is-active">
+                                    <span class="bundle__period">قیمت پایه</span>
+                                    <span class="bundle__amount num">@Helpers.Fa.Money(b.FinalPriceToman > 0 ? b.FinalPriceToman : b.BasePriceToman)</span>
+                                </div></div>
 
                                 @if (b.DiscountPercent > 0)
                                 {
@@ -1225,23 +1203,10 @@ else
         {
             try
             {
-                var detail = await Api.GetProductBySlugAsync(item.Slug);
-                var plan = detail?.Plans.FirstOrDefault(pl => pl.IsPopular) ?? detail?.Plans.FirstOrDefault();
-                if (plan is not null)
-                {
-                    var ok = await Cart.AddAsync(plan.Id, 1);
-                    if (ok)
-                    {
-                        Toast.Push("به سبد افزوده شد", $"{item.Name} — {plan.Name}", ToastTone.Ok);
-                        Nav.NavigateTo("/cart");
-                        return;
-                    }
-                }
+                var ok = await Cart.AddConfiguredAsync(new ModuleSelectionDto { ProductId = item.Id, Users = 1 });
+                if (ok) { Toast.Push("به سبد افزوده شد", item.Name, ToastTone.Ok); Nav.NavigateTo("/cart"); return; }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("[coverflow-carousel] خطای خرید سریع: " + ex.Message);
-            }
+            catch (Exception ex) { Console.WriteLine("[coverflow-carousel] " + ex.Message); }
 
             Nav.NavigateTo($"/products/{item.Slug}#plans");
         }
@@ -1356,12 +1321,9 @@ else
 
     private async Task Buy(ProductDetailDto b)
     {
-        var months = Sel(b.Id);
-        var plan = b.Plans.FirstOrDefault(x => x.LicenseMonths == months) ?? b.Plans.FirstOrDefault();
-        if (plan is null) return;
-        await Cart.AddAsync(plan.Id, 1);
-        Toast.Push("به سبد افزوده شد", b.Name + " — " + plan.Name, ToastTone.Ok);
-        Nav.NavigateTo("/cart");
+        var ok = await Cart.AddConfiguredAsync(new ModuleSelectionDto { ProductId = b.Id, Users = 1 });
+        if (ok) { Toast.Push("به سبد افزوده شد", b.Name, ToastTone.Ok); Nav.NavigateTo("/cart"); }
+        else Toast.Push("افزودن انجام نشد", Cart.Error, ToastTone.Warn);
     }
 
     private async Task LoadBundles()

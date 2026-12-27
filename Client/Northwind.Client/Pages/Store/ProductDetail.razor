@@ -198,7 +198,7 @@ else if (product is { } item)
                 <!-- ======== Plans ======== -->
                 <section class="card card--pad" id="plans">
                     <div class="between" style="margin-bottom:var(--sp-4)">
-                        <h2 style="font-size:var(--fs-lg)">طرح‌ها و قیمت‌گذاری</h2>
+                        <h2 style="font-size:var(--fs-lg)">قیمت و شیوهٔ خرید</h2>
                         <span class="tiny muted">قیمت‌ها بدون احتسابِ مالیات</span>
                     </div>
 
@@ -256,47 +256,15 @@ else if (product is { } item)
                     else
                     {
                     <div class="plan-grid">
-                        @foreach (var plan in product.Plans)
-                        {
-                            <div class="plan @(plan.IsPopular ? "plan--featured" : "") @(selectedPlanId == plan.Id ? "plan--selected" : "")"
-                                 style="@(selectedPlanId == plan.Id ? "border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-tint)" : "")">
-                                @if (plan.IsPopular) { <span class="plan__flag">پیشنهادِ ما</span> }
-
-                                <div class="between">
-                                    <span class="plan__name">@plan.Name</span>
-                                    <StatusBadge Status="@plan.Tier.ToString()" Kind="tier" Small="true" />
-                                </div>
-
-                                <div class="plan__price">
-                                    <b>
-                                        <DiscountPrice Base="plan.PriceToman"
-                                                       Final="@(plan.FinalPriceToman > 0 && plan.FinalPriceToman < plan.PriceToman ? plan.FinalPriceToman : plan.PriceToman)"
-                                                       Percent="plan.DiscountPercent"
-                                                       Title="@product.CampaignTitle" />
-                                    </b>
-                                    <span>@(plan.BillingType == BillingType.Annual ? "هر سال" : "یک‌باره")</span>
-                                </div>
-
-                                <p class="plan__desc">@plan.Description</p>
-
-                                <div class="plan__meta">
-                                    <StatusBadge Status="@plan.BillingType.ToString()" Kind="billing" Small="true" />
-                                    <span class="badge badge--neutral badge--sm">@Helpers.Fa.Num(plan.Seats) کاربر</span>
-                                    @if (plan.LicenseMonths > 0)
-                                    {
-                                        <span class="badge badge--neutral badge--sm">اعتبار @Helpers.Fa.Num(plan.LicenseMonths) ماه</span>
-                                    }
-                                </div>
-
-                                @* کهرباییِ «افزودن به سبد» طبقِ قاعدهٔ رنگِ سایت دست نمی‌خورد؛
-                                   رنگِ شاخصِ محصول در قاب و نشانِ طرحِ پیشنهادی می‌نشیند. *@
-                                <button class="btn @(plan.IsPopular ? "btn--buy" : "btn--secondary") btn--sm btn--block"
-                                        style="margin-top:var(--sp-3)"
-                                        @onclick="() => AddToCart(plan.Id)" disabled="@Cart.IsBusy">
-                                    <Icon Name="cart" Size="15" /> افزودن به سبد
-                                </button>
-                            </div>
-                        }
+                        <div class="plan plan--featured">
+                            <div class="between"><span class="plan__name">نسخهٔ لوکال</span></div>
+                            <div class="plan__price"><b><DiscountPrice Base="product.BasePriceToman"
+                                Final="@(product.FinalPriceToman > 0 && product.FinalPriceToman < product.BasePriceToman ? product.FinalPriceToman : product.BasePriceToman)"
+                                Percent="product.DiscountPercent" Title="@product.CampaignTitle" /></b><span>یک‌باره</span></div>
+                            <p class="plan__desc">ظرفیت کاربران از دستهٔ محصول تعیین می‌شود و با محصولات همان دسته مشترک است.</p>
+                            <button class="btn btn--buy btn--sm btn--block" style="margin-top:var(--sp-3)"
+                                    @onclick="AddLocal" disabled="@Cart.IsBusy"><Icon Name="cart" Size="15" /> افزودن به سبد</button>
+                        </div>
                     </div>
                     }
 
@@ -686,6 +654,16 @@ else if (product is { } item)
         Toast.Push(ok ? "اشتراکِ ابری به سبد اضافه شد" : "به سبد اضافه نشد",
                    ok ? $"{product.Name} — {Helpers.Fa.Num(Cart.Count)} مورد در سبد" : Cart.Error,
                    ok ? ToastTone.Ok : ToastTone.Warn);
+    }
+
+    private async Task AddLocal()
+    {
+        if (product is null || adding) return;
+        adding = true;
+        var ok = await Cart.AddConfiguredAsync(new ModuleSelectionDto { ProductId = product.Id, Users = 1 });
+        adding = false;
+        Toast.Push(ok ? "به سبد خرید اضافه شد" : "به سبد اضافه نشد", ok ? product.Name : Cart.Error,
+            ok ? ToastTone.Ok : ToastTone.Warn);
     }
 
     private async Task AddToCart(string planId)

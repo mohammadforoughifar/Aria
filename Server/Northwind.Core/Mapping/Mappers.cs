@@ -136,7 +136,10 @@ public static class Mappers
             o.BillingCountry, o.Notes,
             o.Items.Select(x => x.ToViewModel()).ToList(),
             o.Payment?.ToViewModel(), o.Invoice?.ToViewModel(),
-            o.CampaignDiscountToman, o.InstallationFeeToman);
+            o.CampaignDiscountToman, o.InstallationFeeToman,
+            o.CategoryCapacities.Select(c => new CategoryCapacityChargeView(c.CategoryId, c.CategoryName,
+                c.IncludedUsers, c.PreviousCapacity, c.ResultingCapacity, c.AdditionalUsers,
+                c.PricePerUserToman, c.AmountToman, false)).ToList());
 
     public static LicenseViewModel ToViewModel(this License l) =>
         new(l.Id, l.LicenseKey, l.UserId, l.User?.FullName, l.User?.Email,

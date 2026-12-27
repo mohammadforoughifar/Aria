@@ -94,7 +94,7 @@
                     <div class="kv__item"><span class="kv__k">صورتحساب به نام</span><span class="kv__v">@(inv.Order?.BillingName ?? "—")</span></div>
                 </div>
 
-                @if (inv.Order?.Items.Count > 0)
+                @if (inv.Order is not null && (inv.Order.Items.Count > 0 || (inv.Order.CategoryCapacities?.Count ?? 0) > 0))
                 {
                     <div class="table-wrap">
                         <table class="table">
@@ -114,6 +114,12 @@
                                         <td class="num">@Helpers.Fa.Num(item.Quantity)</td>
                                         <td class="num">@Helpers.Fa.Money(item.LineTotalToman)</td>
                                     </tr>
+                                }
+
+                                @foreach (var capacity in inv.Order.CategoryCapacities ?? Array.Empty<CategoryCapacityChargeDto>())
+                                {
+                                    <tr><td>کاربران اضافهٔ @capacity.CategoryName (ظرفیت مشترک @Helpers.Fa.Num(capacity.ResultingCapacity) نفر)</td>
+                                        <td class="num">@Helpers.Fa.Num(capacity.AdditionalUsers)</td><td class="num">@Helpers.Fa.Money(capacity.AmountToman)</td></tr>
                                 }
 
                                 @* هزینهٔ نصبِ نسخهٔ لوکال — یک‌بار بر فاکتور (دورِ ۵۶). *@

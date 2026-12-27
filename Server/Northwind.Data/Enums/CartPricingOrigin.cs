@@ -5,5 +5,6 @@ public enum CartPricingOrigin
 {
     Legacy = 0,
     Plan = 1,
-    Module = 2
+    Module = 2,
+    CategoryShared = 3
 }

@@ -205,8 +205,7 @@
 
                                         <div class="mod-card__chips">
                                             <span class="chip"><Icon Name="monitor" Size="12" /> @m.Platform</span>
-                                            <span class="chip"><Icon Name="layers" Size="12" /> @Helpers.Fa.Num(m.PlanCount) طرحِ قیمت</span>
-                                            <span class="chip"><Icon Name="users" Size="12" /> ۱ کاربر و ۱ شرکت در پایه</span>
+                                            <span class="chip"><Icon Name="users" Size="12" /> @Helpers.Fa.Num(pricing.UsersIncluded) کاربر در پایهٔ دسته</span>
                                         </div>
                                     </div>
                                 </div>
@@ -427,7 +426,7 @@
                                     @if (quote is not null)
                                     {
                                         <p class="tiny muted" style="margin:0">
-                                            <Icon Name="check" Size="12" /> قیمت تأیید شد
+                                            <Icon Name="check" Size="12" /> برآورد اولیه (ظرفیت قبلی در سبد بررسی می‌شود)
                                             (@Helpers.Fa.Num(quote.ModuleCount) ماژول).
                                         </p>
                                     }
@@ -683,7 +682,7 @@
             selected.Add(new Picked
             {
                 Product = product,
-                Users = Math.Max(1, pricing.UsersIncluded),
+                Users = selected.FirstOrDefault(s => s.Product.CategorySlug == product.CategorySlug)?.Users ?? Math.Max(1, pricing.UsersIncluded),
                 ExtraCompanies = 0
             });
         }
@@ -709,7 +708,9 @@
         var pricing = PricingOf(product);
         var min = MinUsersFor(product);
         var max = Math.Max(min, pricing.MaxUsers);
-        sel.Users = Math.Clamp(sel.Users + delta, min, max);
+        var desired = Math.Clamp(sel.Users + delta, min, max);
+        foreach (var sibling in selected.Where(s => s.Product.CategorySlug == product.CategorySlug)) sibling.Users = desired;
+        quote = null;
         _ = RefreshQuoteAsync();
     }
 
@@ -756,9 +757,12 @@
 
     private decimal UsersCost(ProductListItemDto p, Picked sel)
     {
+        var server = quote?.Lines.FirstOrDefault(l => l.ProductId == p.Id);
+        if (server is not null) return server.Price.UsersToman;
+        var categorySelection = selected.Where(x => x.Product.CategorySlug == p.CategorySlug).ToList();
+        if (categorySelection.Count == 0 || categorySelection[0].Product.Id != p.Id) return 0m;
         var pricing = PricingOf(p);
-        var included = Math.Max(1, pricing.UsersIncluded);
-        return Math.Max(0, sel.Users - included) * Math.Max(0, pricing.PricePerUserToman);
+        return Math.Max(0, categorySelection.Max(x => x.Users) - Math.Max(1, pricing.UsersIncluded)) * Math.Max(0, pricing.PricePerUserToman);
     }
 
     private decimal CompaniesCost(ProductListItemDto p, Picked sel)

@@ -39,6 +39,17 @@ public sealed record CartItemViewModel(
 ///   <item><c>TotalToman</c> = Subtotal − Campaign − Code + Tax.</item>
 /// </list>
 /// </summary>
+public sealed record CategoryCapacityChargeView(Guid CategoryId, string CategoryName,
+    int IncludedUsers, int PreviousCapacity, int ResultingCapacity, int AdditionalUsers,
+    decimal PricePerUserToman, decimal AmountToman, bool RequiresReview);
+
+public sealed record CartCategoryUpgradeView(Guid Id, Guid CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
+public sealed class CartCategoryUpgradeInput
+{
+    [Range(1, 1000, ErrorMessage = "تعداد کاربران باید بین ۱ و ۱۰۰۰ باشد.")]
+    public int RequestedUsers { get; set; }
+}
+
 public sealed record CartViewModel(
     Guid Id, IReadOnlyList<CartItemViewModel> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
@@ -46,7 +57,9 @@ public sealed record CartViewModel(
     decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
     bool CampaignStacksWithCodes = true,
     /// <summary>هزینهٔ نصب و راه‌اندازیِ لوکال — یک‌بار بر فاکتور، و جزوِ مبلغِ مشمولِ مالیات.</summary>
-    decimal InstallationFeeToman = 0);
+    decimal InstallationFeeToman = 0,
+    IReadOnlyList<CategoryCapacityChargeView>? CategoryCapacities = null,
+    IReadOnlyList<CartCategoryUpgradeView>? CapacityUpgrades = null);
 
 /// <summary>
 /// افزودن به سبد، دو مسیر دارد:
@@ -117,6 +130,9 @@ public sealed class CheckoutInput
     public string SessionKey { get; set; } = "";
 
     [MaxLength(64)] public string? DiscountCode { get; set; }
+
+    /// <summary>Displayed total; checked against the freshly calculated server total, never used as a price.</summary>
+    public decimal? ExpectedTotalToman { get; set; }
 
     [MaxLength(32)] public string PaymentMethod { get; set; } = "card";
 
@@ -268,7 +284,8 @@ public sealed record OrderViewModel(
     PaymentViewModel? Payment, InvoiceViewModel? Invoice,
     decimal CampaignDiscountToman = 0,
     /// <summary>هزینهٔ نصب و راه‌اندازیِ ثبت‌شده در همین سفارش.</summary>
-    decimal InstallationFeeToman = 0);
+    decimal InstallationFeeToman = 0,
+    IReadOnlyList<CategoryCapacityChargeView>? CategoryCapacities = null);
 
 public sealed class UpdateOrderStatusInput
 {

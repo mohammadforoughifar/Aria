@@ -149,6 +149,11 @@
                                         <td class="num strong">@Helpers.Fa.Money(it.LineTotalToman)</td>
                                     </tr>
                                 }
+                                @foreach (var capacity in order.CategoryCapacities ?? Array.Empty<CategoryCapacityChargeDto>())
+                                {
+                                    <tr><td>کاربران اضافهٔ @capacity.CategoryName</td><td class="small muted">ظرفیت مشترک @Helpers.Fa.Num(capacity.ResultingCapacity) نفر</td>
+                                        <td class="num">@Helpers.Fa.Num(capacity.AdditionalUsers)</td><td class="num">@Helpers.Fa.Money(capacity.PricePerUserToman)</td><td>—</td><td class="num">@Helpers.Fa.Money(capacity.AmountToman)</td></tr>
+                                }
                             </tbody>
                         </table>
                     </div>

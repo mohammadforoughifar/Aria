@@ -6,7 +6,7 @@
 
 <PageTitle>مقایسهٔ محصولات — فروغ آریا پارسیان</PageTitle>
 <SeoHead Title="مقایسهٔ محصولات — فروغ آریا پارسیان"
-         Description="مقایسه رو‌به‌روی محصولات فروغ آریا پارسیان؛ قیمت شروع، طرح‌ها، امتیاز، امکانات و نسخه فعلی را کنار هم ببینید."
+         Description="مقایسه رو‌به‌روی محصولات فروغ آریا پارسیان؛ قیمت پایه، امتیاز، امکانات و نسخه فعلی را کنار هم ببینید."
          CanonicalPath="/compare" />
 
 <main class="cmp-page">
@@ -53,7 +53,7 @@
                 <div class="cmp-compare-surface">
                     <div class="cmp-table-scroll" role="region" aria-label="مقایسهٔ رو‌به‌روی محصولات؛ برای مشاهدهٔ ستون‌های بیشتر افقی پیمایش کنید" tabindex="0">
                         <table class="cmp-table">
-                            <caption class="cmp-sr-only">مقایسهٔ دسته‌بندی، نوع، امتیاز، قیمت، طرح‌ها، نسخه، سکو و امکانات شاخص محصولات انتخاب‌شده</caption>
+                            <caption class="cmp-sr-only">مقایسهٔ دسته‌بندی، نوع، امتیاز، قیمت، نسخه، سکو و امکانات شاخص محصولات انتخاب‌شده</caption>
                             <thead>
                                 <tr>
                                     <th scope="col" class="cmp-feature-head">
@@ -102,10 +102,6 @@
                                 <tr class="cmp-row--price">
                                     <th scope="row" class="cmp-row-head"><span class="cmp-row-icon cmp-row-icon--gold"><Icon Name="credit-card" Size="14" /></span><span>شروع قیمت</span></th>
                                     @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-price num">@Helpers.Fa.Money(p.BasePriceToman)</span></td> }
-                                </tr>
-                                <tr>
-                                    <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="package" Size="14" /></span><span>تعداد طرح‌ها</span></th>
-                                    @foreach (var p in items) { <td class="cmp-product-col"><span class="cmp-value cmp-number num">@Helpers.Fa.Num(p.Plans.Count) طرح</span></td> }
                                 </tr>
                                 <tr>
                                     <th scope="row" class="cmp-row-head"><span class="cmp-row-icon"><Icon Name="refresh" Size="14" /></span><span>نسخهٔ فعلی</span></th>

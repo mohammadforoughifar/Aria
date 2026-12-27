@@ -1,6 +1,7 @@
 @page "/cart"
 @inject Services.CartState CartState
 @inject Services.IStoreApi Api
+@inject Services.V1.IV1Api V1Api
 @inject Services.ToastService Toast
 @inject NavigationManager Nav
 @implements IDisposable
@@ -46,7 +47,7 @@
     {
         <div class="card"><Skeleton Kind="row" /><Skeleton Kind="row" /><Skeleton Kind="row" /></div>
     }
-    else if (CartState.Cart.Items.Count == 0)
+    else if (CartState.Cart.Items.Count == 0 && (CartState.Cart.CapacityUpgrades?.Count ?? 0) == 0)
     {
         <div class="card">
             <EmptyState Icon="cart" Title="سبد شما خالی است"
@@ -64,6 +65,19 @@
                    شرکتِ اضافه و نسخه‌ها تنظیم می‌شوند و ریزِ قیمت دیده می‌شود.
                    هر تغییر بی‌درنگ از سرور قیمت می‌گیرد، پس عددِ ردیف و عددِ
                    جمعِ سبد همیشه یکی است.                                        *@
+                @foreach (var upgrade in CartState.Cart.CapacityUpgrades ?? Array.Empty<CartCategoryUpgradeDto>())
+                {
+                    <article class="card card--pad" @key="upgrade.Id">
+                        <div class="between"><div><b>افزایش کاربران · @upgrade.CategoryName</b>
+                            <p class="tiny muted">ظرفیت کل انتخاب‌شده: @Helpers.Fa.Num(upgrade.RequestedUsers) کاربر؛ بدون خرید دوبارهٔ محصول.</p></div>
+                            <button class="icon-btn" title="حذف افزایش ظرفیت" aria-label="حذف افزایش ظرفیت" disabled="@upgradeBusy" @onclick="() => RemoveUpgrade(upgrade.CategoryId)"><Icon Name="trash" Size="16" /></button></div>
+                        @if (upgrade.RequiresReconfiguration)
+                        {
+                            <div class="alert alert--warn" role="alert">شرایط یا ظرفیت قبلی تغییر کرده است؛ این افزایش را حذف و دوباره انتخاب کنید.</div>
+                        }
+                        <a class="tiny" href="/dashboard/category-capacities">تغییر ظرفیت انتخابی</a>
+                    </article>
+                }
                 @foreach (var item in CartState.Cart.Items)
                 {
                     var draft = DraftOf(item);
@@ -71,7 +85,7 @@
                     var isCloud = item.CloudMonths != 0;
                     var busyLine = saving.Contains(item.Id);
                     var configDisabled = busyLine || item.RequiresReconfiguration;
-                    var includedUsers = Math.Max(1, item.IncludedUsers);
+                    var includedUsers = MinimumUsersOf(item);
 
                     <article class="card card--pad cart-item" @key="item.Id">
                         <header class="cart-item__head">
@@ -87,9 +101,7 @@
                             <div class="grow" style="min-width:0">
                                 <a class="heavy" href="/products/@item.ProductSlug" style="color:var(--ink-900)">@item.ProductName</a>
                                 <div class="row-2" style="margin-top:4px;flex-wrap:wrap">
-                                    <StatusBadge Status="@item.Tier.ToString()" Kind="tier" Small="true" />
-                                    <StatusBadge Status="@item.BillingType.ToString()" Kind="billing" Small="true" />
-                                    <span class="tiny muted">@item.PlanName</span>
+                                    <span class="tiny muted">ظرفیت مشترک دستهٔ @item.CategoryName</span>
                                 </div>
 
                                 @* تخفیفِ کمپین: مشتری باید ببیند این ردیف با چند درصد و از کدام مناسبت است *@
@@ -160,15 +172,13 @@
                                 </div>
                             </div>
 
-                            @if (!isCloud)
-                            {
-                                @* کاربر *@
+                                @* کاربر: مشترک برای همهٔ محصولات دسته، از جمله ابری *@
                                 <div class="config__row">
                                     <div>
-                                        <b class="small">تعدادِ کاربر</b>
+                                        <b class="small">کاربران مشترک دسته</b>
                                         <div class="tiny muted">
                                             هر کاربرِ اضافه <span class="num">@Helpers.Fa.Money(pricing.PricePerUserToman)</span>
-                                            <text> · @Helpers.Fa.Num(includedUsers) کاربر در قیمت پایه شامل است</text>
+                                            <text> · @Helpers.Fa.Num(item.IncludedUsers) کاربر در قیمت پایه شامل است؛ هزینهٔ اضافه یک‌بار برای دسته</text>
                                         </div>
                                     </div>
                                     <div class="stepper">
@@ -182,6 +192,8 @@
                                     </div>
                                 </div>
 
+                            @if (!isCloud)
+                            {
                                 @* شرکت *@
                                 <div class="config__row">
                                     <div>
@@ -264,8 +276,7 @@
                             <div class="config__breakdown">
                                 @if (!isCloud)
                                 {
-                                    <span>@(item.PricingOrigin == "Module" ? "پایهٔ ماژول" : "قیمت طرح") <b class="num">@Helpers.Fa.Money(item.BaseToman)</b></span>
-                                    <span>کاربران <b class="num">@Helpers.Fa.Money(item.UsersToman)</b></span>
+                                    <span>پایهٔ محصول <b class="num">@Helpers.Fa.Money(item.BaseToman)</b></span>
                                     <span>شرکت‌ها <b class="num">@Helpers.Fa.Money(item.CompaniesToman)</b></span>
                                     @if (item.AndroidToman > 0)
                                     {
@@ -306,6 +317,17 @@
                 <div class="card card--pad">
                     <h2 style="font-size:var(--fs-md);margin-bottom:var(--sp-3)">خلاصهٔ سفارش</h2>
 
+                    @foreach (var capacity in CartState.Cart.CategoryCapacities ?? Array.Empty<CategoryCapacityChargeDto>())
+                    {
+                        <div class="summary__row">
+                            <span>کاربران اضافهٔ @capacity.CategoryName (@Helpers.Fa.Num(capacity.AdditionalUsers) نفر)</span>
+                            <span class="num">@Helpers.Fa.Money(capacity.AmountToman)</span>
+                        </div>
+                        @if (capacity.RequiresReview)
+                        {
+                            <div class="alert alert--warn" role="alert">ظرفیت خریدهای قبلی این دسته باید توسط پشتیبانی بررسی شود.</div>
+                        }
+                    }
                     <div class="summary__row">
                         <span>جمع کل</span>
                         <span class="num">@Helpers.Fa.Money(CartState.Cart.SubtotalToman)</span>
@@ -355,9 +377,9 @@
                         <span class="num">@Helpers.Fa.Money(CartState.Cart.TotalToman)</span>
                     </div>
 
-                    <a class="btn btn--buy btn--block btn--lg @(CartState.IsBusy || CartState.Cart.Items.Any(i => i.RequiresReconfiguration) ? "is-disabled" : "")"
+                    <a class="btn btn--buy btn--block btn--lg @(CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? "is-disabled" : "")"
                        style="margin-top:var(--sp-4)"
-                       href="@(CartState.IsBusy || CartState.Cart.Items.Any(i => i.RequiresReconfiguration) ? null : "/checkout")">
+                       href="@(CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? null : "/checkout")">
                         <Icon Name="lock" Size="16" /> ادامه و تسویه
                     </a>
                     <p class="tiny muted" style="margin-top:var(--sp-2);text-align:center">
@@ -407,6 +429,19 @@
 </div>
 
 @code {
+    private bool upgradeBusy;
+    private async Task RemoveUpgrade(string categoryId)
+    {
+        if (upgradeBusy) return;
+        upgradeBusy = true;
+        try {
+            await V1Api.SendAsync("DELETE", $"api/v1/cart/category-upgrades/{categoryId}?sessionKey={Uri.EscapeDataString(CartState.SessionKey)}");
+            await CartState.RefreshAsync();
+        } catch (Services.V1.V1ApiException ex) { Toast.Push("حذف انجام نشد", ex.Message, ToastTone.Warn); }
+        catch { Toast.Push("حذف انجام نشد", "اتصال را بررسی کنید.", ToastTone.Warn); }
+        finally { upgradeBusy = false; }
+    }
+
     private string code = "";
     private string? discountError;
 
@@ -450,7 +485,17 @@
             versions.Remove(stale);
         }
 
+        if (CartState.Cart is { } cart)
+            foreach (var row in cart.Items.Where(x => !saving.Contains(x.Id)))
+                if (drafts.TryGetValue(row.Id, out var current)) current.Users = row.Users;
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private int MinimumUsersOf(CartItemDto item)
+    {
+        var categoryId = categories.FirstOrDefault(c => c.Slug == item.CategorySlug)?.Id;
+        var previous = CartState.Cart?.CategoryCapacities?.FirstOrDefault(c => c.CategoryId == categoryId)?.PreviousCapacity ?? 0;
+        return Math.Max(Math.Max(1, item.IncludedUsers), previous);
     }
 
     private CategoryPricingDto PricingOf(CartItemDto item)
@@ -490,7 +535,7 @@
     private async Task StepUsersAsync(CartItemDto item, int delta)
     {
         var pricing = PricingOf(item);
-        var min = Math.Max(1, item.IncludedUsers);
+        var min = MinimumUsersOf(item);
         var max = Math.Max(min, pricing.MaxUsers);
 
         var draft = DraftOf(item);

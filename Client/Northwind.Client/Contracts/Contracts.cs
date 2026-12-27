@@ -139,12 +139,20 @@ public sealed record CartItemDto(
 /// سبد. Subtotal جمعِ قیمت‌هایِ پیش از تخفیف است؛ CampaignDiscountToman تخفیفِ
 /// کمپین‌هایِ مناسبتی؛ DiscountToman تخفیفِ کد (رویِ باقی‌ماندهٔ پس از کمپین).
 /// </summary>
+public sealed record CategoryCapacityChargeDto(string CategoryId, string CategoryName,
+    int IncludedUsers, int PreviousCapacity, int ResultingCapacity, int AdditionalUsers,
+    decimal PricePerUserToman, decimal AmountToman, bool RequiresReview);
+
+public sealed record CartCategoryUpgradeDto(string Id, string CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
+
 public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
     string? DiscountCode, string Currency,
     decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
-    decimal InstallationFeeToman = 0);
+    decimal InstallationFeeToman = 0,
+    IReadOnlyList<CategoryCapacityChargeDto>? CategoryCapacities = null,
+    IReadOnlyList<CartCategoryUpgradeDto>? CapacityUpgrades = null);
 
 public sealed record OrderItemDto(
     string Id, string ProductId, string PlanId, string ProductName, string PlanName,
@@ -161,7 +169,8 @@ public sealed record OrderDto(
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
     string? Notes, IReadOnlyList<OrderItemDto> Items, PaymentDto? Payment, InvoiceDto? Invoice,
-    decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0);
+    decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0,
+    IReadOnlyList<CategoryCapacityChargeDto>? CategoryCapacities = null);
 
 public sealed record PaymentDto(
     string Id, string OrderId, string Provider, string Method, decimal AmountToman,

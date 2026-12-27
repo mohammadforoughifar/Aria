@@ -1,0 +1,100 @@
+@page "/dashboard/category-capacities"
+@layout Components.Layout.DashboardLayout
+@inject Services.V1.IV1Api Api
+@inject Services.AuthState Auth
+@inject Services.CartState Cart
+@inject Services.ToastService Toast
+@inject NavigationManager Nav
+
+<PageTitle>افزایش کاربران — فروغ آریا پارسیان</PageTitle>
+<h1 class="page-title">کاربران دسته‌های من</h1>
+<p class="muted" style="margin-block:12px">ظرفیت هر دسته برای محصولات همان دسته مشترک است. برای افزایش، فقط کاربران اضافه محاسبه می‌شوند؛ محصول دوباره خریداری نمی‌شود.</p>
+@if (!Auth.IsReady || (Auth.IsAuthenticated && rows is null && error is null))
+{
+    <p>در حال بارگذاری…</p>
+}
+else if (!Auth.IsAuthenticated)
+{
+    <div class="card card--pad">برای خرید کاربران اضافه ابتدا <a href="/login">وارد حساب خود شوید</a>.</div>
+}
+else if (error is not null)
+{
+    <div class="alert alert--warn">@error</div>
+    <button class="btn btn--secondary" @onclick="Load">تلاش دوباره</button>
+}
+else if (rows is { Count: 0 })
+{
+    <div class="card card--pad">دستهٔ خریداری‌شده‌ای برای افزایش ظرفیت پیدا نشد. اگر خرید قبلی دارید با پشتیبانی تماس بگیرید.</div>
+}
+else if (rows is not null)
+{
+    <div class="stack-3">
+        @foreach (var row in rows)
+        {
+            var baseline = Math.Max(row.IncludedUsers, row.Seats ?? 0);
+            <section class="card card--pad" @key="row.CategoryId">
+                <h2 class="heavy">@row.CategoryName</h2>
+                @if (row.RequiresReview)
+                {
+                    <p class="small muted">ظرفیت خریدهای قبلی باید توسط پشتیبانی بررسی شود.</p>
+                }
+                else
+                {
+                    <p class="small muted">ظرفیت تأییدشده: @Helpers.Fa.Num(baseline) کاربر · هر کاربر اضافه: @Helpers.Fa.Money(row.PricePerUserToman)</p>
+                    @if (row.ActivationPending) { <p class="tiny muted">فعال‌سازی در سامانهٔ لایسنس توسط پشتیبانی در انتظار انجام است.</p> }
+                    @if (baseline >= row.MaxUsers)
+                    {
+                        <p class="small muted">ظرفیت به سقف مجاز دسته رسیده است.</p>
+                    }
+                    else
+                    {
+                        <div class="row-2" style="margin-top:10px;flex-wrap:wrap">
+                            <label>ظرفیت کل موردنیاز <input class="input" type="number" min="@(baseline + 1)" max="@row.MaxUsers" @bind="row.RequestedUsers" /></label>
+                            <button class="btn btn--primary btn--sm" disabled="@busy" @onclick="() => Add(row)">افزودن افزایش ظرفیت به سبد</button>
+                        </div>
+                        <div class="tiny muted">هزینهٔ نهایی پس از بررسی سبد و تخفیف و مالیات نمایش داده می‌شود.</div>
+                    }
+                }
+            </section>
+        }
+    </div>
+}
+@code {
+    public sealed class CapacityRow
+    {
+        public Guid CategoryId { get; set; }
+        public string CategoryName { get; set; } = "";
+        public int IncludedUsers { get; set; }
+        public int? Seats { get; set; }
+        public int MaxUsers { get; set; }
+        public decimal PricePerUserToman { get; set; }
+        public bool RequiresReview { get; set; }
+        public bool ActivationPending { get; set; }
+        public int RequestedUsers { get; set; }
+    }
+    private List<CapacityRow>? rows;
+    private string? error;
+    private bool busy;
+    protected override async Task OnInitializedAsync() { await Auth.Ready; if (Auth.IsAuthenticated) await Load(); }
+    private async Task Load()
+    {
+        error = null;
+        rows = await Api.GetAsync<List<CapacityRow>>("api/v1/account/category-capacities");
+        if (rows is null) { error = "دریافت ظرفیت‌ها ناموفق بود؛ اتصال را بررسی کنید."; return; }
+        foreach (var row in rows) row.RequestedUsers = Math.Max(row.IncludedUsers, row.Seats ?? 0) + 1;
+    }
+    private async Task Add(CapacityRow row)
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            await Api.SendAsync("PUT", $"api/v1/cart/category-upgrades/{row.CategoryId}?sessionKey={Uri.EscapeDataString(Cart.SessionKey)}", new { requestedUsers = row.RequestedUsers });
+            await Cart.RefreshAsync();
+            Nav.NavigateTo("/cart");
+        }
+        catch (Services.V1.V1ApiException ex) { Toast.Push("افزایش ظرفیت افزوده نشد", ex.Message, ToastTone.Warn); }
+        catch { Toast.Push("افزایش ظرفیت افزوده نشد", "اتصال را بررسی کنید و دوباره تلاش کنید.", ToastTone.Warn); }
+        finally { busy = false; }
+    }
+}

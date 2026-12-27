@@ -34,10 +34,13 @@ public class NorthwindDbContext : DbContext
 
     /* ---- Cart ---- */
     public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<CartCategoryUpgrade> CartCategoryUpgrades => Set<CartCategoryUpgrade>();
 
     /* ---- Commerce ---- */
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<CategoryCapacity> CategoryCapacities => Set<CategoryCapacity>();
+    public DbSet<OrderCategoryCapacity> OrderCategoryCapacities => Set<OrderCategoryCapacity>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<License> Licenses => Set<License>();

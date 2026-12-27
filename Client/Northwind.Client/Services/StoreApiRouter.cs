@@ -457,6 +457,7 @@ public sealed class StoreApiRouter : IStoreApi
             billingCompany = input.BillingCompany,
             billingEmail = input.BillingEmail,
             billingMobile = input.BillingMobile,
+            expectedTotalToman = input.ExpectedTotalToman,
             billingCountry = input.BillingCountry,
             vatId = input.VatId,
             notes = input.Notes,
@@ -1721,7 +1722,11 @@ public sealed class StoreApiRouter : IStoreApi
             i.IncludedUsers, i.PricingOrigin, i.RequiresReconfiguration)).ToList(),
         c.ItemCount, c.SubtotalToman, c.DiscountToman, c.TaxToman, c.TotalToman,
         c.DiscountCode, c.Currency, c.CampaignDiscountToman, c.CampaignTitle,
-        c.InstallationFeeToman);
+        c.InstallationFeeToman, c.CategoryCapacities?.Select(x => new CategoryCapacityChargeDto(
+            x.CategoryId.ToString(), x.CategoryName, x.IncludedUsers, x.PreviousCapacity,
+            x.ResultingCapacity, x.AdditionalUsers, x.PricePerUserToman, x.AmountToman, x.RequiresReview)).ToList(),
+        c.CapacityUpgrades?.Select(x => new CartCategoryUpgradeDto(x.Id.ToString(), x.CategoryId.ToString(),
+            x.CategoryName, x.RequestedUsers, x.RequiresReconfiguration)).ToList());
 
     /// <summary>خطایِ آخرین عملیات (مثلاً رمزِ فعلیِ نادرست).</summary>
     public string? LastError { get; private set; }
@@ -1822,7 +1827,10 @@ public sealed class StoreApiRouter : IStoreApi
             o.Invoice.Id.ToString(), o.Invoice.InvoiceNumber, o.Invoice.OrderId.ToString(),
             o.Invoice.Status, o.Invoice.IssuedAt, o.Invoice.DueAt,
             o.Invoice.TotalToman, o.Invoice.TaxToman, null),
-        o.CampaignDiscountToman, o.InstallationFeeToman);
+        o.CampaignDiscountToman, o.InstallationFeeToman,
+        o.CategoryCapacities?.Select(x => new CategoryCapacityChargeDto(x.CategoryId.ToString(), x.CategoryName,
+            x.IncludedUsers, x.PreviousCapacity, x.ResultingCapacity, x.AdditionalUsers,
+            x.PricePerUserToman, x.AmountToman, x.RequiresReview)).ToList());
 
     /* --------------------------- کمپینِ تخفیف --------------------------- */
 

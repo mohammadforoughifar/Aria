@@ -196,6 +196,23 @@ public sealed class ModulePricingService : IModulePricingService
                 Describe(price)));
         }
 
+        // A category's users are shared: allocate its one charge to the first
+        // line solely for the estimate's existing line-breakdown contract.
+        foreach (var group in lines.Select((line, index) => (line, index)).GroupBy(x => x.line.CategoryId))
+        {
+            var members = group.ToList();
+            var product = products.First(p => p.Id == members[0].line.ProductId);
+            var category = product.Category!;
+            var users = members.Max(x => x.line.Price.Users);
+            var fee = Math.Max(0, users - Math.Max(1, category.UsersIncluded)) * category.PricePerUserToman;
+            foreach (var entry in members)
+            {
+                var old = entry.line.Price;
+                var allocated = entry.index == members[0].index ? fee : 0m;
+                var adjusted = old with { Users = users, UsersToman = allocated, TotalToman = old.TotalToman - old.UsersToman + allocated };
+                lines[entry.index] = entry.line with { Price = adjusted, Summary = Describe(adjusted) };
+            }
+        }
         return new ModuleQuoteView(lines, lines.Count, lines.Sum(l => l.Price.TotalToman), "IRT");
     }
 
@@ -204,9 +221,7 @@ public sealed class ModulePricingService : IModulePricingService
     {
         var parts = new List<string>
         {
-            price.Users <= price.IncludedUsers
-                ? "نسخهٔ دسکتاپ، ۱ کاربر"
-                : $"نسخهٔ دسکتاپ، {FaDigits.Of(price.Users)} کاربر"
+            $"نسخهٔ دسکتاپ، {FaDigits.Of(price.Users)} کاربر"
         };
 
         if (price.ExtraCompanies > 0)

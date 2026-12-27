@@ -76,7 +76,8 @@ public sealed class OrderService : IOrderService
         var email = input.BillingEmail.Trim().ToLowerInvariant();
 
         var existing = await _db.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email, ct);
-        if (existing is not null) return existing;
+        if (existing is not null)
+            throw new BusinessRuleException("برای خرید با این ایمیل، ابتدا وارد حساب خود شوید.", "existing_account_sign_in_required");
 
         var buyer = new User
         {
@@ -95,8 +96,17 @@ public sealed class OrderService : IOrderService
         return buyer;
     }
 
-    public async Task<CheckoutResultViewModel> CheckoutAsync(CheckoutInput input, Guid? userId, CancellationToken ct = default)
+    public Task<CheckoutResultViewModel> CheckoutAsync(CheckoutInput input, Guid? userId, CancellationToken ct = default)
+        => _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            _db.ChangeTracker.Clear();
+            return await CheckoutTransactionalAsync(input, userId, ct);
+        });
+
+    private async Task<CheckoutResultViewModel> CheckoutTransactionalAsync(CheckoutInput input, Guid? userId, CancellationToken ct)
     {
+        // Prices and capacity are read and recorded in one serializable transaction.
+        await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var user = await ResolveBuyerAsync(input, userId, ct);
         // For older signed-in clients only, use their profile when no mobile was supplied.
         // A guest must provide their own number, not inherit another account's phone via email.
@@ -125,8 +135,12 @@ public sealed class OrderService : IOrderService
                 : c.UserId == null && guestKey != null && c.SessionKey == guestKey)
             .ToListAsync(ct);
 
-        if (cartItems.Count == 0)
+        var upgrades = await CategoryUpgradeCart.LoadAsync(_db, signedIn ? buyerId : null, ct);
+        if (cartItems.Count == 0 && upgrades.Count == 0)
             throw new BusinessRuleException("سبدِ خرید خالی است.", "cart_empty");
+        var upgradeViews = await CategoryUpgradeCart.DescribeAsync(_db, upgrades, signedIn ? buyerId : null, ct);
+        if (upgradeViews.Any(x => x.RequiresReconfiguration))
+            throw new BusinessRuleException("ظرفیت یا شرایط این افزایش تغییر کرده است؛ آن را حذف و دوباره انتخاب کنید.", "category_upgrade_reconfigure_required");
 
         foreach (var item in cartItems)
             CartPricing.ValidateCheckout(_pricing, item);
@@ -170,7 +184,10 @@ public sealed class OrderService : IOrderService
             })
             .ToList();
 
-        var subtotal = lines.Sum(l => l.BaseUnitPrice * l.Item.Quantity);
+        var capacityCharges = await CategoryCartQuote.BuildAsync(_db, cartItems, signedIn ? buyerId : null, ct, upgrades);
+        if (capacityCharges.Any(x => x.RequiresReview))
+            throw new BusinessRuleException("ظرفیت خریدهای قبلی این دسته باید توسط پشتیبانی بررسی شود.", "category_capacity_review_required");
+        var subtotal = lines.Sum(l => l.BaseUnitPrice * l.Item.Quantity) + capacityCharges.Sum(x => x.AmountToman);
         var campaignDiscount = lines.Sum(l => l.DiscountPerUnit * l.Item.Quantity);
         var afterCampaign = subtotal - campaignDiscount;
 
@@ -199,8 +216,9 @@ public sealed class OrderService : IOrderService
 
         var tax = Money.Round((afterCampaign - discountToman + installationFee) * (taxBps / 10_000m));
         var total = afterCampaign - discountToman + installationFee + tax;
+        if (input.ExpectedTotalToman is null || input.ExpectedTotalToman.Value != total)
+            throw new BusinessRuleException("مبلغ سبد تغییر کرده است؛ سبد را تازه کنید و مبلغ را دوباره بررسی کنید.", "cart_total_changed");
 
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
         try
         {
             var now = DateTime.UtcNow;
@@ -241,8 +259,7 @@ public sealed class OrderService : IOrderService
                     UnitPriceToman = line.UnitPrice,
                     Quantity = line.Item.Quantity,
                     LineTotalToman = line.LineTotal,
-                    Users = line.Item.CloudMonths == 0 && line.Item.ConfiguredUnitPriceToman is null
-                        ? Math.Max(1, line.Plan.Seats) : line.Item.Users,
+                    Users = capacityCharges.First(x => x.CategoryId == line.Product.CategoryId).ResultingCapacity,
                     ExtraCompanies = line.Item.ExtraCompanies,
                     IncludeAndroid = line.Item.IncludeAndroid,
                     IncludeIos = line.Item.IncludeIos,
@@ -254,6 +271,25 @@ public sealed class OrderService : IOrderService
                     CampaignId = line.Quote.CampaignId,
                     CloudMonths = line.Item.CloudMonths
                 });
+            }
+
+            foreach (var charge in capacityCharges)
+            {
+                var capacity = await _db.CategoryCapacities.FirstOrDefaultAsync(x => x.UserId == buyerId && x.CategoryId == charge.CategoryId, ct);
+                if (capacity is null)
+                {
+                    capacity = new CategoryCapacity { UserId = buyerId, CategoryId = charge.CategoryId };
+                    _db.CategoryCapacities.Add(capacity);
+                }
+                if (charge.ResultingCapacity > capacity.Seats)
+                    capacity.Seats = charge.ResultingCapacity;
+                // Even an existing capacity must be applied to newly purchased products by support.
+                capacity.ActivationPending = true;
+                order.CategoryCapacities.Add(new OrderCategoryCapacity {
+                    CategoryId = charge.CategoryId, CategoryName = charge.CategoryName,
+                    IncludedUsers = charge.IncludedUsers, PreviousCapacity = charge.PreviousCapacity,
+                    ResultingCapacity = charge.ResultingCapacity, AdditionalUsers = charge.AdditionalUsers,
+                    PricePerUserToman = charge.PricePerUserToman, AmountToman = charge.AmountToman });
             }
 
             order.Payment = new Payment
@@ -287,6 +323,7 @@ public sealed class OrderService : IOrderService
             if (discount is not null) discount.TimesRedeemed += 1;
 
             _db.CartItems.RemoveRange(cartItems);
+            _db.CartCategoryUpgrades.RemoveRange(upgrades);
 
             await _db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
@@ -340,6 +377,7 @@ public sealed class OrderService : IOrderService
     {
         var q = _db.Orders.AsNoTracking()
             .Include(o => o.Items)
+            .Include(o => o.CategoryCapacities)
             .Include(o => o.Payment)
             .Include(o => o.Invoice)
             .Where(o => o.UserId == userId);
@@ -361,6 +399,7 @@ public sealed class OrderService : IOrderService
     {
         var order = await _db.Orders.AsNoTracking()
             .Include(o => o.Items)
+            .Include(o => o.CategoryCapacities)
             .Include(o => o.Payment)
             .Include(o => o.Invoice)
             .Include(o => o.User)
@@ -377,6 +416,7 @@ public sealed class OrderService : IOrderService
     {
         var q = _db.Orders.AsNoTracking()
             .Include(o => o.Items)
+            .Include(o => o.CategoryCapacities)
             .Include(o => o.Payment)
             .Include(o => o.Invoice)
             .Include(o => o.User)
@@ -399,6 +439,7 @@ public sealed class OrderService : IOrderService
     {
         var order = await _db.Orders
             .Include(o => o.Items)
+            .Include(o => o.CategoryCapacities)
             .Include(o => o.Payment)
             .Include(o => o.Invoice)
             .Include(o => o.User)
@@ -409,6 +450,12 @@ public sealed class OrderService : IOrderService
             throw new ConflictException("سفارشِ بازپرداخت‌شده را نمی‌توان دوباره «پرداخت‌شده» کرد.", "invalid_transition");
 
         var previous = order.Status;
+        if (previous != status && status is OrderStatus.Refunded or OrderStatus.Cancelled)
+        {
+            var categoryIds = await _db.OrderCategoryCapacities.Where(x => x.OrderId == order.Id).Select(x => x.CategoryId).ToListAsync(ct);
+            var affected = await _db.CategoryCapacities.Where(x => x.UserId == order.UserId && categoryIds.Contains(x.CategoryId)).ToListAsync(ct);
+            foreach (var capacity in affected) capacity.ReviewRequired = true;
+        }
         order.Status = status;
         await _db.SaveChangesAsync(ct);
 
@@ -440,6 +487,7 @@ public sealed class OrderService : IOrderService
     {
         var invoice = await _db.Invoices.AsNoTracking()
             .Include(i => i.Order).ThenInclude(o => o!.Items)
+            .Include(i => i.Order).ThenInclude(o => o!.CategoryCapacities)
             .Include(i => i.Order).ThenInclude(o => o!.Payment)
             .Include(i => i.Order).ThenInclude(o => o!.User)
             .FirstOrDefaultAsync(i => i.Id == id, ct)

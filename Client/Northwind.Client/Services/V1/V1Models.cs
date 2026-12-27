@@ -88,12 +88,20 @@ public sealed record V1CartItem(
     decimal AndroidToman = 0, decimal IosToman = 0,
     int IncludedUsers = 1, string PricingOrigin = "Legacy", bool RequiresReconfiguration = false);
 
+public sealed record V1CategoryCapacityCharge(Guid CategoryId, string CategoryName,
+    int IncludedUsers, int PreviousCapacity, int ResultingCapacity, int AdditionalUsers,
+    decimal PricePerUserToman, decimal AmountToman, bool RequiresReview);
+
+public sealed record V1CartCategoryUpgrade(Guid Id, Guid CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
+
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
     string? DiscountCode, string Currency,
     decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
-    decimal InstallationFeeToman = 0);
+    decimal InstallationFeeToman = 0,
+    IReadOnlyList<V1CategoryCapacityCharge>? CategoryCapacities = null,
+    IReadOnlyList<V1CartCategoryUpgrade>? CapacityUpgrades = null);
 
 public sealed record V1Payment(
     Guid Id, Guid OrderId, string Provider, string Method, decimal AmountToman,
@@ -119,7 +127,8 @@ public sealed record V1Order(
     decimal TaxToman, decimal TotalToman, string Currency, string? DiscountCode, DateTime PlacedAt,
     string? BillingName, string? BillingCompany, string? BillingEmail, string? BillingCountry,
     string? Notes, IReadOnlyList<V1OrderItem> Items, V1Payment? Payment, V1Invoice? Invoice,
-    decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0);
+    decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0,
+    IReadOnlyList<V1CategoryCapacityCharge>? CategoryCapacities = null);
 
 public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, string? Message);
 

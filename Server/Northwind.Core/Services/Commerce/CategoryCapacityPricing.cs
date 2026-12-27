@@ -20,7 +20,7 @@ public static class CategoryCapacityPricing
         if (verifiedCapacity < 0) throw new ArgumentOutOfRangeException(nameof(verifiedCapacity));
 
         var requested = requestedCapacities.ToArray();
-        if (requested.Any(value => value < 1 || value > maxUsers))
+        if (requested.Any(value => value < 1 || (value > maxUsers && value > verifiedCapacity)))
             throw new ArgumentOutOfRangeException(nameof(requestedCapacities));
 
         // Existing entitlements can exceed the current category maximum after an

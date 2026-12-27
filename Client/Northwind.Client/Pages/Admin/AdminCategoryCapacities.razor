@@ -1,0 +1,63 @@
+@page "/dashboard/admin/category-capacities"
+@layout Components.Layout.DashboardLayout
+@inject Services.V1.IV1Api Api
+@inject Services.ToastService Toast
+
+<PageTitle>ظرفیت کاربران — فروغ آریا پارسیان</PageTitle>
+<h1 class="page-title">ظرفیت کاربران دسته‌ها</h1>
+<p class="muted" style="margin-block:12px">خریدهای قبلی را با سوابق بررسی کنید. فعال‌سازی در سامانهٔ صدور لایسنس به‌صورت دستی است؛ پس از فعال‌سازی وضعیت را ثبت کنید.</p>
+@if (rows is null)
+{
+    <p>در حال بارگذاری…</p>
+}
+else
+{
+    <div class="stack-3">
+    @foreach (var row in rows)
+    {
+        <section class="card card--pad" @key="(row.UserId, row.CategoryId)">
+            <div class="between"><b>@row.UserName · @row.CategoryName</b><span>@row.Email</span></div>
+            <p class="small muted">@(row.RequiresReview ? "نیازمند بررسی سوابق" : row.ActivationPending ? "در انتظار فعال‌سازی دستی" : "بررسی و فعال‌سازی ثبت شده")</p>
+            <div class="row-2" style="margin-top:10px;flex-wrap:wrap">
+                <label>ظرفیت تأییدشده <input type="number" min="0" max="1000" class="input" @bind="row.EditSeats" /></label>
+                <label><input type="checkbox" @bind="row.EditActivationPending" /> فعال‌سازی هنوز انجام نشده</label>
+                <button class="btn btn--primary btn--sm" disabled="@busy" @onclick="() => Save(row)">ثبت بررسی</button>
+            </div>
+        </section>
+    }
+    </div>
+}
+@code {
+    private List<CapacityRow>? rows;
+    private bool busy;
+    public sealed class CapacityRow
+    {
+        public Guid UserId { get; set; }
+        public string UserName { get; set; } = "";
+        public string? Email { get; set; }
+        public Guid CategoryId { get; set; }
+        public string CategoryName { get; set; } = "";
+        public int? Seats { get; set; }
+        public bool RequiresReview { get; set; }
+        public bool ActivationPending { get; set; }
+        public int EditSeats { get; set; }
+        public bool EditActivationPending { get; set; }
+    }
+    protected override async Task OnInitializedAsync() => await Load();
+    private async Task Load()
+    {
+        rows = await Api.GetAsync<List<CapacityRow>>("api/v1/admin/category-capacities");
+        if (rows is null) { Toast.Push("دریافت اطلاعات ناموفق بود", "اتصال یا دسترسی را بررسی کنید.", ToastTone.Warn); return; }
+        foreach (var row in rows) { row.EditSeats = row.Seats ?? 0; row.EditActivationPending = row.ActivationPending || row.RequiresReview; }
+    }
+    private async Task Save(CapacityRow row)
+    {
+        if (row.EditSeats < 0 || row.EditSeats > 1000) { Toast.Push("ظرفیت نامعتبر است", "عددی بین صفر تا هزار وارد کنید.", ToastTone.Warn); return; }
+        busy = true;
+        try {
+            await Api.SendAsync("PUT", $"api/v1/admin/category-capacities/{row.UserId}/{row.CategoryId}", new { seats = row.EditSeats, activationPending = row.EditActivationPending });
+            await Load(); Toast.Push("بررسی ثبت شد", "ظرفیت مشتری به‌روز شد.", ToastTone.Ok);
+        } catch (Exception ex) { Toast.Push("ثبت انجام نشد", ex.Message, ToastTone.Warn); }
+        finally { busy = false; }
+    }
+}

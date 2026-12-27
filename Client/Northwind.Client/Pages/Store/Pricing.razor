@@ -1,9 +1,9 @@
 @page "/pricing"
 @inject Services.IStoreApi Api
 
-<PageTitle>تعرفه و طرح‌های لایسنس — فروغ آریا پارسیان</PageTitle>
-<SeoHead Title="تعرفه و طرح‌های لایسنس — فروغ آریا پارسیان"
-         Description="تعرفه و طرح‌های لایسنس نرم‌افزارهای فروغ آریا پارسیان؛ قیمت شروع هر ماژول، تعداد طرح‌ها و امکان انتخاب بر اساس کاربر و شرکت."
+<PageTitle>تعرفه محصولات — فروغ آریا پارسیان</PageTitle>
+<SeoHead Title="تعرفه محصولات — فروغ آریا پارسیان"
+         Description="تعرفه محصولات نرم‌افزارهای فروغ آریا پارسیان؛ قیمت پایه هر محصول و ظرفیت مشترک کاربران هر دسته."
          CanonicalPath="/pricing" />
 
 <div class="wrap" style="padding-block:var(--sp-9)">
@@ -12,8 +12,7 @@
             <div class="section__eyebrow">تعرفه و طرح‌ها</div>
             <h1 class="page-title">قیمت را بر اساس نیازتان بسازید</h1>
             <p class="page-sub">
-                قیمت‌ها بدون احتساب مالیات هستند. برای هر محصول، طرح مناسب را انتخاب کنید؛
-                کاربر و شرکت اضافه همان‌جا محاسبه می‌شود.
+                قیمت‌ها بدون احتساب مالیات هستند. هر محصول یک قیمت پایه دارد؛ کاربران اضافه به‌صورت مشترک برای دسته محاسبه می‌شوند.
             </p>
         </div>
         <a class="btn btn--secondary btn--sm" href="/compare">
@@ -57,10 +56,10 @@
                             <div class="tiny muted">شروع قیمت</div>
                             <div class="num heavy" style="font-size:var(--fs-lg)">@Helpers.Fa.Money(price)</div>
                         </div>
-                        <span class="badge badge--neutral badge--sm">@Helpers.Fa.Num(p.PlanCount) طرح</span>
+                        <span class="badge badge--neutral badge--sm">ظرفیت مشترک دسته</span>
                     </div>
                     <div class="row-2" style="margin-top:var(--sp-4)">
-                        <a class="btn btn--primary btn--sm grow" href="/products/@p.Slug">انتخاب طرح</a>
+                        <a class="btn btn--primary btn--sm grow" href="/products/@p.Slug">مشاهده محصول</a>
                         <a class="btn btn--secondary btn--sm" href="/catalog">کاتالوگ</a>
                     </div>
                 </article>
