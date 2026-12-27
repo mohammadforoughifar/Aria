@@ -123,8 +123,16 @@ public sealed class ApplyDiscountInput
 
 /* ============================== تسویه‌حساب ============================== */
 
+public sealed class CheckoutRecoveryInput
+{
+    public Guid RequestId { get; set; }
+    [MaxLength(64)] public string SessionKey { get; set; } = "";
+}
+public sealed record CheckoutRecoveryView(CheckoutResultViewModel? Result);
+
 public sealed class CheckoutInput
 {
+    public Guid RequestId { get; set; }
     [Required(ErrorMessage = "کلیدِ سبد لازم است.")]
     [MaxLength(64)]
     public string SessionKey { get; set; } = "";
@@ -172,6 +180,7 @@ public sealed class CheckoutInput
 /// <summary>بدنهٔ <c>POST /api/v1/admin/orders</c>.</summary>
 public sealed class ManualOrderInput
 {
+    public Guid RequestId { get; set; }
     [Required(ErrorMessage = "انتخابِ مشتری لازم است.")]
     public Guid UserId { get; set; }
 

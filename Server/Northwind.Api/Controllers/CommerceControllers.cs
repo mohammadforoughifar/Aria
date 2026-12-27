@@ -119,6 +119,16 @@ public sealed class OrdersController : ControllerBase
         return Created($"/api/v1/orders/{result.Order.Id}", result);
     }
 
+    [HttpPost("checkout/recover")]
+    [AllowAnonymous]
+    public Task<CheckoutRecoveryView> RecoverCheckout([FromBody] CheckoutRecoveryInput input, CancellationToken ct)
+        => _orders.RecoverCheckoutAsync(input, _current.Id, ct);
+
+    [HttpPost("admin/orders/recover")]
+    [Authorize(Roles = "Admin")]
+    public async Task<object> RecoverManual([FromBody] CheckoutRecoveryInput input, CancellationToken ct)
+        => new { Order = await _orders.RecoverManualAsync(input.RequestId, _current.RequireId(), ct) };
+
     [HttpGet("orders")]
     public Task<PagedViewModel<OrderViewModel>> Mine(
         [FromQuery] ListQuery query, [FromQuery] OrderStatus? status, CancellationToken ct)

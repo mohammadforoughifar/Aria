@@ -43,6 +43,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(x => x.Id).ValueGeneratedNever();
 
         b.Property(x => x.OrderNumber).HasMaxLength(32).IsRequired();
+        b.Property(x => x.RequestScopeHash).HasMaxLength(64).IsUnicode(false);
+        b.Property(x => x.RequestPayloadHash).HasMaxLength(64).IsUnicode(false);
+        b.HasIndex(x => x.RequestId).IsUnique().HasFilter("[RequestId] IS NOT NULL").HasDatabaseName("UX_Orders_RequestId");
         b.Property(x => x.Currency).HasMaxLength(8).IsRequired();
         b.Property(x => x.DiscountCode).HasMaxLength(64);
 

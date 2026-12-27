@@ -10,6 +10,11 @@ public class Order : EntityBase
     /// <summary>شمارهٔ خوانا برایِ انسان، مثلِ <c>NW-1403-0007</c>.</summary>
     public string OrderNumber { get; set; } = "";
 
+    // Nullable for historical orders; new order requests carry a durable client-generated key.
+    public Guid? RequestId { get; set; }
+    public string? RequestScopeHash { get; set; }
+    public string? RequestPayloadHash { get; set; }
+
     public Guid UserId { get; set; }
     public User? User { get; set; }
 

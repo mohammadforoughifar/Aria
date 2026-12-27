@@ -4,6 +4,9 @@
 @inject Services.RealtimeService Realtime
 @inject Services.IStoreApi Api
 @inject Services.ToastService Toast
+@inject Services.JsInterop Js
+@inject Services.AuthState Auth
+@inject Services.V1.IV1Api V1
 
 <PageTitle>مدیریت سفارش‌ها — فروغ آریا پارسیان</PageTitle>
 
@@ -161,6 +164,7 @@
 
                 <label class="field">
                     <span class="field__label">تغییر وضعیت</span>
+                    <p class="tiny muted">«مستردشده» فقط پس از بازپرداخت کامل خارج از سایت ثبت شود؛ سایت پول را منتقل نمی‌کند و ظرفیت نیاز به بازبینی پشتیبانی خواهد داشت.</p>
                     <select class="select" value="@nextStatus" @onchange="OnStatusPicked">
                         <option value="@OrderStatus.Pending">در انتظار پرداخت</option>
                         <option value="@OrderStatus.Paid">پرداخت‌شده</option>
@@ -170,12 +174,16 @@
                         <option value="@OrderStatus.Cancelled">لغوشده</option>
                     </select>
                 </label>
+                @if (nextStatus == OrderStatus.Refunded && order.Status != OrderStatus.Refunded)
+                {
+                    <label class="field"><span><input type="checkbox" @bind="refundConfirmed" /> بازپرداخت کامل خارج از سایت انجام شده است.</span></label>
+                }
             </div>
         }
     </ChildContent>
     <Footer>
         <button class="btn btn--secondary" @onclick="() => selected = null">بستن</button>
-        <button class="btn btn--primary" @onclick="ApplyStatus">اعمال وضعیت</button>
+        <button class="btn btn--primary" disabled="@(nextStatus == OrderStatus.Refunded && !refundConfirmed)" @onclick="ApplyStatus">اعمال وضعیت</button>
     </Footer>
 </Modal>
 
@@ -197,17 +205,12 @@
                 </div>
             }
 
-            <label class="field">
+            <div class="field">
                 <span class="field__label">مشتری <span class="req">*</span></span>
-                <select class="select" @bind="manual.UserId">
-                    <option value="">— انتخاب کنید —</option>
-                    @foreach (var c in customers)
-                    {
-                        <option value="@c.Id">@c.FullName — @c.Email@(string.IsNullOrWhiteSpace(c.Company) ? "" : " (" + c.Company + ")")</option>
-                    }
-                </select>
-                <span class="field__hint">سفارش رویِ حسابِ همین مشتری می‌نشیند؛ اگر مشتریِ تازه‌ای داری، اول از «مشتریان» بسازش.</span>
-            </label>
+                <SearchableSelect Label="انتخاب مشتری" SearchLabel="جست‌وجوی مشتری" ResultsLabel="نتایج مشتریان"
+                    EmptyLabel="— انتخاب کنید —" SelectedLabel="@manualCustomerLabel" Search="SearchManualCustomers" Selected="SelectManualCustomer" />
+                <span class="field__hint">برای یافتن مشتری، نام یا ایمیل او را جست‌وجو کنید.</span>
+            </div>
 
             <div>
                 <div class="between" style="margin-bottom:var(--sp-3)">
@@ -220,29 +223,15 @@
                 <div class="stack-3">
                     @foreach (var line in manual.Items)
                     {
-                        <div class="card" style="padding:var(--sp-3);background:var(--bg-subtle)">
+                        <div class="card" @key="line" style="padding:var(--sp-3);background:var(--bg-subtle)">
                             <div class="field-row" style="display:grid;grid-template-columns:2fr 1.4fr;gap:var(--sp-3)">
-                                <label class="field">
+                                <div class="field">
                                     <span class="field__label">ماژول</span>
-                                    <select class="select" value="@line.ProductId"
-                                            @onchange="@(e => OnProductPicked(line, e))">
-                                        <option value="">— انتخاب کنید —</option>
-                                        @foreach (var pr in products)
-                                        {
-                                            <option value="@pr.Id">@pr.Name</option>
-                                        }
-                                    </select>
-                                </label>
-                                <label class="field">
-                                    <span class="field__label">طرح</span>
-                                    <select class="select" @bind="line.PlanId">
-                                        <option value="">ارزان‌ترین طرح</option>
-                                        @foreach (var pl in PlansOf(line.ProductId))
-                                        {
-                                            <option value="@pl.Id">@pl.Name — @Helpers.Fa.Money(pl.PriceToman)</option>
-                                        }
-                                    </select>
-                                </label>
+                                    <SearchableSelect Label="انتخاب ماژول" SearchLabel="جست‌وجوی ماژول" ResultsLabel="نتایج ماژول‌ها"
+                                        EmptyLabel="— انتخاب کنید —" SelectedLabel="@(productLabels.GetValueOrDefault(line.ProductId))"
+                                        Search="SearchManualProducts" Selected="@(option => ChooseManualProduct(line, option))" />
+                                </div>
+                                <div class="field"><span class="field__label">قیمت محصول</span><span class="field__hint">قیمت پایهٔ محصول؛ کاربران اضافه یک‌بار برای کل دسته محاسبه می‌شوند.</span></div>
                             </div>
 
                             <div class="field-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3)">
@@ -290,7 +279,7 @@
                                 <span class="field__label">مبلغِ واحدیِ توافقی (تومان)</span>
                                 <input type="number" class="input num--lat" min="0" placeholder="خالی = حسابِ خودکارِ سایت"
                                        @bind="line.UnitPriceToman" />
-                                <span class="field__hint">اگر خالی بماند، سایت با همان فرمولِ قیمت‌گذاری (طرح/کاربر/شرکت/موبایل) حساب می‌کند. ۰ یعنی هدیه.</span>
+                                <span class="field__hint">قیمت توافقی فقط مربوط به محصول است؛ هزینهٔ کاربران مشترک دسته جداگانه محاسبه می‌شود. ۰ یعنی محصول هدیه.</span>
                             </label>
                         </div>
                     }
@@ -348,7 +337,7 @@
     </ChildContent>
     <Footer>
         <button class="btn btn--secondary" @onclick="CloseManual" disabled="@savingManual">انصراف</button>
-        <button class="btn btn--primary" @onclick="SubmitManual" disabled="@(savingManual || !CanSubmitManual)">
+        <button class="btn btn--primary" @onclick="SubmitManual" disabled="@(savingManual || manualRecoveryBlocked || !CanSubmitManual)">
             @(savingManual ? "در حال ثبت…" : "ثبتِ سفارش")
         </button>
     </Footer>
@@ -360,6 +349,7 @@
     private string search = "", status = "all";
     private int current = 1;
     private OrderStatus nextStatus = OrderStatus.Pending;
+    private bool refundConfirmed;
 
     private IReadOnlyList<SegItem<string>> statusTabs => new[]
     {
@@ -394,6 +384,7 @@
     {
         selected = o;
         nextStatus = o.Status;
+        refundConfirmed = o.Status == OrderStatus.Refunded;
     }
 
     private void OnStatusPicked(ChangeEventArgs e)
@@ -410,12 +401,30 @@
 
     /* ------------------------- سفارشِ دستی ------------------------- */
 
-    private bool manualOpen, savingManual;
+    private sealed record ManualRecovery(Services.V1.V1Order? Order);
+    private string ManualAttemptKey => "nw.manual-order.attempt." + (Auth.User?.Id ?? "unknown");
+    private bool manualOpen, savingManual, manualRecoveryBlocked;
     private string? manualError;
     private ManualOrderDto manual = new();
-    private IReadOnlyList<CustomerDto> customers = Array.Empty<CustomerDto>();
-    private IReadOnlyList<ProductListItemDto> products = Array.Empty<ProductListItemDto>();
-    private readonly Dictionary<string, IReadOnlyList<PlanDto>> planCache = new();
+    private string? manualCustomerLabel;
+    private readonly Dictionary<string, string> productLabels = new();
+    private async Task<Paged<SearchableSelect.Option>> SearchManualCustomers(string search, int page)
+    {
+        var found = await Api.GetCustomersAsync(page, 20, string.IsNullOrWhiteSpace(search) ? null : search, Role.Customer);
+        return new Paged<SearchableSelect.Option>(found.Items.Select(c => new SearchableSelect.Option(c.Id, $"{c.FullName} — {c.Email}")).ToList(), found.Meta);
+    }
+    private void SelectManualCustomer(SearchableSelect.Option? option)
+    { manual.UserId = option?.Id ?? ""; manualCustomerLabel = option?.Label; }
+    private async Task<Paged<SearchableSelect.Option>> SearchManualProducts(string search, int page)
+    {
+        var found = await Api.GetProductsAsync(new ProductQuery { Page = page, PageSize = 20, Search = string.IsNullOrWhiteSpace(search) ? null : search });
+        return new Paged<SearchableSelect.Option>(found.Items.Select(p => new SearchableSelect.Option(p.Id, p.Name)).ToList(), found.Meta);
+    }
+    private void ChooseManualProduct(ManualOrderLineDto line, SearchableSelect.Option? option)
+    {
+        line.ProductId = option?.Id ?? ""; line.PlanId = null;
+        if (option is not null) productLabels[option.Id] = option.Label;
+    }
 
     private bool CanSubmitManual =>
         !string.IsNullOrWhiteSpace(manual.UserId)
@@ -425,20 +434,30 @@
     private async Task OpenManual()
     {
         manual = new ManualOrderDto { Items = { new ManualOrderLineDto() } };
+        manualCustomerLabel = null; productLabels.Clear();
         manualError = null;
+        manualRecoveryBlocked = false;
         manualOpen = true;
-
-        if (customers.Count == 0)
+        try
         {
-            var page = await Api.GetCustomersAsync(1, 200);
-            customers = page.Items.Where(c => c.Role == Role.Customer).ToList();
+            var saved = await Js.Get(ManualAttemptKey);
+            if (Guid.TryParse(saved, out var requestId) && requestId != Guid.Empty)
+            {
+                var recovered = await V1.SendAsync<ManualRecovery>("POST", "api/v1/admin/orders/recover", new { requestId });
+                if (recovered?.Order is { } previous)
+                {
+                    await Js.Remove(ManualAttemptKey);
+                    manualOpen = false;
+                    Toast.Push("سفارش قبلی ثبت شده است", previous.OrderNumber, ToastTone.Ok);
+                    await Load();
+                    return;
+                }
+                manual.RequestId = requestId;
+                manualError = "درخواست قبلی پاسخ قطعی نداشت. قبل از ثبت مجدد اطلاعات همان سفارش را وارد کنید.";
+            }
         }
+        catch { manualError = "نتیجهٔ سفارش قبلی مشخص نیست؛ پیش از ثبت مجدد وضعیت سفارش‌ها را بررسی کنید."; manualRecoveryBlocked = true; return; }
 
-        if (products.Count == 0)
-        {
-            var list = await Api.GetProductsAsync(new ProductQuery { PageSize = 100 });
-            products = list.Items.Where(p => p.IsActive).ToList();
-        }
     }
 
     private void CloseManual()
@@ -450,26 +469,6 @@
 
     private void AddLine() => manual.Items.Add(new ManualOrderLineDto());
 
-    private async Task OnProductPicked(ManualOrderLineDto line, ChangeEventArgs e)
-    {
-        line.ProductId = e.Value?.ToString() ?? "";
-        line.PlanId = null;
-
-        if (line.ProductId.Length > 0) await PlansOfAsync(line.ProductId);
-    }
-
-    private IReadOnlyList<PlanDto> PlansOf(string productId)
-        => planCache.TryGetValue(productId ?? "", out var plans) ? plans : Array.Empty<PlanDto>();
-
-    private async Task PlansOfAsync(string productId)
-    {
-        if (planCache.ContainsKey(productId)) return;
-
-        var detail = await Api.GetProductByIdAsync(productId);
-        planCache[productId] = detail?.Plans ?? Array.Empty<PlanDto>();
-        StateHasChanged();
-    }
-
     private async Task SubmitManual()
     {
         if (!CanSubmitManual) return;
@@ -479,7 +478,12 @@
 
         try
         {
+            if (manual.RequestId == Guid.Empty) manual.RequestId = Guid.NewGuid();
+            await Js.Set(ManualAttemptKey, manual.RequestId.ToString());
+            if (await Js.Get(ManualAttemptKey) != manual.RequestId.ToString())
+                throw new InvalidOperationException("ذخیرهٔ شناسهٔ درخواست در مرورگر ممکن نیست.");
             var order = await Api.CreateManualOrderAsync(manual);
+            await Js.Remove(ManualAttemptKey);
             Toast.Push("سفارش ثبت شد", order.OrderNumber, ToastTone.Ok);
             manualOpen = false;
             current = 1;
@@ -497,11 +501,15 @@
 
     private async Task ApplyStatus()
     {
-        if (selected is null) return;
-        await Api.UpdateOrderStatusAsync(selected.Id, nextStatus);
-        Toast.Push("وضعیت بروزرسانی شد", selected.OrderNumber, ToastTone.Ok);
-        selected = null;
-        await Load();
+        if (selected is null || (nextStatus == OrderStatus.Refunded && !refundConfirmed)) return;
+        try
+        {
+            await Api.UpdateOrderStatusAsync(selected.Id, nextStatus);
+            Toast.Push("وضعیت بروزرسانی شد", selected.OrderNumber, ToastTone.Ok);
+            selected = null;
+            await Load();
+        }
+        catch (Exception ex) { Toast.Push("تغییر وضعیت انجام نشد", ex.Message, ToastTone.Warn); }
     }
 
     /* ------------------- تازه‌سازیِ خودکار از کانالِ بی‌درنگ -------------------

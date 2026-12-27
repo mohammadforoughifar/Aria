@@ -1,8 +1,9 @@
+import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {chromium} from '/home/user/.local/article-check/node_modules/playwright/index.mjs';
 const base=process.env.BASE || 'http://127.0.0.1:5241';
 if(!['127.0.0.1','localhost','::1'].includes(new URL(base).hostname))throw Error('local only');
-async function call(method,path,body,token){const r=await fetch(base+path,{method,headers:{...(body===undefined?{}:{'content-type':'application/json'}),...(token?{authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body)});const t=await r.text();let data;try{data=JSON.parse(t)}catch{data=t}return {status:r.status,data};}
+async function call(method,path,body,token){if(path==="/api/v1/checkout" && body && !body.requestId) body={...body,requestId:randomUUID()};const r=await fetch(base+path,{method,headers:{...(body===undefined?{}:{'content-type':'application/json'}),...(token?{authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body)});const t=await r.text();let data;try{data=JSON.parse(t)}catch{data=t}return {status:r.status,data};}
 function ok(r,status,label){assert.equal(r.status,status,`${label}: ${JSON.stringify(r.data)}`);return r.data;}
 const admin=ok(await call('POST','/api/v1/auth/login',{identifier:'admin@northwindsoft.example',password:'Password123!'}),200,'admin').token;
 const cat=(await call('GET','/api/v1/categories')).data.find(x=>x.pricing.usersIncluded===30&&x.productCount>=2);assert.ok(cat,'run API regression first');

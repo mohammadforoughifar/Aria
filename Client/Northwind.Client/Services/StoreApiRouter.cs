@@ -449,6 +449,7 @@ public sealed class StoreApiRouter : IStoreApi
         var result = await _v1.SendAsync<V1CheckoutResult>("POST", "api/v1/checkout", new
         {
             sessionKey = input.SessionKey,
+            requestId = input.RequestId,
             discountCode = input.DiscountCode,
             paymentMethod = input.PaymentMethod,
             cardName = input.CardName,
@@ -1783,6 +1784,7 @@ public sealed class StoreApiRouter : IStoreApi
         var order = await _v1.SendAsync<V1Order>("POST", "api/v1/admin/orders", new
         {
             userId,
+            requestId = input.RequestId,
             items = input.Items.Select(i => new
             {
                 productId = Guid.TryParse(i.ProductId, out var pid) ? pid : Guid.Empty,
@@ -1808,7 +1810,7 @@ public sealed class StoreApiRouter : IStoreApi
         return ToOrder(order);
     }
 
-    private static OrderDto ToOrder(V1Order o) => new(
+    internal static OrderDto ToOrder(V1Order o) => new(
         o.Id.ToString(), o.OrderNumber, o.UserId.ToString(), o.CustomerName, o.CustomerEmail,
         o.CustomerCompany, o.Status, o.SubtotalToman, o.DiscountToman, o.TaxToman, o.TotalToman,
         o.Currency, o.DiscountCode, o.PlacedAt, o.BillingName, o.BillingCompany, o.BillingEmail,

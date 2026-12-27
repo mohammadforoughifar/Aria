@@ -3,6 +3,8 @@
 @inject Services.IStoreApi Api
 @inject Services.AuthState Auth
 @inject Services.ToastService Toast
+@inject Services.JsInterop Js
+@inject Services.V1.IV1Api V1
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -10,7 +12,17 @@
 <SeoHead Title="تسویه حساب — فروغ آریا پارسیان" CanonicalPath="/checkout" NoIndex="true" />
 
 <div class="wrap" style="padding-block:var(--sp-9)">
-    @if (placed is not null)
+    @if (recovering)
+    {
+        <div class="card card--pad">در حال بررسی نتیجهٔ درخواست قبلی…</div>
+    }
+    else if (recoveryError is not null)
+    {
+        <div class="alert alert--warn">@recoveryError</div>
+        <button class="btn btn--secondary" @onclick="RecoverAttempt">بررسی دوباره</button>
+        @if (recoveryResolvedNotActive) { <button class="btn btn--primary" @onclick="AcknowledgePrevious">متوجه شدم، شروع خرید جدید</button> }
+    }
+    else if (placed is not null)
     {
         <!-- ============ Success ============ -->
         <div class="wrap-sm stack-5">
@@ -358,6 +370,45 @@
 </div>
 
 @code {
+    private sealed record RecoveryResult(Services.V1.V1CheckoutResult? Result);
+    private bool recovering = true, recoveryResolvedNotActive;
+    private string? recoveryError;
+    private string attemptStorageKey = "";
+    private Guid attemptId;
+    private async Task RecoverAttempt()
+    {
+        recovering = true; recoveryError = null; recoveryResolvedNotActive = false;
+        try
+        {
+            await Auth.Ready;
+            var session = (await Js.Get("nw.cart")) ?? Cart.SessionKey;
+            attemptStorageKey = "nw.checkout.attempt." + (Auth.User?.Id ?? session);
+            if (Guid.TryParse(await Js.Get(attemptStorageKey), out var existing) && existing != Guid.Empty)
+            {
+                attemptId = existing;
+                var response = await V1.SendAsync<RecoveryResult>("POST", "api/v1/checkout/recover", new { requestId = existing, sessionKey = session });
+                if (response?.Result is { } result)
+                {
+                    if (!result.PaymentSucceeded) { recoveryResolvedNotActive = true; recoveryError = "سفارش قبلی لغو یا مسترد شده است؛ وضعیت آن را در حساب خود بررسی کنید."; return; }
+                    placed = Services.StoreApiRouter.ToOrder(result.Order);
+                    await Js.Remove(attemptStorageKey);
+                    attemptId = Guid.Empty;
+                    await Cart.RefreshAsync();
+                }
+            }
+        }
+        catch { recoveryError = "نتیجهٔ درخواست قبلی قابل بررسی نیست. پیش از ثبت سفارش جدید دوباره بررسی کنید یا با پشتیبانی تماس بگیرید."; }
+        finally { recovering = false; }
+    }
+    private async Task AcknowledgePrevious()
+    {
+        if (!recoveryResolvedNotActive) return;
+        await Js.Remove(attemptStorageKey);
+        attemptId = Guid.Empty; recoveryError = null; recoveryResolvedNotActive = false;
+        await Cart.RefreshAsync();
+    }
+    protected override async Task OnInitializedAsync() => await RecoverAttempt();
+
     private int current = 1;
     private bool busy;
     private OrderDto? placed;
@@ -460,6 +511,10 @@
 
         try
         {
+            if (attemptId == Guid.Empty) attemptId = Guid.NewGuid();
+            await Js.Set(attemptStorageKey, attemptId.ToString());
+            if (await Js.Get(attemptStorageKey) != attemptId.ToString())
+                throw new InvalidOperationException("ذخیرهٔ شناسهٔ درخواست در مرورگر ممکن نیست.");
             placed = await Api.CheckoutAsync(new CheckoutInput(
                 Cart.SessionKey, Cart.Cart.DiscountCode, method, cardName, cardNumber,
                 name, company, email, country, vatId, notes,
@@ -467,19 +522,21 @@
                 string.IsNullOrWhiteSpace(economicCode) ? null : economicCode,
                 string.IsNullOrWhiteSpace(nationalId) ? null : nationalId,
                 string.IsNullOrWhiteSpace(companyName) ? null : companyName,
-                Northwind.Client.Models.AuthInputNormalizer.NormalizeIranMobile(mobile), Cart.Cart.TotalToman));
+                Northwind.Client.Models.AuthInputNormalizer.NormalizeIranMobile(mobile), Cart.Cart.TotalToman, attemptId));
 
+            await Js.Remove(attemptStorageKey);
+            attemptId = Guid.Empty;
             await Cart.RefreshAsync();
             Toast.Push("پرداخت موفق بود", $"سفارش {placed.OrderNumber} ثبت شد.", ToastTone.Ok);
         }
         catch (Services.V1.V1ApiException ex)
         {
             payError = ex.Message;
-            Toast.Push("سفارش ثبت نشد", ex.Message, ToastTone.Bad);
+            Toast.Push("وضعیت سفارش را بررسی کنید", ex.Message, ToastTone.Warn);
         }
         catch (Exception ex)
         {
-            payError = "ارتباط با سرور برقرار نشد؛ چند لحظه بعد دوباره تلاش کنید.";
+            payError = "نتیجهٔ ثبت سفارش مشخص نیست؛ با همین صفحه دوباره تلاش کنید یا پیش از ثبت مجدد با پشتیبانی تماس بگیرید.";
             Console.WriteLine("[checkout] " + ex.Message);
             Toast.Push("ارتباط برقرار نشد", payError, ToastTone.Bad);
         }

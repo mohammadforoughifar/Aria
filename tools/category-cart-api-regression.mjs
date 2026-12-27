@@ -1,8 +1,9 @@
+import {randomUUID} from 'node:crypto';
 // Local in-memory test only. Never run against production.
 import assert from 'node:assert/strict';
 const base = process.env.BASE || 'http://127.0.0.1:5240';
 if (!['localhost','127.0.0.1','::1'].includes(new URL(base).hostname)) throw new Error('local-only test');
-async function call(method,path,body,token){ const r=await fetch(base+path,{method,headers:{...(body===undefined?{}:{'content-type':'application/json'}),...(token?{authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body)}); const text=await r.text(); let data; try{data=JSON.parse(text)}catch{data=text} return {status:r.status,data}; }
+async function call(method,path,body,token){if(path==="/api/v1/checkout" && body && !body.requestId) body={...body,requestId:randomUUID()}; const r=await fetch(base+path,{method,headers:{...(body===undefined?{}:{'content-type':'application/json'}),...(token?{authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body)}); const text=await r.text(); let data; try{data=JSON.parse(text)}catch{data=text} return {status:r.status,data}; }
 function expect(r,status,label){assert.equal(r.status,status,`${label}: ${JSON.stringify(r.data)}`);return r.data;}
 const admin=expect(await call('POST','/api/v1/auth/login',{identifier:'admin@northwindsoft.example',password:'Password123!'}),200,'admin').token;
 const categories=expect(await call('GET','/api/v1/categories'),200,'categories');

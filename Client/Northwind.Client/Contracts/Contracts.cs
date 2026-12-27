@@ -661,6 +661,7 @@ public sealed class UpdateTrainingRequestDto
 
 public sealed class ManualOrderDto
 {
+    public Guid RequestId { get; set; }
     public string UserId { get; set; } = "";
     public List<ManualOrderLineDto> Items { get; set; } = new();
     public string? DiscountCode { get; set; }

@@ -32,6 +32,8 @@ public sealed class CategoryCapacityCustomerController(NorthwindDbContext db, IC
             join cat in db.Categories.AsNoTracking() on product.CategoryId equals cat.Id
             where order.UserId == user && (order.Status == OrderStatus.Paid || order.Status == OrderStatus.Processing || order.Status == OrderStatus.Completed)
             select new { cat.Id, cat.Name, cat.UsersIncluded, cat.MaxUsers, cat.PricePerUserToman }).Distinct().ToListAsync(ct);
+        var owned = old.Select(x => x.Id).ToHashSet();
+        saved = saved.Select(x => owned.Contains(x.CategoryId) ? x : x with { RequiresReview = true }).ToList();
         var found = saved.Select(x => x.CategoryId).ToHashSet();
         saved.AddRange(old.Where(x => !found.Contains(x.Id)).Select(x =>
             new CapacityView(x.Id, x.Name, x.UsersIncluded, null, x.MaxUsers, x.PricePerUserToman, true, false)));

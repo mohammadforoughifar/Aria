@@ -28,7 +28,7 @@ view = await cart.AddAsync(new AddToCartInput { ProductId = product2.Id, Users =
 Console.WriteLine($"Two products, 35 users: expected subtotal=3500000; actual={view.SubtotalToman:0}; line user fees={string.Join(",", view.Items.Select(i => i.UsersToman.ToString("0")))}");
 var ok = view.SubtotalToman == 3_500_000m;
 var order = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), new CampaignPricingService(db));
-var checkout = await order.CheckoutAsync(new CheckoutInput { SessionKey = "test-session", BillingName = "Test", BillingEmail = "test@example.com", BillingMobile = "09120000000", ExpectedTotalToman = view.TotalToman }, user);
+var checkout = await order.CheckoutAsync(new CheckoutInput { RequestId = Guid.NewGuid(), SessionKey = "test-session", BillingName = "Test", BillingEmail = "test@example.com", BillingMobile = "09120000000", ExpectedTotalToman = view.TotalToman }, user);
 Console.WriteLine($"Checkout same cart: expected total=3500000; actual={checkout.Order.TotalToman:0}");
 ok &= checkout.Order.TotalToman == 3_500_000m;
 // A second order for another product must not charge for already acquired category capacity.

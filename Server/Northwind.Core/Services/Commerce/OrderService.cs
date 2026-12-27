@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
@@ -9,6 +12,7 @@ using Northwind.Data.Entities.Identity;
 using Northwind.Core.Models.Commerce;
 using Northwind.Core.Models.Common;
 using Northwind.Data.Entities.Catalog;
+using Northwind.Data.Entities.Cart;
 using Northwind.Data.Entities.Commerce;
 using Northwind.Data.Entities.Support;
 using Northwind.Data.Enums;
@@ -24,6 +28,8 @@ public interface IOrderService
     /// حسابی با ایمیلِ صورتحساب وصل می‌شود و اگر چنین حسابی نباشد ساخته می‌شود.
     /// </summary>
     Task<CheckoutResultViewModel> CheckoutAsync(CheckoutInput input, Guid? userId, CancellationToken ct = default);
+    Task<CheckoutRecoveryView> RecoverCheckoutAsync(CheckoutRecoveryInput input, Guid? userId, CancellationToken ct = default);
+    Task<OrderViewModel?> RecoverManualAsync(Guid requestId, Guid adminId, CancellationToken ct = default);
 
     Task<PagedViewModel<OrderViewModel>> ListMineAsync(Guid userId, ListQuery query, OrderStatus? status = null, CancellationToken ct = default);
     Task<OrderViewModel> GetAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct = default);
@@ -96,6 +102,35 @@ public sealed class OrderService : IOrderService
         return buyer;
     }
 
+    private static string Digest(object value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));
+    private static string CheckoutScope(Guid? userId, string sessionKey) => Digest(userId is { } uid && uid != Guid.Empty
+        ? "checkout:user:" + uid.ToString("N")
+        : "checkout:guest:" + (CartSession.GuestKey(sessionKey) ?? throw new BadRequestException("شناسهٔ سبد معتبر نیست.", "session_key_required")));
+    private static string CheckoutPayload(CheckoutInput x) => Digest(new { x.DiscountCode, x.ExpectedTotalToman, x.PaymentMethod,
+        x.BillingName, x.BillingCompany, x.BillingEmail, x.BillingMobile, x.BillingCountry, x.VatId, x.Notes,
+        x.AccountType, x.EconomicCode, x.NationalId, x.CompanyName });
+    private async Task<Order?> ReplayAsync(Guid requestId, string scope, string? payload, CancellationToken ct)
+    {
+        if (requestId == Guid.Empty) throw new BadRequestException("شناسهٔ یکتای درخواست لازم است؛ صفحه را تازه کنید.", "request_id_required");
+        var order = await _db.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.CategoryCapacities)
+            .Include(o => o.Payment).Include(o => o.Invoice).Include(o => o.User)
+            .FirstOrDefaultAsync(o => o.RequestId == requestId, ct);
+        if (order is null) return null;
+        if (order.RequestScopeHash != scope || (payload is not null && order.RequestPayloadHash != payload))
+            throw new ConflictException("این شناسه برای درخواست دیگری استفاده شده است.", "request_id_conflict");
+        return order;
+    }
+
+    public async Task<CheckoutRecoveryView> RecoverCheckoutAsync(CheckoutRecoveryInput input, Guid? userId, CancellationToken ct = default)
+    {
+        var order = await ReplayAsync(input.RequestId, CheckoutScope(userId, input.SessionKey), null, ct);
+        if (order is null) return new CheckoutRecoveryView(null);
+        return new CheckoutRecoveryView(new CheckoutResultViewModel(order.ToViewModel(),
+            order.Status is not (OrderStatus.Cancelled or OrderStatus.Refunded), "وضعیت سفارش بازیابی شد."));
+    }
+    public async Task<OrderViewModel?> RecoverManualAsync(Guid requestId, Guid adminId, CancellationToken ct = default)
+        => (await ReplayAsync(requestId, Digest("manual:admin:" + adminId.ToString("N")), null, ct))?.ToViewModel();
+
     public Task<CheckoutResultViewModel> CheckoutAsync(CheckoutInput input, Guid? userId, CancellationToken ct = default)
         => _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -107,6 +142,15 @@ public sealed class OrderService : IOrderService
     {
         // Prices and capacity are read and recorded in one serializable transaction.
         await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var scope = CheckoutScope(userId, input.SessionKey);
+        var payload = CheckoutPayload(input);
+        var existing = await ReplayAsync(input.RequestId, scope, payload, ct);
+        if (existing is not null)
+        {
+            if (existing.Status is OrderStatus.Cancelled or OrderStatus.Refunded)
+                throw new ConflictException("سفارش این درخواست بعداً لغو یا مسترد شده است؛ وضعیت آن را در حساب خود بررسی کنید.", "order_no_longer_active");
+            return new CheckoutResultViewModel(existing.ToViewModel(), true, "سفارش قبلاً ثبت شده است.");
+        }
         var user = await ResolveBuyerAsync(input, userId, ct);
         // For older signed-in clients only, use their profile when no mobile was supplied.
         // A guest must provide their own number, not inherit another account's phone via email.
@@ -226,6 +270,7 @@ public sealed class OrderService : IOrderService
             var order = new Order
             {
                 OrderNumber = await NextOrderNumberAsync(ct),
+                RequestId = input.RequestId, RequestScopeHash = scope, RequestPayloadHash = payload,
                 UserId = buyerId,
                 Status = OrderStatus.Paid,
                 SubtotalToman = subtotal,
@@ -367,7 +412,8 @@ public sealed class OrderService : IOrderService
         }
         catch
         {
-            await tx.RollbackAsync(ct);
+            // Disposal rolls back only an uncommitted transaction. A retry with the
+            // same request key retrieves a transaction that already committed.
             throw;
         }
     }
@@ -435,41 +481,95 @@ public sealed class OrderService : IOrderService
         return await q.ToPagedAsync(query, o => o.ToViewModel(), ct);
     }
 
-    public async Task<OrderViewModel> UpdateStatusAsync(Guid id, OrderStatus status, CancellationToken ct = default)
-    {
-        var order = await _db.Orders
-            .Include(o => o.Items)
-            .Include(o => o.CategoryCapacities)
-            .Include(o => o.Payment)
-            .Include(o => o.Invoice)
-            .Include(o => o.User)
-            .FirstOrDefaultAsync(o => o.Id == id, ct)
-            ?? throw new NotFoundException("سفارش", id);
-
-        if (order.Status is OrderStatus.Refunded or OrderStatus.Cancelled && status == OrderStatus.Paid)
-            throw new ConflictException("سفارشِ بازپرداخت‌شده را نمی‌توان دوباره «پرداخت‌شده» کرد.", "invalid_transition");
-
-        var previous = order.Status;
-        if (previous != status && status is OrderStatus.Refunded or OrderStatus.Cancelled)
+    public Task<OrderViewModel> UpdateStatusAsync(Guid id, OrderStatus status, CancellationToken ct = default)
+        => _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
-            var categoryIds = await _db.OrderCategoryCapacities.Where(x => x.OrderId == order.Id).Select(x => x.CategoryId).ToListAsync(ct);
-            var affected = await _db.CategoryCapacities.Where(x => x.UserId == order.UserId && categoryIds.Contains(x.CategoryId)).ToListAsync(ct);
-            foreach (var capacity in affected) capacity.ReviewRequired = true;
+            _db.ChangeTracker.Clear();
+            return await UpdateStatusTransactionalAsync(id, status, ct);
+        });
+
+    private async Task<OrderViewModel> UpdateStatusTransactionalAsync(Guid id, OrderStatus status, CancellationToken ct)
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var order = await _db.Orders.Include(o => o.Items).Include(o => o.CategoryCapacities)
+            .Include(o => o.Payment).Include(o => o.Invoice).Include(o => o.User)
+            .FirstOrDefaultAsync(o => o.Id == id, ct) ?? throw new NotFoundException("سفارش", id);
+        var previous = order.Status;
+        if (previous == status) return order.ToViewModel();
+        var allowed = previous switch {
+            OrderStatus.Pending => status is OrderStatus.Paid or OrderStatus.Cancelled,
+            OrderStatus.Paid => status is OrderStatus.Processing or OrderStatus.Completed or OrderStatus.Refunded,
+            OrderStatus.Processing => status is OrderStatus.Completed or OrderStatus.Refunded,
+            OrderStatus.Completed => status is OrderStatus.Refunded,
+            _ => false
+        };
+        if (!allowed) throw new ConflictException("تغییر وضعیت مجاز نیست؛ سفارش پرداخت‌شده فقط پس از بازپرداخت قابل استرداد است.", "invalid_transition");
+
+        if (previous == OrderStatus.Pending && status == OrderStatus.Paid)
+        {
+            if (order.CategoryCapacities.Count == 0)
+                throw new ConflictException("این سفارش قدیمی باید قبل از پرداخت توسط پشتیبانی بررسی و دوباره ثبت شود.", "pending_order_review_required");
+            var ids = order.CategoryCapacities.Select(x => x.CategoryId).ToArray();
+            var categories = await _db.Categories.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
+            if (categories.Count != ids.Length)
+                throw new ConflictException("دستهٔ سفارش تغییر کرده است؛ سفارش را دوباره ثبت کنید.", "pending_order_changed");
+            var requests = order.CategoryCapacities.Select(x => new CartCategoryUpgrade {
+                CategoryId = x.CategoryId, Category = categories[x.CategoryId], RequestedUsers = x.ResultingCapacity }).ToList();
+            var current = await CategoryCartQuote.BuildAsync(_db, Array.Empty<CartItem>(), order.UserId, ct, requests);
+            if (current.Any(x => x.RequiresReview))
+                throw new ConflictException("ظرفیت قبلی نیاز به بررسی پشتیبانی دارد.", "category_capacity_review_required");
+            if (current.Any(c => {
+                var old = order.CategoryCapacities.First(x => x.CategoryId == c.CategoryId);
+                return c.IncludedUsers != old.IncludedUsers || c.PreviousCapacity != old.PreviousCapacity ||
+                    c.ResultingCapacity != old.ResultingCapacity || c.AdditionalUsers != old.AdditionalUsers ||
+                    c.PricePerUserToman != old.PricePerUserToman || c.AmountToman != old.AmountToman;
+            })) throw new ConflictException("ظرفیت یا تعرفه تغییر کرده است؛ سفارش را لغو و با مبلغ جدید ثبت کنید.", "pending_order_changed");
+            if (order.Payment is not null || order.Invoice is not null)
+                throw new ConflictException("وضعیت پرداخت این سفارش نیاز به بررسی دارد.", "pending_order_review_required");
+            if (order.DiscountCode is not null)
+            {
+                var discount = await _db.DiscountCodes.FirstOrDefaultAsync(x => x.Code.ToUpper() == order.DiscountCode.ToUpper(), ct);
+                if (discount is null || !discount.IsActive || (discount.ExpiresAt is not null && discount.ExpiresAt < DateTime.UtcNow) ||
+                    (discount.MaxRedemptions > 0 && discount.TimesRedeemed >= discount.MaxRedemptions))
+                    throw new ConflictException("کد تخفیف دیگر معتبر نیست؛ سفارش را دوباره ثبت کنید.", "pending_discount_changed");
+                discount.TimesRedeemed++;
+            }
+            foreach (var c in current)
+            {
+                var capacity = await _db.CategoryCapacities.FirstOrDefaultAsync(x => x.UserId == order.UserId && x.CategoryId == c.CategoryId, ct);
+                if (capacity is null) { capacity = new CategoryCapacity { UserId = order.UserId, CategoryId = c.CategoryId }; _db.CategoryCapacities.Add(capacity); }
+                capacity.Seats = Math.Max(capacity.Seats, c.ResultingCapacity);
+                capacity.ActivationPending = true;
+            }
+            var now = DateTime.UtcNow;
+            order.Payment = new Payment { Provider = "manual", Method = "manual", AmountToman = order.TotalToman,
+                Status = PaymentStatus.Succeeded, PaidAt = now, TransactionRef = $"MANUAL-{Guid.NewGuid():N}" };
+            order.Invoice = new Invoice { InvoiceNumber = await NextInvoiceNumberAsync(ct), Status = InvoiceStatus.Paid,
+                IssuedAt = now, TotalToman = order.TotalToman, TaxToman = order.TaxToman };
+        }
+        if (status == OrderStatus.Refunded)
+        {
+            // This records a completed full refund only. It cannot move money at an external gateway.
+            if (order.Payment is not null && order.Payment.Provider is not ("mock" or "manual"))
+                throw new ConflictException("بازپرداخت درگاه باید ابتدا از مسیر تأییدشدهٔ همان درگاه انجام شود.", "refund_provider_unavailable");
+            if (order.Payment is not null) order.Payment.Status = PaymentStatus.Refunded;
+            if (order.Invoice is not null) order.Invoice.Status = InvoiceStatus.Void;
+            var categoryIds = order.CategoryCapacities.Select(x => x.CategoryId).ToHashSet();
+            var productIds = order.Items.Select(x => x.ProductId).ToArray();
+            foreach (var catId in await _db.Products.Where(p => productIds.Contains(p.Id)).Select(p => p.CategoryId).Distinct().ToListAsync(ct))
+                categoryIds.Add(catId);
+            foreach (var catId in categoryIds)
+            {
+                var capacity = await _db.CategoryCapacities.FirstOrDefaultAsync(x => x.UserId == order.UserId && x.CategoryId == catId, ct);
+                if (capacity is null) { capacity = new CategoryCapacity { UserId = order.UserId, CategoryId = catId, Seats = 0 }; _db.CategoryCapacities.Add(capacity); }
+                capacity.ReviewRequired = true;
+            }
         }
         order.Status = status;
         await _db.SaveChangesAsync(ct);
-
-        if (previous != status)
-        {
-            await _notify.SendAsync(
-                order.UserId,
-                "وضعیتِ سفارشِ شما تغییر کرد",
-                $"سفارش {order.OrderNumber}: {RealtimeText.Order(status)}",
-                RealtimeText.Tone(status),
-                "/dashboard/orders",
-                ct: ct);
-        }
-
+        await tx.CommitAsync(ct);
+        await _notify.SendAsync(order.UserId, "وضعیتِ سفارشِ شما تغییر کرد",
+            $"سفارش {order.OrderNumber}: {RealtimeText.Order(status)}", RealtimeText.Tone(status), "/dashboard/orders", ct: ct);
         return order.ToViewModel();
     }
 
@@ -507,8 +607,20 @@ public sealed class OrderService : IOrderService
        می‌شوند؛ اگر مدیر مبلغِ توافقی بدهد، همان ملاک است. فاکتور فقط برایِ
        سفارشِ پرداخت‌شده صادر می‌شود و لایسنس — مثلِ مسیرِ سایت — ساخته
        نمی‌شود (کلیدها در سامانهٔ صدورِ جداگانه صادر می‌شوند).              */
-    public async Task<OrderViewModel> CreateManualAsync(ManualOrderInput input, Guid adminId, CancellationToken ct = default)
+    public Task<OrderViewModel> CreateManualAsync(ManualOrderInput input, Guid adminId, CancellationToken ct = default)
+        => _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            _db.ChangeTracker.Clear();
+            return await CreateManualTransactionalAsync(input, adminId, ct);
+        });
+
+    private async Task<OrderViewModel> CreateManualTransactionalAsync(ManualOrderInput input, Guid adminId, CancellationToken ct)
     {
+        await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var scope = Digest("manual:admin:" + adminId.ToString("N"));
+        var payload = Digest(input);
+        var existing = await ReplayAsync(input.RequestId, scope, payload, ct);
+        if (existing is not null) return existing.ToViewModel();
         if (input.Items.Count == 0)
             throw new BadRequestException("سفارش باید دستِ‌کم یک قلم داشته باشد.", "no_items");
 
@@ -537,56 +649,27 @@ public sealed class OrderService : IOrderService
                   ?? throw new BadRequestException($"طرحِ انتخاب‌شده برایِ «{product.Name}» معتبر نیست.", "plan_not_found")
                 : product.Plans.OrderBy(p => p.SortOrder).ThenBy(p => p.PriceToman).FirstOrDefault();
 
+            var category = product.Category ?? throw new BadRequestException("دستهٔ محصول پیدا نشد.", "category_missing");
+            // Validate the requested configuration, then price product/addons at the
+            // category's included seats. Additional seats are quoted once below.
+            var selection = new ModuleSelection { ProductId = product.Id, Users = Math.Max(category.UsersIncluded, line.Users),
+                ExtraCompanies = line.ExtraCompanies, IncludeAndroid = line.IncludeAndroid, IncludeIos = line.IncludeIos };
+            _ = _pricing.Calculate(product, category, selection);
+            selection.Users = Math.Max(1, category.UsersIncluded);
+            var catalogPrice = _pricing.Calculate(product, category, selection).TotalToman;
             decimal unit;
-
-            /* قلمِ ابری: قیمت از خودِ محصول؛ مبلغِ توافقیِ مدیر مقدم است، چون
-               فروشِ تلفنی اغلب با تخفیفِ ویژه بسته می‌شود. */
             if (line.CloudMonths != 0)
             {
                 if (!CloudPricing.IsValid(line.CloudMonths))
-                    throw new BadRequestException("دورهٔ ابریِ نامعتبر در اقلامِ سفارش.", "cloud_period_invalid");
-
+                    throw new BadRequestException("دورهٔ ابری نامعتبر است.", "cloud_period_invalid");
                 if (!product.CloudEnabled)
-                    throw new BusinessRuleException(
-                        $"ماژولِ «{product.Name}» نسخهٔ ابری ندارد.", "cloud_not_available");
-
-                unit = line.UnitPriceToman is { } cloudManual
-                    ? Math.Max(0, cloudManual)
-                    : CloudPricing.UnitPrice(product, line.CloudMonths);
-
-                if (unit <= 0 && line.UnitPriceToman is null)
-                    throw new BusinessRuleException(
-                        $"قیمتِ اشتراکِ ابریِ «{product.Name}» ثبت نشده است.", "cloud_price_missing");
+                    throw new BusinessRuleException($"ماژول «{product.Name}» نسخهٔ ابری ندارد.", "cloud_not_available");
+                catalogPrice = CloudPricing.UnitPrice(product, line.CloudMonths);
+                if (catalogPrice <= 0 && line.UnitPriceToman is null)
+                    throw new BusinessRuleException($"قیمت اشتراک ابری «{product.Name}» ثبت نشده است.", "cloud_price_missing");
             }
-            else if (line.UnitPriceToman is { } manualPrice)
-            {
-                // مبلغِ توافقیِ مدیر — همان ملاک است.
-                unit = Math.Max(0, manualPrice);
-            }
-            else if (line.Users <= 1 && line.ExtraCompanies == 0 && !line.IncludeAndroid && !line.IncludeIos)
-            {
-                // پیکربندیِ پایه: قیمتِ طرح (و اگر طرحی نبود، پایهٔ ماژول).
-                unit = plan?.PriceToman ?? product.BasePriceToman;
-            }
-            else
-            {
-                // پیکربندیِ کامل: همان موتورِ قیمتِ صفحهٔ نرم‌افزارها.
-                var category = product.Category
-                    ?? throw new BadRequestException(
-                        $"ماژولِ «{product.Name}» به دسته‌ای وصل نیست؛ برایِ پیکربندی مبلغ را دستی بدهید.",
-                        "category_missing");
-
-                var price = _pricing.Calculate(product, category, new ModuleSelection
-                {
-                    ProductId = product.Id,
-                    Users = line.Users,
-                    ExtraCompanies = line.ExtraCompanies,
-                    IncludeAndroid = line.IncludeAndroid,
-                    IncludeIos = line.IncludeIos
-                });
-
-                unit = price.TotalToman;
-            }
+            // A negotiated price applies to the product line only, never the shared seats.
+            unit = line.UnitPriceToman is { } manualPrice ? Math.Max(0, manualPrice) : catalogPrice;
 
             if (plan is null)
                 throw new BusinessRuleException(
@@ -595,6 +678,13 @@ public sealed class OrderService : IOrderService
 
             lines.Add((product, plan, line, unit));
         }
+
+        var capacitySelections = lines.Select(l => new CartItem {
+            Plan = l.Plan, PlanId = l.Plan.Id, Users = Math.Max(l.Product.Category!.UsersIncluded, l.Input.Users),
+            PricingOrigin = CartPricingOrigin.CategoryShared }).ToList();
+        var capacityCharges = await CategoryCartQuote.BuildAsync(_db, capacitySelections, buyer.Id, ct);
+        if (capacityCharges.Any(x => x.RequiresReview))
+            throw new BusinessRuleException("ظرفیت خریدهای قبلی این دسته باید توسط پشتیبانی بررسی شود.", "category_capacity_review_required");
 
         /* ---------------- تخفیفِ کمپین (مناسبت) ----------------
            فقط رویِ اقلامی که قیمتشان از کاتالوگ آمده؛ مبلغِ توافقیِ مدیر
@@ -614,7 +704,7 @@ public sealed class OrderService : IOrderService
                 ? q
                 : CampaignQuote.None(baseUnit);
 
-        var subtotal = lines.Sum(l => l.UnitPrice * Math.Clamp(l.Input.Quantity, 1, 99));
+        var subtotal = lines.Sum(l => l.UnitPrice * Math.Clamp(l.Input.Quantity, 1, 99)) + capacityCharges.Sum(x => x.AmountToman);
         var campaignDiscount = lines
             .Sum(l => QuoteOf(l.Product, l.Input, l.UnitPrice).DiscountPerUnitToman * Math.Clamp(l.Input.Quantity, 1, 99));
         var afterCampaign = subtotal - campaignDiscount;
@@ -644,7 +734,6 @@ public sealed class OrderService : IOrderService
         var tax = Money.Round((afterCampaign - discountToman + installationFee) * (taxBps / 10_000m));
         var total = afterCampaign - discountToman + installationFee + tax;
 
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
         try
         {
             var now = DateTime.UtcNow;
@@ -653,6 +742,7 @@ public sealed class OrderService : IOrderService
             var order = new Order
             {
                 OrderNumber = await NextOrderNumberAsync(ct),
+                RequestId = input.RequestId, RequestScopeHash = scope, RequestPayloadHash = payload,
                 UserId = buyer.Id,
                 Status = input.MarkPaid ? OrderStatus.Paid : OrderStatus.Pending,
                 SubtotalToman = subtotal,
@@ -689,7 +779,8 @@ public sealed class OrderService : IOrderService
                     UnitPriceToman = quote.UnitPriceToman,
                     Quantity = qty,
                     LineTotalToman = quote.UnitPriceToman * qty,
-                    Users = line.Input.Users,
+                    Users = capacityCharges.First(x => x.CategoryId == line.Product.CategoryId).ResultingCapacity,
+                    CloudMonths = line.Input.CloudMonths,
                     ExtraCompanies = line.Input.ExtraCompanies,
                     IncludeAndroid = line.Input.IncludeAndroid,
                     IncludeIos = line.Input.IncludeIos,
@@ -699,6 +790,22 @@ public sealed class OrderService : IOrderService
                     CampaignTitle = quote.Title,
                     CampaignId = quote.CampaignId
                 });
+            }
+
+            foreach (var charge in capacityCharges)
+            {
+                order.CategoryCapacities.Add(new OrderCategoryCapacity {
+                    CategoryId = charge.CategoryId, CategoryName = charge.CategoryName,
+                    IncludedUsers = charge.IncludedUsers, PreviousCapacity = charge.PreviousCapacity,
+                    ResultingCapacity = charge.ResultingCapacity, AdditionalUsers = charge.AdditionalUsers,
+                    PricePerUserToman = charge.PricePerUserToman, AmountToman = charge.AmountToman });
+                if (input.MarkPaid)
+                {
+                    var capacity = await _db.CategoryCapacities.FirstOrDefaultAsync(x => x.UserId == buyer.Id && x.CategoryId == charge.CategoryId, ct);
+                    if (capacity is null) { capacity = new CategoryCapacity { UserId = buyer.Id, CategoryId = charge.CategoryId }; _db.CategoryCapacities.Add(capacity); }
+                    capacity.Seats = Math.Max(capacity.Seats, charge.ResultingCapacity);
+                    capacity.ActivationPending = true;
+                }
             }
 
             if (input.MarkPaid)
@@ -751,7 +858,8 @@ public sealed class OrderService : IOrderService
         }
         catch
         {
-            await tx.RollbackAsync(ct);
+            // Disposal rolls back only an uncommitted transaction. A retry with the
+            // same request key retrieves a transaction that already committed.
             throw;
         }
     }
