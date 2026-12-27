@@ -1106,7 +1106,7 @@ export function mount(refs, dotNetRef) {
       const rect = targetSection.getBoundingClientRect();
       const hdr = document.querySelector('.site-header');
       const hdrH = hdr ? Math.round(hdr.getBoundingClientRect().height) : 68;
-      const destY = Math.max(0, Math.round(rect.top + window.scrollY - hdrH - 16));
+      const destY = Math.max(0, Math.round(rect.top + window.scrollY - hdrH));
       instantScrollTo(destY);
     };
 
@@ -1453,7 +1453,7 @@ export function mount(refs, dotNetRef) {
       const rect = targetSection.getBoundingClientRect();
       const hdr = document.querySelector('.site-header');
       const hdrH = hdr ? Math.round(hdr.getBoundingClientRect().height) : 68;
-      return Math.max(0, Math.round(rect.top + window.scrollY - hdrH - 16));
+      return Math.max(0, Math.round(rect.top + window.scrollY - hdrH));
     };
 
     const spillFromVars = {
@@ -1476,6 +1476,9 @@ export function mount(refs, dotNetRef) {
     const cascadeDelayMs = instantFromSkip
       ? 160
       : Math.max(fadeMs + 40, Math.round(scrollDurMs * 0.68));
+    // Position the products before revealing the page: the video above must not
+    // flash during the handoff. The module-card cascade still plays in place.
+    instantScrollTo(computeDestY());
     overlay.style.transition = `opacity ${fadeMs}ms cubic-bezier(0.16, 1, 0.3, 1)`;
     overlay.style.opacity = '0';
 

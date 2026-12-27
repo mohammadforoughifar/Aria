@@ -8,9 +8,9 @@ const home = await read('Client/Northwind.Client/Pages/Store/Home.razor');
 const index = await read('Client/Northwind.Client/wwwroot/index.html');
 const css = await read('Client/Northwind.Client/Components/Store/HomeMotionHero.razor.css');
 const code = await read('Client/Northwind.Client/wwwroot/js/home-motion-hero.js');
-assert.match(home, /<HomeMotionHero\s*\/>/);
-assert.match(home, /replayRequested\s*&&\s*IntroState\.TryConsumeInitialPlay/);
-assert.match(index, /isHome\s*&&\s*replayIntro\s*&&\s*!skipIntro/);
+assert.match(home, /<HomeMotionHero PauseForIntro="@\(!introRevealed\)"\s*\/>/);
+assert.match(home, /_shouldPlayIntro\s*=\s*IntroState\.TryConsumeInitialPlay/);
+assert.match(index, /isHome\s*&&\s*!skipIntro/);
 assert.match(component, /href="#demo"/);
 assert.match(component, /href="\/catalog"/);
 assert.match(component, /preload="metadata"/);
@@ -29,17 +29,29 @@ class FakeVideo {
   play() { this.paused=false;this.plays++;return Promise.resolve(); }
   pause() { this.paused=true;this.pauses++; }
 }
-globalThis.window = { matchMedia: () => ({ matches: false }) };
+let observer;
+class FakeObserver {
+  constructor(cb) { this.cb=cb;observer=this; }
+  observe(video) { this.video=video; }
+  show(visible) { this.cb([{target:this.video,isIntersecting:visible,intersectionRatio:visible ? 1 : 0}]); }
+  disconnect() { this.disconnected=true; }
+}
+globalThis.window = { matchMedia: () => ({ matches: false }), IntersectionObserver: FakeObserver };
+globalThis.IntersectionObserver = FakeObserver;
+globalThis.document = { hidden:false, querySelector:()=>null, addEventListener(){}, removeEventListener(){} };
 {
-  const v=new FakeVideo();js.mount(v);assert.equal(v.plays,1);assert.equal(v.muted,true);assert.equal(v.controls,false);
-  js.mount(v);assert.equal(v.plays,1,'mount is idempotent');js.unmount(v);assert.equal(v.paused,true);
+  const v=new FakeVideo();js.mount(v,true);observer.show(true);assert.equal(v.plays,0,'intro blocks playback');
+  observer.show(false);js.setBlocked(v,false);assert.equal(v.plays,0,'off-screen hero stays paused');
+  observer.show(true);assert.equal(v.plays,1,'visible hero starts');assert.equal(v.muted,true);assert.equal(v.controls,false);
+  js.mount(v);assert.equal(v.plays,1,'mount is idempotent');observer.show(false);assert.equal(v.paused,true);
+  js.unmount(v);assert.equal(observer.disconnected,true);
 }
 {
-  globalThis.window.matchMedia=()=>({matches:true});const v=new FakeVideo();js.mount(v);
+  globalThis.window.matchMedia=()=>({matches:true});const v=new FakeVideo();js.mount(v);observer.show(true);
   assert.equal(v.plays,0,'reduced motion avoids autoplay');js.unmount(v);
 }
 {
-  globalThis.window.matchMedia=()=>({matches:false});const v=new FakeVideo();v.error={};js.mount(v);
+  globalThis.window.matchMedia=()=>({matches:false});const v=new FakeVideo();v.error={};js.mount(v);observer.show(true);
   assert.equal(v.plays,0,'media errors retain static poster');js.unmount(v);
 }
-console.log('PASS: full-width hero, links, video fallback, reduced motion, and cleanup.');
+console.log('PASS: intro gating, visible playback, links, reduced motion, fallback and cleanup.');

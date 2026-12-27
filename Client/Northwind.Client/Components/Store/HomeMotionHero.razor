@@ -27,23 +27,32 @@
 </section>
 
 @code {
+    [Parameter] public bool PauseForIntro { get; set; }
+
     private ElementReference _video;
     private IJSObjectReference? _module;
     private bool _disposed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _disposed) return;
+        if (_disposed) return;
         try
         {
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/home-motion-hero.js?v=2");
-            if (_disposed)
+            if (firstRender)
             {
-                await module.DisposeAsync();
-                return;
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/home-motion-hero.js?v=3");
+                if (_disposed)
+                {
+                    await module.DisposeAsync();
+                    return;
+                }
+                _module = module;
+                await module.InvokeVoidAsync("mount", _video, PauseForIntro);
             }
-            _module = module;
-            await module.InvokeVoidAsync("mount", _video);
+            else if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("setBlocked", _video, PauseForIntro);
+            }
         }
         catch (JSDisconnectedException) { }
         catch (JSException) { /* تصویر ثابتِ جایگزین در دسترس می‌ماند. */ }

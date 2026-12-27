@@ -24,7 +24,7 @@
              OnFinished="OnIntroFinished" />
 
 <!-- بخش اصلی صفحه: معرفی ویدیویی و دسترسی به دمو و محصولات -->
-<HomeMotionHero />
+<HomeMotionHero PauseForIntro="@(!introRevealed)" />
 
 <!-- ============ بخش کدام بخشِ کسب‌وکارتان را سامان می‌دهید؟ (چیدمان ماژول‌ها + انتخاب‌گر کامل) ============ -->
 <section class="section modules-showcase @(introRevealed ? "is-ready" : "")" id="modulesSection" aria-labelledby="modulesHeading">
@@ -1187,12 +1187,8 @@ else
     protected override void OnInitialized()
     {
         Compare.OnChange += HandleCompareChanged;
-        // Hero ویدیویی در ورود عادی فوراً دیده می‌شود؛ اینتروی قبلی فقط
-        // با درخواست صریح (?intro=replay) یا دکمهٔ پخش مجدد اجرا می‌شود.
-        var replayRequested = new Uri(Nav.Uri).Query.TrimStart('?')
-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Any(part => string.Equals(part, "intro=replay", StringComparison.OrdinalIgnoreCase));
-        _shouldPlayIntro = replayRequested && IntroState.TryConsumeInitialPlay(Nav.Uri);
+        // هر بارگذاری اولیه یا رفرش صفحهٔ اصلی، نه بازگشت درون‌برنامه‌ای.
+        _shouldPlayIntro = IntroState.TryConsumeInitialPlay(Nav.Uri);
         introRevealed = !_shouldPlayIntro;
     }
 

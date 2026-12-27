@@ -60,9 +60,8 @@
         var isHome = path === "/" || path === "/index.html";
         var qs = location.search || "";
         var skipIntro = /[?&]intro=(0|skip|off)\b/i.test(qs);
-        var replayIntro = /(?:^|[?&])intro=replay(?:&|$)/i.test(qs);
         var reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        if (isHome && replayIntro && !skipIntro && !reduced) {
+        if (isHome && !skipIntro && !reduced) {
           document.documentElement.classList.add("im-boot-pending", "im-lock");
         }
         var markGesture = function (ev) {
