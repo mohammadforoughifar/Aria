@@ -1211,10 +1211,14 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult(created);
     }
 
-    public Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked)
+    public Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked, string? phone = null)
     {
         var user = _s.Users.First(u => u.Id == id);
-        var updated = user with { FullName = fullName, Company = company, Role = role };
+        var normalizedPhone = phone is null ? user.Phone : string.IsNullOrWhiteSpace(phone) ? null
+            : Northwind.Shared.IranPhone.Normalize(phone) ?? throw new ArgumentException("شمارهٔ تماس معتبر نیست.");
+        if (phone is not null && user.PhoneVerified && normalizedPhone != user.Phone)
+            throw new ArgumentException("تغییر شمارهٔ تأییدشده نیاز به تأیید پیامکی دارد.");
+        var updated = user with { FullName = fullName, Company = company, Role = role, Phone = normalizedPhone };
         _s.Users[_s.Users.IndexOf(user)] = updated;
         return Task.FromResult(new CustomerDto(updated.Id, updated.Email, updated.FullName, updated.Role,
             updated.Company, updated.Phone, updated.Country, updated.CreatedAt, updated.LastLoginAt, 0, 0, 0));

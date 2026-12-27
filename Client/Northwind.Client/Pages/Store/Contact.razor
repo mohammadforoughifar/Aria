@@ -102,7 +102,8 @@
                     <label class="field ct-field">
                         <span class="field__label ct-label">شمارهٔ تماس <span class="ct-opt">@(mode == "demo" ? "(موبایل الزامی است)" : "(اختیاری)")</span></span>
                         <input class="input ct-input input--ltr" style="text-align:left" type="tel" autocomplete="tel"
-                               inputmode="tel" placeholder="۰۹۱۲…" @bind="phone" />
+                               inputmode="tel" placeholder="@(mode == "demo" ? "۰۹۱۲…" : "۰۹۱۲… یا ۰۲۱…")"
+                               aria-invalid="@(errorPhone is not null ? "true" : "false")" @bind="phone" />
                         @if (errorPhone is not null) { <span class="field__error">@errorPhone</span> }
                     </label>
                 </div>
@@ -582,8 +583,10 @@
         if (message.Trim().Length < MinMessage)
             errorMessage = $"توضیح را کمی کامل‌تر بنویسید (حداقل {Helpers.Fa.Num(MinMessage)} نویسه).";
 
-        if (mode == "demo" && !Models.AuthInputNormalizer.IsValidIranMobile(phone))
+        if (mode == "demo" && !Northwind.Shared.IranPhone.IsValid(phone, mobileOnly: true))
             errorPhone = "برای دریافت پیامک، شماره موبایل معتبر وارد کنید.";
+        else if (mode != "demo" && !Northwind.Shared.IranPhone.IsValidOptional(phone))
+            errorPhone = "شمارهٔ موبایل یا تلفن ثابت همراه پیش‌شماره را درست وارد کنید.";
 
         if (mode == "agency" && city.Trim().Length < 2)
             errorCity = "شهر یا استانِ محلِ فعالیت را بنویسید.";

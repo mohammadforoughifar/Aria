@@ -80,6 +80,11 @@ else
                 return;
             }
 
+            if (!Northwind.Shared.IranPhone.IsValidOptional(agency.Phone))
+            {
+                Toast.Push("تلفن نمایندگی نامعتبر است", $"شمارهٔ نمایندگی {Helpers.Fa.Num(i + 1)} را همراه پیش‌شماره وارد کنید.", ToastTone.Warn);
+                return;
+            }
             cleaned.Add(agency.ToDto());
         }
 

@@ -392,35 +392,16 @@
         : fullName.Trim().Length < 3 ? "نام باید دست‌کم ۳ نویسه باشد."
         : null;
 
-    private string? PhoneError
-    {
-        get
-        {
-            var digits = DigitsOf(phone);
-            if (digits.Length == 0) return "شمارهٔ موبایل لازم است.";
-            return digits.Length < 10 ? "شمارهٔ موبایلِ معتبر نیست (دست‌کم ۱۰ رقم)." : null;
-        }
-    }
+    private string? PhoneError => string.IsNullOrWhiteSpace(phone)
+        ? "شمارهٔ موبایل لازم است."
+        : !Northwind.Shared.IranPhone.IsValid(phone, mobileOnly: true)
+            ? "شمارهٔ موبایل معتبر وارد کنید؛ مانند ۰۹۱۲۳۴۵۶۷۸۹."
+            : null;
 
     private string? TopicError =>
         string.IsNullOrWhiteSpace(topic) ? "عنوانِ دوره را انتخاب یا بنویسید."
         : topic.Trim().Length < 2 ? "عنوانِ دوره خیلی کوتاه است."
         : null;
-
-    private static string DigitsOf(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return "";
-
-        var sb = new System.Text.StringBuilder(raw.Length);
-        foreach (var ch in raw)
-        {
-            if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
-            else if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
-            else if (ch is >= '0' and <= '9') sb.Append(ch);
-        }
-
-        return sb.ToString();
-    }
 
     /* ---------------------------- چرخهٔ عمر ---------------------------- */
 
@@ -493,7 +474,7 @@
             created = await Api.CreateTrainingRequestAsync(new CreateTrainingRequestDto
             {
                 FullName = fullName.Trim(),
-                Phone = DigitsOf(phone),
+                Phone = Northwind.Shared.IranPhone.Normalize(phone, mobileOnly: true)!,
                 Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
                 Company = string.IsNullOrWhiteSpace(company) ? null : company.Trim(),
                 City = string.IsNullOrWhiteSpace(city) ? null : city.Trim(),

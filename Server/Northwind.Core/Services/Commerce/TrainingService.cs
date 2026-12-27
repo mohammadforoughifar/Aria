@@ -66,14 +66,12 @@ public sealed class TrainingService : ITrainingService
         Guid? userId, CreateTrainingRequestInput input, CancellationToken ct = default)
     {
         var name = (input.FullName ?? "").Trim();
-        var phone = NormalizePhone(input.Phone);
+        var phone = SmsPhone.Normalize(input.Phone)
+            ?? throw new BadRequestException("شمارهٔ موبایل معتبر وارد کنید.", "training_phone_invalid");
         var topic = (input.Topic ?? "").Trim();
 
         if (name.Length < 3)
             throw new BadRequestException("نام و نام خانوادگی را کامل بنویسید.", "training_name_required");
-
-        if (phone.Length < 10)
-            throw new BadRequestException("شمارهٔ تماس معتبر نیست (دست‌کم ۱۰ رقم).", "training_phone_invalid");
 
         if (topic.Length < 2)
             throw new BadRequestException("عنوانِ دوره را انتخاب یا بنویسید.", "training_topic_required");
@@ -367,19 +365,5 @@ public sealed class TrainingService : ITrainingService
         return $"TR-{year}-{Guid.NewGuid():N}"[..20];
     }
 
-    /// <summary>ارقامِ فارسی/عربی → لاتین و حذفِ فاصله/خطِ تیره (شمارهٔ تماس).</summary>
-    internal static string NormalizePhone(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return "";
 
-        var sb = new System.Text.StringBuilder(raw.Length);
-        foreach (var ch in raw)
-        {
-            if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
-            else if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
-            else if (char.IsAsciiDigit(ch) || ch == '+') sb.Append(ch);
-        }
-
-        return sb.ToString();
-    }
 }

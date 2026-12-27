@@ -198,4 +198,7 @@ public sealed class UpdateCustomerInput
     /// <summary>نامِ شرکت؛ خالی یعنی «تغییر نده».</summary>
     [MaxLength(160)]
     public string? Company { get; set; }
+    /// <summary>تهی یعنی بدون تغییر؛ رشتهٔ خالی یعنی حذف شمارهٔ تأییدنشده.</summary>
+    [MaxLength(32)] public string? Phone { get; set; }
+
 }

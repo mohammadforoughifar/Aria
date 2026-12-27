@@ -161,6 +161,8 @@ public sealed class InstallationService : IInstallationService
 
     public async Task<InstallationRequestViewModel> CreateAsync(Guid userId, CreateInstallationInput input, CancellationToken ct = default)
     {
+        if (!Northwind.Shared.IranPhone.IsValidOptional(input.Phone))
+            throw new BadRequestException("شمارهٔ تماس معتبر وارد کنید.", "invalid_phone");
         var product = await _db.Products.AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == input.ProductId, ct)
             ?? throw new NotFoundException("ماژول", input.ProductId);
@@ -216,7 +218,7 @@ public sealed class InstallationService : IInstallationService
             PreferredAt = input.PreferredAt?.ToUniversalTime(),
             Address = Clean(input.Address),
             City = Clean(input.City),
-            Phone = Clean(input.Phone),
+            Phone = Northwind.Shared.IranPhone.Normalize(input.Phone),
             Notes = Clean(input.Notes)
         };
 

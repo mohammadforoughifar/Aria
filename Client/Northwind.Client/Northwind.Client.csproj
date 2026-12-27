@@ -22,4 +22,8 @@
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="9.0.22" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../Shared/IranPhone.cs" Link="Shared/IranPhone.cs" />
+  </ItemGroup>
+
 </Project>

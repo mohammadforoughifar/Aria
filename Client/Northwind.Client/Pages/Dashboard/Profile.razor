@@ -205,6 +205,11 @@ else
             return;
         }
 
+        if (!Northwind.Shared.IranPhone.IsValidOptional(phone, mobileOnly: true))
+        {
+            Toast.Push("شمارهٔ موبایل نامعتبر است", "شمارهٔ موبایل معتبر وارد کنید یا کادر را خالی بگذارید.", ToastTone.Warn);
+            return;
+        }
         busy = true;
         try
         {

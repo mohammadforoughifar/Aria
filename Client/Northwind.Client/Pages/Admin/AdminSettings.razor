@@ -450,6 +450,11 @@ else
             return;
         }
 
+        if (!Northwind.Shared.IranPhone.IsValidOptional(f.SupportPhone))
+        {
+            Toast.Push("تلفن پشتیبانی نامعتبر است", "شمارهٔ موبایل یا تلفن ثابت همراه پیش‌شماره وارد کنید.", ToastTone.Warn);
+            return;
+        }
         // همان قاعده‌هایِ سرور، این‌بار پیش از ارسال: پیامِ فیلدِ مشخص، نه
         // بنرِ «برخی از فیلدها معتبر نیستند». (دورِ ۶۸)
         if (!IsBlankOrEmail(f.SupportEmail))

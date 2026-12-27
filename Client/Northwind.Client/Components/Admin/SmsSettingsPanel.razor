@@ -254,7 +254,11 @@
     private async Task SaveSettingsAsync()
     {
         if (settings is null) return;
-
+        if (!Northwind.Shared.IranPhone.IsValidOptional(editAdminNumber, mobileOnly: true))
+        {
+            Toast.Push("شمارهٔ مدیر نامعتبر است", "شمارهٔ موبایل معتبر وارد کنید یا کادر را خالی بگذارید.", ToastTone.Warn);
+            return;
+        }
         busy = true;
         try
         {
@@ -284,6 +288,11 @@
 
     private async Task SendTestAsync()
     {
+        if (!Northwind.Shared.IranPhone.IsValid(testPhone, mobileOnly: true))
+        {
+            testResult = "شمارهٔ موبایل معتبر وارد کنید.";
+            return;
+        }
         testing = true;
         testResult = null;
         try

@@ -204,7 +204,7 @@ public interface IStoreApi
     /// <summary>جست‌وجوی صفحه‌بندی‌شده برای فرم تجربه؛ خطای دریافت پنهان نمی‌شود.</summary>
     Task<Paged<CustomerDto>> SearchStoryCustomersAsync(int page, string? search);
     Task<Paged<ProductListItemDto>> SearchStoryProductsAsync(int page, string? search);
-    Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked);
+    Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked, string? phone = null);
     Task<CustomerDto> CreateCustomerAsync(NewCustomerInput input);
 
     /// <summary>گذاشتن/برداشتنِ تصویرِ پروفایلِ مشتری (مدیر).</summary>

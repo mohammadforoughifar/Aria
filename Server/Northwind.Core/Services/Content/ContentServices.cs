@@ -483,6 +483,10 @@ public sealed class ContentService : IContentService
 
     public async Task<SiteSettingsViewModel> UpdateSettingsAsync(SiteSettingsInput input, CancellationToken ct = default)
     {
+        if (!Northwind.Shared.IranPhone.IsValidOptional(input.SupportPhone))
+            throw new BadRequestException("شمارهٔ تلفن پشتیبانی معتبر نیست.", "invalid_phone");
+        if (input.Agencies is not null && input.Agencies.Any(a => a is not null && !Northwind.Shared.IranPhone.IsValidOptional(a.Phone)))
+            throw new BadRequestException("شمارهٔ تلفن یکی از نمایندگی‌ها معتبر نیست.", "invalid_phone");
         var settings = await _db.SiteSettings.FirstOrDefaultAsync(ct);
 
         if (settings is null)
@@ -494,7 +498,7 @@ public sealed class ContentService : IContentService
         settings.SiteName = input.SiteName;
         settings.SupportEmail = input.SupportEmail;
         settings.SalesEmail = input.SalesEmail;
-        settings.SupportPhone = input.SupportPhone;
+        settings.SupportPhone = Northwind.Shared.IranPhone.Normalize(input.SupportPhone) ?? "";
         settings.HeroHeadline = input.HeroHeadline;
         settings.HeroSubheading = input.HeroSubheading;
         settings.TaxRateBps = input.TaxRateBps;
@@ -590,12 +594,14 @@ public sealed class ContactService : IContactService
 
     public async Task<ContactMessageViewModel> SendAsync(ContactInput input, CancellationToken ct = default)
     {
+        if (!Northwind.Shared.IranPhone.IsValidOptional(input.Phone))
+            throw new BadRequestException("شمارهٔ تماس معتبر نیست.", "invalid_phone");
         var message = new ContactMessage
         {
             Name = input.Name.Trim(),
             Email = input.Email.Trim(),
             Company = input.Company,
-            Phone = SmsPhone.Normalize(input.Phone),
+            Phone = Northwind.Shared.IranPhone.Normalize(input.Phone),
             Topic = string.IsNullOrWhiteSpace(input.Topic) ? "عمومی" : input.Topic,
             Message = input.Message.Trim()
         };

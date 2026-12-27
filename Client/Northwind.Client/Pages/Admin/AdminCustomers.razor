@@ -1076,10 +1076,15 @@ else
             return;
         }
 
+        if (!Northwind.Shared.IranPhone.IsValidOptional(form.Phone))
+        {
+            Toast.Push("شمارهٔ تماس نامعتبر است", "شمارهٔ موبایل یا تلفن ثابت همراه پیش‌شماره وارد کنید.", ToastTone.Warn);
+            return;
+        }
         busy = true;
         try
         {
-            await Api.UpdateCustomerAsync(editing.Id, form.FullName.Trim(), form.Company, form.Role, form.Locked);
+            await Api.UpdateCustomerAsync(editing.Id, form.FullName.Trim(), form.Company, form.Role, form.Locked, form.Phone ?? "");
 
             // تصویر فقط وقتی عوض شده باشد فرستاده می‌شود (فایلِ قبلی پاک می‌شود).
             if (!string.Equals(avatarUrl, editing.AvatarUrl, StringComparison.OrdinalIgnoreCase))
@@ -1133,6 +1138,11 @@ else
             return;
         }
 
+        if (!Northwind.Shared.IranPhone.IsValidOptional(newCustomer.Phone))
+        {
+            Toast.Push("شمارهٔ تماس نامعتبر است", "شمارهٔ موبایل یا تلفن ثابت همراه پیش‌شماره وارد کنید.", ToastTone.Warn);
+            return;
+        }
         busy = true;
         try
         {

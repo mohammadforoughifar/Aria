@@ -24,4 +24,8 @@
     <ProjectReference Include="..\Northwind.Data\Northwind.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../Shared/IranPhone.cs" Link="Shared/IranPhone.cs" />
+  </ItemGroup>
+
 </Project>

@@ -52,32 +52,7 @@ public static class SmsPhone
     /// </summary>
     public static string? Normalize(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-
-        Span<char> digits = stackalloc char[raw.Length];
-        var count = 0;
-        foreach (var ch in raw)
-        {
-            if (ch is >= '0' and <= '9') digits[count++] = ch;
-            else if (ch is >= '\u06F0' and <= '\u06F9') digits[count++] = (char)('0' + (ch - '\u06F0')); // ۰-۹
-            else if (ch is >= '\u0660' and <= '\u0669') digits[count++] = (char)('0' + (ch - '\u0660')); // ٠-٩
-        }
-
-        if (count == 0) return null;
-        var value = new string(digits[..count]);
-
-        // ۰۹۱۲… / 0912… — شکلِ درستِ ایران‌سلولی
-        if (value.Length == 11 && value.StartsWith("09", StringComparison.Ordinal)) return value;
-
-        // 9121234567 — بدونِ صفرِ ابتدایی
-        if (value.Length == 10 && value[0] == '9') return "0" + value;
-
-        // 989121234567 / 00989121234567 — با کدِ کشور
-        if (value.StartsWith("0098", StringComparison.Ordinal)) value = value[4..];
-        else if (value.StartsWith("98", StringComparison.Ordinal) && value.Length == 12) value = value[2..];
-
-        // هر چیزِ دیگری (تلفنِ ثابت، کوتاه، ناقص) شمارهٔ موبایل نیست.
-        return value.Length == 10 && value[0] == '9' ? "0" + value : null;
+        return Northwind.Shared.IranPhone.Normalize(raw, mobileOnly: true);
     }
 
     /// <summary>نمایشِ ماسک‌شده برایِ لاگ/پنل: <c>0912••••789</c>.</summary>
@@ -141,7 +116,9 @@ public sealed class SmsService : ISmsService
             settings.SmsApiKey = input.ApiKey.Trim();
 
         settings.SmsSenderNumber = Clean(input.SenderNumber);
-        settings.SmsAdminNumber = SmsPhone.Normalize(input.AdminNumber) ?? Clean(input.AdminNumber);
+        settings.SmsAdminNumber = string.IsNullOrWhiteSpace(input.AdminNumber) ? null
+            : SmsPhone.Normalize(input.AdminNumber)
+              ?? throw new BadRequestException("شماره موبایل مدیر معتبر نیست.", "invalid_mobile");
         settings.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);

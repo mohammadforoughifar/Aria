@@ -724,6 +724,11 @@ else
             createError = "برای نصب حضوری، شهر و نشانی لازم است.";
             return;
         }
+        if (!Northwind.Shared.IranPhone.IsValidOptional(createPhone))
+        {
+            createError = "شمارهٔ موبایل یا تلفن ثابت همراه پیش‌شماره وارد کنید.";
+            return;
+        }
         createBusy = true;
         createError = null;
         try

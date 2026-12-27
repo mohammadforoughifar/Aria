@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 using Northwind.Client.Helpers;
 
 namespace Northwind.Client.Models;
@@ -9,7 +8,6 @@ namespace Northwind.Client.Models;
 /// </summary>
 public static class AuthInputNormalizer
 {
-    private static readonly Regex IranMobilePattern = new(@"^09\d{9}$", RegexOptions.Compiled);
     private static readonly EmailAddressAttribute EmailAttribute = new();
 
     public static string ToEnglishDigits(string? value)
@@ -26,27 +24,10 @@ public static class AuthInputNormalizer
     }
 
     public static string NormalizeIranMobile(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-        var ascii = ToEnglishDigits(value).Trim()
-            .Replace(" ", "", StringComparison.Ordinal)
-            .Replace("-", "", StringComparison.Ordinal)
-            .Replace("_", "", StringComparison.Ordinal)
-            .Replace("(", "", StringComparison.Ordinal)
-            .Replace(")", "", StringComparison.Ordinal);
-
-        if (ascii.StartsWith("+98", StringComparison.Ordinal))
-            ascii = "0" + ascii[3..];
-        else if (ascii.StartsWith("0098", StringComparison.Ordinal))
-            ascii = "0" + ascii[4..];
-        else if (ascii.StartsWith("98", StringComparison.Ordinal) && ascii.Length == 12)
-            ascii = "0" + ascii[2..];
-
-        return ascii;
-    }
+        => Northwind.Shared.IranPhone.Normalize(value, mobileOnly: true) ?? ToEnglishDigits(value).Trim();
 
     public static bool IsValidIranMobile(string? value)
-        => IranMobilePattern.IsMatch(NormalizeIranMobile(value));
+        => Northwind.Shared.IranPhone.IsValid(value, mobileOnly: true);
 
     public static bool IsValidEmail(string? value)
     {

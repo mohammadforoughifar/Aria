@@ -206,7 +206,7 @@ else if (loadError is null)
             else
             {
                 <label class="field">
-                    <span class="field__label">شمارهٔ تماس / شناسهٔ پیام‌رسان</span>
+                    <span class="field__label">شمارهٔ تماس</span>
                     <input class="input input--ltr" @bind="phone" placeholder="0912…" />
                 </label>
             }
@@ -287,6 +287,11 @@ else if (loadError is null)
 
     private async Task Submit()
     {
+        if (!Northwind.Shared.IranPhone.IsValidOptional(phone))
+        {
+            Toast.Push("شمارهٔ تماس نامعتبر است", "شمارهٔ موبایل یا تلفن ثابت همراه پیش‌شماره وارد کنید.", ToastTone.Warn);
+            return;
+        }
         busy = true;
         try
         {

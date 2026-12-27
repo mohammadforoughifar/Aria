@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -49,7 +48,6 @@ public interface IAccountService
 public sealed class AccountService : IAccountService
 {
     private static readonly EmailAddressAttribute EmailValidator = new();
-    private static readonly Regex IranMobileRegex = new(@"^09\d{9}$", RegexOptions.Compiled);
 
     private readonly NorthwindDbContext _db;
     private readonly IPasswordHasher _hasher;
@@ -266,8 +264,8 @@ public sealed class AccountService : IAccountService
             return (email, true);
         }
 
-        var mobile = NormalizeMobileOrRaw(trimmed);
-        if (!IranMobileRegex.IsMatch(mobile))
+        var mobile = Northwind.Shared.IranPhone.Normalize(trimmed, mobileOnly: true);
+        if (mobile is null)
             throw new BadRequestException("ایمیل معتبر یا شماره موبایل با قالب ۰۹xxxxxxxxx وارد کنید.", "invalid_identifier");
 
         return (mobile, false);
@@ -293,8 +291,8 @@ public sealed class AccountService : IAccountService
             return (email, true);
         }
 
-        var mobile = NormalizeMobileOrRaw(trimmed);
-        if (!IranMobileRegex.IsMatch(mobile))
+        var mobile = Northwind.Shared.IranPhone.Normalize(trimmed, mobileOnly: true);
+        if (mobile is null)
             throw new BadRequestException(
                 "ایمیل معتبر یا شمارهٔ موبایل با قالبِ ۰۹xxxxxxxxx وارد کنید.", "invalid_identifier");
 
@@ -304,28 +302,12 @@ public sealed class AccountService : IAccountService
     private static string? NormalizeOptionalPhone(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
-        var normalized = NormalizeMobileOrRaw(raw);
-        return string.IsNullOrWhiteSpace(normalized) ? null : normalized;
+        return Northwind.Shared.IranPhone.Normalize(raw, mobileOnly: true)
+            ?? throw new BadRequestException("شمارهٔ موبایل معتبر وارد کنید.", "invalid_mobile");
     }
 
     private static string NormalizeMobileOrRaw(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return "";
-        var ascii = ToAsciiDigits(raw).Trim()
-            .Replace(" ", "", StringComparison.Ordinal)
-            .Replace("-", "", StringComparison.Ordinal)
-            .Replace("(", "", StringComparison.Ordinal)
-            .Replace(")", "", StringComparison.Ordinal);
-
-        if (ascii.StartsWith("+98", StringComparison.Ordinal))
-            ascii = "0" + ascii[3..];
-        else if (ascii.StartsWith("0098", StringComparison.Ordinal))
-            ascii = "0" + ascii[4..];
-        else if (ascii.StartsWith("98", StringComparison.Ordinal) && ascii.Length == 12)
-            ascii = "0" + ascii[2..];
-
-        return ascii;
-    }
+        => Northwind.Shared.IranPhone.Normalize(raw, mobileOnly: true) ?? ToAsciiDigits(raw).Trim();
 
     private static string ToAsciiDigits(string? value)
     {
@@ -534,7 +516,9 @@ public sealed class AccountService : IAccountService
             Email = email,
             FullName = input.FullName.Trim(),
             PasswordHash = _hasher.Hash(input.Password),
-            Phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim(),
+            Phone = string.IsNullOrWhiteSpace(input.Phone) ? null
+                : Northwind.Shared.IranPhone.Normalize(input.Phone)
+                  ?? throw new BadRequestException("شمارهٔ تماس معتبر وارد کنید.", "invalid_phone"),
             Company = string.IsNullOrWhiteSpace(input.Company) ? null : input.Company.Trim(),
             Role = Role.Customer
         };
@@ -577,6 +561,16 @@ public sealed class AccountService : IAccountService
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id, ct)
             ?? throw new NotFoundException("کاربر", id);
+
+        if (input.Phone is not null)
+        {
+            var phone = string.IsNullOrWhiteSpace(input.Phone) ? null
+                : Northwind.Shared.IranPhone.Normalize(input.Phone)
+                  ?? throw new BadRequestException("شمارهٔ تماس معتبر وارد کنید.", "invalid_phone");
+            if (user.VerifiedPhone is not null && phone != user.VerifiedPhone)
+                throw new BadRequestException("تغییر شمارهٔ تأییدشده نیاز به تأیید پیامکی دارد.", "verified_phone_change_requires_verification");
+            user.Phone = phone;
+        }
 
         // مدیرِ آخر نباید نقشش را از دست بدهد، وگرنه کسی برایِ مدیریت نمی‌ماند.
         if (user.Role == Role.Admin && input.Role != Role.Admin)

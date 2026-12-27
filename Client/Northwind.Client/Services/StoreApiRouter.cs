@@ -1201,11 +1201,11 @@ public sealed class StoreApiRouter : IStoreApi
         return new Paged<ProductListItemDto>(result.Items.Select(ToListItem).ToList(), Meta(result.Meta));
     }
 
-    public async Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked)
+    public async Task<CustomerDto> UpdateCustomerAsync(string id, string fullName, string? company, Role role, bool locked, string? phone = null)
     {
         var user = await _v1.SendAsync<V1Customer>("PUT",
             $"api/v1/admin/customers/{RequireGuid(id, "کاربر")}",
-            new { role = role.ToString(), locked, fullName, company });
+            new { role = role.ToString(), locked, fullName, company, phone });
 
         return ToCustomer(user);
     }
