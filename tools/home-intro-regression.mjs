@@ -14,7 +14,7 @@ async function run(width,height) {
  assert.equal(await page.locator('#heroSection video').evaluate(v=>v.paused),true,'video paused during intro');
  await page.waitForFunction(()=>!!window.gsap,{timeout:15000});
  await page.waitForFunction(()=>{const o=document.querySelector('.im-overlay'); return o && getComputedStyle(o).display==='none';},null,{timeout:30000});
- await page.waitForTimeout(1500);let x=await info(page);console.log('handoff',width,JSON.stringify(x));assert.ok(x.y>100);assert.ok(Math.abs(x.modules-x.header)<5, 'modules aligned under header');assert.ok(x.video.paused,'video paused out of view');assert.ok(x.cards>0);
+ await page.waitForTimeout(1500);let x=await info(page);console.log('handoff',width,JSON.stringify(x));assert.ok(x.y>100);assert.ok(Math.abs(x.modules-x.header)<5, 'modules aligned under header');assert.ok(x.video.paused,'video paused out of view');assert.ok(x.cards>0);assert.equal(await page.getByRole('button',{name:/پخش مجدد/}).count(),0,'home has no replay button after intro');
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.waitForFunction(()=>scrollY<1 && !document.querySelector('#heroSection video').paused,null,{timeout:15000});
  x=await info(page);assert.equal(x.y,0);assert.equal(x.video.paused,false);console.log('scroll-up video plays',width);
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('.im-overlay.is-ready').waitFor({state:'visible',timeout:90000});assert.equal(await page.locator('#heroSection video').evaluate(v=>v.paused),true);console.log('refresh replays intro',width);

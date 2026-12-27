@@ -10,6 +10,7 @@ const css = await read('Client/Northwind.Client/Components/Store/HomeMotionHero.
 const code = await read('Client/Northwind.Client/wwwroot/js/home-motion-hero.js');
 assert.match(home, /<HomeMotionHero PauseForIntro="@\(!introRevealed\)"\s*\/>/);
 assert.match(home, /_shouldPlayIntro\s*=\s*IntroState\.TryConsumeInitialPlay/);
+assert.doesNotMatch(home, /پخش مجدد معرفی|ReplayIntroAsync/, 'home does not show the replay button');
 assert.match(index, /isHome\s*&&\s*!skipIntro/);
 assert.match(component, /href="#demo"/);
 assert.match(component, /href="\/catalog"/);

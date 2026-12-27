@@ -35,15 +35,6 @@
                 <h2 class="section__title" id="modulesHeading">کدام بخشِ کسب‌وکارتان را سامان می‌دهید؟</h2>
             </div>
             <div class="modules-showcase__actions">
-                @if (introRevealed)
-                {
-                    <button type="button"
-                            class="btn btn--ghost btn--sm"
-                            @onclick="ReplayIntroAsync"
-                            aria-label="پخش مجدد معرفی صفحه اصلی">
-                        <Icon Name="play" Size="15" /> پخش مجدد معرفی
-                    </button>
-                }
                 <a class="btn btn--outline btn--sm" href="/catalog">
                     ورود به تب نرم‌افزارها <Icon Name="arrow-left" Size="15" />
                 </a>
@@ -1098,14 +1089,6 @@ else
     }
 
     private void OnIntroFinished() => introRevealed = true;
-
-    private async Task ReplayIntroAsync()
-    {
-        if (_introRef is null) return;
-        introRevealed = false;
-        StateHasChanged();
-        await _introRef.ReplayAsync();
-    }
 
     private async Task SetModulesLayoutAsync(string layout)
     {
