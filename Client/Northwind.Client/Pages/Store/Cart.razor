@@ -74,7 +74,28 @@
                             <button class="icon-btn" title="حذف بسته" aria-label="حذف بسته" disabled="@upgradeBusy" @onclick="() => RemovePackage(package.Id)"><Icon Name="trash" Size="16" /></button></div>
                         @if (package.RequiresReconfiguration) { <div class="alert alert--warn" role="alert">شرایط این بسته تغییر کرده؛ انتخاب‌ها را بازبینی کنید.</div> }
                         @if (package.HasCategoryConflict) { <div class="alert alert--warn" role="alert">این دسته هم در سبد مهمان و هم حساب وجود دارد؛ یکی را حذف کنید.</div> }
-                        <p class="tiny muted">قیمت قطعی و پرداخت بسته هنوز فعال نیست.</p>
+                        @if (package.Quote is { } quote)
+                        {
+                            <div class="stack-2" style="margin-block:var(--sp-3)">
+                                <b class="small">محاسبهٔ سرور، پیش از تخفیف و مالیات</b>
+                                @foreach (var platform in quote.Platforms)
+                                {
+                                    <div class="between tiny"><span>@PackagePlatforms(platform.Platform) @(platform.AlreadyPurchased ? "(قبلاً خریداری شده)" : "")</span><b>@Helpers.Fa.Money(platform.AmountToman)</b></div>
+                                }
+                                @foreach (var product in quote.Products)
+                                {
+                                    <div class="between tiny"><span>@product.Name @(product.AlreadyPurchased ? "(قبلاً خریداری شده)" : "")</span><b>@Helpers.Fa.Money(product.AmountToman)</b></div>
+                                }
+                                @foreach (var addon in quote.Addons)
+                                {
+                                    <div class="between tiny"><span>@(addon.Key == "users" ? "کاربران" : "شرکت‌ها") · ظرفیت قبلی/پایه @Helpers.Fa.Num(addon.Previous) · افزایش @Helpers.Fa.Num(addon.Additional)</span><b>@Helpers.Fa.Money(addon.AmountToman)</b></div>
+                                }
+                                <div class="between"><b>جمع این بسته، پیش از تخفیف و مالیات</b><b>@Helpers.Fa.Money(quote.SubtotalToman)</b></div>
+                                @if (quote.OwnershipUnknown) { <p class="tiny muted">برای بررسی خریدهای قبلی وارد حساب شوید؛ این مبلغ فرضِ خرید اول است.</p> }
+                            </div>
+                        }
+                        @if (package.QuoteError is not null) { <div class="alert alert--warn" role="alert">@package.QuoteError</div> }
+                        <p class="tiny muted">مبلغ پرداخت نهایی نیست؛ ثبت سفارش و پرداخت بسته هنوز فعال نیست.</p>
                         <a class="tiny" href="/package-purchase">ویرایش انتخاب بسته</a>
                     </article>
                 }

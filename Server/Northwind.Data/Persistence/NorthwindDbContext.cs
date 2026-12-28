@@ -42,6 +42,7 @@ public class NorthwindDbContext : DbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<CategoryCapacity> CategoryCapacities => Set<CategoryCapacity>();
     public DbSet<OrderCategoryCapacity> OrderCategoryCapacities => Set<OrderCategoryCapacity>();
+    public DbSet<OrderPackagePurchase> OrderPackagePurchases => Set<OrderPackagePurchase>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<License> Licenses => Set<License>();

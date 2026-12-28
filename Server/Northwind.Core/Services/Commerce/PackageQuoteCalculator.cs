@@ -1,9 +1,9 @@
 namespace Northwind.Core.Services.Commerce;
 
 /// <summary>
-/// Isolated package quote calculation, not wired into purchases. All prices and
-/// ownership must come from trusted server-side records. Unknown historical
-/// ownership requires support review before this calculation is used to bill.
+/// Pure package quote calculation, used by the unpayable cart preview. All
+/// prices and ownership must come from trusted server records. A quote is not
+/// an order or an entitlement, and is not yet wired to package checkout.
 /// </summary>
 public static class PackageQuoteCalculator
 {

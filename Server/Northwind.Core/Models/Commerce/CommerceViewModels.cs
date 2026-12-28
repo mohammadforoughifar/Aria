@@ -46,8 +46,16 @@ public sealed record CategoryCapacityChargeView(Guid CategoryId, string Category
 public sealed record CartCategoryUpgradeView(Guid Id, Guid CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
 
 public sealed record PackageCartProductView(Guid Id, string Name);
+public sealed record PackagePlatformPriceView(int Platform, decimal AmountToman, bool AlreadyPurchased);
+public sealed record PackageProductPriceView(Guid ProductId, string Name, decimal AmountToman, bool AlreadyPurchased);
+public sealed record PackageAddonPriceView(string Key, int Included, int Previous, int Requested, int Resulting, int Additional, decimal RateToman, decimal AmountToman);
+/// <summary>Pre-tax, pre-discount quote; not an order or permission to pay.</summary>
+public sealed record PackageCartQuoteView(bool OwnershipUnknown, IReadOnlyList<PackagePlatformPriceView> Platforms,
+    IReadOnlyList<PackageProductPriceView> Products, IReadOnlyList<PackageAddonPriceView> Addons,
+    decimal PlatformTotalToman, decimal ProductTotalToman, decimal AddonTotalToman, decimal SubtotalToman);
 public sealed record PackageCartSelectionView(Guid Id, Guid CategoryId, string CategoryName, int Platforms,
-    int Users, int Companies, IReadOnlyList<PackageCartProductView> Products, bool RequiresReconfiguration, bool HasCategoryConflict);
+    int Users, int Companies, IReadOnlyList<PackageCartProductView> Products, bool RequiresReconfiguration, bool HasCategoryConflict,
+    PackageCartQuoteView? Quote = null, string? QuoteError = null);
 
 public sealed class PackageCartSelectionInput
 {

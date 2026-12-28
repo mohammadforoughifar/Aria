@@ -96,7 +96,13 @@ public sealed record V1CategoryCapacityCharge(Guid CategoryId, string CategoryNa
 public sealed record V1CartCategoryUpgrade(Guid Id, Guid CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
 
 public sealed record V1PackageCartProduct(Guid Id, string Name);
-public sealed record V1PackageCartSelection(Guid Id, Guid CategoryId, string CategoryName, int Platforms, int Users, int Companies, IReadOnlyList<V1PackageCartProduct> Products, bool RequiresReconfiguration, bool HasCategoryConflict);
+public sealed record V1PackagePlatformPrice(int Platform, decimal AmountToman, bool AlreadyPurchased);
+public sealed record V1PackageProductPrice(Guid ProductId, string Name, decimal AmountToman, bool AlreadyPurchased);
+public sealed record V1PackageAddonPrice(string Key, int Included, int Previous, int Requested, int Resulting, int Additional, decimal RateToman, decimal AmountToman);
+public sealed record V1PackageCartQuote(bool OwnershipUnknown, IReadOnlyList<V1PackagePlatformPrice> Platforms,
+    IReadOnlyList<V1PackageProductPrice> Products, IReadOnlyList<V1PackageAddonPrice> Addons,
+    decimal PlatformTotalToman, decimal ProductTotalToman, decimal AddonTotalToman, decimal SubtotalToman);
+public sealed record V1PackageCartSelection(Guid Id, Guid CategoryId, string CategoryName, int Platforms, int Users, int Companies, IReadOnlyList<V1PackageCartProduct> Products, bool RequiresReconfiguration, bool HasCategoryConflict, V1PackageCartQuote? Quote = null, string? QuoteError = null);
 
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,

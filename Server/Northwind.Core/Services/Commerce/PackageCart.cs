@@ -55,7 +55,7 @@ public static class PackageCart
         && ((flags & 2) == 0 || p.Platforms.HasFlag(PlatformKind.Android))
         && ((flags & 4) == 0 || p.Platforms.HasFlag(PlatformKind.Ios));
 
-    private static bool Valid(Category? category, IReadOnlyList<Product> products, IReadOnlyList<Guid>? ids,
+    internal static bool Valid(Category? category, IReadOnlyList<Product> products, IReadOnlyList<Guid>? ids,
         int platforms, int users, int companies)
     {
         if (category is null || category.PackageWebPriceToman is null || category.PackageAndroidPriceToman is null || category.PackageIosPriceToman is null)

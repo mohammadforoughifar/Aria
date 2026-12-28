@@ -498,7 +498,10 @@ public sealed class CartService : ICartService
 
         var upgrades = await CategoryUpgradeCart.LoadAsync(_db, userId, ct);
         var upgradeViews = await CategoryUpgradeCart.DescribeAsync(_db, upgrades, userId, ct);
-        var packages = await PackageCart.DescribeAsync(_db, sessionKey, userId, ct);
+        var selections = await PackageCart.DescribeAsync(_db, sessionKey, userId, ct);
+        var packageQuotes = await PackageCartQuote.BuildAsync(_db, selections, userId, ct);
+        var packages = selections.Select(p => packageQuotes.TryGetValue(p.Id, out var quote)
+            ? p with { Quote = quote.Quote, QuoteError = quote.Error } : p).ToList();
         var validIds = upgradeViews.Where(x => !x.RequiresReconfiguration).Select(x => x.Id).ToHashSet();
         var capacityCharges = await CategoryCartQuote.BuildAsync(_db, priced, userId, ct, upgrades.Where(x => validIds.Contains(x.Id)).ToList());
         var rows = new List<CartItemViewModel>(priced.Count);

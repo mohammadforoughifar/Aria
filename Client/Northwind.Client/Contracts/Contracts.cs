@@ -147,8 +147,15 @@ public sealed record CategoryCapacityChargeDto(string CategoryId, string Categor
 public sealed record CartCategoryUpgradeDto(string Id, string CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
 
 public sealed record PackageCartProductDto(string Id, string Name);
+public sealed record PackagePlatformPriceDto(int Platform, decimal AmountToman, bool AlreadyPurchased);
+public sealed record PackageProductPriceDto(string ProductId, string Name, decimal AmountToman, bool AlreadyPurchased);
+public sealed record PackageAddonPriceDto(string Key, int Included, int Previous, int Requested, int Resulting, int Additional, decimal RateToman, decimal AmountToman);
+public sealed record PackageCartQuoteDto(bool OwnershipUnknown, IReadOnlyList<PackagePlatformPriceDto> Platforms,
+    IReadOnlyList<PackageProductPriceDto> Products, IReadOnlyList<PackageAddonPriceDto> Addons,
+    decimal PlatformTotalToman, decimal ProductTotalToman, decimal AddonTotalToman, decimal SubtotalToman);
 public sealed record PackageCartSelectionDto(string Id, string CategoryId, string CategoryName, int Platforms,
-    int Users, int Companies, IReadOnlyList<PackageCartProductDto> Products, bool RequiresReconfiguration, bool HasCategoryConflict);
+    int Users, int Companies, IReadOnlyList<PackageCartProductDto> Products, bool RequiresReconfiguration, bool HasCategoryConflict,
+    PackageCartQuoteDto? Quote = null, string? QuoteError = null);
 
 public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,

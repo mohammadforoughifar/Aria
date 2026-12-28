@@ -1735,7 +1735,12 @@ public sealed class StoreApiRouter : IStoreApi
             x.CategoryName, x.RequestedUsers, x.RequiresReconfiguration)).ToList(),
         c.Packages?.Select(x => new PackageCartSelectionDto(x.Id.ToString(), x.CategoryId.ToString(), x.CategoryName,
             x.Platforms, x.Users, x.Companies, x.Products.Select(p => new PackageCartProductDto(p.Id.ToString(), p.Name)).ToList(),
-            x.RequiresReconfiguration, x.HasCategoryConflict)).ToList());
+            x.RequiresReconfiguration, x.HasCategoryConflict,
+            x.Quote is null ? null : new PackageCartQuoteDto(x.Quote.OwnershipUnknown,
+                x.Quote.Platforms.Select(p => new PackagePlatformPriceDto(p.Platform, p.AmountToman, p.AlreadyPurchased)).ToList(),
+                x.Quote.Products.Select(p => new PackageProductPriceDto(p.ProductId.ToString(), p.Name, p.AmountToman, p.AlreadyPurchased)).ToList(),
+                x.Quote.Addons.Select(a => new PackageAddonPriceDto(a.Key, a.Included, a.Previous, a.Requested, a.Resulting, a.Additional, a.RateToman, a.AmountToman)).ToList(),
+                x.Quote.PlatformTotalToman, x.Quote.ProductTotalToman, x.Quote.AddonTotalToman, x.Quote.SubtotalToman), x.QuoteError)).ToList());
 
     /// <summary>خطایِ آخرین عملیات (مثلاً رمزِ فعلیِ نادرست).</summary>
     public string? LastError { get; private set; }
