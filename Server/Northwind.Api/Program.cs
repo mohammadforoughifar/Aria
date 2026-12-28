@@ -356,7 +356,7 @@ app.Use(async (ctx, next) =>
 {
     var path = ctx.Request.Path;
     if (path.StartsWithSegments("/dashboard") || path.StartsWithSegments("/cart") ||
-        path.StartsWithSegments("/checkout") || path.StartsWithSegments("/login") ||
+        path.StartsWithSegments("/checkout") || path.StartsWithSegments("/package-purchase") || path.StartsWithSegments("/login") ||
         path.StartsWithSegments("/register") || path.StartsWithSegments("/forgot-password"))
         ctx.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
     await next();
@@ -675,7 +675,7 @@ static bool IsKnownClientRoute(string? rawPath)
         "/catalog", "/systems", "/solutions", "/agencies", "/support", "/training",
         "/training/request",
         "/about", "/blog", "/contact", "/api-docs", "/compare", "/pricing",
-        "/cart", "/checkout", "/login", "/register", "/forgot-password",
+        "/cart", "/checkout", "/package-purchase", "/login", "/register", "/forgot-password",
         "/dashboard", "/dashboard/orders", "/dashboard/tickets", "/dashboard/installations", "/dashboard/category-capacities",
         "/dashboard/notifications", "/dashboard/my-testimonials", "/dashboard/profile",
         "/dashboard/downloads", "/dashboard/invoices", "/dashboard/training", "/dashboard/demo-requests",

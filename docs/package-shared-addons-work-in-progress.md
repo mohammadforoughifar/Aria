@@ -20,3 +20,9 @@ Additional category admin work: separate nullable base prices for Web, Android a
 
 ## Required before release
 Define entitlement lifecycle and snapshots for category base and addons, SQL migration/backfill policy, transaction concurrency, retries/idempotency, refunds and review, shared cart/admin/manual-order/UI/API, taxes and discounts, isolation from the cloud flow, and coverage of existing data. The new migration has not been run anywhere; no deployed-site change has been made, so the live cart may still enforce the previous cap. Existing site may still have HTTP 500.30 and payment is mock.
+
+## Package-selection page (preview only)
+
+A standalone, noindex route `/package-purchase` reads categories and all active product pages from the existing API. It allows multiple independently configured categories, shared platform selection, products, and category-wide user/company counts. The amount shown is an indicative first-purchase estimate before tax, discount and prior ownership. Category and product platform compatibility are checked in the client for usability, including disabled mobile. No cart write or order endpoint is called; the cart button is disabled. This is not authorization or authoritative pricing: the server must repeat all checks and quote against verified entitlements and current data when checkout is implemented. The page is not linked into the public navigation.
+
+The route, localhost proxy and page were checked with Playwright on a temporary EF InMemory server and fictional sample package base prices. SQL Server and the real hosting environment were not touched.

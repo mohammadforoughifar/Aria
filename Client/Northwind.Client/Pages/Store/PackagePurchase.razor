@@ -1,0 +1,315 @@
+@page "/package-purchase"
+@inject Services.IStoreApi Api
+
+<PageTitle>انتخاب بسته نرم‌افزاری — فروغ آریا پارسیان</PageTitle>
+<SeoHead Title="انتخاب بسته نرم‌افزاری — فروغ آریا پارسیان"
+         Description="بسته، نسخه‌ها و محصولات موردنیاز را انتخاب کنید و برآورد اولیه را ببینید."
+         CanonicalPath="/package-purchase" NoIndex="true" />
+
+<div class="package-page wrap" dir="rtl">
+    <header class="package-heading">
+        <div>
+            <div class="package-kicker">بسته‌ساز نرم‌افزار</div>
+            <h1>بسته‌تان را مطابق نیاز بچینید</h1>
+            <p>یک دسته انتخاب کنید، نسخه‌ها و محصولات آن را مشخص کنید و امکانات مشترک را فقط یک‌بار تنظیم کنید.</p>
+        </div>
+        <span class="package-badge">پیش‌نمایش فرایند جدید</span>
+    </header>
+
+    <div class="package-notice" role="note">
+        <b>این صفحه هنوز به سبد خرید متصل نیست.</b>
+        اعداد فقط برآورد خرید اول، پیش از تخفیف و مالیات‌اند و خریدهای قبلی در آن‌ها لحاظ نمی‌شوند؛ امکان ثبت سفارش در این صفحه فعال نیست.
+    </div>
+
+    @if (loadingCategories)
+    {
+        <div class="package-panel" aria-live="polite">در حال دریافت دسته‌ها…</div>
+    }
+    else if (categories.Count == 0)
+    {
+        <div class="package-panel" role="status">@loadError <button type="button" class="package-link" @onclick="LoadCategories">تلاش دوباره</button></div>
+    }
+    else
+    {
+        <div class="package-layout">
+            <aside class="package-panel package-choices" aria-label="فهرست بسته‌ها">
+                <div class="package-section-title"><span>۱</span><div><h2>انتخاب بسته</h2><p>هر دسته یک بسته است.</p></div></div>
+                <div class="package-categories">
+                    @foreach (var category in categories)
+                    {
+                        var chosen = activeCategory?.Id == category.Id;
+                        var configured = IsConfigured(category.Pricing);
+                        <button type="button" class="package-category @(chosen ? "is-active" : "")" aria-pressed="@chosen"
+                                @onclick="() => SelectCategory(category)">
+                            <CategoryIcon Icon="@category.Icon" FallbackSlug="@category.Slug" Size="34" LinearSize="18" Alt="@category.Name" />
+                            <span><strong>@category.Name</strong><small>@Helpers.Fa.Num(category.ProductCount) محصول · @(configured ? "قیمت نسخه‌ها ثبت شده" : "قیمت بسته تنظیم نشده")</small></span>
+                            @if (HasSelections(category.Id)) { <span class="selected-dot" aria-label="دارای انتخاب"></span> }
+                        </button>
+                    }
+                </div>
+            </aside>
+
+            <main class="package-content">
+                @if (activeCategory is not null)
+                {
+                    var category = activeCategory;
+                    var pricing = category.Pricing;
+                    var state = StateFor(category);
+                    <section class="package-panel">
+                        <div class="package-section-title"><span>۲</span><div><h2>نسخه‌های @category.Name</h2><p>هر نسخه یک‌بار برای کل بسته انتخاب می‌شود.</p></div></div>
+                        @if (!IsConfigured(pricing))
+                        {
+                            <div class="package-inline-alert">قیمت پایه نسخه‌های این بسته هنوز توسط مدیر تنظیم نشده است.</div>
+                        }
+                        else
+                        {
+                            <div class="platform-grid">
+                                @foreach (var option in PlatformOptions(pricing!))
+                                {
+                                    var available = CanSelectPlatform(category, state, option.Kind);
+                                    var isSelected = (state.Platforms & option.Kind) != 0;
+                                    <label class="platform-option @(isSelected ? "is-selected" : "") @(!available && !isSelected ? "is-disabled" : "")">
+                                        <input type="checkbox" checked="@isSelected" disabled="@(!available && !isSelected)"
+                                               @onchange="e => SetPlatform(category, state, option.Kind, e)" />
+                                        <span><strong>@option.Label</strong><small>قیمت پایه بسته</small></span>
+                                        <b>@Helpers.Fa.Money(option.Price)</b>
+                                    </label>
+                                }
+                            </div>
+                            @if (state.Products.Count > 0)
+                            {
+                                <p class="package-hint">نسخه‌ای که با یکی از محصولات انتخاب‌شده سازگار نباشد غیرفعال است. برای تغییر آن، ابتدا محصول ناسازگار را بردارید.</p>
+                            }
+                        }
+                    </section>
+
+                    <section class="package-panel" aria-busy="@loadingProducts">
+                        <div class="package-section-title"><span>۳</span><div><h2>محصولات بسته</h2><p>هر محصول انتخابی به برآورد افزوده می‌شود.</p></div></div>
+                        @if (loadingProducts)
+                        {
+                            <p class="package-hint">در حال دریافت محصولات…</p>
+                        }
+                        else if (productErrors.Contains(category.Id))
+                        {
+                            <div class="package-inline-alert" role="alert">دریافت محصولات انجام نشد. <button type="button" class="package-link" @onclick="() => ReloadProducts(category)">تلاش دوباره</button></div>
+                        }
+                        else if (!ProductsFor(category).Any())
+                        {
+                            <p class="package-hint">در این دسته محصول فعالی یافت نشد.</p>
+                        }
+                        else
+                        {
+                            <div class="product-list">
+                                @foreach (var product in ProductsFor(category))
+                                {
+                                    var isSelected = state.Products.Contains(product.Id);
+                                    var available = ProductSupports(product, state.Platforms);
+                                    <label class="product-option @(isSelected ? "is-selected" : "") @(!available && !isSelected ? "is-disabled" : "")">
+                                        <input type="checkbox" checked="@isSelected" disabled="@(!available && !isSelected)"
+                                               @onchange="e => SetProduct(state, product, e)" />
+                                        <span class="product-copy"><strong>@product.Name</strong><small>@PlatformDescription(product)</small></span>
+                                        <b>@Helpers.Fa.Money(product.BasePriceToman)</b>
+                                    </label>
+                                }
+                            </div>
+                            <p class="package-hint">نسخه‌های انتخابی باید برای تمام محصولات انتخاب‌شده در این بسته موجود باشند. نسخه‌هایی که در دسته فعال نیستند یا محصول سازگار ندارند قابل انتخاب نیستند.</p>
+                        }
+                    </section>
+
+                    <section class="package-panel">
+                        <div class="package-section-title"><span>۴</span><div><h2>امکانات مشترک بسته</h2><p>برای تمام محصولات این دسته یک‌بار محاسبه می‌شوند.</p></div></div>
+                        <div class="extras-grid">
+                            <label class="extra-field">
+                                <span>تعداد کل کاربران</span>
+                                <input @key="state.UsersInputVersion" type="number" inputmode="numeric" min="@IncludedUsers(pricing)" step="1" value="@state.Users"
+                                       @onchange="e => SetUsers(state, pricing, e)" />
+                                <small>شامل پایه: @Helpers.Fa.Num(IncludedUsers(pricing)) · هر کاربر اضافه: @Helpers.Fa.Money(pricing?.PricePerUserToman ?? 0)</small>
+                            </label>
+                            <label class="extra-field">
+                                <span>تعداد کل شرکت‌ها</span>
+                                <input @key="state.CompaniesInputVersion" type="number" inputmode="numeric" min="@IncludedCompanies(pricing)" max="@MaxCompanies(pricing)" step="1" value="@state.Companies"
+                                       disabled="@(pricing?.AllowMultiCompany != true)" @onchange="e => SetCompanies(state, pricing, e)" />
+                                <small>شامل پایه: @Helpers.Fa.Num(IncludedCompanies(pricing)) · هر شرکت اضافه: @Helpers.Fa.Money(pricing?.PricePerExtraCompanyToman ?? 0)</small>
+                            </label>
+                        </div>
+                        @if (state.InputError is not null) { <p class="package-inline-alert" role="alert">@state.InputError</p> }
+                    </section>
+                }
+            </main>
+
+            <aside class="package-panel package-summary" aria-label="خلاصه انتخاب‌ها" aria-live="polite">
+                <div class="summary-top"><div><span class="package-kicker">برآورد اولیه</span><h2>خلاصه بسته‌ها</h2></div><span class="summary-count">@Helpers.Fa.Num(SelectedPackages.Count)</span></div>
+                @if (SelectedPackages.Count == 0)
+                {
+                    <p class="package-hint">برای دیدن برآورد، حداقل یک نسخه از یک بسته را انتخاب کنید.</p>
+                }
+                else
+                {
+                    @foreach (var line in SelectedPackages)
+                    {
+                        <div class="summary-package">
+                            <strong>@line.Name</strong>
+                            <small>@line.Platforms · @Helpers.Fa.Num(line.ProductCount) محصول</small>
+                            <div><span>نسخه‌ها</span><b>@Helpers.Fa.Money(line.PlatformPrice)</b></div>
+                            <div><span>محصولات</span><b>@Helpers.Fa.Money(line.ProductPrice)</b></div>
+                            <div><span>کاربر و شرکت اضافه</span><b>@Helpers.Fa.Money(line.ExtraPrice)</b></div>
+                        </div>
+                    }
+                    <div class="summary-total"><span>برآورد خرید اول</span><strong>@Helpers.Fa.Money(SelectedPackages.Sum(x => x.Total))</strong></div>
+                }
+                <p class="package-hint">این مبلغ قطعی نیست؛ قیمت نهایی، تخفیف، مالیات و خریدهای قبلی باید در سرور بررسی شوند.</p>
+                <button type="button" class="package-disabled-button" disabled>اتصال به سبد در مرحله بعد</button>
+            </aside>
+        </div>
+    }
+</div>
+
+@code {
+    [Flags] private enum PackagePlatform { None = 0, Web = 1, Android = 2, Ios = 4 }
+    private sealed class PackageState
+    {
+        public PackagePlatform Platforms { get; set; }
+        public HashSet<string> Products { get; } = new(StringComparer.Ordinal);
+        public int Users { get; set; }
+        public int Companies { get; set; }
+        public int UsersInputVersion { get; set; }
+        public int CompaniesInputVersion { get; set; }
+        public string? InputError { get; set; }
+    }
+    private sealed record PlatformOption(PackagePlatform Kind, string Label, decimal Price);
+    private sealed record SummaryLine(string Name, string Platforms, int ProductCount, decimal PlatformPrice, decimal ProductPrice, decimal ExtraPrice)
+    {
+        public decimal Total => PlatformPrice + ProductPrice + ExtraPrice;
+    }
+
+    private IReadOnlyList<CategoryDto> categories = Array.Empty<CategoryDto>();
+    private CategoryDto? activeCategory;
+    private readonly Dictionary<string, PackageState> selections = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<ProductListItemDto>> productCache = new(StringComparer.Ordinal);
+    private readonly HashSet<string> productErrors = new(StringComparer.Ordinal);
+    private bool loadingCategories = true;
+    private bool loadingProducts;
+    private string loadError = "دسته‌ای برای نمایش وجود ندارد یا دریافت اطلاعات ناموفق بود.";
+    private int loadVersion;
+
+    protected override async Task OnInitializedAsync() => await LoadCategories();
+    private async Task LoadCategories()
+    {
+        loadingCategories = true;
+        try
+        {
+            categories = await Api.GetCategoriesAsync();
+            if (categories.Count > 0) await SelectCategory(categories[0]);
+        }
+        catch { categories = Array.Empty<CategoryDto>(); }
+        finally { loadingCategories = false; }
+    }
+    private PackageState StateFor(CategoryDto category)
+    {
+        if (!selections.TryGetValue(category.Id, out var state))
+        {
+            state = new PackageState { Users = IncludedUsers(category.Pricing), Companies = IncludedCompanies(category.Pricing) };
+            selections.Add(category.Id, state);
+        }
+        return state;
+    }
+    private async Task SelectCategory(CategoryDto category)
+    {
+        activeCategory = category;
+        _ = StateFor(category);
+        var version = ++loadVersion;
+        if (productCache.ContainsKey(category.Id)) { loadingProducts = false; return; }
+        loadingProducts = true;
+        try
+        {
+            var all = new List<ProductListItemDto>();
+            var pageNo = 1;
+            int totalPages;
+            do
+            {
+                var page = await Api.GetProductsAsync(new Services.ProductQuery { Page = pageNo, PageSize = 100, Category = category.Slug, SortBy = "name" });
+                if (page.Items.Count == 0 && page.Meta.TotalCount == 0 && !string.IsNullOrEmpty(Api.LastError))
+                    throw new InvalidOperationException("Catalog unavailable");
+                all.AddRange(page.Items.Where(x => x.IsActive));
+                totalPages = page.Meta.TotalPages;
+                pageNo++;
+            } while (pageNo <= totalPages);
+            productCache[category.Id] = all;
+            productErrors.Remove(category.Id);
+        }
+        catch { productErrors.Add(category.Id); }
+        finally { if (version == loadVersion) loadingProducts = false; }
+    }
+    private async Task ReloadProducts(CategoryDto category) { productCache.Remove(category.Id); productErrors.Remove(category.Id); await SelectCategory(category); }
+    private IReadOnlyList<ProductListItemDto> ProductsFor(CategoryDto category) => productCache.GetValueOrDefault(category.Id) ?? Array.Empty<ProductListItemDto>();
+    private bool HasSelections(string id) => selections.TryGetValue(id, out var s) && (s.Platforms != PackagePlatform.None || s.Products.Count != 0);
+    private static bool IsConfigured(CategoryPricingDto? p) => p?.PackageWebPriceToman is not null && p.PackageAndroidPriceToman is not null && p.PackageIosPriceToman is not null;
+    private static int IncludedUsers(CategoryPricingDto? p) => Math.Max(1, p?.UsersIncluded ?? 1);
+    private static int IncludedCompanies(CategoryPricingDto? p) => Math.Max(1, p?.CompaniesIncluded ?? 1);
+    private static int MaxCompanies(CategoryPricingDto? p) => p?.AllowMultiCompany == true
+        ? (int)Math.Min(int.MaxValue, (long)IncludedCompanies(p) + Math.Max(0, p.MaxExtraCompanies)) : IncludedCompanies(p);
+    private static IEnumerable<PlatformOption> PlatformOptions(CategoryPricingDto p)
+    {
+        if (p.PackageWebPriceToman is { } web) yield return new(PackagePlatform.Web, "وب / دسکتاپ", web);
+        if (p.PackageAndroidPriceToman is { } android) yield return new(PackagePlatform.Android, "اندروید", android);
+        if (p.PackageIosPriceToman is { } ios) yield return new(PackagePlatform.Ios, "iOS", ios);
+    }
+    private static bool ProductSupports(ProductListItemDto product, PackagePlatform flags)
+    {
+        if (flags == PackagePlatform.None) return true;
+        var p = product.Platforms;
+        if (p is null || p.Count == 0) return false; // Never claim an unknown platform is available.
+        bool Has(string name) => p.Any(x => x.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return ((flags & PackagePlatform.Web) == 0 || Has("Web") || Has("Windows"))
+            && ((flags & PackagePlatform.Android) == 0 || Has("Android"))
+            && ((flags & PackagePlatform.Ios) == 0 || Has("Ios"));
+    }
+    private static string PlatformDescription(ProductListItemDto product)
+    {
+        var names = new List<string>();
+        if (ProductSupports(product, PackagePlatform.Web)) names.Add("وب / دسکتاپ");
+        if (ProductSupports(product, PackagePlatform.Android)) names.Add("اندروید");
+        if (ProductSupports(product, PackagePlatform.Ios)) names.Add("iOS");
+        return names.Count == 0 ? "نسخه‌های محصول مشخص نشده است" : string.Join(" · ", names);
+    }
+    private bool CanSelectPlatform(CategoryDto category, PackageState state, PackagePlatform flag)
+    {
+        if ((flag == PackagePlatform.Android || flag == PackagePlatform.Ios) && category.Pricing?.AllowMobileAddons != true)
+            return false;
+        if (!productCache.TryGetValue(category.Id, out var products)) return false;
+        return products.Any(p => ProductSupports(p, flag)) &&
+            products.Where(p => state.Products.Contains(p.Id)).All(p => ProductSupports(p, flag));
+    }
+    private void SetPlatform(CategoryDto category, PackageState state, PackagePlatform flag, ChangeEventArgs e)
+    {
+        if (e.Value is true && CanSelectPlatform(category, state, flag)) state.Platforms |= flag;
+        else state.Platforms &= ~flag;
+    }
+    private static void SetProduct(PackageState state, ProductListItemDto product, ChangeEventArgs e)
+    {
+        if (e.Value is true && ProductSupports(product, state.Platforms)) state.Products.Add(product.Id);
+        else state.Products.Remove(product.Id);
+    }
+    private static void SetUsers(PackageState state, CategoryPricingDto? p, ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var value) || value < IncludedUsers(p))
+        { state.InputError = "تعداد کاربران باید عددی صحیح و حداقل برابر تعداد پایه باشد."; state.Users = IncludedUsers(p); state.UsersInputVersion++; }
+        else { state.Users = value; state.InputError = null; }
+    }
+    private static void SetCompanies(PackageState state, CategoryPricingDto? p, ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var value) || value < IncludedCompanies(p) || value > MaxCompanies(p))
+        { state.InputError = "تعداد شرکت‌ها باید در محدوده مجاز این بسته باشد."; state.Companies = IncludedCompanies(p); state.CompaniesInputVersion++; }
+        else { state.Companies = value; state.InputError = null; }
+    }
+    private List<SummaryLine> SelectedPackages => categories.Where(c => selections.TryGetValue(c.Id, out var state) && state.Platforms != PackagePlatform.None && IsConfigured(c.Pricing))
+        .Select(c => {
+            var state = selections[c.Id]; var pricing = c.Pricing!;
+            var options = PlatformOptions(pricing).Where(p => (state.Platforms & p.Kind) != 0).ToList();
+            var products = ProductsFor(c).Where(p => state.Products.Contains(p.Id)).ToList();
+            var extra = Math.Max(0, state.Users - IncludedUsers(pricing)) * pricing.PricePerUserToman
+                + Math.Max(0, state.Companies - IncludedCompanies(pricing)) * pricing.PricePerExtraCompanyToman;
+            return new SummaryLine(c.Name, string.Join("، ", options.Select(p => p.Label)), products.Count,
+                options.Sum(p => p.Price), products.Sum(p => p.BasePriceToman), extra);
+        }).ToList();
+}
