@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.FileProviders;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -14,6 +17,7 @@ using Northwind.Data.Persistence;
 
 static void Check(bool condition, string what) { if (!condition) throw new Exception(what); Console.WriteLine("PASS " + what); }
 static async Task Reject(Func<Task> operation, string code) { try { await operation(); throw new Exception("accepted " + code); } catch (AppException ex) { Check(ex.Code == code, "reject " + code); } }
+static IConfiguration TestConfig() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Payments:AllowDevelopmentMockCheckout"] = "true" }).Build();
 var opts = new DbContextOptionsBuilder<NorthwindDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
 await using var db = new NorthwindDbContext(opts);
 var a = new Category { Name = "A", Slug = "a", PackageWebPriceToman = 10, PackageAndroidPriceToman = 20, PackageIosPriceToman = 30, UsersIncluded = 2, CompaniesIncluded = 1, MaxExtraCompanies = 5 };
@@ -54,7 +58,13 @@ await PackageCart.RemoveAsync(db, guestConflict.Id, conflicting.SessionKey, buye
 var plan = new Plan { Product = product, ProductId = product.Id, Name = "legacy", Seats = 1, PriceToman = 100 };
 db.Plans.Add(plan); await db.SaveChangesAsync();
 await cart.AddAsync(new AddToCartInput { ProductId = product.Id, Users = 2 }, buyer.Id);
-var order = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), campaign);
+var noMock = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), campaign);
+await Reject(() => noMock.CheckoutAsync(new CheckoutInput(), buyer.Id), "payment_gateway_unavailable");
+var production = new TestDevelopmentEnvironment { EnvironmentName = "Production" };
+var prodMock = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), campaign, production, TestConfig());
+await Reject(() => prodMock.CheckoutAsync(new CheckoutInput(), buyer.Id), "payment_gateway_unavailable");
+var order = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), campaign, new TestDevelopmentEnvironment(), TestConfig());
+await Reject(() => order.CheckoutAsync(new CheckoutInput { CardNumber = "not-a-card-test" }, buyer.Id), "card_data_not_allowed");
 await Reject(() => order.CheckoutAsync(new CheckoutInput { RequestId = Guid.NewGuid(), SessionKey = input.SessionKey, BillingName = "Buyer", BillingEmail = "buyer@example.test", BillingMobile = "09120000000" }, buyer.Id), "package_checkout_not_available");
 var storedProduct = await db.Products.SingleAsync(p => p.Id == product.Id); storedProduct.Platforms = PlatformKind.Windows; await db.SaveChangesAsync();
 Check((await cart.GetAsync(null,buyer.Id)).Packages?.Single(x => x.CategoryId == a.Id).RequiresReconfiguration == true, "catalog change flagged");
@@ -71,4 +81,12 @@ public class NoopTaskProxy : DispatchProxy
         if (method?.ReturnType == typeof(Task)) return Task.CompletedTask;
         throw new NotSupportedException(method?.Name);
     }
+}
+
+public sealed class TestDevelopmentEnvironment : IHostEnvironment
+{
+    public string EnvironmentName { get; set; } = "Development";
+    public string ApplicationName { get; set; } = "Tests";
+    public string ContentRootPath { get; set; } = ".";
+    public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
 }

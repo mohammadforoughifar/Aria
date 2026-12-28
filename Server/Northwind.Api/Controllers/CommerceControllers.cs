@@ -122,19 +122,21 @@ public sealed class OrdersController : ControllerBase
     }
 
     /// <summary>
-    /// تسویه‌حساب — سبد به سفارش، پرداخت، فاکتور و لایسنس تبدیل می‌شود.
-    /// برایِ کاربرِ واردشده با توکن کار می‌کند و برایِ مهمان با
-    /// <c>sessionKey</c>؛ در حالتِ مهمان، سفارش به حسابی با ایمیلِ صورتحساب
-    /// وصل می‌شود (ساخته می‌شود اگر نباشد).
+    /// تسویهٔ عمومی موقتاً غیرفعال است: مسیر قبلی فقط پرداخت ساختگی داشت.
+    /// پس از تکمیل و بررسی چرخهٔ واقعی درگاه و ثبت سفارش باید جایگزین شود.
     /// </summary>
     [HttpPost("checkout")]
     [AllowAnonymous]
     [ProducesResponseType<CheckoutResultViewModel>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<CheckoutResultViewModel>> Checkout([FromBody] CheckoutInput input, CancellationToken ct)
+    public ActionResult<CheckoutResultViewModel> Checkout([FromBody] CheckoutInput input, CancellationToken ct)
     {
-        var result = await _orders.CheckoutAsync(input, _current.Id, ct);
-        return Created($"/api/v1/orders/{result.Order.Id}", result);
+        // The current service fabricates successful payments. Never expose it
+        // through HTTP, even with a Development environment on a public host.
+        // Replace this guard only after the real gateway/order lifecycle works.
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new ApiErrorViewModel {
+            Code = "payment_gateway_unavailable", Status = 503, Message = "پرداخت اینترنتی هنوز آماده نیست. لطفاً بعداً تلاش کنید."
+        });
     }
 
     [HttpPost("checkout/recover")]

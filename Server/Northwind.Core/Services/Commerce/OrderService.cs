@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Northwind.Core.Mapping;
 using Northwind.Core.Services.Common;
@@ -52,9 +54,12 @@ public sealed class OrderService : IOrderService
     private readonly INotifyService _notify;
     private readonly ISmsService _sms;
     private readonly ICampaignPricingService _campaigns;
+    private readonly IHostEnvironment? _environment;
+    private readonly IConfiguration? _configuration;
 
     public OrderService(NorthwindDbContext db, IPasswordHasher hasher, IModulePricingService pricing,
-        INotifyService notify, ISmsService sms, ICampaignPricingService campaigns)
+        INotifyService notify, ISmsService sms, ICampaignPricingService campaigns,
+        IHostEnvironment? environment = null, IConfiguration? configuration = null)
     {
         _db = db;
         _hasher = hasher;
@@ -62,6 +67,8 @@ public sealed class OrderService : IOrderService
         _notify = notify;
         _sms = sms;
         _campaigns = campaigns;
+        _environment = environment;
+        _configuration = configuration;
     }
 
     /// <summary>
@@ -125,18 +132,29 @@ public sealed class OrderService : IOrderService
     {
         var order = await ReplayAsync(input.RequestId, CheckoutScope(userId, input.SessionKey), null, ct);
         if (order is null) return new CheckoutRecoveryView(null);
-        return new CheckoutRecoveryView(new CheckoutResultViewModel(order.ToViewModel(),
-            order.Status is not (OrderStatus.Cancelled or OrderStatus.Refunded), "وضعیت سفارش بازیابی شد."));
+        var confirmed = order.Payment?.Status == PaymentStatus.Succeeded
+            && string.Equals(order.Payment.Provider, "zarinpal", StringComparison.OrdinalIgnoreCase)
+            && order.Status is OrderStatus.Paid or OrderStatus.Processing or OrderStatus.Completed;
+        return new CheckoutRecoveryView(new CheckoutResultViewModel(order.ToViewModel(), confirmed,
+            confirmed ? "وضعیت سفارش بازیابی شد." : "پرداخت واقعی برای این درخواست تأیید نشده است."));
     }
     public async Task<OrderViewModel?> RecoverManualAsync(Guid requestId, Guid adminId, CancellationToken ct = default)
         => (await ReplayAsync(requestId, Digest("manual:admin:" + adminId.ToString("N")), null, ct))?.ToViewModel();
 
     public Task<CheckoutResultViewModel> CheckoutAsync(CheckoutInput input, Guid? userId, CancellationToken ct = default)
-        => _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+    {
+        // No code path may treat mock payments as real; the old implementation
+        // is available only in an explicitly opted-in Development environment.
+        if (_environment?.IsDevelopment() != true || _configuration?.GetValue<bool>("Payments:AllowDevelopmentMockCheckout") != true)
+            throw new BusinessRuleException("پرداخت اینترنتی هنوز آماده نیست.", "payment_gateway_unavailable");
+        if (!string.IsNullOrWhiteSpace(input.CardNumber) || !string.IsNullOrWhiteSpace(input.CardName))
+            throw new BadRequestException("اطلاعات کارت را در فروشگاه وارد نکنید.", "card_data_not_allowed");
+        return _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             _db.ChangeTracker.Clear();
             return await CheckoutTransactionalAsync(input, userId, ct);
         });
+    }
 
     private async Task<CheckoutResultViewModel> CheckoutTransactionalAsync(CheckoutInput input, Guid? userId, CancellationToken ct)
     {

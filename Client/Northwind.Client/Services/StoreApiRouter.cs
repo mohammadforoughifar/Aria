@@ -456,8 +456,6 @@ public sealed class StoreApiRouter : IStoreApi
             requestId = input.RequestId,
             discountCode = input.DiscountCode,
             paymentMethod = input.PaymentMethod,
-            cardName = input.CardName,
-            cardNumber = input.CardNumber,
             billingName = input.BillingName,
             billingCompany = input.BillingCompany,
             billingEmail = input.BillingEmail,

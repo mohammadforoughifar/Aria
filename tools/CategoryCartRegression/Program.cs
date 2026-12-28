@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Reflection;
@@ -11,6 +14,7 @@ using Northwind.Data.Entities.Catalog;
 using Northwind.Data.Enums;
 using Northwind.Data.Persistence;
 
+static IConfiguration TestConfig() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Payments:AllowDevelopmentMockCheckout"] = "true" }).Build();
 var options = new DbContextOptionsBuilder<NorthwindDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
 await using var db = new NorthwindDbContext(options);
 var category = new Category { Name = "Automation", Slug = "automation", UsersIncluded = 30, MaxUsers = 100, PricePerUserToman = 100_000m };
@@ -27,10 +31,14 @@ var view = await cart.AddAsync(new AddToCartInput { ProductId = product1.Id, Use
 view = await cart.AddAsync(new AddToCartInput { ProductId = product2.Id, Users = 35 }, user);
 Console.WriteLine($"Two products, 35 users: expected subtotal=3500000; actual={view.SubtotalToman:0}; line user fees={string.Join(",", view.Items.Select(i => i.UsersToman.ToString("0")))}");
 var ok = view.SubtotalToman == 3_500_000m;
-var order = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), new CampaignPricingService(db));
+var order = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), new CampaignPricingService(db), new TestDevelopmentEnvironment(), TestConfig());
 var checkout = await order.CheckoutAsync(new CheckoutInput { RequestId = Guid.NewGuid(), SessionKey = "test-session", BillingName = "Test", BillingEmail = "test@example.com", BillingMobile = "09120000000", ExpectedTotalToman = view.TotalToman }, user);
 Console.WriteLine($"Checkout same cart: expected total=3500000; actual={checkout.Order.TotalToman:0}");
 ok &= checkout.Order.TotalToman == 3_500_000m;
+var mockOrder = await db.Orders.AsNoTracking().SingleAsync(x => x.Id == checkout.Order.Id);
+var recovery = await order.RecoverCheckoutAsync(new CheckoutRecoveryInput { RequestId = mockOrder.RequestId!.Value, SessionKey = "test-session" }, user);
+Console.WriteLine($"Mock payment recovered as real successful payment: {recovery.Result?.PaymentSucceeded}");
+ok &= recovery.Result?.PaymentSucceeded == false;
 // A second order for another product must not charge for already acquired category capacity.
 var later = await cart.AddAsync(new AddToCartInput { ProductId = product2.Id, Users = 35 }, user);
 Console.WriteLine($"Later order for same category: expected subtotal=2000000; actual={later.SubtotalToman:0}");
@@ -62,4 +70,12 @@ public class NoopTaskProxy : DispatchProxy
         if (method?.ReturnType == typeof(Task)) return Task.CompletedTask;
         throw new NotSupportedException(method?.Name);
     }
+}
+
+public sealed class TestDevelopmentEnvironment : IHostEnvironment
+{
+    public string EnvironmentName { get; set; } = "Development";
+    public string ApplicationName { get; set; } = "Tests";
+    public string ContentRootPath { get; set; } = ".";
+    public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
 }

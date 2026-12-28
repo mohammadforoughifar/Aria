@@ -32,7 +32,7 @@
                 </span>
                 <h1 style="margin-top:var(--sp-4);font-size:var(--fs-2xl)">سفارش شما ثبت شد</h1>
                 <p class="muted-2" style="margin-top:8px">
-                    شمارهٔ سفارش <b class="num--lat">@placed.OrderNumber</b> — رسید و فاکتور به ایمیل شما ارسال شد.
+                    شمارهٔ سفارش <b class="num--lat">@placed.OrderNumber</b>. وضعیت پرداخت را در حساب خود بررسی کنید.
                 </p>
 
                 <div class="kv" style="margin-top:var(--sp-5);text-align:right">
@@ -181,19 +181,7 @@
                             }
                         </div>
 
-                        @if (method == "card")
-                        {
-                            <div class="grid-2 animate-in" style="gap:var(--sp-4);margin-top:var(--sp-4)">
-                                <label class="field">
-                                    <span class="field__label">نام روی کارت</span>
-                                    <input class="input" @bind="cardName" />
-                                </label>
-                                <label class="field">
-                                    <span class="field__label">شمارهٔ کارت</span>
-                                    <input class="input input--ltr" @bind="cardNumber" placeholder="4242 4242 4242 4242" />
-                                </label>
-                            </div>
-                        }
+                        <div class="alert alert--warn" role="status" style="margin-top:var(--sp-4)">درگاه پرداخت هنوز فعال نیست. اطلاعات کارت فقط باید در صفحهٔ رسمی درگاه وارد شود، نه در این فروشگاه.</div>
 
                         <div class="row-2" style="margin-top:var(--sp-5)">
                             <button class="btn btn--secondary" @onclick="() => current = 1">بازگشت</button>
@@ -279,7 +267,7 @@
 
                         <div class="row-2" style="margin-top:var(--sp-5);flex-wrap:wrap">
                             <button class="btn btn--secondary" @onclick="() => current = 2" disabled="@busy">بازگشت</button>
-                            <button class="btn btn--primary btn--lg grow" @onclick="Place" disabled="@(busy || Cart.Cart.Items.Any(i => i.RequiresReconfiguration) || (Cart.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (Cart.Cart.CapacityUpgrades?.Any(c => c.RequiresReconfiguration) ?? false))" aria-busy="@busy">
+                            <button class="btn btn--primary btn--lg grow" @onclick="Place" disabled aria-busy="@busy" title="درگاه پرداخت هنوز فعال نیست">
                                 @if (busy) { <span class="btn__spinner"></span> <span>در حال پردازش…</span> }
                                 else { <Icon Name="lock" Size="16" /> <span>پرداختِ @Helpers.Fa.Money(Cart.Cart.TotalToman)</span> }
                             </button>
@@ -393,7 +381,13 @@
                 var response = await V1.SendAsync<RecoveryResult>("POST", "api/v1/checkout/recover", new { requestId = existing, sessionKey = session });
                 if (response?.Result is { } result)
                 {
-                    if (!result.PaymentSucceeded) { recoveryResolvedNotActive = true; recoveryError = "سفارش قبلی لغو یا مسترد شده است؛ وضعیت آن را در حساب خود بررسی کنید."; return; }
+                    if (!result.PaymentSucceeded)
+                    {
+                        recoveryResolvedNotActive = result.Order.Status is OrderStatus.Cancelled or OrderStatus.Refunded
+                            || string.Equals(result.Order.Payment?.Provider, "mock", StringComparison.OrdinalIgnoreCase);
+                        recoveryError = "پرداخت واقعی درخواست قبلی تأیید نشده است؛ وضعیت آن را در حساب خود یا با پشتیبانی بررسی کنید.";
+                        return;
+                    }
                     placed = Services.StoreApiRouter.ToOrder(result.Order);
                     await Js.Remove(attemptStorageKey);
                     attemptId = Guid.Empty;
@@ -430,15 +424,11 @@
     private string nationalId = "";
     private string? payError;
     private string method = "card";
-    private string cardName = "";
-    private string cardNumber = "";
     private bool touched;
 
     private static readonly IReadOnlyList<(string Id, string Title, string Desc, string Icon)> methods = new[]
     {
-        ("card", "کارت اعتباری", "پرداخت آنی و فعال‌سازیِ فوریِ دسترسی", "credit-card"),
-        ("invoice", "فاکتورِ مدت‌دار", "پرداخت تا ۱۴ روز پس از صدور فاکتور", "file"),
-        ("bank-transfer", "انتقال بانکی", "برای سازمان‌ها و مبالغِ بالا", "building"),
+        ("card", "درگاه اینترنتی", "در حال آماده‌سازی؛ اطلاعات کارت در فروشگاه دریافت نمی‌شود", "credit-card"),
     };
 
     protected override void OnInitialized()
@@ -458,7 +448,7 @@
 
     private static string MethodLabel(string? m) => m switch
     {
-        "card" => "کارت اعتباری",
+        "card" => "درگاه اینترنتی",
         "invoice" => "فاکتورِ مدت‌دار",
         "bank-transfer" => "انتقال بانکی",
         _ => "—",
@@ -520,7 +510,7 @@
             if (await Js.Get(attemptStorageKey) != attemptId.ToString())
                 throw new InvalidOperationException("ذخیرهٔ شناسهٔ درخواست در مرورگر ممکن نیست.");
             placed = await Api.CheckoutAsync(new CheckoutInput(
-                Cart.SessionKey, Cart.Cart.DiscountCode, method, cardName, cardNumber,
+                Cart.SessionKey, Cart.Cart.DiscountCode, method, "", "",
                 name, company, email, country, vatId, notes,
                 accountType,
                 string.IsNullOrWhiteSpace(economicCode) ? null : economicCode,
