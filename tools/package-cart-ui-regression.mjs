@@ -1,0 +1,65 @@
+// Run against local, explicitly InMemory seeded server with sample package prices.
+import assert from 'node:assert/strict';
+const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const base=process.env.BASE || 'http://127.0.0.1:5261';
+if (!['127.0.0.1','localhost','::1'].includes(new URL(base).hostname)) throw new Error('local only');
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
+const page=await browser.newPage({locale:'fa-IR',viewport:{width:1200,height:900}}); const errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+await page.route('**/appsettings.json',r=>r.fulfill({contentType:'application/json',body:'{"ApiBaseUrl":""}'}));
+await page.route('https://**/*',r=>r.abort());
+try {
+ await page.goto(base+'/package-purchase',{waitUntil:'domcontentloaded'});
+ await page.locator('.package-category').first().waitFor({timeout:90000});
+ const cats=await (await page.request.get(base+'/api/v1/categories')).json();
+ const cat=cats.find(c=>c.slug==='finance'); assert.ok(cat);
+ await page.locator('.package-category').filter({hasText:cat.name}).click();
+ await page.locator('.product-option').first().waitFor({timeout:30000});
+ await page.locator('.platform-option').filter({hasText:'وب / دسکتاپ'}).locator('input').check();
+ const product=page.locator('.product-option input:not(:disabled)').first(); await product.check();
+ const productName=await product.locator('..').locator('strong').innerText();
+ const users=page.locator('.extra-field').filter({hasText:'تعداد کل کاربران'}).locator('input');
+ await users.fill('1500'); await users.blur();
+ const btn=page.getByRole('button',{name:'ذخیره بسته انتخاب‌شده در سبد'}); await btn.waitFor();
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent.includes('ذخیره بسته انتخاب‌شده در سبد')&&!b.disabled),null,{timeout:30000});
+ await btn.click(); await page.getByText('بسته در سبد ذخیره شد').waitFor({timeout:30000});
+ await page.goto(base+'/cart');
+ await page.locator('article').filter({hasText:cat.name}).filter({hasText:productName}).waitFor({timeout:30000});
+ assert.ok(await page.getByText('جمع زیر شامل بسته‌ها نیست.').count());
+ assert.equal(await page.locator('a.btn--buy').filter({hasText:'ادامه و تسویه'}).getAttribute('href'),null);
+ await page.goto(base+'/checkout'); await page.getByText('ثبت سفارش بسته‌ها هنوز فعال نیست.',{exact:false}).waitFor({timeout:30000});
+ await page.goto(base+'/package-purchase');
+ await page.locator('.package-category').filter({hasText:cat.name}).click();
+ await page.locator('.product-option').filter({hasText:productName}).locator('input:checked').waitFor({timeout:30000});
+ assert.equal(await page.locator('.extra-field').filter({hasText:'تعداد کل کاربران'}).locator('input').inputValue(),'1500');
+ await page.goto(base+'/cart');
+ const row=page.locator('article').filter({hasText:cat.name}).filter({hasText:productName}); await row.waitFor();
+ await row.getByRole('button',{name:'حذف بسته'}).click(); await row.waitFor({state:'detached',timeout:30000});
+ // Save a fresh guest selection, then log in and verify adoption survives a fresh browser.
+ await page.goto(base+'/package-purchase');
+ await page.locator('.package-category').filter({hasText:cat.name}).click();
+ await page.locator('.product-option').filter({hasText:productName}).waitFor({timeout:30000});
+ await page.locator('.platform-option').filter({hasText:'وب / دسکتاپ'}).locator('input').check();
+ await page.locator('.product-option').filter({hasText:productName}).locator('input').check();
+ await page.getByRole('button',{name:'ذخیره بسته انتخاب‌شده در سبد'}).click();
+ await page.getByText('بسته در سبد ذخیره شد').waitFor({timeout:30000});
+ await page.goto(base+'/login');
+ await page.locator('#login-identifier').waitFor({timeout:60000});
+ await page.locator('#login-identifier').fill('admin@northwindsoft.example');
+ await page.locator('#login-password').fill('Password123!');
+ await page.locator('button[type=submit]').click();
+ await page.waitForURL('**/dashboard**',{timeout:60000});
+ await page.goto(base+'/cart');
+ await page.locator('article').filter({hasText:productName}).waitFor({timeout:30000});
+ // A new browser context has no guest key: only account ownership can restore it.
+ const second=await browser.newPage({locale:'fa-IR'});
+ await second.route('**/appsettings.json',r=>r.fulfill({contentType:'application/json',body:'{"ApiBaseUrl":""}'}));
+ await second.route('https://**/*',r=>r.abort());
+ await second.goto(base+'/login'); await second.locator('#login-identifier').waitFor({timeout:60000});
+ await second.locator('#login-identifier').fill('admin@northwindsoft.example');
+ await second.locator('#login-password').fill('Password123!');
+ await second.locator('button[type=submit]').click(); await second.waitForURL('**/dashboard**',{timeout:60000});
+ await second.goto(base+'/cart'); await second.locator('article').filter({hasText:productName}).waitFor({timeout:30000});
+ await second.close();
+ assert.deepEqual(errors,[]); console.log('Package cart UI save, reload, checkout block, remove and guest-to-account adoption: PASS (InMemory)');
+} finally { await browser.close(); }

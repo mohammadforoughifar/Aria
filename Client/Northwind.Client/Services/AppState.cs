@@ -378,6 +378,7 @@ public sealed class CartState
 
     /// <summary>آخرین کاربرِ واردشده‌ای که سبد دیده — برایِ تشخیصِ «عوض شدنِ حساب».</summary>
     private string? _lastUserId;
+    private bool _initialized;
 
     /// <summary>
     /// کلیدِ سبدِ همین مرورگر. برایِ مهمان، شناسهٔ تصادفیِ خودِ همین دستگاه است
@@ -410,11 +411,12 @@ public sealed class CartState
         // «مهمان ← اولین ورود» عمداً دست‌نخورده می‌ماند تا سبدِ پیش از ثبت‌نام از
         // دست نرود؛ فقط عوض شدنِ حساب (یا خروج) کلید را تازه می‌کند.
         var switched = _lastUserId is not null && _lastUserId != current;
+        var loggedIn = _lastUserId is null && current is not null;
         _lastUserId = current;
 
-        if (!switched) return;
-
-        _ = ResetAsync();
+        if (!_initialized) return;
+        if (switched) _ = ResetAsync();
+        else if (loggedIn) _ = RefreshAsync();
     }
 
     /// <summary>کلیدِ سبدِ تازه برایِ این مرورگر و خواندنِ دوبارهٔ سبد.</summary>
@@ -443,6 +445,7 @@ public sealed class CartState
             if (!usable) await _js.Set("nw.cart", SessionKey);
 
             _lastUserId = _auth.User?.Id;
+            _initialized = true;
             await RefreshAsync();
         }
         catch (Exception ex) { Console.WriteLine("[cart] " + ex.Message); }

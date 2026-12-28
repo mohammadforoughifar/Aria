@@ -151,6 +151,10 @@ public sealed class OrderService : IOrderService
                 throw new ConflictException("سفارش این درخواست بعداً لغو یا مسترد شده است؛ وضعیت آن را در حساب خود بررسی کنید.", "order_no_longer_active");
             return new CheckoutResultViewModel(existing.ToViewModel(), true, "سفارش قبلاً ثبت شده است.");
         }
+        // Package rows have no authoritative quote or order snapshot yet.
+        // Block even mixed legacy carts; never charge while silently omitting them.
+        if (await PackageCart.Owned(_db, input.SessionKey, userId).AnyAsync(ct))
+            throw new BusinessRuleException("ثبت سفارش برای بسته‌ها هنوز فعال نیست؛ برای تسویه اقلام دیگر ابتدا بسته‌ها را از سبد حذف کنید.", "package_checkout_not_available");
         var user = await ResolveBuyerAsync(input, userId, ct);
         // For older signed-in clients only, use their profile when no mobile was supplied.
         // A guest must provide their own number, not inherit another account's phone via email.

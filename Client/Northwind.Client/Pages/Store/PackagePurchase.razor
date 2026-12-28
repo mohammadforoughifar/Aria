@@ -1,5 +1,8 @@
 @page "/package-purchase"
 @inject Services.IStoreApi Api
+@inject Services.CartState CartState
+@inject Services.V1.IV1Api V1Api
+@implements IDisposable
 
 <PageTitle>انتخاب بسته نرم‌افزاری — فروغ آریا پارسیان</PageTitle>
 <SeoHead Title="انتخاب بسته نرم‌افزاری — فروغ آریا پارسیان"
@@ -17,8 +20,8 @@
     </header>
 
     <div class="package-notice" role="note">
-        <b>این صفحه هنوز به سبد خرید متصل نیست.</b>
-        اعداد فقط برآورد خرید اول، پیش از تخفیف و مالیات‌اند و خریدهای قبلی در آن‌ها لحاظ نمی‌شوند؛ امکان ثبت سفارش در این صفحه فعال نیست.
+        <b>انتخاب‌ها در سبد ذخیره می‌شوند؛ پرداخت بسته‌ها هنوز فعال نیست.</b>
+        اعداد فقط برآورد خرید اول، پیش از تخفیف و مالیات‌اند و خریدهای قبلی در آن‌ها لحاظ نمی‌شوند.
     </div>
 
     @if (loadingCategories)
@@ -112,6 +115,10 @@
                                     </label>
                                 }
                             </div>
+                            @foreach (var missing in state.Products.Where(id => !ProductsFor(category).Any(p => p.Id == id)).ToArray())
+                            {
+                                <div class="package-inline-alert">محصولی که پیش‌تر انتخاب شده دیگر در فهرست نیست. <button type="button" class="package-link" @onclick="() => state.Products.Remove(missing)">حذف از انتخاب</button></div>
+                            }
                             <p class="package-hint">نسخه‌های انتخابی باید برای تمام محصولات انتخاب‌شده در این بسته موجود باشند. نسخه‌هایی که در دسته فعال نیستند یا محصول سازگار ندارند قابل انتخاب نیستند.</p>
                         }
                     </section>
@@ -158,7 +165,9 @@
                     <div class="summary-total"><span>برآورد خرید اول</span><strong>@Helpers.Fa.Money(SelectedPackages.Sum(x => x.Total))</strong></div>
                 }
                 <p class="package-hint">این مبلغ قطعی نیست؛ قیمت نهایی، تخفیف، مالیات و خریدهای قبلی باید در سرور بررسی شوند.</p>
-                <button type="button" class="package-disabled-button" disabled>اتصال به سبد در مرحله بعد</button>
+                @if (saveMessage is not null) { <p class="package-inline-alert" role="status">@saveMessage</p> }
+                <button type="button" class="btn btn--primary btn--block" disabled="@(savingPackage || activeCategory is null || !hydrated)" @onclick="SaveActive">@(savingPackage ? "در حال ذخیره…" : "ذخیره بسته انتخاب‌شده در سبد")</button>
+                <p class="package-hint">هر بسته را جداگانه ذخیره کنید. <a href="/cart">مشاهده سبد</a></p>
             </aside>
         </div>
     }
@@ -192,7 +201,58 @@
     private string loadError = "دسته‌ای برای نمایش وجود ندارد یا دریافت اطلاعات ناموفق بود.";
     private int loadVersion;
 
-    protected override async Task OnInitializedAsync() => await LoadCategories();
+    private bool hydrated;
+    private bool savingPackage;
+    private string? saveMessage;
+    protected override async Task OnInitializedAsync()
+    {
+        CartState.OnChange += OnCartChanged;
+        await LoadCategories();
+        await Hydrate();
+    }
+    private void OnCartChanged() => _ = InvokeAsync(async () => { await Hydrate(); StateHasChanged(); });
+    public void Dispose() => CartState.OnChange -= OnCartChanged;
+    private async Task Hydrate()
+    {
+        if (hydrated || loadingCategories || categories.Count == 0 || CartState.Cart is null) return;
+        hydrated = true;
+        var packages = CartState.Cart.Packages ?? Array.Empty<PackageCartSelectionDto>();
+        foreach (var row in packages.Where(x => !x.HasCategoryConflict))
+        {
+            var category = categories.FirstOrDefault(c => c.Id == row.CategoryId);
+            if (category is null) continue;
+            var state = StateFor(category);
+            state.Platforms = (PackagePlatform)row.Platforms;
+            state.Users = row.Users; state.Companies = row.Companies;
+            foreach (var product in row.Products) state.Products.Add(product.Id);
+            await SelectCategory(category);
+            if (row.RequiresReconfiguration) saveMessage = "شرایط یکی از بسته‌های ذخیره‌شده تغییر کرده است؛ انتخاب آن را بازبینی کنید.";
+        }
+        if (packages.Any(x => x.HasCategoryConflict))
+            saveMessage = "یک دسته هم در سبد حساب و هم مهمان است؛ ابتدا یکی را در سبد حذف کنید.";
+        if (categories.Count > 0) await SelectCategory(activeCategory ?? categories[0]);
+    }
+    private async Task SaveActive()
+    {
+        if (activeCategory is null || savingPackage) return;
+        var category = activeCategory;
+        var state = StateFor(category);
+        if (state.Platforms == PackagePlatform.None || state.Products.Count == 0 || state.InputError is not null)
+        { saveMessage = "حداقل یک نسخه و یک محصول معتبر انتخاب کنید."; return; }
+        savingPackage = true; saveMessage = null;
+        try
+        {
+            await V1Api.SendAsync<Services.V1.V1Cart>("PUT", $"api/v1/cart/packages/{category.Id}", new {
+                sessionKey = CartState.SessionKey, platforms = (int)state.Platforms, users = state.Users,
+                companies = state.Companies, productIds = state.Products.ToArray()
+            });
+            await CartState.RefreshAsync();
+            saveMessage = CartState.Error is null ? "بسته در سبد ذخیره شد؛ پرداخت هنوز فعال نیست." : "بسته ذخیره شد، اما بازخوانی سبد انجام نشد.";
+        }
+        catch (Services.V1.V1ApiException ex) { saveMessage = ex.Message; }
+        catch { saveMessage = "ذخیره انجام نشد؛ دوباره تلاش کنید."; }
+        finally { savingPackage = false; }
+    }
     private async Task LoadCategories()
     {
         loadingCategories = true;

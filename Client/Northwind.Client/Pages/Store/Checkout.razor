@@ -52,6 +52,10 @@
     {
         <div class="card"><Skeleton Kind="card" /></div>
     }
+    else if (Cart.Cart.Packages?.Count > 0)
+    {
+        <div class="card card--pad"><div class="alert alert--warn" role="alert">ثبت سفارش بسته‌ها هنوز فعال نیست. برای تسویهٔ اقلام دیگر، بسته‌ها را از سبد حذف کنید.</div><a href="/cart">بازگشت به سبد</a></div>
+    }
     else if (Cart.Cart.Items.Count == 0 && (Cart.Cart.CapacityUpgrades?.Count ?? 0) == 0)
     {
         <div class="card">
@@ -503,7 +507,7 @@
     /// </summary>
     private async Task Place()
     {
-        if (Cart.Cart is null || busy) return;
+        if (Cart.Cart is null || busy || Cart.Cart.Packages?.Count > 0) return;
 
         busy = true;
         payError = null;

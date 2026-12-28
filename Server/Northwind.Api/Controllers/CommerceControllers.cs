@@ -18,11 +18,13 @@ public sealed class CartController : ControllerBase
 {
     private readonly ICartService _cart;
     private readonly ICurrentUser _current;
+    private readonly Northwind.Data.Persistence.NorthwindDbContext _db;
 
-    public CartController(ICartService cart, ICurrentUser current)
+    public CartController(ICartService cart, ICurrentUser current, Northwind.Data.Persistence.NorthwindDbContext db)
     {
         _cart = cart;
         _current = current;
+        _db = db;
     }
 
     /// <summary>
@@ -59,6 +61,22 @@ public sealed class CartController : ControllerBase
     public Task<CartViewModel> UpdateConfiguration(Guid itemId, [FromBody] CartLineConfigInput input,
         [FromQuery] string? sessionKey, [FromQuery] string? discountCode, CancellationToken ct)
         => _cart.UpdateLineConfigurationAsync(sessionKey, _current.Id, itemId, input, discountCode, ct);
+
+    [HttpPut("packages/{categoryId:guid}")]
+    [AllowAnonymous]
+    public async Task<CartViewModel> SetPackage(Guid categoryId, [FromBody] PackageCartSelectionInput input, CancellationToken ct)
+    {
+        await PackageCart.SaveAsync(_db, categoryId, input, _current.Id, ct);
+        return await _cart.GetAsync(input.SessionKey, _current.Id, ct: ct);
+    }
+
+    [HttpDelete("packages/{id:guid}")]
+    [AllowAnonymous]
+    public async Task<CartViewModel> RemovePackage(Guid id, [FromQuery] string? sessionKey, CancellationToken ct)
+    {
+        await PackageCart.RemoveAsync(_db, id, sessionKey, _current.Id, ct);
+        return await _cart.GetAsync(sessionKey, _current.Id, ct: ct);
+    }
 
     [HttpDelete("items/{itemId:guid}")]
     [AllowAnonymous]

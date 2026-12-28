@@ -1,5 +1,5 @@
-// Browser regression for the standalone package selection preview.
-// Local InMemory seeded server only: this test never places an order or writes a cart.
+// Browser regression for the package selection and first-purchase estimate.
+// Local InMemory seeded server only: this test exercises selection but never saves it.
 import assert from 'node:assert/strict';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const base = process.env.BASE || 'http://127.0.0.1:5261';
@@ -44,7 +44,7 @@ try {
  await page.locator('.platform-option').filter({hasText:'iOS'}).click();
  assert.equal(digits(await page.locator('.summary-total strong').innerText()),expectedFinance+sales.pricing.packageAndroidPriceToman+sales.pricing.packageIosPriceToman+supported.basePriceToman,'android and iOS prices each charged once');
  await page.locator('.platform-option').filter({hasText:'iOS'}).click();
- assert.equal(await page.getByRole('button',{name:'اتصال به سبد در مرحله بعد'}).isDisabled(),true);
+ assert.equal(await page.getByRole('button',{name:'ذخیره بسته انتخاب‌شده در سبد'}).isDisabled(),false);
  await page.locator('.package-category').filter({hasText:finance.name}).click();
  assert.equal(await users.inputValue(),'1500','category configuration is retained');
  await users.fill('0'); await users.blur();
@@ -55,7 +55,7 @@ try {
  assert.equal(await page.locator('.product-option input:checked').count(),financeProducts.length);
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'no horizontal overflow on mobile');
- assert.equal(cartWrites,0,'preview never mutates cart'); assert.deepEqual(errors,[]);
+ assert.equal(cartWrites,0,'selection without saving never mutates cart'); assert.deepEqual(errors,[]);
  // Simulate a category whose administrator disabled mobile versions.
  await page.route('**/api/v1/categories', async route => {
    const altered = cats.map(c => c.id === sales.id ? {...c, pricing:{...c.pricing, allowMobileAddons:false}} : c);
@@ -67,5 +67,5 @@ try {
  await page.locator('.product-option').first().waitFor();
  assert.equal(await page.locator('.platform-option').filter({hasText:'اندروید'}).locator('input').isDisabled(),true,'disabled category mobile is not selectable');
  assert.equal(await page.locator('.platform-option').filter({hasText:'iOS'}).locator('input').isDisabled(),true,'disabled category iOS is not selectable');
- console.log('Package selection preview: shared prices, multi-package, Android only, platform combinations and compatibility, retained inputs, mobile, no cart writes: PASS (InMemory)');
+ console.log('Package selection: shared prices, multi-package, Android only, platform combinations and compatibility, retained inputs, mobile, no cart writes: PASS (InMemory)');
 } finally { await browser.close(); }

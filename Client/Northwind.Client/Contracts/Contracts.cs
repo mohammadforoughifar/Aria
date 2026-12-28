@@ -146,6 +146,10 @@ public sealed record CategoryCapacityChargeDto(string CategoryId, string Categor
 
 public sealed record CartCategoryUpgradeDto(string Id, string CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
 
+public sealed record PackageCartProductDto(string Id, string Name);
+public sealed record PackageCartSelectionDto(string Id, string CategoryId, string CategoryName, int Platforms,
+    int Users, int Companies, IReadOnlyList<PackageCartProductDto> Products, bool RequiresReconfiguration, bool HasCategoryConflict);
+
 public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
@@ -153,7 +157,8 @@ public sealed record CartDto(
     decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
     decimal InstallationFeeToman = 0,
     IReadOnlyList<CategoryCapacityChargeDto>? CategoryCapacities = null,
-    IReadOnlyList<CartCategoryUpgradeDto>? CapacityUpgrades = null);
+    IReadOnlyList<CartCategoryUpgradeDto>? CapacityUpgrades = null,
+    IReadOnlyList<PackageCartSelectionDto>? Packages = null);
 
 public sealed record OrderItemDto(
     string Id, string ProductId, string PlanId, string ProductName, string PlanName,

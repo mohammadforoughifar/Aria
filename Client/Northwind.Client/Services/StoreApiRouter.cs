@@ -1732,7 +1732,10 @@ public sealed class StoreApiRouter : IStoreApi
             x.CategoryId.ToString(), x.CategoryName, x.IncludedUsers, x.PreviousCapacity,
             x.ResultingCapacity, x.AdditionalUsers, x.PricePerUserToman, x.AmountToman, x.RequiresReview)).ToList(),
         c.CapacityUpgrades?.Select(x => new CartCategoryUpgradeDto(x.Id.ToString(), x.CategoryId.ToString(),
-            x.CategoryName, x.RequestedUsers, x.RequiresReconfiguration)).ToList());
+            x.CategoryName, x.RequestedUsers, x.RequiresReconfiguration)).ToList(),
+        c.Packages?.Select(x => new PackageCartSelectionDto(x.Id.ToString(), x.CategoryId.ToString(), x.CategoryName,
+            x.Platforms, x.Users, x.Companies, x.Products.Select(p => new PackageCartProductDto(p.Id.ToString(), p.Name)).ToList(),
+            x.RequiresReconfiguration, x.HasCategoryConflict)).ToList());
 
     /// <summary>خطایِ آخرین عملیات (مثلاً رمزِ فعلیِ نادرست).</summary>
     public string? LastError { get; private set; }

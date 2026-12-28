@@ -35,6 +35,7 @@ public class NorthwindDbContext : DbContext
     /* ---- Cart ---- */
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<CartCategoryUpgrade> CartCategoryUpgrades => Set<CartCategoryUpgrade>();
+    public DbSet<PackageCartSelection> PackageCartSelections => Set<PackageCartSelection>();
 
     /* ---- Commerce ---- */
     public DbSet<Order> Orders => Set<Order>();

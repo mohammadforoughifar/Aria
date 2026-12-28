@@ -53,6 +53,7 @@ public sealed class CartService : ICartService
 
     public async Task<CartViewModel> GetAsync(string? sessionKey, Guid? userId, string? discountCode = null, CancellationToken ct = default)
     {
+        await PackageCart.AdoptGuestAsync(_db, sessionKey, userId, ct);
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         return await BuildAsync(sessionKey, userId, items, discountCode, ct);
     }
@@ -417,9 +418,11 @@ public sealed class CartService : ICartService
     {
         var items = await LoadItemsAsync(sessionKey, userId, ct);
         var upgrades = await CategoryUpgradeCart.LoadAsync(_db, userId, ct);
-        if (items.Count == 0 && upgrades.Count == 0) return;
+        var packages = await PackageCart.Owned(_db, sessionKey, userId).ToListAsync(ct);
+        if (items.Count == 0 && upgrades.Count == 0 && packages.Count == 0) return;
         _db.CartItems.RemoveRange(items);
         _db.CartCategoryUpgrades.RemoveRange(upgrades);
+        _db.PackageCartSelections.RemoveRange(packages);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -495,6 +498,7 @@ public sealed class CartService : ICartService
 
         var upgrades = await CategoryUpgradeCart.LoadAsync(_db, userId, ct);
         var upgradeViews = await CategoryUpgradeCart.DescribeAsync(_db, upgrades, userId, ct);
+        var packages = await PackageCart.DescribeAsync(_db, sessionKey, userId, ct);
         var validIds = upgradeViews.Where(x => !x.RequiresReconfiguration).Select(x => x.Id).ToHashSet();
         var capacityCharges = await CategoryCartQuote.BuildAsync(_db, priced, userId, ct, upgrades.Where(x => validIds.Contains(x.Id)).ToList());
         var rows = new List<CartItemViewModel>(priced.Count);
@@ -576,7 +580,7 @@ public sealed class CartService : ICartService
         return new CartViewModel(
             CartIdFor(sessionKey, userId),
             rows,
-            rows.Sum(r => r.Quantity) + upgradeViews.Count,
+            rows.Sum(r => r.Quantity) + upgradeViews.Count + packages.Count,
             subtotal,
             discountToman,
             tax,
@@ -588,7 +592,8 @@ public sealed class CartService : ICartService
             true,
             installationFee,
             capacityCharges,
-            upgradeViews);
+            upgradeViews,
+            packages);
     }
 
     private async Task<DiscountCode?> ValidateDiscountAsync(string code, decimal subtotal, CancellationToken ct)

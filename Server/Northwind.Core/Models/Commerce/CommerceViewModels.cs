@@ -44,6 +44,20 @@ public sealed record CategoryCapacityChargeView(Guid CategoryId, string Category
     decimal PricePerUserToman, decimal AmountToman, bool RequiresReview);
 
 public sealed record CartCategoryUpgradeView(Guid Id, Guid CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
+
+public sealed record PackageCartProductView(Guid Id, string Name);
+public sealed record PackageCartSelectionView(Guid Id, Guid CategoryId, string CategoryName, int Platforms,
+    int Users, int Companies, IReadOnlyList<PackageCartProductView> Products, bool RequiresReconfiguration, bool HasCategoryConflict);
+
+public sealed class PackageCartSelectionInput
+{
+    [MaxLength(64)] public string? SessionKey { get; set; }
+    [Range(1, 7)] public int Platforms { get; set; }
+    [Range(1, int.MaxValue)] public int Users { get; set; }
+    [Range(1, int.MaxValue)] public int Companies { get; set; }
+    [Required, MinLength(1), MaxLength(1000)] public List<Guid> ProductIds { get; set; } = new();
+}
+
 public sealed class CartCategoryUpgradeInput
 {
     [Range(1, int.MaxValue, ErrorMessage = "تعداد کاربران باید حداقل ۱ باشد.")]
@@ -59,7 +73,8 @@ public sealed record CartViewModel(
     /// <summary>هزینهٔ نصب و راه‌اندازیِ لوکال — یک‌بار بر فاکتور، و جزوِ مبلغِ مشمولِ مالیات.</summary>
     decimal InstallationFeeToman = 0,
     IReadOnlyList<CategoryCapacityChargeView>? CategoryCapacities = null,
-    IReadOnlyList<CartCategoryUpgradeView>? CapacityUpgrades = null);
+    IReadOnlyList<CartCategoryUpgradeView>? CapacityUpgrades = null,
+    IReadOnlyList<PackageCartSelectionView>? Packages = null);
 
 /// <summary>
 /// افزودن به سبد، دو مسیر دارد:

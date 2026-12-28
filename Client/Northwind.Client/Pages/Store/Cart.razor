@@ -47,7 +47,7 @@
     {
         <div class="card"><Skeleton Kind="row" /><Skeleton Kind="row" /><Skeleton Kind="row" /></div>
     }
-    else if (CartState.Cart.Items.Count == 0 && (CartState.Cart.CapacityUpgrades?.Count ?? 0) == 0)
+    else if (CartState.Cart.Items.Count == 0 && (CartState.Cart.CapacityUpgrades?.Count ?? 0) == 0 && (CartState.Cart.Packages?.Count ?? 0) == 0)
     {
         <div class="card">
             <EmptyState Icon="cart" Title="سبد شما خالی است"
@@ -65,6 +65,19 @@
                    شرکتِ اضافه و نسخه‌ها تنظیم می‌شوند و ریزِ قیمت دیده می‌شود.
                    هر تغییر بی‌درنگ از سرور قیمت می‌گیرد، پس عددِ ردیف و عددِ
                    جمعِ سبد همیشه یکی است.                                        *@
+                @foreach (var package in CartState.Cart.Packages ?? Array.Empty<PackageCartSelectionDto>())
+                {
+                    <article class="card card--pad" @key="package.Id">
+                        <div class="between"><div><b>بسته · @package.CategoryName</b>
+                            <p class="tiny muted">@PackagePlatforms(package.Platforms) · @Helpers.Fa.Num(package.Users) کاربر · @Helpers.Fa.Num(package.Companies) شرکت</p>
+                            <p class="tiny muted">@string.Join("، ", package.Products.Select(p => p.Name))</p></div>
+                            <button class="icon-btn" title="حذف بسته" aria-label="حذف بسته" disabled="@upgradeBusy" @onclick="() => RemovePackage(package.Id)"><Icon Name="trash" Size="16" /></button></div>
+                        @if (package.RequiresReconfiguration) { <div class="alert alert--warn" role="alert">شرایط این بسته تغییر کرده؛ انتخاب‌ها را بازبینی کنید.</div> }
+                        @if (package.HasCategoryConflict) { <div class="alert alert--warn" role="alert">این دسته هم در سبد مهمان و هم حساب وجود دارد؛ یکی را حذف کنید.</div> }
+                        <p class="tiny muted">قیمت قطعی و پرداخت بسته هنوز فعال نیست.</p>
+                        <a class="tiny" href="/package-purchase">ویرایش انتخاب بسته</a>
+                    </article>
+                }
                 @foreach (var upgrade in CartState.Cart.CapacityUpgrades ?? Array.Empty<CartCategoryUpgradeDto>())
                 {
                     <article class="card card--pad" @key="upgrade.Id">
@@ -373,13 +386,14 @@
                     </div>
 
                     <div class="summary__row summary__row--total">
-                        <span>قابل پرداخت</span>
+                        <span>@(CartState.Cart.Packages?.Count > 0 ? "جمع اقلام دیگر (بدون بسته‌ها)" : "قابل پرداخت")</span>
                         <span class="num">@Helpers.Fa.Money(CartState.Cart.TotalToman)</span>
                     </div>
 
-                    <a class="btn btn--buy btn--block btn--lg @(CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? "is-disabled" : "")"
+                    @if (CartState.Cart.Packages?.Count > 0) { <div class="alert alert--warn" role="alert">تسویهٔ بسته‌ها هنوز فعال نیست؛ برای تسویهٔ اقلام دیگر ابتدا بسته‌ها را حذف کنید. جمع زیر شامل بسته‌ها نیست.</div> }
+                    <a class="btn btn--buy btn--block btn--lg @(CartState.Cart.Packages?.Count > 0 || CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? "is-disabled" : "")"
                        style="margin-top:var(--sp-4)"
-                       href="@(CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? null : "/checkout")">
+                       href="@(CartState.Cart.Packages?.Count > 0 || CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? null : "/checkout")">
                         <Icon Name="lock" Size="16" /> ادامه و تسویه
                     </a>
                     <p class="tiny muted" style="margin-top:var(--sp-2);text-align:center">
@@ -464,6 +478,19 @@
     private readonly Dictionary<string, int> versions = new();
     private readonly HashSet<string> saving = new();
 
+    private static string PackagePlatforms(int flags) => string.Join("، ", new[] { (flags & 1) != 0 ? "وب / دسکتاپ" : null, (flags & 2) != 0 ? "اندروید" : null, (flags & 4) != 0 ? "iOS" : null }.Where(x => x is not null));
+    private async Task RemovePackage(string id)
+    {
+        upgradeBusy = true;
+        try
+        {
+            await V1Api.SendAsync<Services.V1.V1Cart>("DELETE", $"api/v1/cart/packages/{id}?sessionKey={Uri.EscapeDataString(CartState.SessionKey)}");
+            await CartState.RefreshAsync();
+        }
+        catch (Services.V1.V1ApiException ex) { Toast.Push("حذف بسته انجام نشد", ex.Message, Services.ToastTone.Bad); }
+        catch { Toast.Push("حذف بسته انجام نشد", null, Services.ToastTone.Bad); }
+        finally { upgradeBusy = false; }
+    }
     protected override void OnInitialized() => CartState.OnChange += OnCartChanged;
 
     protected override async Task OnInitializedAsync()

@@ -95,6 +95,9 @@ public sealed record V1CategoryCapacityCharge(Guid CategoryId, string CategoryNa
 
 public sealed record V1CartCategoryUpgrade(Guid Id, Guid CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
 
+public sealed record V1PackageCartProduct(Guid Id, string Name);
+public sealed record V1PackageCartSelection(Guid Id, Guid CategoryId, string CategoryName, int Platforms, int Users, int Companies, IReadOnlyList<V1PackageCartProduct> Products, bool RequiresReconfiguration, bool HasCategoryConflict);
+
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,
     decimal SubtotalToman, decimal DiscountToman, decimal TaxToman, decimal TotalToman,
@@ -102,7 +105,8 @@ public sealed record V1Cart(
     decimal CampaignDiscountToman = 0, string? CampaignTitle = null,
     decimal InstallationFeeToman = 0,
     IReadOnlyList<V1CategoryCapacityCharge>? CategoryCapacities = null,
-    IReadOnlyList<V1CartCategoryUpgrade>? CapacityUpgrades = null);
+    IReadOnlyList<V1CartCategoryUpgrade>? CapacityUpgrades = null,
+    IReadOnlyList<V1PackageCartSelection>? Packages = null);
 
 public sealed record V1Payment(
     Guid Id, Guid OrderId, string Provider, string Method, decimal AmountToman,
