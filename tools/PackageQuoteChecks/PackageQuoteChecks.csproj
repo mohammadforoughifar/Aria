@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <ItemGroup><Compile Include="../../Server/Northwind.Core/Services/Commerce/PackageQuoteCalculator.cs" Link="PackageQuoteCalculator.cs" /><Compile Include="../../Server/Northwind.Core/Services/Commerce/PackageOrderQuoteCalculator.cs" Link="PackageOrderQuoteCalculator.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Server/Northwind.Core/Services/Commerce/PackageQuoteCalculator.cs" Link="PackageQuoteCalculator.cs" /><Compile Include="../../Server/Northwind.Core/Services/Commerce/PackageOrderQuoteCalculator.cs" Link="PackageOrderQuoteCalculator.cs" /><Compile Include="../../Server/Northwind.Core/Services/Commerce/PackageSelectionValidator.cs" Link="PackageSelectionValidator.cs" /></ItemGroup>
 </Project>

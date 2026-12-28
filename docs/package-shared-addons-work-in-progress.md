@@ -14,7 +14,7 @@ Not connected to the storefront, admin, checkout, orders, persistence or deploym
 - Historical orders remain unchanged. External license activation remains manual. Monthly/yearly cloud pricing remains available; interaction with package charges for cloud is not yet specified.
 
 ## Implemented so far
-`PackageQuoteCalculator` is a pure, offline unit of calculation only. It supports unlimited (integer-range) user selections, per-platform category base ownership, distinct products and generic shared addons. Prices/entitlements must come from authoritative server sources. Tests are under `tools/PackageQuoteChecks` and do not connect to SQL Server.
+`PackageQuoteCalculator` and `PackageSelectionValidator` are pure, offline units of calculation and validation only. Platform availability must be verified against trusted product data for every selected product. It supports unlimited (integer-range) user selections, per-platform category base ownership, distinct products and generic shared addons. Prices/entitlements must come from authoritative server sources. Tests are under `tools/PackageQuoteChecks` and do not connect to SQL Server.
 
 ## Required before release
 Define entitlement lifecycle and snapshots for category base and addons, SQL migration/backfill policy, transaction concurrency, retries/idempotency, refunds and review, shared cart/admin/manual-order/UI/API, taxes and discounts, isolation from the cloud flow, and coverage of existing data. No migration or deployed-site change has been made. Current `CategoryCapacityPricing` still enforces the existing max; it must not be claimed that the live cart has no cap. Existing site may still have HTTP 500.30 and payment is mock.

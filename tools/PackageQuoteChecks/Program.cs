@@ -57,4 +57,14 @@ try {
     });
     throw new Exception("unreviewed history must block billing");
 } catch (InvalidOperationException ex) when (ex.Message.StartsWith("Prior package ownership")) { }
-Console.WriteLine("Package quote calculations: PASS");
+var activeProduct = new PackageSelectionValidator.ProductPolicy(a.Id, firstCategory, true,
+    PackageSelectionValidator.Platforms.Web | PackageSelectionValidator.Platforms.Android);
+PackageSelectionValidator.Validate(new PackageSelectionValidator.Selection(firstCategory,
+    PackageSelectionValidator.Platforms.Android, new[] { a.Id }), new[] { activeProduct });
+Invalid(() => PackageSelectionValidator.Validate(new PackageSelectionValidator.Selection(firstCategory,
+    PackageSelectionValidator.Platforms.Ios, new[] { a.Id }), new[] { activeProduct }), "unsupported platform");
+Invalid(() => PackageSelectionValidator.Validate(new PackageSelectionValidator.Selection(secondCategory,
+    PackageSelectionValidator.Platforms.Android, new[] { a.Id }), new[] { activeProduct }), "wrong category");
+Invalid(() => PackageSelectionValidator.Validate(new PackageSelectionValidator.Selection(firstCategory,
+    PackageSelectionValidator.Platforms.Android, new[] { a.Id }), new[] { activeProduct with { IsActive = false } }), "inactive product");
+Console.WriteLine("Package quote and selection validation: PASS");
