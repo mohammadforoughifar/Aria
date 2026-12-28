@@ -93,10 +93,6 @@ public sealed class ModulePricingService : IModulePricingService
         var users = selection.Users <= 0 ? includedUsers : selection.Users;
         if (enforcePlanMinimum && users < includedUsers)
             throw new BadRequestException($"این طرح حداقل {includedUsers} کاربر دارد؛ برای تعداد کمتر طرح دیگری انتخاب کنید.", "users_below_plan");
-        var maxUsers = Math.Max(includedUsers, category.MaxUsers);
-        if (users > maxUsers)
-            throw new BadRequestException(
-                $"تعدادِ کاربر برایِ «{category.Name}» حداکثر {maxUsers} نفر است.", "users_out_of_range");
 
         var extraCompanies = Math.Max(0, selection.ExtraCompanies);
         if (extraCompanies > 0 && !category.AllowMultiCompany)

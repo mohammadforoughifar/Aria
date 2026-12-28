@@ -266,7 +266,7 @@
                                                     @onclick="() => StepUsers(m, sel, -1)">−</button>
                                             <span class="stepper__value num">@Helpers.Fa.Num(sel.Users)</span>
                                             <button class="stepper__btn" type="button"
-                                                    disabled="@(sel.Users >= Math.Max(MinUsersFor(m), pricing.MaxUsers))"
+                                                    disabled="@(sel.Users == int.MaxValue)"
                                                     @onclick="() => StepUsers(m, sel, +1)">+</button>
                                         </div>
                                     </div>
@@ -707,8 +707,7 @@
     {
         var pricing = PricingOf(product);
         var min = MinUsersFor(product);
-        var max = Math.Max(min, pricing.MaxUsers);
-        var desired = Math.Clamp(sel.Users + delta, min, max);
+        var desired = (int)Math.Clamp((long)sel.Users + delta, min, int.MaxValue);
         foreach (var sibling in selected.Where(s => s.Product.CategorySlug == product.CategorySlug)) sibling.Users = desired;
         quote = null;
         _ = RefreshQuoteAsync();

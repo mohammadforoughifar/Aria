@@ -206,15 +206,10 @@ public sealed class CartService : ICartService
         if (cloudMonths != 0 && (input.ExtraCompanies != 0 || input.IncludeAndroid || input.IncludeIos))
             throw new BadRequestException("گزینه‌های شرکت و موبایل برای اشتراک ابری قابل انتخاب نیستند.", "cloud_options_invalid");
         var requestedUsers = Math.Max(category.UsersIncluded, input.Users);
-        var verifiedSeats = userId is { } buyer ? await _db.CategoryCapacities.AsNoTracking()
-            .Where(x => x.UserId == buyer && x.CategoryId == category.Id && !x.ReviewRequired)
-            .Select(x => (int?)x.Seats).FirstOrDefaultAsync(ct) ?? 0 : 0;
-        if (requestedUsers > Math.Max(category.MaxUsers, verifiedSeats))
-            throw new BadRequestException("تعداد کاربران از سقف این دسته بیشتر است.", "users_out_of_range");
         var selection = new ModuleSelection
         {
             ProductId = product.Id,
-            Users = Math.Min(requestedUsers, Math.Max(category.UsersIncluded, category.MaxUsers)),
+            Users = requestedUsers,
             ExtraCompanies = input.ExtraCompanies,
             IncludeAndroid = input.IncludeAndroid,
             IncludeIos = input.IncludeIos
@@ -381,12 +376,7 @@ public sealed class CartService : ICartService
         if (origin != CartPricingOrigin.CategoryShared)
             throw new BusinessRuleException("این قلم قدیمی را حذف و دوباره اضافه کنید.", "cart_reconfigure_required");
         var requestedUsers = Math.Max(category.UsersIncluded, input.Users);
-        var verifiedSeats = userId is { } buyer ? await _db.CategoryCapacities.AsNoTracking()
-            .Where(x => x.UserId == buyer && x.CategoryId == category.Id && !x.ReviewRequired)
-            .Select(x => (int?)x.Seats).FirstOrDefaultAsync(ct) ?? 0 : 0;
-        if (requestedUsers > Math.Max(category.MaxUsers, verifiedSeats))
-            throw new BadRequestException("تعداد کاربران از سقف این دسته بیشتر است.", "users_out_of_range");
-        var selection = new ModuleSelection { ProductId = product.Id, Users = Math.Min(requestedUsers, Math.Max(category.UsersIncluded, category.MaxUsers)),
+        var selection = new ModuleSelection { ProductId = product.Id, Users = requestedUsers,
             ExtraCompanies = item.CloudMonths == 0 ? input.ExtraCompanies : 0,
             IncludeAndroid = item.CloudMonths == 0 && input.IncludeAndroid,
             IncludeIos = item.CloudMonths == 0 && input.IncludeIos };

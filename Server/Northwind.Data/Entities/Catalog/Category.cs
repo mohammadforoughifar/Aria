@@ -11,6 +11,12 @@ public class Category : EntityBase
     public string Icon { get; set; } = "automation";
     public int SortOrder { get; set; }
 
+    // Independent package platform base prices. Null means unconfigured; 0 is
+    // an explicitly free platform. These values are not wired to checkout yet.
+    public decimal? PackageWebPriceToman { get; set; }
+    public decimal? PackageAndroidPriceToman { get; set; }
+    public decimal? PackageIosPriceToman { get; set; }
+
     /* ------------------- قیمت‌گذاریِ امکاناتِ جانبیِ همین دسته -------------------
        مدیر برایِ هر دسته تعیین می‌کند که «هر کاربرِ اضافه»، «هر شرکتِ اضافه» و
        «نسخهٔ موبایل» چقدر باشد. این مقدارها هنگامِ خرید به قیمتِ پایهٔ هر ماژول

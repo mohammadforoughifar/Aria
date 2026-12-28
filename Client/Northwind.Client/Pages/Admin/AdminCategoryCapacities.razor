@@ -19,7 +19,7 @@ else
             <div class="between"><b>@row.UserName · @row.CategoryName</b><span>@row.Email</span></div>
             <p class="small muted">@(row.RequiresReview ? "نیازمند بررسی سوابق" : row.ActivationPending ? "در انتظار فعال‌سازی دستی" : "بررسی و فعال‌سازی ثبت شده")</p>
             <div class="row-2" style="margin-top:10px;flex-wrap:wrap">
-                <label>ظرفیت تأییدشده <input type="number" min="0" max="1000" class="input" @bind="row.EditSeats" /></label>
+                <label>ظرفیت تأییدشده <input type="number" min="0" class="input" @bind="row.EditSeats" /></label>
                 <label><input type="checkbox" @bind="row.EditActivationPending" /> فعال‌سازی هنوز انجام نشده</label>
                 <button class="btn btn--primary btn--sm" disabled="@busy" @onclick="() => Save(row)">ثبت بررسی</button>
             </div>
@@ -52,7 +52,7 @@ else
     }
     private async Task Save(CapacityRow row)
     {
-        if (row.EditSeats < 0 || row.EditSeats > 1000) { Toast.Push("ظرفیت نامعتبر است", "عددی بین صفر تا هزار وارد کنید.", ToastTone.Warn); return; }
+        if (row.EditSeats < 0) { Toast.Push("ظرفیت نامعتبر است", "عددی غیرمنفی وارد کنید.", ToastTone.Warn); return; }
         busy = true;
         try {
             await Api.SendAsync("PUT", $"api/v1/admin/category-capacities/{row.UserId}/{row.CategoryId}", new { seats = row.EditSeats, activationPending = row.EditActivationPending });

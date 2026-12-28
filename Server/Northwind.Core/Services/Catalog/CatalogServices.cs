@@ -135,13 +135,29 @@ public sealed class CategoryService : ICategoryService
     /// <summary>قیمت‌هایِ امکاناتِ جانبی را از ورودیِ مدیر رویِ دسته می‌نشاند.</summary>
     private static void ApplyPricing(Category category, CategoryInput input)
     {
+        if (input.PackagePricingConfigured == true)
+        {
+            if (input.PackageWebPriceToman is null || input.PackageAndroidPriceToman is null || input.PackageIosPriceToman is null ||
+                input.PackageWebPriceToman < 0 || input.PackageAndroidPriceToman < 0 || input.PackageIosPriceToman < 0 ||
+                input.PackageWebPriceToman > 10_000_000_000m || input.PackageAndroidPriceToman > 10_000_000_000m || input.PackageIosPriceToman > 10_000_000_000m)
+                throw new BadRequestException("هر سه قیمت پایه نسخه‌های بسته باید معتبر باشند.", "package_prices_invalid");
+            category.PackageWebPriceToman = input.PackageWebPriceToman;
+            category.PackageAndroidPriceToman = input.PackageAndroidPriceToman;
+            category.PackageIosPriceToman = input.PackageIosPriceToman;
+        }
+        else if (input.PackagePricingConfigured == false)
+        {
+            category.PackageWebPriceToman = null;
+            category.PackageAndroidPriceToman = null;
+            category.PackageIosPriceToman = null;
+        }
         category.PricePerUserToman = Math.Max(0, input.PricePerUserToman);
         category.PricePerExtraCompanyToman = Math.Max(0, input.PricePerExtraCompanyToman);
         category.PriceAndroidToman = Math.Max(0, input.PriceAndroidToman);
         category.PriceIosToman = Math.Max(0, input.PriceIosToman);
-        category.UsersIncluded = Math.Clamp(input.UsersIncluded, 1, 1000);
+        category.UsersIncluded = Math.Max(input.UsersIncluded, 1);
         category.CompaniesIncluded = Math.Clamp(input.CompaniesIncluded, 1, 100);
-        category.MaxUsers = Math.Max(category.UsersIncluded, Math.Clamp(input.MaxUsers, 1, 1000));
+        category.MaxUsers = Math.Max(category.UsersIncluded, Math.Max(input.MaxUsers, 1));
         category.MaxExtraCompanies = Math.Clamp(input.MaxExtraCompanies, 0, 100);
         category.AllowMultiCompany = input.AllowMultiCompany;
         category.AllowMobileAddons = input.AllowMobileAddons;

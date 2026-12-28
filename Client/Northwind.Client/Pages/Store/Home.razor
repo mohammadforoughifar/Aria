@@ -594,13 +594,8 @@ else
                                     @{
                                         var estPricing = EstimatorCategory.Pricing ?? CategoryPricingDto.Free;
                                         var estMinUsers = Math.Max(1, estPricing.UsersIncluded);
-                                        var estMaxUsers = Math.Max(estMinUsers, estPricing.MaxUsers);
-                                        var estTierMaxUsers = selectedPricingTier switch
-                                        {
-                                            PricingTier.Professional => Math.Max(estMinUsers, Math.Min(20, estMaxUsers)),
-                                            PricingTier.Enterprise => Math.Max(estMinUsers, Math.Min(50, estMaxUsers)),
-                                            _ => estMaxUsers
-                                        };
+                                        var estMaxUsers = int.MaxValue;
+                                        var estTierMaxUsers = estMaxUsers;
                                         var estMaxComp = estPricing.AllowMultiCompany ? Math.Max(0, estPricing.MaxExtraCompanies) : 0;
                                         var estTierMaxComp = selectedPricingTier == PricingTier.Enterprise ? Math.Min(9, estMaxComp) : estMaxComp;
                                     }
@@ -991,7 +986,7 @@ else
 
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
         var minUsers = Math.Max(1, pricing.UsersIncluded);
-        var maxUsers = Math.Max(minUsers, pricing.MaxUsers);
+        var maxUsers = int.MaxValue;
         estUsers = Math.Clamp(estUsers, minUsers, maxUsers);
 
         var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
@@ -1008,7 +1003,7 @@ else
 
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
         var minUsers = Math.Max(1, pricing.UsersIncluded);
-        var maxUsers = Math.Max(minUsers, pricing.MaxUsers);
+        var maxUsers = int.MaxValue;
         var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
         var supportsAndroid = pricing.AllowMobileAddons && pricing.PriceAndroidToman > 0;
         var supportsIos = pricing.AllowMobileAddons && pricing.PriceIosToman > 0;
@@ -1046,14 +1041,7 @@ else
     {
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
         var min = Math.Max(1, pricing.UsersIncluded);
-        var max = Math.Max(min, pricing.MaxUsers);
-        max = selectedPricingTier switch
-        {
-            PricingTier.Professional => Math.Max(min, Math.Min(20, max)),
-            PricingTier.Enterprise => Math.Max(min, Math.Min(50, max)),
-            _ => max
-        };
-        estUsers = Math.Clamp(estUsers + delta, min, max);
+        estUsers = (int)Math.Clamp((long)estUsers + delta, min, int.MaxValue);
     }
 
     private void StepEstCompanies(int delta)

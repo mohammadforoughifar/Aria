@@ -155,7 +155,11 @@ public sealed class StoreApiRouter : IStoreApi
             maxUsers = p.MaxUsers,
             maxExtraCompanies = p.MaxExtraCompanies,
             allowMultiCompany = p.AllowMultiCompany,
-            allowMobileAddons = p.AllowMobileAddons
+            allowMobileAddons = p.AllowMobileAddons,
+            packagePricingConfigured = p.PackageWebPriceToman.HasValue && p.PackageAndroidPriceToman.HasValue && p.PackageIosPriceToman.HasValue,
+            packageWebPriceToman = p.PackageWebPriceToman,
+            packageAndroidPriceToman = p.PackageAndroidPriceToman,
+            packageIosPriceToman = p.PackageIosPriceToman
         };
 
         var saved = Guid.TryParse(category.Id, out var gid) && gid != Guid.Empty
@@ -1649,7 +1653,8 @@ public sealed class StoreApiRouter : IStoreApi
             c.Pricing.PriceAndroidToman, c.Pricing.PriceIosToman,
             c.Pricing.UsersIncluded, c.Pricing.CompaniesIncluded,
             c.Pricing.MaxUsers, c.Pricing.MaxExtraCompanies,
-            c.Pricing.AllowMultiCompany, c.Pricing.AllowMobileAddons));
+            c.Pricing.AllowMultiCompany, c.Pricing.AllowMobileAddons,
+            c.Pricing.PackageWebPriceToman, c.Pricing.PackageAndroidPriceToman, c.Pricing.PackageIosPriceToman));
 
     private static CustomerDto ToCustomer(V1Customer c) => new(
         c.Id.ToString(), c.Email, c.FullName, c.Role, c.Company,

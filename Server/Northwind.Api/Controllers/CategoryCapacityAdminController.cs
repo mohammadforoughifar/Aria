@@ -19,7 +19,7 @@ public sealed class CategoryCapacityAdminController(NorthwindDbContext db, ICurr
         string CategoryName, int? Seats, bool RequiresReview, bool ActivationPending);
     public sealed class ReviewInput
     {
-        [Range(0, 1000)] public int Seats { get; set; }
+        [Range(0, int.MaxValue)] public int Seats { get; set; }
         public bool ActivationPending { get; set; } = true;
     }
 

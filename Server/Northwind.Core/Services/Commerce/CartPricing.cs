@@ -30,7 +30,7 @@ public static class CartPricing
         EffectiveOrigin(item);
         // Validate the user's request, then price the product separately from shared seats.
         var requestedUsers = selection.Users;
-        selection.Users = Math.Min(requestedUsers, Math.Max(category.UsersIncluded, category.MaxUsers));
+        selection.Users = requestedUsers;
         _ = pricing.Calculate(product, category, selection);
         selection.Users = Math.Max(1, category.UsersIncluded);
         return pricing.Calculate(product, category, selection);

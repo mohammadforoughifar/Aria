@@ -28,7 +28,8 @@ public sealed record V1CategoryPricing(
     decimal PricePerUserToman, decimal PricePerExtraCompanyToman,
     decimal PriceAndroidToman, decimal PriceIosToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
-    bool AllowMultiCompany, bool AllowMobileAddons);
+    bool AllowMultiCompany, bool AllowMobileAddons,
+    decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null);
 
 public sealed record V1Plan(
     Guid Id, string Name, PlanTier Tier, BillingType BillingType,

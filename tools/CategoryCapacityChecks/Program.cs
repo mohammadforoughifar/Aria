@@ -19,7 +19,8 @@ var upgrade = CategoryCapacityPricing.Calculate(30, 100, 200_000m, 35, new[] { 3
 Check(upgrade.AdditionalUsers == 3 && upgrade.AdditionalUsersToman == 600_000m, "only incremental upgrade");
 var lowered = CategoryCapacityPricing.Calculate(30, 32, 200_000m, 35, new[] { 32 });
 Check(lowered.RequestedCapacity == 35 && lowered.AdditionalUsers == 0, "retain capacity above new maximum");
-Invalid(() => CategoryCapacityPricing.Calculate(30, 100, 1m, 0, new[] { 101 }), "max validation");
+var aboveOldLimit = CategoryCapacityPricing.Calculate(30, 100, 1m, 0, new[] { 1001 });
+Check(aboveOldLimit.RequestedCapacity == 1001 && aboveOldLimit.AdditionalUsers == 971, "no configured user maximum");
 Invalid(() => CategoryCapacityPricing.Calculate(30, 100, -1m, 0, new[] { 30 }), "negative price");
 Console.WriteLine("Category capacity calculations: PASS");
 

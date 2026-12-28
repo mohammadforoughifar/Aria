@@ -15,12 +15,14 @@ public static class CategoryCapacityPricing
     {
         ArgumentNullException.ThrowIfNull(requestedCapacities);
         if (includedUsers < 1) throw new ArgumentOutOfRangeException(nameof(includedUsers));
-        if (maxUsers < includedUsers) throw new ArgumentOutOfRangeException(nameof(maxUsers));
+        // Legacy MaxUsers is retained in the signature for compatibility only.
+        // Category capacity no longer has a configured upper limit.
+        _ = maxUsers;
         if (pricePerAdditionalUser < 0) throw new ArgumentOutOfRangeException(nameof(pricePerAdditionalUser));
         if (verifiedCapacity < 0) throw new ArgumentOutOfRangeException(nameof(verifiedCapacity));
 
         var requested = requestedCapacities.ToArray();
-        if (requested.Any(value => value < 1 || (value > maxUsers && value > verifiedCapacity)))
+        if (requested.Any(value => value < 1))
             throw new ArgumentOutOfRangeException(nameof(requestedCapacities));
 
         // Existing entitlements can exceed the current category maximum after an

@@ -33,7 +33,7 @@ public static class CategoryUpgradeCart
             var cap = capacities.GetValueOrDefault(x.CategoryId);
             var baseline = Math.Max(x.Category?.UsersIncluded ?? 1, cap?.Seats ?? 0);
             var invalid = !owned.Contains(x.CategoryId) || cap is null || cap.ReviewRequired || x.Category is null ||
-                x.RequestedUsers <= baseline || x.RequestedUsers > Math.Max(x.Category.MaxUsers, baseline);
+                x.RequestedUsers <= baseline;
             return new CartCategoryUpgradeView(x.Id, x.CategoryId, x.Category?.Name ?? "", x.RequestedUsers, invalid);
         }).ToList();
     }
@@ -54,8 +54,8 @@ public static class CategoryUpgradeCart
         if (capacity.ReviewRequired)
             throw new BusinessRuleException("ظرفیت این دسته نیاز به بررسی پشتیبانی دارد.", "category_capacity_review_required");
         var baseline = Math.Max(category.UsersIncluded, capacity.Seats);
-        if (requestedUsers <= baseline || requestedUsers > category.MaxUsers || requestedUsers > 1000)
-            throw new BadRequestException("ظرفیت جدید باید بیشتر از ظرفیت فعلی و در محدودهٔ مجاز دسته باشد.", "capacity_upgrade_out_of_range");
+        if (requestedUsers <= baseline)
+            throw new BadRequestException("ظرفیت جدید باید بیشتر از ظرفیت فعلی باشد.", "capacity_upgrade_out_of_range");
         var row = await db.CartCategoryUpgrades.FirstOrDefaultAsync(x => x.UserId == userId && x.CategoryId == categoryId, ct);
         if (row is null) db.CartCategoryUpgrades.Add(new CartCategoryUpgrade { UserId = userId, CategoryId = categoryId, RequestedUsers = requestedUsers });
         else row.RequestedUsers = requestedUsers;

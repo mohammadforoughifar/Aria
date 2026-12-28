@@ -28,7 +28,10 @@ public sealed record CategoryPricingViewModel(
     int MaxUsers,
     int MaxExtraCompanies,
     bool AllowMultiCompany,
-    bool AllowMobileAddons);
+    bool AllowMobileAddons,
+    decimal? PackageWebPriceToman = null,
+    decimal? PackageAndroidPriceToman = null,
+    decimal? PackageIosPriceToman = null);
 
 /// <summary>بدنهٔ ساخت/ویرایشِ دسته — <c>POST /api/categories</c>، <c>PUT /api/categories/{id}</c>.</summary>
 public sealed class CategoryInput
@@ -52,6 +55,15 @@ public sealed class CategoryInput
     /// </summary>
     public int? SortOrder { get; set; }
 
+    // Null means an older client did not send package configuration.
+    public bool? PackagePricingConfigured { get; set; }
+    [Range(typeof(decimal), "0", "10000000000")]
+    public decimal? PackageWebPriceToman { get; set; }
+    [Range(typeof(decimal), "0", "10000000000")]
+    public decimal? PackageAndroidPriceToman { get; set; }
+    [Range(typeof(decimal), "0", "10000000000")]
+    public decimal? PackageIosPriceToman { get; set; }
+
     /* ---------------- قیمت‌گذاریِ امکاناتِ جانبی (پنلِ مدیر) ---------------- */
 
     /// <summary>قیمتِ هر کاربرِ اضافه بر کاربرانِ شاملِ قیمتِ پایه.</summary>
@@ -70,13 +82,13 @@ public sealed class CategoryInput
     [Range(0, 10_000_000_000, ErrorMessage = "قیمتِ نسخهٔ iOS باید بین ۰ و ۱۰ میلیارد تومان باشد.")]
     public decimal PriceIosToman { get; set; }
 
-    [Range(1, 1000, ErrorMessage = "تعدادِ کاربرِ شاملِ قیمتِ پایه بین ۱ و ۱۰۰۰ است.")]
+    [Range(1, int.MaxValue, ErrorMessage = "تعداد کاربر شامل قیمت پایه باید حداقل ۱ باشد.")]
     public int UsersIncluded { get; set; } = 1;
 
     [Range(1, 100, ErrorMessage = "تعدادِ شرکتِ شاملِ قیمتِ پایه بین ۱ و ۱۰۰ است.")]
     public int CompaniesIncluded { get; set; } = 1;
 
-    [Range(1, 1000, ErrorMessage = "سقفِ کاربر بین ۱ و ۱۰۰۰ است.")]
+    [Range(1, int.MaxValue, ErrorMessage = "مقدار قدیمی سقف کاربر نامعتبر است.")]
     public int MaxUsers { get; set; } = 50;
 
     [Range(0, 100, ErrorMessage = "سقفِ شرکتِ اضافه بین ۰ و ۱۰۰ است.")]

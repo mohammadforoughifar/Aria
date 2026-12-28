@@ -49,7 +49,8 @@ public sealed record CategoryPricingDto(
     /// <summary>قیمتِ نسخهٔ iOS.</summary>
     decimal PriceIosToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
-    bool AllowMultiCompany, bool AllowMobileAddons)
+    bool AllowMultiCompany, bool AllowMobileAddons,
+    decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null)
 {
     public static readonly CategoryPricingDto Free = new(0, 0, 0, 0, 1, 1, 50, 10, true, true);
 }

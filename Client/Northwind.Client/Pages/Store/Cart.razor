@@ -187,7 +187,7 @@
                                                 @onclick="() => StepUsersAsync(item, -1)" aria-label="کاهشِ کاربر">−</button>
                                         <span class="stepper__value num">@Helpers.Fa.Num(draft.Users)</span>
                                         <button class="stepper__btn" type="button"
-                                                disabled="@(configDisabled || draft.Users >= Math.Max(includedUsers, pricing.MaxUsers))"
+                                                disabled="@(configDisabled || draft.Users == int.MaxValue)"
                                                 @onclick="() => StepUsersAsync(item, +1)" aria-label="افزایشِ کاربر">+</button>
                                     </div>
                                 </div>
@@ -536,10 +536,8 @@
     {
         var pricing = PricingOf(item);
         var min = MinimumUsersOf(item);
-        var max = Math.Max(min, pricing.MaxUsers);
-
         var draft = DraftOf(item);
-        var next = Math.Clamp(draft.Users + delta, min, max);
+        var next = (int)Math.Clamp((long)draft.Users + delta, min, int.MaxValue);
         if (next == draft.Users) return;
 
         draft.Users = next;

@@ -42,14 +42,14 @@ else if (rows is not null)
                 {
                     <p class="small muted">ظرفیت تأییدشده: @Helpers.Fa.Num(baseline) کاربر · هر کاربر اضافه: @Helpers.Fa.Money(row.PricePerUserToman)</p>
                     @if (row.ActivationPending) { <p class="tiny muted">فعال‌سازی در سامانهٔ لایسنس توسط پشتیبانی در انتظار انجام است.</p> }
-                    @if (baseline >= row.MaxUsers)
+                    @if (baseline == int.MaxValue)
                     {
-                        <p class="small muted">ظرفیت به سقف مجاز دسته رسیده است.</p>
+                        <p class="small muted">ظرفیت به حداکثر قابل ثبت رسیده است.</p>
                     }
                     else
                     {
                         <div class="row-2" style="margin-top:10px;flex-wrap:wrap">
-                            <label>ظرفیت کل موردنیاز <input class="input" type="number" min="@(baseline + 1)" max="@row.MaxUsers" @bind="row.RequestedUsers" /></label>
+                            <label>ظرفیت کل موردنیاز <input class="input" type="number" min="@(baseline + 1)" @bind="row.RequestedUsers" /></label>
                             <button class="btn btn--primary btn--sm" disabled="@busy" @onclick="() => Add(row)">افزودن افزایش ظرفیت به سبد</button>
                         </div>
                         <div class="tiny muted">هزینهٔ نهایی پس از بررسی سبد و تخفیف و مالیات نمایش داده می‌شود.</div>
@@ -81,7 +81,7 @@ else if (rows is not null)
         error = null;
         rows = await Api.GetAsync<List<CapacityRow>>("api/v1/account/category-capacities");
         if (rows is null) { error = "دریافت ظرفیت‌ها ناموفق بود؛ اتصال را بررسی کنید."; return; }
-        foreach (var row in rows) row.RequestedUsers = Math.Max(row.IncludedUsers, row.Seats ?? 0) + 1;
+        foreach (var row in rows) row.RequestedUsers = (int)Math.Min((long)Math.Max(row.IncludedUsers, row.Seats ?? 0) + 1, int.MaxValue);
     }
     private async Task Add(CapacityRow row)
     {

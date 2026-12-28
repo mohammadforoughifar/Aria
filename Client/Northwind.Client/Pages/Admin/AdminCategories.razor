@@ -49,6 +49,18 @@ else
 
                 <div class="stack-2" style="margin-top:var(--sp-3)">
                     <div class="between tiny">
+                        <span class="muted">پایه بسته وب / دسکتاپ</span>
+                        <b class="num">@(p.PackageWebPriceToman.HasValue ? Short(p.PackageWebPriceToman.Value) : "تنظیم نشده")</b>
+                    </div>
+                    <div class="between tiny">
+                        <span class="muted">پایه بسته اندروید</span>
+                        <b class="num">@(p.PackageAndroidPriceToman.HasValue ? Short(p.PackageAndroidPriceToman.Value) : "تنظیم نشده")</b>
+                    </div>
+                    <div class="between tiny">
+                        <span class="muted">پایه بسته iOS</span>
+                        <b class="num">@(p.PackageIosPriceToman.HasValue ? Short(p.PackageIosPriceToman.Value) : "تنظیم نشده")</b>
+                    </div>
+                    <div class="between tiny">
                         <span class="muted">هر کاربرِ اضافه</span>
                         <b class="num">@Short(p.PricePerUserToman)</b>
                     </div>
@@ -69,7 +81,6 @@ else
                 <div class="row-2 tiny muted" style="margin-top:var(--sp-3);flex-wrap:wrap">
                     <span class="flag flag--brand">@Helpers.Fa.Num(c.ProductCount) ماژول</span>
                     <span class="flag">شاملِ @Helpers.Fa.Num(p.UsersIncluded) کاربر</span>
-                    <span class="flag">سقفِ @Helpers.Fa.Num(p.MaxUsers) کاربر</span>
                     @if (!p.AllowMultiCompany) { <span class="flag flag--warn">بدونِ چندشرکتی</span> }
                     @if (!p.AllowMobileAddons) { <span class="flag flag--warn">بدونِ موبایل</span> }
                 </div>
@@ -197,6 +208,20 @@ else
                 </div>
             </div>
 
+            <section class="card card--pad" style="background:var(--surface-sunk)">
+                <div class="section-label">قیمت پایه نسخه‌های بسته (تومان)</div>
+                <p class="small muted">این قیمت‌ها برای فرایند جدید بسته ثبت می‌شوند و هنوز در خرید فعلی اعمال نمی‌شوند. صفر یعنی رایگان.</p>
+                <Switch @bind-Value="form.PackagePricingConfigured" Text="تنظیم قیمت نسخه‌های بسته" />
+                @if (form.PackagePricingConfigured)
+                {
+                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
+                        <label class="field"><span class="field__label">وب / دسکتاپ</span><MoneyInput @bind-Value="form.PackageWebPriceToman" /></label>
+                        <label class="field"><span class="field__label">اندروید</span><MoneyInput @bind-Value="form.PackageAndroidPriceToman" /></label>
+                        <label class="field"><span class="field__label">iOS</span><MoneyInput @bind-Value="form.PackageIosPriceToman" /></label>
+                    </div>
+                }
+            </section>
+
             @* ------------------- قیمت‌گذاریِ امکاناتِ جانبی ------------------- *@
             <section class="card card--pad" style="background:var(--surface-sunk)">
                 <div class="section-label">قیمت‌هایِ امکاناتِ جانبی (تومان)</div>
@@ -215,12 +240,12 @@ else
                         <MoneyInput @bind-Value="form.PricePerExtraCompanyToman" Placeholder="۶٬۵۰۰٬۰۰۰" />
                     </label>
                     <label class="field">
-                        <span class="field__label">نسخهٔ اندروید</span>
+                        <span class="field__label">افزونه اندروید در خرید فعلی</span>
                         <MoneyInput @bind-Value="form.PriceAndroidToman" Placeholder="۳٬۵۰۰٬۰۰۰" />
                         <span class="field__hint">افزونهٔ اندروید با قیمتِ خودش؛ صفر یعنی رایگان.</span>
                     </label>
                     <label class="field">
-                        <span class="field__label">نسخهٔ iOS</span>
+                        <span class="field__label">افزونه iOS در خرید فعلی</span>
                         <MoneyInput @bind-Value="form.PriceIosToman" Placeholder="۴٬۲۰۰٬۰۰۰" />
                         <span class="field__hint">مستقل از اندروید؛ خریدار می‌تواند هر کدام یا هر دو را بخرد.</span>
                     </label>
@@ -229,18 +254,13 @@ else
                 <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
                     <label class="field">
                         <span class="field__label">کاربرِ شاملِ قیمتِ پایه</span>
-                        <input class="input input--ltr" style="text-align:left" type="number" min="1" max="1000"
+                        <input class="input input--ltr" style="text-align:left" type="number" min="1"
                                @bind="form.UsersIncluded" />
                     </label>
                     <label class="field">
                         <span class="field__label">شرکتِ شاملِ قیمتِ پایه</span>
                         <input class="input input--ltr" style="text-align:left" type="number" min="1" max="100"
                                @bind="form.CompaniesIncluded" />
-                    </label>
-                    <label class="field">
-                        <span class="field__label">سقفِ کاربر</span>
-                        <input class="input input--ltr" style="text-align:left" type="number" min="1" max="1000"
-                               @bind="form.MaxUsers" />
                     </label>
                     <label class="field">
                         <span class="field__label">سقفِ شرکتِ اضافه</span>
@@ -300,6 +320,10 @@ else
         public string? Description { get; set; }
         public string Icon { get; set; } = "automation";
 
+        public bool PackagePricingConfigured { get; set; }
+        public decimal PackageWebPriceToman { get; set; }
+        public decimal PackageAndroidPriceToman { get; set; }
+        public decimal PackageIosPriceToman { get; set; }
         public decimal PricePerUserToman { get; set; }
         public decimal PricePerExtraCompanyToman { get; set; }
         public decimal PriceAndroidToman { get; set; }
@@ -337,6 +361,10 @@ else
             Slug = c.Slug,
             Description = c.Description,
             Icon = resolvedIcon,
+            PackagePricingConfigured = p.PackageWebPriceToman.HasValue && p.PackageAndroidPriceToman.HasValue && p.PackageIosPriceToman.HasValue,
+            PackageWebPriceToman = p.PackageWebPriceToman ?? 0,
+            PackageAndroidPriceToman = p.PackageAndroidPriceToman ?? 0,
+            PackageIosPriceToman = p.PackageIosPriceToman ?? 0,
             PricePerUserToman = p.PricePerUserToman,
             PricePerExtraCompanyToman = p.PricePerExtraCompanyToman,
             PriceAndroidToman = p.PriceAndroidToman,
@@ -373,10 +401,10 @@ else
             return;
         }
 
-        if (form.UsersIncluded < 1 || form.MaxUsers < form.UsersIncluded)
+        if (form.UsersIncluded < 1)
         {
             Toast.Push("تعدادِ کاربر نامعتبر است",
-                "کاربرِ شاملِ قیمتِ پایه دست‌کم ۱ است و سقفِ کاربر نباید کمتر از آن باشد.", ToastTone.Warn);
+                "تعداد کاربرِ شاملِ قیمتِ پایه دست‌کم ۱ است.", ToastTone.Warn);
             return;
         }
 
@@ -394,7 +422,10 @@ else
                 Math.Max(1, form.MaxUsers),
                 Math.Max(0, form.MaxExtraCompanies),
                 form.AllowMultiCompany,
-                form.AllowMobileAddons));
+                form.AllowMobileAddons,
+                form.PackagePricingConfigured ? form.PackageWebPriceToman : null,
+                form.PackagePricingConfigured ? form.PackageAndroidPriceToman : null,
+                form.PackagePricingConfigured ? form.PackageIosPriceToman : null));
 
         await Api.UpsertCategoryAsync(dto);
         open = false;

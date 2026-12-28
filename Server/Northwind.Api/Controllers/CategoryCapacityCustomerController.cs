@@ -24,7 +24,7 @@ public sealed class CategoryCapacityCustomerController(NorthwindDbContext db, IC
         var saved = await (from c in db.CategoryCapacities.AsNoTracking()
             join cat in db.Categories.AsNoTracking() on c.CategoryId equals cat.Id
             where c.UserId == user
-            select new CapacityView(cat.Id, cat.Name, cat.UsersIncluded, c.Seats, cat.MaxUsers,
+            select new CapacityView(cat.Id, cat.Name, cat.UsersIncluded, c.Seats, int.MaxValue,
                 cat.PricePerUserToman, c.ReviewRequired, c.ActivationPending)).ToListAsync(ct);
         var old = await (from item in db.OrderItems.AsNoTracking()
             join order in db.Orders.AsNoTracking() on item.OrderId equals order.Id
@@ -36,7 +36,7 @@ public sealed class CategoryCapacityCustomerController(NorthwindDbContext db, IC
         saved = saved.Select(x => owned.Contains(x.CategoryId) ? x : x with { RequiresReview = true }).ToList();
         var found = saved.Select(x => x.CategoryId).ToHashSet();
         saved.AddRange(old.Where(x => !found.Contains(x.Id)).Select(x =>
-            new CapacityView(x.Id, x.Name, x.UsersIncluded, null, x.MaxUsers, x.PricePerUserToman, true, false)));
+            new CapacityView(x.Id, x.Name, x.UsersIncluded, null, int.MaxValue, x.PricePerUserToman, true, false)));
         return saved.OrderBy(x => x.CategoryName).ToList();
     }
 }

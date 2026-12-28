@@ -46,7 +46,7 @@ public sealed record CategoryCapacityChargeView(Guid CategoryId, string Category
 public sealed record CartCategoryUpgradeView(Guid Id, Guid CategoryId, string CategoryName, int RequestedUsers, bool RequiresReconfiguration);
 public sealed class CartCategoryUpgradeInput
 {
-    [Range(1, 1000, ErrorMessage = "تعداد کاربران باید بین ۱ و ۱۰۰۰ باشد.")]
+    [Range(1, int.MaxValue, ErrorMessage = "تعداد کاربران باید حداقل ۱ باشد.")]
     public int RequestedUsers { get; set; }
 }
 
@@ -89,7 +89,7 @@ public sealed class AddToCartInput
     /* ------------------------- پیکربندیِ ماژول ------------------------- */
 
     /// <summary>تعدادِ کاربر برایِ هر شرکت (شاملِ کاربرِ قیمتِ پایه).</summary>
-    [Range(1, 1000, ErrorMessage = "تعدادِ کاربر بین ۱ و ۱۰۰۰ است.")]
+    [Range(1, int.MaxValue, ErrorMessage = "تعداد کاربر باید حداقل ۱ باشد.")]
     public int Users { get; set; } = 1;
 
     /// <summary>تعدادِ شرکتِ اضافه بر شرکتِ اصلی.</summary>
@@ -217,7 +217,7 @@ public sealed class ManualOrderInput
 /// </summary>
 public sealed class CartLineConfigInput
 {
-    [Range(1, 1000, ErrorMessage = "تعدادِ کاربر باید بین ۱ و ۱۰۰۰ باشد.")]
+    [Range(1, int.MaxValue, ErrorMessage = "تعداد کاربر باید حداقل ۱ باشد.")]
     public int Users { get; set; } = 1;
 
     [Range(0, 100, ErrorMessage = "شرکتِ اضافه باید بین ۰ و ۱۰۰ باشد.")]
@@ -242,7 +242,7 @@ public sealed class ManualOrderLineInput
     public int Quantity { get; set; } = 1;
 
     /// <summary>کاربر برایِ هر شرکت (شاملِ کاربرِ قیمتِ پایه).</summary>
-    [Range(1, 1000, ErrorMessage = "تعدادِ کاربر بین ۱ و ۱۰۰۰ است.")]
+    [Range(1, int.MaxValue, ErrorMessage = "تعداد کاربر باید حداقل ۱ باشد.")]
     public int Users { get; set; } = 1;
 
     [Range(0, 100, ErrorMessage = "شرکتِ اضافه بین ۰ و ۱۰۰ است.")]

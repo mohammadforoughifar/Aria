@@ -43,6 +43,15 @@ var planUser = Guid.NewGuid();
 var planCart = await cart.AddAsync(new AddToCartInput { PlanId = plan1.Id }, planUser);
 Console.WriteLine($"Legacy plan path: expected base=1000000, included=30; actual base={planCart.Items.Single().BaseUnitPriceToman:0}, users={planCart.Items.Single().Users}, included={planCart.Items.Single().IncludedUsers}");
 ok &= planCart.Items.Single().BaseUnitPriceToman == 1_000_000m && planCart.Items.Single().Users == 30;
+// Old configured cap must not reject a larger category-wide quantity.
+var highUser = Guid.NewGuid();
+db.Users.Add(new User { Id = highUser, FullName = "High user test", Email = "high@example.com" }); await db.SaveChangesAsync();
+var high = await cart.AddAsync(new AddToCartInput { ProductId = product1.Id, Users = 1500 }, highUser);
+high = await cart.AddAsync(new AddToCartInput { ProductId = product2.Id, Users = 1500 }, highUser);
+Console.WriteLine($"Two products, 1500 users with old max=100: subtotal={high.SubtotalToman:0}");
+ok &= high.SubtotalToman == 150_000_000m;
+var highCheckout = await order.CheckoutAsync(new CheckoutInput { RequestId = Guid.NewGuid(), SessionKey = "high-test-session", BillingName = "High", BillingEmail = "high@example.com", BillingMobile = "09120000000", ExpectedTotalToman = high.TotalToman }, highUser);
+ok &= highCheckout.Order.TotalToman == 150_000_000m;
 if (!ok) { Console.WriteLine("FAIL: existing cart does not implement the category-based business rules"); return 1; }
 Console.WriteLine("PASS"); return 0;
 

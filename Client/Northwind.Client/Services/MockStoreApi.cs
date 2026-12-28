@@ -401,7 +401,7 @@ public sealed class MockStoreApi : IStoreApi
         var line = _s.CartLines.FirstOrDefault(c => c.SessionKey == sessionKey && c.Id == itemId);
         if (line is not null)
         {
-            line.Users = Math.Clamp(selection.Users, 1, 1000);
+            line.Users = Math.Max(selection.Users, 1);
             line.ExtraCompanies = Math.Clamp(selection.ExtraCompanies, 0, 100);
             line.IncludeAndroid = selection.IncludeAndroid;
             line.IncludeIos = selection.IncludeIos;

@@ -47,10 +47,13 @@ public static class Mappers
                 c.PriceIosToman,
                 c.UsersIncluded,
                 c.CompaniesIncluded,
-                c.MaxUsers,
+                int.MaxValue, // Compatibility for older clients; no configured user ceiling.
                 c.MaxExtraCompanies,
                 c.AllowMultiCompany,
-                c.AllowMobileAddons));
+                c.AllowMobileAddons,
+                c.PackageWebPriceToman,
+                c.PackageAndroidPriceToman,
+                c.PackageIosPriceToman));
 
     /* ------------------------------ محصول ------------------------------ */
 
