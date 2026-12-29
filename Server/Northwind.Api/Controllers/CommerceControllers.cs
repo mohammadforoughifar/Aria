@@ -122,21 +122,32 @@ public sealed class OrdersController : ControllerBase
     }
 
     /// <summary>
-    /// تسویهٔ عمومی موقتاً غیرفعال است: مسیر قبلی فقط پرداخت ساختگی داشت.
-    /// پس از تکمیل و بررسی چرخهٔ واقعی درگاه و ثبت سفارش باید جایگزین شود.
+    /// تسویه: سفارشِ درانتظار + پرداختِ ذخیره‌شده ساخته می‌شود؛ در حالت واقعی
+    /// پاسخ RedirectUri درگاه را دارد و صدورِ نهایی پس از تأییدِ سرور-به-سرور
+    /// در callback انجام می‌شود. بدونِ پیکربندیِ درگاه ۵۰۳ برمی‌گردد.
     /// </summary>
     [HttpPost("checkout")]
     [AllowAnonymous]
     [ProducesResponseType<CheckoutResultViewModel>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status422UnprocessableEntity)]
-    public ActionResult<CheckoutResultViewModel> Checkout([FromBody] CheckoutInput input, CancellationToken ct)
+    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<CheckoutResultViewModel>> Checkout([FromBody] CheckoutInput input, CancellationToken ct)
     {
-        // The current service fabricates successful payments. Never expose it
-        // through HTTP, even with a Development environment on a public host.
-        // Replace this guard only after the real gateway/order lifecycle works.
-        return StatusCode(StatusCodes.Status503ServiceUnavailable, new ApiErrorViewModel {
-            Code = "payment_gateway_unavailable", Status = 503, Message = "پرداخت اینترنتی هنوز آماده نیست. لطفاً بعداً تلاش کنید."
-        });
+        var result = await _orders.CheckoutAsync(input, _current.Id, ct);
+        return Created($"/api/v1/orders/{result.Order.Id}", result);
+    }
+
+    /// <summary>
+    /// برگشت از درگاه: فقط Authority و مبلغِ ذخیره‌شدهٔ سرور ملاک است؛ نتیجهٔ
+    /// مرورگر هرگز پرداخت محسوب نمی‌شود. پس از تأیید، کاربر به صفحهٔ نتیجهٔ
+    /// فروشگاه (ClientBaseUrl/checkout/result) هدایت می‌شود.
+    /// </summary>
+    [HttpGet("checkout/callback")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PaymentCallback([FromQuery] string? authority, [FromQuery] string? status, CancellationToken ct)
+    {
+        var url = await _orders.HandlePaymentCallbackAsync(authority, status, ct);
+        return Redirect(url);
     }
 
     [HttpPost("checkout/recover")]

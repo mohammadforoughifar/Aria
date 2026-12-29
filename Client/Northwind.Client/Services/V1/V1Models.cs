@@ -140,7 +140,7 @@ public sealed record V1Order(
     decimal CampaignDiscountToman = 0, decimal InstallationFeeToman = 0,
     IReadOnlyList<V1CategoryCapacityCharge>? CategoryCapacities = null);
 
-public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, string? Message);
+public sealed record V1CheckoutResult(V1Order Order, bool PaymentSucceeded, string? Message, string? RedirectUri = null);
 
 /* -------------------------------- محتوا ------------------------------- */
 

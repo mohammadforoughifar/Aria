@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Northwind.Data.Entities.Cart;
 using Northwind.Data.Entities.Identity;
+using Northwind.Data.Entities.Commerce;
 
 namespace Northwind.Data.Persistence.Configurations;
 
@@ -18,5 +19,7 @@ public sealed class PackageCartSelectionConfiguration : IEntityTypeConfiguration
         b.HasIndex(x => x.UserId);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Order).WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.OrderId);
     }
 }

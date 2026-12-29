@@ -95,7 +95,7 @@
                             </div>
                         }
                         @if (package.QuoteError is not null) { <div class="alert alert--warn" role="alert">@package.QuoteError</div> }
-                        <p class="tiny muted">مبلغ پرداخت نهایی نیست؛ ثبت سفارش و پرداخت بسته هنوز فعال نیست.</p>
+                        <p class="tiny muted">مبلغ نهایی بسته پس از تخفیف و مالیات در تسویه محاسبه می‌شود.</p>
                         <a class="tiny" href="/package-purchase">ویرایش انتخاب بسته</a>
                     </article>
                 }
@@ -407,14 +407,13 @@
                     </div>
 
                     <div class="summary__row summary__row--total">
-                        <span>@(CartState.Cart.Packages?.Count > 0 ? "جمع اقلام دیگر (بدون بسته‌ها)" : "قابل پرداخت")</span>
+                        <span>قابل پرداخت</span>
                         <span class="num">@Helpers.Fa.Money(CartState.Cart.TotalToman)</span>
                     </div>
 
-                    @if (CartState.Cart.Packages?.Count > 0) { <div class="alert alert--warn" role="alert">تسویهٔ بسته‌ها هنوز فعال نیست؛ برای تسویهٔ اقلام دیگر ابتدا بسته‌ها را حذف کنید. جمع زیر شامل بسته‌ها نیست.</div> }
-                    <a class="btn btn--buy btn--block btn--lg @(CartState.Cart.Packages?.Count > 0 || CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? "is-disabled" : "")"
+                    <a class="btn btn--buy btn--block btn--lg @(CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false) || (CartState.Cart.Packages?.Any(p => p.Quote is null || !string.IsNullOrWhiteSpace(p.QuoteError) || p.RequiresReconfiguration) ?? false)) ? "is-disabled" : "")"
                        style="margin-top:var(--sp-4)"
-                       href="@(CartState.Cart.Packages?.Count > 0 || CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false)) ? null : "/checkout")">
+                       href="@(CartState.IsBusy || (CartState.Cart.Items.Any(i => i.RequiresReconfiguration) || (CartState.Cart.CategoryCapacities?.Any(c => c.RequiresReview) ?? false) || (CartState.Cart.CapacityUpgrades?.Any(u => u.RequiresReconfiguration) ?? false) || (CartState.Cart.Packages?.Any(p => p.Quote is null || !string.IsNullOrWhiteSpace(p.QuoteError) || p.RequiresReconfiguration) ?? false)) ? null : "/checkout")">
                         <Icon Name="lock" Size="16" /> ادامه و تسویه
                     </a>
                     <p class="tiny muted" style="margin-top:var(--sp-2);text-align:center">

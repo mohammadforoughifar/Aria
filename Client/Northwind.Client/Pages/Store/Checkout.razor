@@ -19,6 +19,7 @@
     else if (recoveryError is not null)
     {
         <div class="alert alert--warn">@recoveryError</div>
+        @if (recoveryRedirectUri is not null) { <a class="btn btn--primary" href="@recoveryRedirectUri">ادامهٔ پرداخت در درگاه</a> }
         <button class="btn btn--secondary" @onclick="RecoverAttempt">بررسی دوباره</button>
         @if (recoveryResolvedNotActive) { <button class="btn btn--primary" @onclick="AcknowledgePrevious">متوجه شدم، شروع خرید جدید</button> }
     }
@@ -52,11 +53,7 @@
     {
         <div class="card"><Skeleton Kind="card" /></div>
     }
-    else if (Cart.Cart.Packages?.Count > 0)
-    {
-        <div class="card card--pad"><div class="alert alert--warn" role="alert">ثبت سفارش بسته‌ها هنوز فعال نیست. برای تسویهٔ اقلام دیگر، بسته‌ها را از سبد حذف کنید.</div><a href="/cart">بازگشت به سبد</a></div>
-    }
-    else if (Cart.Cart.Items.Count == 0 && (Cart.Cart.CapacityUpgrades?.Count ?? 0) == 0)
+    else if (Cart.Cart.Items.Count == 0 && (Cart.Cart.CapacityUpgrades?.Count ?? 0) == 0 && (Cart.Cart.Packages?.Count ?? 0) == 0)
     {
         <div class="card">
             <EmptyState Icon="cart" Title="سبد خرید خالی است" Text="برای ادامه، ابتدا از فروشگاه یک ماژول انتخاب کنید.">
@@ -181,7 +178,7 @@
                             }
                         </div>
 
-                        <div class="alert alert--warn" role="status" style="margin-top:var(--sp-4)">درگاه پرداخت هنوز فعال نیست. اطلاعات کارت فقط باید در صفحهٔ رسمی درگاه وارد شود، نه در این فروشگاه.</div>
+                        <div class="alert alert--warn" role="status" style="margin-top:var(--sp-4)">پس از ثبت سفارش به صفحهٔ رسمی درگاه زرین‌پال منتقل می‌شوید؛ اطلاعات کارت فقط باید در همان صفحه وارد شود، نه در این فروشگاه.</div>
 
                         <div class="row-2" style="margin-top:var(--sp-5)">
                             <button class="btn btn--secondary" @onclick="() => current = 1">بازگشت</button>
@@ -227,6 +224,18 @@
                                 </div>
                             }
 
+                            @foreach (var package in Cart.Cart.Packages ?? Array.Empty<PackageCartSelectionDto>())
+                            {
+                                <div class="between">
+                                    <div>
+                                        <div class="heavy" style="font-size:var(--fs-sm)">بستهٔ @package.CategoryName (@(package.DeliveryType == 2 ? "ابری" : "نصبی"))</div>
+                                        <div class="tiny muted">@Helpers.Fa.Num(package.Products.Count) محصول در بسته@(package.Quote is not null ? $" · جمع بسته پیش از تخفیف و مالیات: {Helpers.Fa.Money(package.Quote.SubtotalToman)}" : "")</div>
+                                        @if (package.QuoteError is not null) { <div class="tiny" style="color:var(--danger-600)">@package.QuoteError</div> }
+                                    </div>
+                                    <span class="num heavy">@Helpers.Fa.Money(package.Quote?.SubtotalToman ?? 0)</span>
+                                </div>
+                            }
+
                             @foreach (var capacity in Cart.Cart.CategoryCapacities ?? Array.Empty<CategoryCapacityChargeDto>())
                             {
                                 <div class="between"><div><div class="heavy">کاربران اضافهٔ @capacity.CategoryName</div>
@@ -267,7 +276,7 @@
 
                         <div class="row-2" style="margin-top:var(--sp-5);flex-wrap:wrap">
                             <button class="btn btn--secondary" @onclick="() => current = 2" disabled="@busy">بازگشت</button>
-                            <button class="btn btn--primary btn--lg grow" @onclick="Place" disabled aria-busy="@busy" title="درگاه پرداخت هنوز فعال نیست">
+                            <button class="btn btn--primary btn--lg grow" @onclick="Place" disabled="@(busy || (Cart.Cart.Packages?.Any(p => p.Quote is null || !string.IsNullOrWhiteSpace(p.QuoteError) || p.RequiresReconfiguration) ?? false))" aria-busy="@busy" title="پرداخت امن در درگاه زرین‌پال">
                                 @if (busy) { <span class="btn__spinner"></span> <span>در حال پردازش…</span> }
                                 else { <Icon Name="lock" Size="16" /> <span>پرداختِ @Helpers.Fa.Money(Cart.Cart.TotalToman)</span> }
                             </button>
@@ -314,6 +323,11 @@
                         }
                     </div>
 
+                    @foreach (var package in Cart.Cart.Packages ?? Array.Empty<PackageCartSelectionDto>())
+                    {
+                        <div class="summary__row"><span>بستهٔ @package.CategoryName (@(package.DeliveryType == 2 ? "ابری" : "نصبی"))</span>
+                            <span class="num">@Helpers.Fa.Money(package.Quote?.SubtotalToman ?? 0)</span></div>
+                    }
                     @foreach (var capacity in Cart.Cart.CategoryCapacities ?? Array.Empty<CategoryCapacityChargeDto>())
                     {
                         <div class="summary__row"><span>کاربران اضافهٔ @capacity.CategoryName (@Helpers.Fa.Num(capacity.AdditionalUsers) نفر)</span>
@@ -364,11 +378,12 @@
     private sealed record RecoveryResult(Services.V1.V1CheckoutResult? Result);
     private bool recovering = true, recoveryResolvedNotActive;
     private string? recoveryError;
+    private string? recoveryRedirectUri;
     private string attemptStorageKey = "";
     private Guid attemptId;
     private async Task RecoverAttempt()
     {
-        recovering = true; recoveryError = null; recoveryResolvedNotActive = false;
+        recovering = true; recoveryError = null; recoveryResolvedNotActive = false; recoveryRedirectUri = null;
         try
         {
             await Auth.Ready;
@@ -382,9 +397,13 @@
                 {
                     if (!result.PaymentSucceeded)
                     {
+                        recoveryRedirectUri = result.RedirectUri;
                         recoveryResolvedNotActive = result.Order.Status is OrderStatus.Cancelled or OrderStatus.Refunded
+                            || result.Order.Payment?.Status == PaymentStatus.Failed
                             || string.Equals(result.Order.Payment?.Provider, "mock", StringComparison.OrdinalIgnoreCase);
-                        recoveryError = "پرداخت واقعی درخواست قبلی تأیید نشده است؛ وضعیت آن را در حساب خود یا با پشتیبانی بررسی کنید.";
+                        recoveryError = result.RedirectUri is not null
+                            ? "پرداخت درخواست قبلی در انتظار تکمیل در درگاه است؛ می‌توانید پرداخت را ادامه دهید یا وضعیت را دوباره بررسی کنید."
+                            : "پرداخت واقعی درخواست قبلی تأیید نشده است؛ وضعیت آن را در حساب خود یا با پشتیبانی بررسی کنید.";
                         return;
                     }
                     placed = Services.StoreApiRouter.ToOrder(result.Order);
@@ -427,7 +446,7 @@
 
     private static readonly IReadOnlyList<(string Id, string Title, string Desc, string Icon)> methods = new[]
     {
-        ("card", "درگاه اینترنتی", "در حال آماده‌سازی؛ اطلاعات کارت در فروشگاه دریافت نمی‌شود", "credit-card"),
+        ("card", "درگاه اینترنتی (زرین‌پال)", "پرداخت امن در صفحهٔ رسمی درگاه انجام می‌شود؛ اطلاعات کارت در فروشگاه دریافت نمی‌شود", "credit-card"),
     };
 
     protected override void OnInitialized()
@@ -496,7 +515,7 @@
     /// </summary>
     private async Task Place()
     {
-        if (Cart.Cart is null || busy || Cart.Cart.Packages?.Count > 0) return;
+        if (Cart.Cart is null || busy) return;
 
         busy = true;
         payError = null;
@@ -508,7 +527,7 @@
             await Js.Set(attemptStorageKey, attemptId.ToString());
             if (await Js.Get(attemptStorageKey) != attemptId.ToString())
                 throw new InvalidOperationException("ذخیرهٔ شناسهٔ درخواست در مرورگر ممکن نیست.");
-            placed = await Api.CheckoutAsync(new CheckoutInput(
+            var outcome = await Api.CheckoutAsync(new CheckoutInput(
                 Cart.SessionKey, Cart.Cart.DiscountCode, method, "", "",
                 name, company, email, country, vatId, notes,
                 accountType,
@@ -516,6 +535,20 @@
                 string.IsNullOrWhiteSpace(nationalId) ? null : nationalId,
                 string.IsNullOrWhiteSpace(companyName) ? null : companyName,
                 Northwind.Client.Models.AuthInputNormalizer.NormalizeIranMobile(mobile), Cart.Cart.TotalToman, attemptId));
+
+            if (!string.IsNullOrWhiteSpace(outcome.RedirectUri))
+            {
+                // Real gateway: leave for the provider; confirmation happens in
+                // the server callback and the attempt key stays for recovery.
+                Nav.NavigateTo(outcome.RedirectUri, forceLoad: true);
+                return;
+            }
+            if (!outcome.PaymentSucceeded)
+            {
+                payError = outcome.Message ?? "پرداخت انجام نشد؛ وضعیت سفارش را بررسی کنید.";
+                return;
+            }
+            placed = outcome.Order;
 
             await Js.Remove(attemptStorageKey);
             attemptId = Guid.Empty;

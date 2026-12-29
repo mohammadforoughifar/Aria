@@ -1,4 +1,5 @@
-"""Run only against a local explicitly InMemory server, never a deployed site."""
+"""Run only against a local explicitly InMemory server without Zarinpal config
+and without Payments:AllowDevelopmentMockCheckout, never a deployed site."""
 import json
 import urllib.error
 import urllib.parse
@@ -20,4 +21,4 @@ try:
 except urllib.error.HTTPError as exc:
     payload = json.load(exc)
     assert exc.code == 503 and payload.get('code') == 'payment_gateway_unavailable', (exc.code, payload)
-    print('Public checkout blocked (including opted-in Development host): PASS (InMemory)')
+    print('Public checkout returns 503 while the gateway is unconfigured: PASS (InMemory)')

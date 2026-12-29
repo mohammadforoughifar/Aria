@@ -1,0 +1,180 @@
+@page "/checkout/result"
+@inject Services.CartState Cart
+@inject Services.AuthState Auth
+@inject Services.JsInterop Js
+@inject Services.V1.IV1Api V1
+@inject NavigationManager Nav
+
+<PageTitle>نتیجه پرداخت — فروغ آریا پارسیان</PageTitle>
+<SeoHead Title="نتیجه پرداخت" CanonicalPath="/checkout/result" NoIndex="true" />
+
+<div class="wrap" style="padding-block:var(--sp-9)">
+    <div class="wrap-sm stack-5">
+        @if (loading)
+        {
+            <div class="card card--pad">در حال بررسی نتیجهٔ پرداخت…</div>
+        }
+        else if (state == "success" && order is not null)
+        {
+            <div class="card card--pad-lg" style="text-align:center">
+                <span class="stat__icon" style="width:56px;height:56px;border-radius:50%;background:var(--ok-50);color:var(--ok-600);margin-inline:auto">
+                    <Icon Name="check" Size="28" />
+                </span>
+                <h1 style="margin-top:var(--sp-4);font-size:var(--fs-2xl)">پرداخت با موفقیت انجام شد</h1>
+                <p class="muted-2" style="margin-top:8px">
+                    سفارش <b class="num--lat">@order.OrderNumber</b> ثبت و فاکتور آن صادر شد.
+                </p>
+                <div class="kv" style="margin-top:var(--sp-5);text-align:right">
+                    <div class="kv__item"><span class="kv__k">مبلغ پرداخت‌شده</span><span class="kv__v num">@Helpers.Fa.Money(order.TotalToman)</span></div>
+                    <div class="kv__item"><span class="kv__k">وضعیت سفارش</span><span class="kv__v"><StatusBadge Status="@order.Status.ToString()" Kind="order" /></span></div>
+                    @if (order.Invoice is not null)
+                    {
+                        <div class="kv__item"><span class="kv__k">شماره فاکتور</span><span class="kv__v num--lat">@order.Invoice.InvoiceNumber</span></div>
+                    }
+                </div>
+                @if (order.Payment?.TransactionRef is not null)
+                {
+                    <p class="tiny muted" style="margin-top:12px">کد پیگیری درگاه: <span class="num--lat">@order.Payment.TransactionRef</span></p>
+                }
+                <div class="row-2" style="justify-content:center;margin-top:var(--sp-6);flex-wrap:wrap">
+                    <a class="btn btn--primary" href="/dashboard/orders"><Icon Name="file" Size="16" /> سفارش‌های من</a>
+                    <a class="btn btn--secondary" href="/catalog">ادامه خرید</a>
+                </div>
+            </div>
+        }
+        else if (state == "failed")
+        {
+            <div class="card card--pad-lg" style="text-align:center">
+                <span class="stat__icon" style="width:56px;height:56px;border-radius:50%;background:var(--danger-50,#fef2f2);color:var(--danger-600,#dc2626);margin-inline:auto">
+                    <Icon Name="info" Size="28" />
+                </span>
+                <h1 style="margin-top:var(--sp-4);font-size:var(--fs-2xl)">پرداخت انجام نشد</h1>
+                <p class="muted-2" style="margin-top:8px">
+                    مبلغی از حساب شما کم نشده است. اقلام سبد شما حفظ شده و می‌توانید دوباره پرداخت کنید.
+                </p>
+                <div class="row-2" style="justify-content:center;margin-top:var(--sp-6);flex-wrap:wrap">
+                    <a class="btn btn--primary" href="/checkout"><Icon Name="lock" Size="16" /> تلاش دوباره برای پرداخت</a>
+                    <a class="btn btn--secondary" href="/cart">بازگشت به سبد</a>
+                </div>
+            </div>
+        }
+        else if (state == "pending")
+        {
+            <div class="card card--pad-lg" style="text-align:center">
+                <span class="stat__icon" style="width:56px;height:56px;border-radius:50%;background:var(--brand-50);color:var(--brand-600);margin-inline:auto">
+                    <Icon Name="clock" Size="28" />
+                </span>
+                <h1 style="margin-top:var(--sp-4);font-size:var(--fs-2xl)">پرداخت هنوز کامل نشده است</h1>
+                <p class="muted-2" style="margin-top:8px">
+                    @(order is not null ? $"سفارش {order.OrderNumber} در انتظار تکمیل پرداخت در درگاه است." : "نتیجهٔ پرداخت هنوز از درگاه دریافت نشده است.")
+                </p>
+                <div class="row-2" style="justify-content:center;margin-top:var(--sp-6);flex-wrap:wrap">
+                    @if (redirectUri is not null)
+                    {
+                        <a class="btn btn--primary" href="@redirectUri"><Icon Name="lock" Size="16" /> ادامهٔ پرداخت در درگاه</a>
+                    }
+                    <button class="btn btn--secondary" @onclick="Load" disabled="@loading"><Icon Name="refresh" Size="16" /> بررسی دوباره</button>
+                    <a class="btn btn--secondary" href="/dashboard/orders">سفارش‌های من</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card card--pad-lg" style="text-align:center">
+                <span class="stat__icon" style="width:56px;height:56px;border-radius:50%;background:var(--warn-50,#fffbeb);color:var(--warn-600,#d97706);margin-inline:auto">
+                    <Icon Name="alert" Size="28" />
+                </span>
+                <h1 style="margin-top:var(--sp-4);font-size:var(--fs-2xl)">نتیجهٔ پرداخت مشخص نیست</h1>
+                <p class="muted-2" style="margin-top:8px">
+                    @(error ?? "وضعیت پرداخت این درخواست از سرور قابل بررسی نیست. پیش از پرداخت دوباره، سفارش‌های خود را بررسی کنید یا با پشتیبانی تماس بگیرید.")
+                </p>
+                <div class="row-2" style="justify-content:center;margin-top:var(--sp-6);flex-wrap:wrap">
+                    <button class="btn btn--primary" @onclick="Load" disabled="@loading"><Icon Name="refresh" Size="16" /> بررسی دوباره</button>
+                    <a class="btn btn--secondary" href="/dashboard/orders">سفارش‌های من</a>
+                    <a class="btn btn--secondary" href="/support">تماس با پشتیبانی</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
+
+    [SupplyParameterFromQuery(Name = "requestId")]
+    public Guid? RequestId { get; set; }
+
+    private sealed record RecoveryResult(Services.V1.V1CheckoutResult? Result);
+
+    private bool loading = true;
+    private string state = "unknown";
+    private string? error;
+    private string? redirectUri;
+    private OrderDto? order;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        loading = true;
+        error = null;
+        redirectUri = null;
+        StateHasChanged();
+        try
+        {
+            await Auth.Ready;
+            var session = (await Js.Get("nw.cart")) ?? Cart.SessionKey;
+            var attemptKey = "nw.checkout.attempt." + (Auth.User?.Id ?? session);
+
+            if (RequestId is not { } requestId || requestId == Guid.Empty)
+            {
+                state = string.Equals(Status, "failed", StringComparison.OrdinalIgnoreCase) ? "failed" : "unknown";
+                return;
+            }
+
+            var response = await V1.SendAsync<RecoveryResult>("POST", "api/v1/checkout/recover",
+                new { requestId, sessionKey = session });
+            var result = response?.Result;
+            if (result is null)
+            {
+                state = "unknown";
+                return;
+            }
+
+            order = Services.StoreApiRouter.ToOrder(result.Order);
+            if (result.PaymentSucceeded)
+            {
+                state = "success";
+                redirectUri = null;
+                await Js.Remove(attemptKey);
+                await Cart.RefreshAsync();
+                return;
+            }
+
+            if (result.Order.Payment?.Status == PaymentStatus.Failed
+                || string.Equals(Status, "failed", StringComparison.OrdinalIgnoreCase))
+            {
+                state = "failed";
+                await Js.Remove(attemptKey);
+                await Cart.RefreshAsync();
+                return;
+            }
+
+            redirectUri = result.RedirectUri;
+            state = redirectUri is not null || string.Equals(Status, "success", StringComparison.OrdinalIgnoreCase)
+                ? "pending"
+                : "unknown";
+        }
+        catch (Exception ex)
+        {
+            state = "unknown";
+            error = "نتیجهٔ پرداخت قابل بررسی نیست؛ اتصال به سرور برقرار نشد. (" + ex.Message + ")";
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
+        }
+    }
+}

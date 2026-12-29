@@ -400,7 +400,7 @@ public sealed class CartService : ICartService
         {
             DiscountToman = discountToman,
             TaxToman = tax,
-            TotalToman = taxable + tax,
+            TotalToman = Math.Round(taxable + tax, 1, MidpointRounding.AwayFromZero),
             DiscountCode = discount?.Code
         };
     }
@@ -510,7 +510,13 @@ public sealed class CartService : ICartService
                 i.PricingOrigin.ToString(), CartPricing.RequiresReconfiguration(i)));
         }
 
-        var subtotal = rows.Sum(r => r.LineBaseTotalToman) + capacityCharges.Sum(x => x.AmountToman);
+        // Priced packages join the same subtotal/discount/tax base as legacy
+        // lines; a package without a valid quote contributes nothing here and
+        // checkout fails closed for it server-side.
+        var packageSubtotal = packages
+            .Where(p => p.Quote is not null && p.QuoteError is null)
+            .Sum(p => p.Quote!.SubtotalToman);
+        var subtotal = rows.Sum(r => r.LineBaseTotalToman) + capacityCharges.Sum(x => x.AmountToman) + packageSubtotal;
         var campaignDiscount = rows.Sum(r => r.LineDiscountToman);
 
         var campaignTitle = rows
@@ -531,7 +537,8 @@ public sealed class CartService : ICartService
            مدیر آن را روشن کرده باشد. مشمولِ مالیات است، پس پیش از Tax اضافه
            می‌شود؛ ولی در Subtotal نمی‌آید تا جمعِ ردیف‌ها با جمعِ سبد بخوانَد. */
         var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
-        var installationFee = CloudPricing.InstallationFee(settings, priced.Any(i => i.CloudMonths == 0));
+        var installationFee = CloudPricing.InstallationFee(settings,
+            priced.Any(i => i.CloudMonths == 0) || packages.Any(p => p.DeliveryType == 1));
 
         var taxable = remainder - discountToman + installationFee;
         var tax = await TaxAsync(taxable, ct);
@@ -543,7 +550,8 @@ public sealed class CartService : ICartService
             subtotal,
             discountToman,
             tax,
-            taxable + tax,
+            // Final rounding rule (shared with checkout/gateway): nearest whole rial.
+            Math.Round(taxable + tax, 1, MidpointRounding.AwayFromZero),
             discount?.Code,
             "IRT",
             campaignDiscount,

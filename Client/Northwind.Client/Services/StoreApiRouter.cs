@@ -439,7 +439,7 @@ public sealed class StoreApiRouter : IStoreApi
 
     /* ============================== سفارش‌ها ============================= */
 
-    public async Task<OrderDto> CheckoutAsync(CheckoutInput input)
+    public async Task<CheckoutOutcomeDto> CheckoutAsync(CheckoutInput input)
     {
         _v1.SessionKey = input.SessionKey;
 
@@ -463,10 +463,10 @@ public sealed class StoreApiRouter : IStoreApi
             companyName = input.CompanyName,
         });
 
-        if (!result.PaymentSucceeded)
+        if (!result.PaymentSucceeded && string.IsNullOrWhiteSpace(result.RedirectUri))
             throw new V1ApiException(result.Message ?? "پرداخت انجام نشد.", "payment_failed", 409);
 
-        return ToOrder(result.Order);
+        return new CheckoutOutcomeDto(ToOrder(result.Order), result.PaymentSucceeded, result.Message, result.RedirectUri);
     }
 
     public async Task<Paged<OrderDto>> GetOrdersAsync(int page = 1, int pageSize = 10, string? status = null, string? search = null)

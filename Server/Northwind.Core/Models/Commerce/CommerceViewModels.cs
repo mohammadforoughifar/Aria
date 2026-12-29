@@ -285,7 +285,7 @@ public sealed class ManualOrderLineInput
 
 /// <summary>نتیجهٔ تسویه — سفارشِ ساخته‌شده و وضعیتِ پرداخت.</summary>
 public sealed record CheckoutResultViewModel(
-    OrderViewModel Order, bool PaymentSucceeded, string? Message);
+    OrderViewModel Order, bool PaymentSucceeded, string? Message, string? RedirectUri = null);
 
 /* =============================== سفارش =============================== */
 

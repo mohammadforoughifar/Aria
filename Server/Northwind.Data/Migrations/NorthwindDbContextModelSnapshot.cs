@@ -144,6 +144,9 @@ namespace Northwind.Data.Migrations
                     b.Property<int>("DeliveryType")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("Platforms")
                         .HasColumnType("int");
 
@@ -175,6 +178,8 @@ namespace Northwind.Data.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("OrderId");
 
                     b.HasIndex("SessionKey", "CategoryId", "DeliveryType")
                         .IsUnique();
@@ -1265,6 +1270,10 @@ namespace Northwind.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("Authority")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(3)");
 
@@ -1304,6 +1313,11 @@ namespace Northwind.Data.Migrations
                     b.HasIndex("OrderId")
                         .IsUnique()
                         .HasDatabaseName("UX_Payments_Order");
+
+                    b.HasIndex("Authority")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payments_Authority")
+                        .HasFilter("[Authority] IS NOT NULL");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_Payments_Status");
@@ -2460,12 +2474,19 @@ namespace Northwind.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Northwind.Data.Entities.Commerce.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Northwind.Data.Entities.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
+
+                    b.Navigation("Order");
                 });
 
 

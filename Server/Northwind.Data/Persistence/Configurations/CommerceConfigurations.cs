@@ -113,6 +113,7 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.Property(x => x.Provider).HasMaxLength(64).IsRequired();
         b.Property(x => x.Method).HasMaxLength(64).IsRequired();
         b.Property(x => x.TransactionRef).HasMaxLength(128);
+        b.Property(x => x.Authority).HasMaxLength(128);
         b.Property(x => x.Status).HasConversion<int>();
         b.Property(x => x.PaidAt).HasColumnType("datetime2(3)");
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
@@ -123,6 +124,7 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .OnDelete(DeleteBehavior.Cascade);
 
         b.HasIndex(x => x.OrderId).IsUnique().HasDatabaseName("UX_Payments_Order");
+        b.HasIndex(x => x.Authority).IsUnique().HasDatabaseName("UX_Payments_Authority").HasFilter("[Authority] IS NOT NULL");
         b.HasIndex(x => x.Status).HasDatabaseName("IX_Payments_Status");
     }
 }

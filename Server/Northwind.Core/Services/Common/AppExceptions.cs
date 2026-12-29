@@ -58,6 +58,13 @@ public sealed class BusinessRuleException : AppException
     public override int StatusCode => StatusCodes.Status422UnprocessableEntity;
 }
 
+/// <summary>۵۰۳ — درگاهِ پرداخت پیکربندی نشده یا موقتاً در دسترس نیست.</summary>
+public sealed class PaymentGatewayUnavailableException : AppException
+{
+    public PaymentGatewayUnavailableException(string message, string code = "payment_gateway_unavailable") : base(code, message) { }
+    public override int StatusCode => StatusCodes.Status503ServiceUnavailable;
+}
+
 /// <summary>۴۲۹ — درخواست‌ها یا تلاش‌هایِ ناموفق بیش از حدِ مجاز بوده است.</summary>
 public sealed class TooManyRequestsException : AppException
 {

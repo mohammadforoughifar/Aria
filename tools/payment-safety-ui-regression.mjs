@@ -21,11 +21,11 @@ try {
  await page.locator('label.field').filter({hasText:'ایمیل'}).locator('input').fill('buyer@example.test');
  await page.locator('label.field').filter({hasText:'شماره موبایل'}).locator('input').fill('09120000000');
  await page.getByRole('button',{name:'ادامه',exact:false}).first().click();
- await page.getByText('درگاه پرداخت هنوز فعال نیست.',{exact:false}).waitFor();
+ await page.getByText('صفحهٔ رسمی درگاه زرین‌پال',{exact:false}).waitFor();
  assert.equal(await page.getByText('شمارهٔ کارت',{exact:false}).count(),0,'store must not collect card number');
  assert.equal(await page.locator('input[placeholder*="4242"]').count(),0);
  await page.getByRole('button',{name:'ادامه',exact:false}).first().click();
  const pay=page.getByRole('button',{name:'پرداختِ',exact:false});
- await pay.waitFor(); assert.equal(await pay.isDisabled(),true,'payment button disabled');
- console.log('Checkout shows no card input and does not allow payment: PASS (InMemory)');
+ await pay.waitFor(); assert.equal(await pay.isDisabled(),false,'payment button routes to the gateway');
+ console.log('Checkout shows no card input and routes payment to the gateway: PASS (InMemory)');
 } finally {await browser.close();}

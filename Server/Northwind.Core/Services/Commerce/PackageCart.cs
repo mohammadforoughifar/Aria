@@ -28,9 +28,10 @@ public static class PackageCart
     public static IQueryable<PackageCartSelection> Owned(NorthwindDbContext db, string? sessionKey, Guid? userId)
     {
         var guest = CartSession.GuestReadKey(sessionKey);
+        // Rows linked to a pending checkout order are no longer cart rows.
         if (userId is { } id && id != Guid.Empty)
-            return db.PackageCartSelections.Where(x => x.UserId == id || (x.UserId == null && guest != null && x.SessionKey == guest));
-        if (guest is not null) return db.PackageCartSelections.Where(x => x.UserId == null && x.SessionKey == guest);
+            return db.PackageCartSelections.Where(x => x.OrderId == null && (x.UserId == id || (x.UserId == null && guest != null && x.SessionKey == guest)));
+        if (guest is not null) return db.PackageCartSelections.Where(x => x.OrderId == null && x.UserId == null && x.SessionKey == guest);
         return db.PackageCartSelections.Where(_ => false);
     }
 

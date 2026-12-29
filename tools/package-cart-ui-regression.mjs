@@ -39,9 +39,8 @@ try {
  const shown=await pricedRow.locator('.between').filter({hasText:'جمع این بسته'}).locator('b').last().innerText();
  const numeric=Number(shown.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^0-9]/g,''));
  assert.equal(numeric,expected,'server subtotal shown in cart');
- assert.ok(await page.getByText('جمع زیر شامل بسته‌ها نیست.').count());
- assert.equal(await page.locator('a.btn--buy').filter({hasText:'ادامه و تسویه'}).getAttribute('href'),null);
- await page.goto(base+'/checkout'); await page.getByText('ثبت سفارش بسته‌ها هنوز فعال نیست.',{exact:false}).waitFor({timeout:30000});
+ assert.equal(await page.locator('a.btn--buy').filter({hasText:'ادامه و تسویه'}).getAttribute('href'),'/checkout');
+ await page.goto(base+'/checkout'); await page.getByText('اطلاعات صورتحساب').waitFor({timeout:30000});
  await page.goto(base+'/package-purchase');
  await page.locator('.package-category').filter({hasText:cat.name}).click();
  await page.locator('.product-option').filter({hasText:productName}).locator('input:checked').waitFor({timeout:30000});

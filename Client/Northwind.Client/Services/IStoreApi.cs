@@ -21,6 +21,9 @@ public sealed record ProductQuery
     public bool IncludeInactive { get; init; }
 }
 
+/// <summary>نتیجهٔ شروع تسویه: پرداخت فوری موفق، یا RedirectUri برای هدایت به درگاه.</summary>
+public sealed record CheckoutOutcomeDto(OrderDto Order, bool PaymentSucceeded, string? Message, string? RedirectUri = null);
+
 public sealed record CheckoutInput(
     string SessionKey, string? DiscountCode, string PaymentMethod,
     string? CardName, string? CardNumber,
@@ -98,7 +101,7 @@ public interface IStoreApi
     /* ------------------------------ Orders ------------------------------- */
     Task<Paged<OrderDto>> GetOrdersAsync(int page = 1, int pageSize = 10, string? status = null, string? search = null);
     Task<OrderDto?> GetOrderAsync(string id);
-    Task<OrderDto> CheckoutAsync(CheckoutInput input);
+    Task<CheckoutOutcomeDto> CheckoutAsync(CheckoutInput input);
     Task<OrderDto> UpdateOrderStatusAsync(string id, OrderStatus status);
 
     /// <summary>ثبتِ سفارشِ دستی از پنلِ مدیر (فروشِ تلفنی/حضوری/حواله).</summary>

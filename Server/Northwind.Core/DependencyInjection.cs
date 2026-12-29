@@ -7,6 +7,7 @@ using Northwind.Core.Services.Commerce;
 using Northwind.Core.Services.Content;
 using Northwind.Core.Services.Identity;
 using Northwind.Core.Services.Messaging;
+using Northwind.Core.Services.Payments;
 using Northwind.Core.Services.Security;
 using Northwind.Core.Services.Support;
 
@@ -38,6 +39,8 @@ public static class DependencyInjection
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<IOrderService, OrderService>();
+        // درگاهِ زرین‌پال از کانفیگ ساخته می‌شود؛ بدونِ MerchantId تسویه ۵۰۳ می‌ماند.
+        services.AddScoped<ZarinpalGatewayFactory>();
         services.AddScoped<ILicenseService, LicenseService>();
         services.AddScoped<IDownloadService, DownloadService>();
         // نصب و راه‌اندازی توسطِ پشتیبانی (جایِ دانلودِ مستقیم برایِ مشتری)

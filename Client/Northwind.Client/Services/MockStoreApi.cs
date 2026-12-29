@@ -464,7 +464,7 @@ public sealed class MockStoreApi : IStoreApi
         return Task.FromResult<OrderDto?>(order);
     }
 
-    public Task<OrderDto> CheckoutAsync(CheckoutInput input)
+    public Task<CheckoutOutcomeDto> CheckoutAsync(CheckoutInput input)
     {
         var cart = BuildCart(input.SessionKey, input.DiscountCode);
         if (cart.Items.Count == 0)
@@ -515,7 +515,7 @@ public sealed class MockStoreApi : IStoreApi
 
         _s.Orders.Add(order);
         _s.CartLines.RemoveAll(c => c.SessionKey == input.SessionKey);
-        return Task.FromResult(order);
+        return Task.FromResult(new CheckoutOutcomeDto(order, true, "پرداخت با موفقیت انجام شد."));
     }
 
     public Task<OrderDto> UpdateOrderStatusAsync(string id, OrderStatus status)
