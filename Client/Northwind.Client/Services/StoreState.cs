@@ -11,7 +11,7 @@ public sealed class CartLine
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string SessionKey { get; set; } = "";
-    public string PlanId { get; set; } = "";
+    public string ProductId { get; set; } = "";
     public int Quantity { get; set; } = 1;
 
     /// <summary>دورهٔ ابری: ۰ لوکال، ۱ ماهانه، ۱۲ سالانه (حالتِ نمایشی).</summary>
@@ -59,9 +59,4 @@ public sealed class StoreState
     public string NextOrderNumber() => $"NW-{System.DateTime.UtcNow.Year}-{(++OrderSeq):D4}";
     public string NextInvoiceNumber() => $"INV-{System.DateTime.UtcNow.Year}-{(++InvoiceSeq):D4}";
 
-    public PlanDto? FindPlan(string planId) =>
-        Products.SelectMany(p => p.Plans).FirstOrDefault(pl => pl.Id == planId);
-
-    public ProductDetailDto? ProductOfPlan(string planId) =>
-        Products.FirstOrDefault(p => p.Plans.Any(pl => pl.Id == planId));
 }

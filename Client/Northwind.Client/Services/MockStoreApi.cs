@@ -72,7 +72,7 @@ public sealed class MockStoreApi : IStoreApi
             .Select(p => new ProductListItemDto(
                 p.Id, p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version, p.BasePriceToman,
                 p.RatingAvg, p.RatingCount, p.Popularity, p.HeroImage, p.AccentColor,
-                p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug, p.Plans.Count,
+                p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug,
                 _s.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Icon ?? p.CategoryIcon))
             .ToList();
 
@@ -224,23 +224,22 @@ public sealed class MockStoreApi : IStoreApi
         var items = new List<CartItemDto>();
         foreach (var line in lines)
         {
-            var product = _s.ProductOfPlan(line.PlanId);
-            var plan = _s.FindPlan(line.PlanId);
-            if (product is null || plan is null) continue;
+            var product = _s.Products.FirstOrDefault(p => p.Id == line.ProductId);
+            if (product is null) continue;
 
             var cat = _s.Categories.FirstOrDefault(c => c.Id == product.CategoryId);
 
-            // قیمتِ ردیف: ابری = قیمتِ دوره؛ لوکال = قیمتِ طرح.
+            // قیمتِ ردیف: ابری = قیمتِ دوره؛ لوکال = قیمتِ پایهٔ محصول.
             var unit = line.CloudMonths switch
             {
                 1 when product.CloudMonthlyPriceToman > 0 => product.CloudMonthlyPriceToman,
                 12 when product.CloudAnnualPriceToman > 0 => product.CloudAnnualPriceToman,
-                _ => plan.PriceToman
+                _ => product.BasePriceToman
             };
 
             items.Add(new CartItemDto(
-                line.Id, line.PlanId, line.Quantity, product.Id, product.Name, product.Slug,
-                plan.Name, plan.Tier, plan.BillingType, product.AccentColor,
+                line.Id, line.Quantity, product.Id, product.Name, product.Slug,
+                line.CloudMonths == 12 ? BillingType.Annual : BillingType.OneTime, product.AccentColor,
                 unit, unit * line.Quantity,
                 CategoryIcon: cat?.Icon ?? product.CategoryIcon,
                 CategorySlug: cat?.Slug ?? product.CategorySlug,
@@ -368,28 +367,20 @@ public sealed class MockStoreApi : IStoreApi
     {
         /* حالتِ نمایشی: انتخابِ ابری هم نگه داشته می‌شود تا برچسبِ «اشتراکِ ابری»
            در سبد دیده شود؛ مبلغ از قیمتِ ابریِ همان محصول (اگر تعریف شده) یا از
-           طرحِ قیمت می‌آید.                                                  */
+           قیمتِ پایهٔ محصول می‌آید.                                                  */
         var existing = _s.CartLines.FirstOrDefault(c =>
-            c.SessionKey == sessionKey && c.PlanId == selection.ProductId
+            c.SessionKey == sessionKey && c.ProductId == selection.ProductId
             && c.CloudMonths == selection.CloudMonths);
 
         if (existing is not null) existing.Quantity += quantity;
         else _s.CartLines.Add(new CartLine
         {
             SessionKey = sessionKey,
-            PlanId = selection.ProductId,
+            ProductId = selection.ProductId,
             Quantity = quantity,
             CloudMonths = selection.CloudMonths
         });
 
-        return Task.FromResult(BuildCart(sessionKey, null));
-    }
-
-    public Task<CartDto> AddToCartAsync(string sessionKey, string planId, int quantity = 1)
-    {
-        var existing = _s.CartLines.FirstOrDefault(c => c.SessionKey == sessionKey && c.PlanId == planId);
-        if (existing is not null) existing.Quantity += quantity;
-        else _s.CartLines.Add(new CartLine { SessionKey = sessionKey, PlanId = planId, Quantity = quantity });
         return Task.FromResult(BuildCart(sessionKey, null));
     }
 
@@ -486,7 +477,7 @@ public sealed class MockStoreApi : IStoreApi
             "USD", cart.DiscountCode, DateTime.UtcNow,
             input.BillingName, input.BillingCompany, input.BillingEmail, input.BillingCountry, input.Notes,
             cart.Items.Select(i => new OrderItemDto(
-                $"oi-{Guid.NewGuid().ToString("N")[..8]}", i.ProductId, i.PlanId, i.ProductName, i.PlanName,
+                $"oi-{Guid.NewGuid().ToString("N")[..8]}", i.ProductId, i.ProductName,
                 i.BillingType, i.UnitPriceToman, i.Quantity, i.LineTotalToman)).ToList(),
             new PaymentDto($"pay-{Guid.NewGuid().ToString("N")[..8]}", orderId, "MockGateway",
                 input.PaymentMethod, cart.TotalToman, PaymentStatus.Succeeded,
@@ -503,17 +494,16 @@ public sealed class MockStoreApi : IStoreApi
 
         foreach (var item in cart.Items)
         {
-            var plan = _s.FindPlan(item.PlanId);
-            var product = _s.ProductOfPlan(item.PlanId);
-            if (plan is null || product is null) continue;
+            var product = _s.Products.FirstOrDefault(p => p.Id == item.ProductId);
+            if (product is null) continue;
 
             for (var i = 0; i < item.Quantity; i++)
             {
                 _s.Licenses.Add(new LicenseDto(
                     $"lic-{Guid.NewGuid().ToString("N")[..10]}", LicenseKey(), Me.Id, Me.FullName, Me.Email,
-                    product.Id, product.Name, product.Slug, plan.Name, plan.Seats, 0,
+                    product.Id, product.Name, product.Slug, 1, 0,
                     LicenseStatus.Active, DateTime.UtcNow,
-                    plan.BillingType == BillingType.Annual ? DateTime.UtcNow.AddYears(1) : null));
+                    item.CloudMonths == 12 ? DateTime.UtcNow.AddYears(1) : null));
             }
         }
 
@@ -547,15 +537,13 @@ public sealed class MockStoreApi : IStoreApi
         foreach (var line in input.Items)
         {
             var product = _s.Products.FirstOrDefault(p => p.Id == line.ProductId) ?? _s.Products.First();
-            var plan = product.Plans.FirstOrDefault(pl => pl.Id == line.PlanId)
-                       ?? product.Plans.OrderBy(pl => pl.PriceToman).FirstOrDefault();
-            var unit = line.UnitPriceToman ?? plan?.PriceToman ?? product.BasePriceToman;
+            var unit = line.UnitPriceToman ?? product.BasePriceToman;
             var qty = Math.Clamp(line.Quantity, 1, 99);
             subtotal += unit * qty;
 
             lines.Add(new OrderItemDto(
-                Guid.NewGuid().ToString(), product.Id, Guid.NewGuid().ToString(),
-                product.Name, plan?.Name ?? "طرحِ پایه", plan?.BillingType ?? BillingType.Annual,
+                Guid.NewGuid().ToString(), product.Id,
+                product.Name, BillingType.OneTime,
                 unit, qty, unit * qty));
         }
 
@@ -1229,9 +1217,6 @@ public sealed class MockStoreApi : IStoreApi
     /// <summary>کمپین‌هایِ تعریف‌شده در حالتِ نمایشی (درون‌حافظه‌ای).</summary>
     private readonly List<CampaignDto> _mockCampaigns = new();
 
-    /// <summary>ترکیبِ پک‌هایِ سازمانی در حالتِ نمایشی.</summary>
-    private readonly Dictionary<string, BundleDto> _mockBundles = new();
-
     /* ------------------------ Admin: discounts --------------------------- */
 
     public Task<IReadOnlyList<DiscountCodeDto>> GetDiscountCodesAsync()
@@ -1337,20 +1322,6 @@ public sealed class MockStoreApi : IStoreApi
         => Task.FromResult<CampaignReportDto?>(new CampaignReportDto(
             Array.Empty<CampaignReportRowDto>(), 0, 0, 0, 0m, 0m, 0m, null, null, 0m));
 
-    /* ------------------------- پک‌هایِ سازمانی ------------------------- */
-
-    public Task<BundleDto?> GetBundleAsync(string productId)
-        => Task.FromResult<BundleDto?>(_mockBundles.TryGetValue(productId, out var b)
-            ? b
-            : new BundleDto(productId, "WholePack", Array.Empty<BundleModuleDto>()));
-
-    public Task<BundleDto?> SaveBundleAsync(string productId, string mode, IReadOnlyList<BundleModuleDto> items)
-    {
-        var bundle = new BundleDto(productId, mode, items.ToList());
-        _mockBundles[productId] = bundle;
-        return Task.FromResult<BundleDto?>(bundle);
-    }
-
     /* --------------------- Admin: catalog mutations ---------------------- */
 
     public Task<ProductDetailDto> UpsertProductAsync(ProductDetailDto product)
@@ -1359,18 +1330,6 @@ public sealed class MockStoreApi : IStoreApi
         if (existing is not null) _s.Products[_s.Products.IndexOf(existing)] = product;
         else _s.Products.Insert(0, product);
         return Task.FromResult(product);
-    }
-
-    public Task FixAnnualPlanDurationAsync(string planId)
-    {
-        var product = _s.Products.FirstOrDefault(p => p.Plans.Any(x => x.Id == planId))
-            ?? throw new InvalidOperationException("طرح پیدا نشد.");
-        var plan = product.Plans.First(p => p.Id == planId);
-        if (plan.BillingType != BillingType.Annual)
-            throw new InvalidOperationException("فقط اشتراک سالانه را می‌توان اصلاح کرد.");
-        var updated = product with { Plans = product.Plans.Select(p => p.Id == planId ? p with { LicenseMonths = 12 } : p).ToList() };
-        _s.Products[_s.Products.IndexOf(product)] = updated;
-        return Task.CompletedTask;
     }
 
     public Task DeleteProductAsync(string id)

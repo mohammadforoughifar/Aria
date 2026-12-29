@@ -13,13 +13,13 @@ public class CartItem : EntityBase
     public string SessionKey { get; set; } = "";
     public Guid? UserId { get; set; }
 
-    public Guid PlanId { get; set; }
-    public Plan? Plan { get; set; }
+    public Guid ProductId { get; set; }
+    public Product? Product { get; set; }
 
     public int Quantity { get; set; } = 1;
 
-    /// <summary>How the item was selected; old ambiguous rows remain Legacy.</summary>
-    public CartPricingOrigin PricingOrigin { get; set; } = CartPricingOrigin.Legacy;
+    /// <summary>Configured category-shared lines are the only cart origin.</summary>
+    public CartPricingOrigin PricingOrigin { get; set; } = CartPricingOrigin.CategoryShared;
 
     /* -------------------- پیکربندیِ ماژول در سبد --------------------
        مشتری رویِ صفحهٔ نرم‌افزارها تعدادِ کاربر، شرکتِ اضافه و نسخهٔ موبایل
@@ -39,8 +39,8 @@ public class CartItem : EntityBase
     public bool IncludeIos { get; set; }
 
     /// <summary>
-    /// قیمتِ واحدِ محاسبه‌شده برایِ همین پیکربندی. اگر خالی باشد، ردیف از مسیرِ
-    /// قدیمیِ طرح‌هایِ قیمت آمده و قیمتش از <c>Plan.PriceToman</c> خوانده می‌شود.
+    /// قیمتِ واحدِ محاسبه‌شده برایِ همین پیکربندی؛ اگر خالی باشد قیمت از
+    /// <c>Product.BasePriceToman</c> خوانده می‌شود.
     /// </summary>
     public decimal? ConfiguredUnitPriceToman { get; set; }
 

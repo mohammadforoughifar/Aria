@@ -120,7 +120,7 @@
                     <div class="strong" style="margin-bottom:var(--sp-3)">اقلامِ سفارش</div>
                     <div class="table-wrap">
                         <table class="table table--plain">
-                            <thead><tr><th>محصول</th><th>طرح</th><th>تعداد</th><th>قیمتِ واحد</th><th>تخفیفِ مناسبتی</th><th>جمع</th></tr></thead>
+                            <thead><tr><th>محصول</th><th>تعداد</th><th>قیمتِ واحد</th><th>تخفیفِ مناسبتی</th><th>جمع</th></tr></thead>
                             <tbody>
                                 @foreach (var it in order.Items)
                                 {
@@ -132,7 +132,6 @@
                                                 <div class="tiny muted">@it.CampaignTitle</div>
                                             }
                                         </td>
-                                        <td class="small muted">@it.PlanName</td>
                                         <td class="num">@Helpers.Fa.Num(it.Quantity)</td>
                                         <td class="num">
                                             @if (it.DiscountPercent > 0 && it.UnitPriceBeforeDiscountToman > it.UnitPriceToman)
@@ -422,7 +421,7 @@
     }
     private void ChooseManualProduct(ManualOrderLineDto line, SearchableSelect.Option? option)
     {
-        line.ProductId = option?.Id ?? ""; line.PlanId = null;
+        line.ProductId = option?.Id ?? "";
         if (option is not null) productLabels[option.Id] = option.Label;
     }
 

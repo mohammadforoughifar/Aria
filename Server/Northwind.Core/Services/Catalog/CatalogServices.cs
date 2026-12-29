@@ -33,12 +33,6 @@ public interface IProductService
     Task<ProductDetailViewModel> UpdateAsync(Guid id, ProductInput input, CancellationToken ct = default);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
 
-    Task<IReadOnlyList<PlanViewModel>> ListPlansAsync(Guid productId, CancellationToken ct = default);
-    Task<PlanViewModel> AddPlanAsync(Guid productId, PlanInput input, CancellationToken ct = default);
-    Task<PlanViewModel> UpdatePlanAsync(Guid planId, PlanInput input, CancellationToken ct = default);
-    Task<PlanViewModel> FixAnnualPlanDurationAsync(Guid planId, CancellationToken ct = default);
-    Task DeletePlanAsync(Guid planId, CancellationToken ct = default);
-
     Task<IReadOnlyList<ProductVersionViewModel>> ListVersionsAsync(Guid productId, CancellationToken ct = default);
     Task<ProductVersionViewModel> AddVersionAsync(Guid productId, ProductVersionInput input, CancellationToken ct = default);
 }
@@ -253,7 +247,7 @@ public sealed class ProductService : IProductService
 
         var total = await q.CountAsync(ct);
         var rows = await q.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
-            .Select(p => new { Product = p, Category = p.Category, PlanCount = p.Plans.Count })
+            .Select(p => new { Product = p, Category = p.Category })
             .ToListAsync(ct);
 
         var ratings = await RatingsAsync(rows.Select(r => r.Product.Id).ToList(), ct);
@@ -263,7 +257,7 @@ public sealed class ProductService : IProductService
         {
             r.Product.Category ??= r.Category;
             var (avg, count) = ratings.GetValueOrDefault(r.Product.Id);
-            return r.Product.ToListItem(avg, count, r.PlanCount);
+            return r.Product.ToListItem(avg, count);
         }).ToList();
 
         items = await WithCampaignsAsync(items, rows.Select(r => (r.Product.Id, r.Product.CategoryId, r.Product.BasePriceToman, IsBundle(r.Product))), ct);
@@ -279,7 +273,7 @@ public sealed class ProductService : IProductService
             .Where(p => p.IsActive && p.IsFeatured)
             .OrderByDescending(p => p.Popularity)
             .Take(take)
-            .Select(p => new { Product = p, Category = p.Category, PlanCount = p.Plans.Count })
+            .Select(p => new { Product = p, Category = p.Category })
             .ToListAsync(ct);
 
         var ratings = await RatingsAsync(rows.Select(r => r.Product.Id).ToList(), ct);
@@ -288,7 +282,7 @@ public sealed class ProductService : IProductService
         {
             r.Product.Category ??= r.Category;
             var (avg, count) = ratings.GetValueOrDefault(r.Product.Id);
-            return r.Product.ToListItem(avg, count, r.PlanCount);
+            return r.Product.ToListItem(avg, count);
         }).ToList();
 
         return await WithCampaignsAsync(items,
@@ -457,102 +451,6 @@ public sealed class ProductService : IProductService
         await _db.SaveChangesAsync(ct);
     }
 
-    /* ------------------------------ طرح‌ها ------------------------------ */
-
-    public async Task<IReadOnlyList<PlanViewModel>> ListPlansAsync(Guid productId, CancellationToken ct = default)
-    {
-        if (!await _db.Products.AnyAsync(p => p.Id == productId, ct))
-            throw new NotFoundException("محصول", productId);
-
-        var plans = await _db.Plans.AsNoTracking()
-            .Where(p => p.ProductId == productId)
-            .OrderBy(p => p.SortOrder)
-            .ToListAsync(ct);
-
-        return plans.Select(p => p.ToViewModel()).ToList();
-    }
-
-    public async Task<PlanViewModel> AddPlanAsync(Guid productId, PlanInput input, CancellationToken ct = default)
-    {
-        ValidateAnnualDuration(input);
-        if (!await _db.Products.AnyAsync(p => p.Id == productId, ct))
-            throw new NotFoundException("محصول", productId);
-
-        var plan = new Plan
-        {
-            ProductId = productId,
-            Name = input.Name.Trim(),
-            Tier = input.Tier,
-            BillingType = input.BillingType,
-            PriceToman = input.PriceToman,
-            Seats = input.Seats,
-            Description = input.Description,
-            IsPopular = input.IsPopular,
-            LicenseMonths = input.LicenseMonths,
-            Features = input.Features,
-            SortOrder = input.SortOrder
-        };
-
-        _db.Plans.Add(plan);
-        await _db.SaveChangesAsync(ct);
-        return plan.ToViewModel();
-    }
-
-    public async Task<PlanViewModel> UpdatePlanAsync(Guid planId, PlanInput input, CancellationToken ct = default)
-    {
-        ValidateAnnualDuration(input);
-        var plan = await _db.Plans.FirstOrDefaultAsync(p => p.Id == planId, ct)
-            ?? throw new NotFoundException("طرح", planId);
-
-        plan.Name = input.Name.Trim();
-        plan.Tier = input.Tier;
-        plan.BillingType = input.BillingType;
-        plan.PriceToman = input.PriceToman;
-        plan.Seats = input.Seats;
-        plan.Description = input.Description;
-        plan.IsPopular = input.IsPopular;
-        plan.LicenseMonths = input.LicenseMonths;
-        plan.Features = input.Features;
-        plan.SortOrder = input.SortOrder;
-
-        await _db.SaveChangesAsync(ct);
-        return plan.ToViewModel();
-    }
-
-    private static void ValidateAnnualDuration(PlanInput input)
-    {
-        if (input.BillingType == BillingType.Annual && input.LicenseMonths != 12)
-            throw new BadRequestException("مدت اعتبار اشتراک سالانه باید ۱۲ ماه باشد.", "annual_duration_invalid");
-    }
-
-    // Explicit, targeted repair: do not replace the plan or alter its price,
-    // features, ordering, seats or links to carts and historical orders.
-    public async Task<PlanViewModel> FixAnnualPlanDurationAsync(Guid planId, CancellationToken ct = default)
-    {
-        var plan = await _db.Plans.FirstOrDefaultAsync(p => p.Id == planId, ct)
-            ?? throw new NotFoundException("طرح", planId);
-        if (plan.BillingType != BillingType.Annual)
-            throw new BadRequestException("فقط مدت اشتراک سالانه با این روش اصلاح می‌شود.", "not_annual_plan");
-        plan.LicenseMonths = 12;
-        await _db.SaveChangesAsync(ct);
-        return plan.ToViewModel();
-    }
-
-    public async Task DeletePlanAsync(Guid planId, CancellationToken ct = default)
-    {
-        var plan = await _db.Plans.FirstOrDefaultAsync(p => p.Id == planId, ct)
-            ?? throw new NotFoundException("طرح", planId);
-
-        if (await _db.OrderItems.AnyAsync(i => i.PlanId == planId, ct))
-            throw new ConflictException("این طرح در سفارش‌هایِ ثبت‌شده آمده و حذف نمی‌شود.", "plan_has_orders");
-
-        if (await _db.CartItems.AnyAsync(c => c.PlanId == planId, ct))
-            throw new ConflictException("این طرح در سبدِ خریدِ کاربران است.", "plan_in_carts");
-
-        _db.Plans.Remove(plan);
-        await _db.SaveChangesAsync(ct);
-    }
-
     /* ------------------------------ نسخه‌ها ------------------------------ */
 
     public async Task<IReadOnlyList<ProductVersionViewModel>> ListVersionsAsync(Guid productId, CancellationToken ct = default)
@@ -599,7 +497,6 @@ public sealed class ProductService : IProductService
     private async Task<Product?> LoadDetailAsync(System.Linq.Expressions.Expression<Func<Product, bool>> predicate, CancellationToken ct)
         => await _db.Products
             .Include(p => p.Category)
-            .Include(p => p.Plans)
             .Include(p => p.Versions)
             .FirstOrDefaultAsync(predicate, ct);
 
@@ -620,16 +517,9 @@ public sealed class ProductService : IProductService
         var quote = await _campaigns.QuoteAsync(new Northwind.Core.Services.Commerce.CampaignProductRef(
             product.Id, product.CategoryId, product.BasePriceToman, isBundle), ct);
 
-        // تخفیفِ کمپین رویِ قیمتِ پایه و رویِ هر طرح — با همان درصد و همان گِرد.
-        var plans = quote.HasDiscount
-            ? vm.Plans.Select(pl => pl with { FinalPriceToman = quote.NetOf(pl.PriceToman), DiscountPercent = quote.PercentOff }).ToList()
-            : vm.Plans;
-
         return vm with
         {
-            Plans = plans,
             IsBundle = isBundle,
-            BundleDiscountMode = product.BundleDiscountMode.ToString(),
             DiscountPercent = quote.HasDiscount ? quote.PercentOff : 0,
             FinalPriceToman = quote.HasDiscount ? quote.UnitPriceToman : 0m,
             CampaignTitle = quote.Title,

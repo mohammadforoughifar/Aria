@@ -274,7 +274,7 @@ public sealed class ChatbotService(
     {
         public List<(string Question, string Answer, string Key)> Faqs { get; } = new();
         public List<(string Name, string Slug, string CategoryName, string Tagline, string Description,
-                     decimal BasePrice, IReadOnlyList<(string Plan, decimal Price, int Seats)> Plans,
+                     decimal BasePrice,
                      string Platform, int TrialDays, string Version)> Products { get; } = new();
         public List<(string Title, string Slug, string Excerpt)> Articles { get; } = new();
         public List<(string Question, string Answer)> SiteFaqs { get; } = new();
@@ -331,28 +331,12 @@ public sealed class ChatbotService(
 
             if (product is not null)
             {
-                var (name, slug, categoryName, tagline, description, basePrice, plans, platform, trial, version) = product.Value;
-
-                var planWord = plans.FirstOrDefault(pl => question.Contains(pl.Plan, StringComparison.Ordinal));
-                if (!string.IsNullOrEmpty(planWord.Plan) && (PriceWords.Any(w => question.Contains(w, StringComparison.Ordinal)) || question.Contains("کاربر", StringComparison.Ordinal)))
-                {
-                    return new KnowledgeMatch("product",
-                        $"طرحِ «{planWord.Plan}» از «{name}» {Toman.Format(planWord.Price)} تومان است" +
-                        (planWord.Seats > 1 ? $" (برایِ {FaDigits.Of(planWord.Seats)} کاربر)" : "") +
-                        ". بقیهٔ طرح‌ها و مقایسه در صفحهٔ محصول است.",
-                        $"/products/{slug}", "صفحهٔ محصول");
-                }
+                var (name, slug, categoryName, tagline, description, basePrice, platform, trial, version) = product.Value;
 
                 if (PriceWords.Any(w => question.Contains(w, StringComparison.Ordinal)))
                 {
                     var sb = new StringBuilder();
                     sb.Append($"قیمتِ «{name}» از {Toman.Format(basePrice)} تومان شروع می‌شود");
-                    if (plans.Count > 0)
-                    {
-                        sb.Append(". طرح‌ها: ");
-                        sb.Append(string.Join("؛ ", plans.Select(p =>
-                            $"{p.Plan} {Toman.Format(p.Price)} تومان" + (p.Seats > 1 ? $" ({FaDigits.Of(p.Seats)} کاربر)" : ""))));
-                    }
                     sb.Append($". دموی رایگانِ {FaDigits.Of(trial)}‌روزه هم دارد.");
                     return new KnowledgeMatch("product", sb.ToString(), $"/products/{slug}", "صفحهٔ محصول");
                 }
@@ -480,11 +464,11 @@ public sealed class ChatbotService(
         }
 
         private (string Name, string Slug, string CategoryName, string Tagline, string Description,
-                 decimal BasePrice, IReadOnlyList<(string Plan, decimal Price, int Seats)> Plans,
+                 decimal BasePrice,
                  string Platform, int TrialDays, string Version)? FindProduct(HashSet<string> tokens)
         {
             (string Name, string Slug, string CategoryName, string Tagline, string Description,
-             decimal BasePrice, IReadOnlyList<(string Plan, decimal Price, int Seats)> Plans,
+             decimal BasePrice,
              string Platform, int TrialDays, string Version)? best = null;
             var bestScore = 0.0;
 
@@ -539,10 +523,7 @@ public sealed class ChatbotService(
                 sb.AppendLine("محصولات:");
                 foreach (var p in Products.Take(30))
                 {
-                    var plans = p.Plans.Count > 0
-                        ? "؛ طرح‌ها: " + string.Join("، ", p.Plans.Select(x => $"{x.Plan}={Toman.Format(x.Price)} تومان"))
-                        : "";
-                    sb.AppendLine($"- {p.Name} (دستهٔ {p.CategoryName}): {p.Tagline}. قیمتِ پایه {Toman.Format(p.BasePrice)} تومان{plans}. سکو: {p.Platform}. لینک: /products/{p.Slug}");
+                    sb.AppendLine($"- {p.Name} (دستهٔ {p.CategoryName}): {p.Tagline}. قیمتِ پایه {Toman.Format(p.BasePrice)} تومان. سکو: {p.Platform}. لینک: /products/{p.Slug}");
                 }
             }
 
@@ -588,7 +569,6 @@ public sealed class ChatbotService(
         var products = await db.Products.AsNoTracking()
             .Where(p => p.IsActive)
             .Include(p => p.Category)
-            .Include(p => p.Plans)
             .OrderByDescending(p => p.IsFeatured)
             .ThenBy(p => p.BasePriceToman)
             .Take(60)
@@ -596,13 +576,8 @@ public sealed class ChatbotService(
 
         foreach (var p in products)
         {
-            var plans = p.Plans
-                .OrderBy(x => x.PriceToman)
-                .Select(x => (Plan: PlanName(x.Tier, x.Seats), x.PriceToman, x.Seats))
-                .ToList();
-
             k.Products.Add((p.Name, p.Slug, p.Category?.Name ?? "عمومی", p.Tagline, p.Description,
-                p.BasePriceToman, plans, p.Platform, p.TrialDays > 0 ? p.TrialDays : k.TrialDays, p.Version));
+                p.BasePriceToman, p.Platform, p.TrialDays > 0 ? p.TrialDays : k.TrialDays, p.Version));
 
             var categoryName = p.Category?.Name ?? "عمومی";
             if (!k.CategoryProducts.TryGetValue(categoryName, out var list))
@@ -623,14 +598,6 @@ public sealed class ChatbotService(
         if (k.Faqs.Any(f => Similarity(qTokens, Tokenize(f.Question)) >= 0.6)) return;
         k.Faqs.Add((question, answer, Slugify(question)));
     }
-
-    private static string PlanName(Data.Enums.PlanTier tier, int seats) => tier switch
-    {
-        Data.Enums.PlanTier.SingleUser => "تک‌کاربره",
-        Data.Enums.PlanTier.MultiUser => "چندکاربره",
-        Data.Enums.PlanTier.Enterprise => "سازمانی",
-        _ => seats > 1 ? $"{FaDigits.Of(seats)} کاربره" : "تک‌کاربره"
-    };
 
     /* ============================ هوش مصنوعی ============================ */
 

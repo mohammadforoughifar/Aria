@@ -28,7 +28,7 @@ public sealed class LicenseService : ILicenseService
         LicenseStatus? status = null, CancellationToken ct = default)
     {
         var q = _db.Licenses.AsNoTracking()
-            .Include(l => l.Product).Include(l => l.Plan).Include(l => l.User)
+            .Include(l => l.Product).Include(l => l.User)
             .Where(l => l.UserId == userId);
 
         if (status is not null) q = q.Where(l => l.Status == status);
@@ -47,7 +47,7 @@ public sealed class LicenseService : ILicenseService
     public async Task<PagedViewModel<LicenseViewModel>> AdminListAsync(ListQuery query, LicenseStatus? status, CancellationToken ct = default)
     {
         var q = _db.Licenses.AsNoTracking()
-            .Include(l => l.Product).Include(l => l.Plan).Include(l => l.User)
+            .Include(l => l.Product).Include(l => l.User)
             .AsQueryable();
 
         if (status is not null) q = q.Where(l => l.Status == status);
@@ -67,7 +67,7 @@ public sealed class LicenseService : ILicenseService
     public async Task<LicenseViewModel> GetAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct = default)
     {
         var license = await _db.Licenses.AsNoTracking()
-            .Include(l => l.Product).Include(l => l.Plan).Include(l => l.User)
+            .Include(l => l.Product).Include(l => l.User)
             .FirstOrDefaultAsync(l => l.Id == id, ct)
             ?? throw new NotFoundException("لایسنس", id);
 
@@ -80,7 +80,7 @@ public sealed class LicenseService : ILicenseService
     public async Task<LicenseViewModel> ActionAsync(Guid id, LicenseActionInput input, Guid userId, bool isAdmin, CancellationToken ct = default)
     {
         var license = await _db.Licenses
-            .Include(l => l.Product).Include(l => l.Plan).Include(l => l.User)
+            .Include(l => l.Product).Include(l => l.User)
             .FirstOrDefaultAsync(l => l.Id == id, ct)
             ?? throw new NotFoundException("لایسنس", id);
 

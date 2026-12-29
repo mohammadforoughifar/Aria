@@ -33,11 +33,6 @@ public sealed record V1CategoryPricing(
     decimal? CloudWebPriceToman = null, decimal? CloudAndroidPriceToman = null, decimal? CloudIosPriceToman = null,
     int LocalDefaultPlatform = 1, int CloudDefaultPlatform = 1);
 
-public sealed record V1Plan(
-    Guid Id, string Name, PlanTier Tier, BillingType BillingType,
-    decimal PriceToman, int Seats, string? Description, bool IsPopular, int LicenseMonths,
-    decimal FinalPriceToman = 0, int DiscountPercent = 0);
-
 public sealed record V1ProductVersion(
     Guid Id, string Version, DateTime ReleasedAt, string Notes,
     string? InstallerUrl, int SizeMb, string Platform);
@@ -50,7 +45,7 @@ public sealed record V1ProductListItem(
     Guid Id, string Slug, string Name, string Tagline, ProductType Type,
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
-    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
+    DateTime CreatedAt, string? CategoryName, string? CategorySlug,
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
@@ -65,12 +60,12 @@ public sealed record V1ProductDetail(
     DateTime CreatedAt, Guid CategoryId, string CategoryName, string CategorySlug,
     IReadOnlyList<string> Features, IReadOnlyList<string> SystemRequirements,
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
-    IReadOnlyList<V1Plan> Plans, IReadOnlyList<V1ProductVersion> Versions,
+    IReadOnlyList<V1ProductVersion> Versions,
     IReadOnlyList<V1Review> Reviews,
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
-    bool IsBundle = false, string? BundleDiscountMode = null,
+    bool IsBundle = false,
     bool CloudEnabled = false, decimal CloudMonthlyPriceToman = 0, decimal CloudAnnualPriceToman = 0,
     IReadOnlyList<string>? Platforms = null,
     decimal CloudBasePriceToman = 0);
@@ -78,8 +73,8 @@ public sealed record V1ProductDetail(
 /* -------------------------------- سبد -------------------------------- */
 
 public sealed record V1CartItem(
-    Guid Id, Guid PlanId, int Quantity, Guid ProductId, string ProductName,
-    string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
+    Guid Id, int Quantity, Guid ProductId, string ProductName,
+    string ProductSlug, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? ConfigurationSummary = null,
@@ -91,7 +86,7 @@ public sealed record V1CartItem(
     IReadOnlyList<string>? Platforms = null,
     decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
     decimal AndroidToman = 0, decimal IosToman = 0,
-    int IncludedUsers = 1, string PricingOrigin = "Legacy", bool RequiresReconfiguration = false);
+    int IncludedUsers = 1, string PricingOrigin = "CategoryShared", bool RequiresReconfiguration = false);
 
 public sealed record V1CategoryCapacityCharge(Guid CategoryId, string CategoryName,
     int IncludedUsers, int PreviousCapacity, int ResultingCapacity, int AdditionalUsers,
@@ -129,7 +124,7 @@ public sealed record V1Invoice(
     V1Order? Order = null);
 
 public sealed record V1OrderItem(
-    Guid Id, Guid ProductId, Guid PlanId, string ProductName, string PlanName,
+    Guid Id, Guid ProductId, string ProductName,
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? Configuration = null,
@@ -206,7 +201,7 @@ public sealed record V1AuthResult(V1User User, string Token, DateTime ExpiresAt)
 
 public sealed record V1License(
     Guid Id, string LicenseKey, Guid UserId, string? UserName, string? UserEmail,
-    Guid ProductId, string ProductName, string ProductSlug, string? PlanName,
+    Guid ProductId, string ProductName, string ProductSlug,
     int Seats, int ActivationsUsed, LicenseStatus Status, DateTime IssuedAt, DateTime? ExpiresAt);
 
 public sealed record V1AvailableVersion(
@@ -308,11 +303,6 @@ public sealed record V1CampaignReport(
     int CampaignCount, int OrderCount, int UnitCount,
     decimal GrossToman, decimal DiscountToman, decimal NetToman,
     DateTime? FirstSaleAt, DateTime? LastSaleAt, decimal NonCampaignNetToman);
-
-/// <summary>ترکیبِ پکِ سازمانی.</summary>
-public sealed record V1BundleModule(Guid ProductId, string Name, string Slug, decimal PriceToman, int Quantity);
-
-public sealed record V1Bundle(Guid ProductId, string Mode, IReadOnlyList<V1BundleModule> Items);
 
 /// <summary>درخواستِ دمو — <c>GET /api/v1/admin/demo-requests</c>.</summary>
 public sealed record V1DemoRequest(

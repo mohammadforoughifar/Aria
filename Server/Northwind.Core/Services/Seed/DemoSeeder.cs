@@ -160,30 +160,6 @@ public static class DemoSeeder
                     DemoVideoUrl = spec.Featured ? "https://www.aparat.com/v/nlk1rob" : null
                 };
 
-                product.Plans.Add(new Plan
-                {
-                    Name = "تک‌کاربره", Tier = PlanTier.SingleUser, BillingType = BillingType.OneTime,
-                    PriceToman = spec.Price, Seats = 1, SortOrder = 1, LicenseMonths = 0,
-                    Description = "برایِ کسب‌وکارهایِ کوچک",
-                    Features = new List<string> { "یک کاربر", "پشتیبانیِ ایمیلی", "به‌روزرسانیِ یک‌ساله" }
-                });
-
-                product.Plans.Add(new Plan
-                {
-                    Name = "چندکاربره", Tier = PlanTier.MultiUser, BillingType = BillingType.OneTime,
-                    PriceToman = spec.Price * 2.4m, Seats = 5, SortOrder = 2, IsPopular = true, LicenseMonths = 12,
-                    Description = "پرفروش‌ترین گزینه برایِ دفترهایِ متوسط",
-                    Features = new List<string> { "پنج کاربر", "پشتیبانیِ تلفنی", "آموزشِ آنلاین", "به‌روزرسانیِ دائمی" }
-                });
-
-                product.Plans.Add(new Plan
-                {
-                    Name = "سازمانی", Tier = PlanTier.Enterprise, BillingType = BillingType.Annual,
-                    PriceToman = spec.Price * 6.5m, Seats = 25, SortOrder = 3, LicenseMonths = 12,
-                    Description = "برایِ سازمان‌هایِ چند شعبه",
-                    Features = new List<string> { "۲۵ کاربر", "پشتیبانیِ اختصاصی", "استقرارِ رویِ سرورِ شما", "شخصی‌سازیِ گزارش‌ها" }
-                });
-
                 product.Versions.Add(new ProductVersion
                 {
                     ProductId = product.Id, Version = "4.2.0", ReleasedAt = now.AddDays(-12),
@@ -240,15 +216,15 @@ public static class DemoSeeder
             db.DiscountCodes.AddRange(discount, expiredDiscount);
 
             /* ------------------------------ سفارش‌ها ------------------------------ */
-            var orderSeeds = new (int Customer, int Product, int Plan, int MonthsAgo, OrderStatus Status)[]
+            var orderSeeds = new (int Customer, int Product, int MonthsAgo, OrderStatus Status)[]
             {
-                (0, 0, 1, 0, OrderStatus.Paid),
-                (0, 4, 2, 1, OrderStatus.Completed),
-                (1, 2, 1, 2, OrderStatus.Paid),
-                (2, 6, 2, 3, OrderStatus.Completed),
-                (2, 5, 0, 4, OrderStatus.Paid),
-                (3, 9, 1, 5, OrderStatus.Paid),
-                (1, 8, 0, 0, OrderStatus.Pending)
+                (0, 0, 0, OrderStatus.Paid),
+                (0, 4, 1, OrderStatus.Completed),
+                (1, 2, 2, OrderStatus.Paid),
+                (2, 6, 3, OrderStatus.Completed),
+                (2, 5, 4, OrderStatus.Paid),
+                (3, 9, 5, OrderStatus.Paid),
+                (1, 8, 0, OrderStatus.Pending)
             };
 
             var orderNo = 1;
@@ -258,10 +234,9 @@ public static class DemoSeeder
             {
                 var customer = customers[seed.Customer];
                 var product = products[seed.Product];
-                var plan = product.Plans.ElementAt(seed.Plan);
                 var placedAt = now.AddMonths(-seed.MonthsAgo).AddDays(-seed.Customer * 2);
 
-                var subtotal = plan.PriceToman;
+                var subtotal = product.BasePriceToman;
                 var tax = Math.Round(subtotal * 0.09m, 2, MidpointRounding.AwayFromZero);
 
                 var order = new Order
@@ -281,10 +256,10 @@ public static class DemoSeeder
 
                 order.Items.Add(new OrderItem
                 {
-                    ProductId = product.Id, PlanId = plan.Id,
-                    ProductName = product.Name, PlanName = plan.Name,
-                    BillingType = plan.BillingType, UnitPriceToman = plan.PriceToman,
-                    Quantity = 1, LineTotalToman = plan.PriceToman
+                    ProductId = product.Id,
+                    ProductName = product.Name,
+                    BillingType = BillingType.OneTime, UnitPriceToman = subtotal,
+                    Quantity = 1, LineTotalToman = subtotal
                 });
 
                 if (seed.Status != OrderStatus.Pending)
@@ -308,11 +283,10 @@ public static class DemoSeeder
                         LicenseKey = LicenseKeyFor(orderNo, seed.Customer),
                         UserId = customer.Id,
                         ProductId = product.Id,
-                        PlanId = plan.Id,
-                        Seats = plan.Seats,
+                        Seats = 1,
                         Status = LicenseStatus.Active,
                         IssuedAt = placedAt,
-                        ExpiresAt = plan.LicenseMonths <= 0 ? null : placedAt.AddMonths(plan.LicenseMonths)
+                        ExpiresAt = null
                     });
                 }
 

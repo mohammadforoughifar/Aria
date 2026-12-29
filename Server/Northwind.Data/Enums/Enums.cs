@@ -7,8 +7,6 @@ public enum Role { Admin, Customer }
 
 public enum ProductType { Module, DesktopApp, AddOn }
 
-public enum PlanTier { SingleUser, MultiUser, Enterprise }
-
 public enum BillingType { OneTime, Annual }
 
 public enum OrderStatus { Pending, Paid, Processing, Completed, Refunded, Cancelled }
@@ -81,8 +79,6 @@ public enum InstallationStatus
 /// <c>MemberModules</c> = درصدِ مؤثر از رویِ کمپین‌هایِ ماژول‌هایِ داخلِ پک
 /// (وزن‌دار بر پایهٔ قیمتِ هر ماژول) حساب و رویِ قیمتِ پک اعمال می‌شود.
 /// </summary>
-public enum BundleDiscountMode { WholePack, MemberModules }
-
 /// <summary>
 /// چرخهٔ کارِ یک درخواستِ آموزش: ثبت → تماس → زمان‌بندی → برگزاری/لغو.
 /// </summary>

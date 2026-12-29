@@ -404,7 +404,7 @@ public sealed class AccountService : IAccountService
             .ToListAsync(ct);
 
         var licenses = await _db.Licenses.AsNoTracking()
-            .Include(l => l.Product).Include(l => l.Plan).Include(l => l.User)
+            .Include(l => l.Product).Include(l => l.User)
             .Where(l => l.UserId == userId)
             .ToListAsync(ct);
 

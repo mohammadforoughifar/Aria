@@ -51,28 +51,3 @@ public class DiscountCampaignTargetConfiguration : IEntityTypeConfiguration<Disc
             .HasDatabaseName("UX_DiscountCampaignTargets_Target");
     }
 }
-
-public class BundleItemConfiguration : IEntityTypeConfiguration<BundleItem>
-{
-    public void Configure(EntityTypeBuilder<BundleItem> b)
-    {
-        b.ToTable("BundleItems", "dbo");
-        b.HasKey(x => x.Id);
-        b.Property(x => x.Id).ValueGeneratedNever();
-        b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
-
-        b.HasOne(x => x.BundleProduct)
-            .WithMany(p => p.BundleItems)
-            .HasForeignKey(x => x.BundleProductId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        b.HasOne(x => x.ModuleProduct)
-            .WithMany()
-            .HasForeignKey(x => x.ModuleProductId)
-            .OnDelete(DeleteBehavior.NoAction);
-
-        b.HasIndex(x => new { x.BundleProductId, x.ModuleProductId })
-            .IsUnique()
-            .HasDatabaseName("UX_BundleItems_Bundle_Module");
-    }
-}

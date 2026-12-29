@@ -6,7 +6,7 @@ using Northwind.Data.Enums;
 
 namespace Northwind.Core.Services.Commerce;
 
-/// <summary>New orders must use category-wide pricing. Historic cart rows are not guessed.</summary>
+/// <summary>Configured category-shared cart lines are priced from the product and its category.</summary>
 public static class CartPricing
 {
     public static bool RequiresReconfiguration(CartItem item) => item.PricingOrigin != CartPricingOrigin.CategoryShared;
@@ -25,7 +25,7 @@ public static class CartPricing
     }
 
     public static ModulePriceView Calculate(IModulePricingService pricing, Product product, Category category,
-        Plan plan, CartItem item, ModuleSelection selection)
+        CartItem item, ModuleSelection selection)
     {
         EffectiveOrigin(item);
         // Validate the user's request, then price the product separately from shared seats.
@@ -38,21 +38,20 @@ public static class CartPricing
 
     public static decimal BaseUnitPrice(CartItem item)
     {
-        var plan = item.Plan ?? throw new BusinessRuleException("طرح این قلم پیدا نشد.", "cart_reconfigure_required");
-        if (item.CloudMonths == 0) return item.ConfiguredUnitPriceToman ?? plan.PriceToman;
-        var cloudPrice = plan.Product is null ? 0m : CloudPricing.UnitPrice(plan.Product, item.CloudMonths);
+        var product = item.Product ?? throw new BusinessRuleException("محصول این قلم پیدا نشد.", "cart_reconfigure_required");
+        if (item.CloudMonths == 0) return item.ConfiguredUnitPriceToman ?? product.BasePriceToman;
+        var cloudPrice = CloudPricing.UnitPrice(product, item.CloudMonths);
         return cloudPrice > 0 ? cloudPrice : item.ConfiguredUnitPriceToman ?? 0m;
     }
 
     public static void ValidateCheckout(IModulePricingService pricing, CartItem item)
     {
         EffectiveOrigin(item);
-        var plan = item.Plan ?? throw new BusinessRuleException("طرح این قلم پیدا نشد.", "cart_reconfigure_required");
-        var product = plan.Product ?? throw new BusinessRuleException("محصول این قلم پیدا نشد.", "cart_reconfigure_required");
+        var product = item.Product ?? throw new BusinessRuleException("محصول این قلم پیدا نشد.", "cart_reconfigure_required");
         var category = product.Category ?? throw new BusinessRuleException("دسته این قلم پیدا نشد.", "cart_reconfigure_required");
         var selection = new ModuleSelection { ProductId = product.Id, Users = item.Users,
             ExtraCompanies = item.ExtraCompanies, IncludeAndroid = item.IncludeAndroid, IncludeIos = item.IncludeIos };
-        var current = Calculate(pricing, product, category, plan, item, selection);
+        var current = Calculate(pricing, product, category, item, selection);
         var expected = item.CloudMonths == 0 ? current.TotalToman : CloudPricing.UnitPrice(product, item.CloudMonths);
         if (item.CloudMonths != 0 && (!product.CloudEnabled || !CloudPricing.IsValid(item.CloudMonths) || expected <= 0))
             throw new BusinessRuleException("اشتراک ابری این قلم دیگر قابل خرید نیست.", "cloud_not_available");

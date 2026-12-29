@@ -46,7 +46,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         b.Property(x => x.Type).HasConversion<int>();
         b.Property(x => x.Audience).HasConversion<int>();
-        b.Property(x => x.BundleDiscountMode).HasConversion<int>();
 
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
@@ -65,30 +64,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("UX_Products_Slug");
         b.HasIndex(x => new { x.CategoryId, x.IsActive }).HasDatabaseName("IX_Products_Category_Active");
         b.HasIndex(x => new { x.IsFeatured, x.Popularity }).HasDatabaseName("IX_Products_Featured_Popularity");
-    }
-}
-
-public class PlanConfiguration : IEntityTypeConfiguration<Plan>
-{
-    public void Configure(EntityTypeBuilder<Plan> b)
-    {
-        b.ToTable("Plans", "dbo");
-        b.HasKey(x => x.Id);
-        b.Property(x => x.Id).ValueGeneratedNever();
-
-        b.Property(x => x.Name).HasMaxLength(120).IsRequired();
-        b.Property(x => x.Description).HasMaxLength(600);
-        b.Property(x => x.Tier).HasConversion<int>();
-        b.Property(x => x.BillingType).HasConversion<int>();
-
-        b.PrimitiveCollection(x => x.Features);
-
-        b.HasOne(x => x.Product)
-            .WithMany(p => p.Plans)
-            .HasForeignKey(x => x.ProductId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        b.HasIndex(x => new { x.ProductId, x.SortOrder }).HasDatabaseName("IX_Plans_Product_Sort");
     }
 }
 

@@ -383,18 +383,6 @@ public sealed class StoreApiRouter : IStoreApi
         return ToCart(cart);
     }
 
-    public async Task<CartDto> AddToCartAsync(string sessionKey, string planId, int quantity = 1)
-    {
-        _v1.SessionKey = sessionKey;
-
-        if (!Guid.TryParse(planId, out var plan))
-            throw new V1ApiException("طرحِ انتخاب‌شده معتبر نیست.", "invalid_plan", 400);
-
-        var cart = await _v1.SendAsync<V1Cart>("POST", "api/v1/cart/items",
-            new { planId = plan, quantity, sessionKey });
-        return ToCart(cart);
-    }
-
     public async Task<CartDto> UpdateCartItemAsync(string sessionKey, string itemId, int quantity)
     {
         _v1.SessionKey = sessionKey;
@@ -1316,46 +1304,10 @@ public sealed class StoreApiRouter : IStoreApi
             : await _v1.SendAsync<V1ProductDetail>("POST", "api/v1/products", input);
 
         var detail = ToDetail(saved);
-        await SyncPlansAsync(detail, product.Plans);
         return detail;
     }
 
-    /// <summary>
-    /// فرمِ محصول، طرح‌ها را همراهِ خودش می‌فرستد ولی API طرح‌ها را در مسیرِ جدا
-    /// نگه می‌دارد. اینجا اختلاف جبران می‌شود: طرح‌هایِ تازه ساخته و طرح‌هایِ
-    /// برداشته‌شده حذف می‌شوند، وگرنه بخشِ «طرح‌های قیمت» فقط تزئینی می‌بود.
-    /// </summary>
-    private async Task SyncPlansAsync(ProductDetailDto product, IReadOnlyList<PlanDto> wanted)
-    {
-        var toCreate = wanted.Where(p => !Guid.TryParse(p.Id, out _)).ToList();
 
-        foreach (var plan in toCreate)
-        {
-            await _v1.SendAsync<V1Plan>("POST", $"api/v1/products/{RequireGuid(product.Id, "محصول")}/plans", new
-            {
-                name = plan.Name,
-                tier = plan.Tier.ToString(),
-                billingType = plan.BillingType.ToString(),
-                priceToman = plan.PriceToman,
-                seats = plan.Seats,
-                description = plan.Description,
-                isPopular = plan.IsPopular,
-                licenseMonths = plan.LicenseMonths
-            });
-        }
-
-        var keep = wanted.Where(p => Guid.TryParse(p.Id, out _)).Select(p => p.Id).ToHashSet();
-
-        foreach (var old in product.Plans.Where(e => !keep.Contains(e.Id)))
-            await _v1.SendAsync("DELETE", $"api/v1/plans/{RequireGuid(old.Id, "طرح")}");
-    }
-
-    public async Task FixAnnualPlanDurationAsync(string planId)
-    {
-        await _v1.SendAsync<V1Plan>("PUT", $"api/v1/plans/{RequireGuid(planId, "طرح")}/annual-duration", new { });
-    }
-
-    public Task DeleteProductAsync(string id)
         => _v1.SendAsync("DELETE", $"api/v1/products/{RequireGuid(id, "محصول")}");
 
     /* ================================ پیامک ================================
@@ -1685,7 +1637,7 @@ public sealed class StoreApiRouter : IStoreApi
     private static ProductListItemDto ToListItem(V1ProductListItem p) => new(
         p.Id.ToString(), p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version,
         p.BasePriceToman, p.RatingAvg, p.RatingCount, p.Popularity, p.HeroImage, p.AccentColor,
-        p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug, p.PlanCount,
+        p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug,
         p.CategoryIcon,
         p.DiscountPercent, p.FinalPriceToman, p.CampaignTitle, p.CampaignEndsAt,
         p.Platforms, p.CloudBasePriceToman);
@@ -1696,20 +1648,14 @@ public sealed class StoreApiRouter : IStoreApi
         d.IsActive, d.IsFeatured, d.TrialDays, d.CreatedAt,
         d.CategoryId.ToString(), d.CategoryName, d.CategorySlug,
         d.Features, d.SystemRequirements, d.Gallery, d.DemoVideoUrl,
-        d.Plans.Select(ToPlan).ToList(),
         d.Versions.Select(v => new ProductVersionDto(
             v.Id.ToString(), v.Version, v.ReleasedAt, v.Notes, v.InstallerUrl, v.SizeMb, v.Platform)).ToList(),
         d.Reviews.Select(ToReview).ToList(),
         d.CategoryIcon,
         d.DiscountPercent, d.FinalPriceToman, d.CampaignTitle, d.CampaignEndsAt,
-        d.IsBundle, d.BundleDiscountMode,
+        d.IsBundle,
         d.CloudEnabled, d.CloudMonthlyPriceToman, d.CloudAnnualPriceToman,
         d.Platforms ?? Array.Empty<string>(), d.CloudBasePriceToman);
-
-    private static PlanDto ToPlan(V1Plan p) => new(
-        p.Id.ToString(), p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats,
-        p.Description, p.IsPopular, p.LicenseMonths,
-        p.FinalPriceToman, p.DiscountPercent);
 
     private static ReviewDto ToReview(V1Review r) => new(
         r.Id.ToString(), r.ProductId.ToString(), r.ProductName, r.AuthorName, r.AuthorCompany,
@@ -1722,8 +1668,8 @@ public sealed class StoreApiRouter : IStoreApi
     private static CartDto ToCart(V1Cart c) => new(
         c.Id.ToString(),
         c.Items.Select(i => new CartItemDto(
-            i.Id.ToString(), i.PlanId.ToString(), i.Quantity, i.ProductId.ToString(),
-            i.ProductName, i.ProductSlug, i.PlanName, i.Tier, i.BillingType,
+            i.Id.ToString(), i.Quantity, i.ProductId.ToString(),
+            i.ProductName, i.ProductSlug, i.BillingType,
             i.AccentColor, i.UnitPriceToman, i.LineTotalToman,
             i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos,
             i.ConfigurationSummary, i.CategoryIcon, i.CategorySlug, i.CategoryName,
@@ -1760,7 +1706,7 @@ public sealed class StoreApiRouter : IStoreApi
 
     private static LicenseDto ToLicense(V1License l) => new(
         l.Id.ToString(), l.LicenseKey, l.UserId.ToString(), l.UserName, l.UserEmail,
-        l.ProductId.ToString(), l.ProductName, l.ProductSlug, l.PlanName,
+        l.ProductId.ToString(), l.ProductName, l.ProductSlug,
         l.Seats, l.ActivationsUsed, l.Status, l.IssuedAt, l.ExpiresAt);
 
     private static InvoiceDto ToInvoice(V1Invoice i) => new(
@@ -1806,7 +1752,6 @@ public sealed class StoreApiRouter : IStoreApi
             items = input.Items.Select(i => new
             {
                 productId = Guid.TryParse(i.ProductId, out var pid) ? pid : Guid.Empty,
-                planId = Guid.TryParse(i.PlanId, out var plid) ? plid : (Guid?)null,
                 quantity = i.Quantity,
                 users = i.Users,
                 extraCompanies = i.ExtraCompanies,
@@ -1834,8 +1779,8 @@ public sealed class StoreApiRouter : IStoreApi
         o.Currency, o.DiscountCode, o.PlacedAt, o.BillingName, o.BillingCompany, o.BillingEmail,
         o.BillingCountry, o.Notes,
         o.Items.Select(i => new OrderItemDto(
-            i.Id.ToString(), i.ProductId.ToString(), i.PlanId.ToString(), i.ProductName,
-            i.PlanName, i.BillingType, i.UnitPriceToman, i.Quantity, i.LineTotalToman,
+            i.Id.ToString(), i.ProductId.ToString(), i.ProductName,
+            i.BillingType, i.UnitPriceToman, i.Quantity, i.LineTotalToman,
             i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, i.Configuration,
             i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle,
             i.CloudMonths)).ToList(),
@@ -1918,25 +1863,6 @@ public sealed class StoreApiRouter : IStoreApi
             report.FirstSaleAt, report.LastSaleAt, report.NonCampaignNetToman);
     }
 
-    public async Task<BundleDto?> GetBundleAsync(string productId)
-    {
-        var b = await _v1.GetAsync<V1Bundle>($"api/v1/products/{RequireGuid(productId, "محصول")}/bundle");
-        return b is null ? null : ToBundle(b);
-    }
-
-    public async Task<BundleDto?> SaveBundleAsync(string productId, string mode, IReadOnlyList<BundleModuleDto> items)
-    {
-        var b = await _v1.SendAsync<V1Bundle>("PUT",
-            $"api/v1/products/{RequireGuid(productId, "محصول")}/bundle",
-            new
-            {
-                mode,
-                items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity })
-            });
-
-        return b is null ? null : ToBundle(b);
-    }
-
     /* --------------------------- کمپینِ تخفیف --------------------------- */
 
     private static CampaignTargetDto ToCampaignTarget(V1CampaignTarget t) => new(
@@ -1959,8 +1885,4 @@ public sealed class StoreApiRouter : IStoreApi
         r.StartsAt, r.EndsAt, r.SnapshotTitle, r.OrderCount, r.UnitCount,
         r.GrossToman, r.DiscountToman, r.NetToman, r.LastSaleAt, r.IsDeleted);
 
-    private static BundleDto ToBundle(V1Bundle b) => new(
-        b.ProductId.ToString(), b.Mode,
-        b.Items.Select(i => new BundleModuleDto(
-            i.ProductId.ToString(), i.Name, i.Slug, i.PriceToman, i.Quantity)).ToList());
 }

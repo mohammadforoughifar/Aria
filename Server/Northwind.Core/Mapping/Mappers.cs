@@ -73,10 +73,10 @@ public static class Mappers
         return label.Length > 0 ? label : p.Platform;
     }
 
-    public static ProductListItemViewModel ToListItem(this Product p, decimal ratingAvg, int ratingCount, int planCount) =>
+    public static ProductListItemViewModel ToListItem(this Product p, decimal ratingAvg, int ratingCount) =>
         new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, PlatformLabel(p), p.Version, p.BasePriceToman,
             ratingAvg, ratingCount, p.Popularity, p.HeroImage, p.AccentColor, p.IsFeatured, p.IsActive,
-            p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon,
+            p.CreatedAt, p.Category?.Name, p.Category?.Slug, p.Category?.Icon,
             Platforms: Platforms.Names(p.Platforms), CloudBasePriceToman: p.CloudBasePriceToman);
 
     public static ProductDetailViewModel ToDetail(this Product p, decimal ratingAvg, int ratingCount,
@@ -86,7 +86,6 @@ public static class Mappers
             p.IsActive, p.IsFeatured, p.TrialDays, p.CreatedAt,
             p.CategoryId, p.Category?.Name ?? "", p.Category?.Slug ?? "",
             p.Features, p.Requirements, p.Gallery, p.DemoVideoUrl,
-            p.Plans.OrderBy(x => x.SortOrder).Select(x => x.ToViewModel()).ToList(),
             p.Versions.OrderByDescending(x => x.ReleasedAt).Select(x => x.ToViewModel()).ToList(),
             reviews.Select(r => r.ToViewModel(p.Name)).ToList(),
             p.Category?.Icon,
@@ -95,13 +94,6 @@ public static class Mappers
             CloudAnnualPriceToman: p.CloudAnnualPriceToman,
             CloudBasePriceToman: p.CloudBasePriceToman,
             Platforms: Platforms.Names(p.Platforms));
-
-    public static PlanViewModel ToViewModel(this Plan p) =>
-        new(p.Id, p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats, p.Description, p.IsPopular, p.LicenseMonths);
-
-    public static PlanDetailViewModel ToDetail(this Plan p) =>
-        new(p.Id, p.ProductId, p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats,
-            p.Description, p.IsPopular, p.LicenseMonths, p.Features);
 
     public static ProductVersionViewModel ToViewModel(this ProductVersion v) =>
         new(v.Id, v.Version, v.ReleasedAt, v.Notes, v.InstallerUrl, v.SizeMb, v.Platform);
@@ -125,7 +117,7 @@ public static class Mappers
             configuration = string.Join(" • ", parts);
         }
 
-        return new OrderItemViewModel(i.Id, i.ProductId, i.PlanId, i.ProductName, i.PlanName, i.BillingType,
+        return new OrderItemViewModel(i.Id, i.ProductId, i.ProductName, i.BillingType,
             i.UnitPriceToman, i.Quantity, i.LineTotalToman,
             i.Users, i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, configuration,
             i.UnitPriceBeforeDiscountToman, i.DiscountPercent, i.DiscountToman, i.CampaignTitle,
@@ -152,7 +144,7 @@ public static class Mappers
 
     public static LicenseViewModel ToViewModel(this License l) =>
         new(l.Id, l.LicenseKey, l.UserId, l.User?.FullName, l.User?.Email,
-            l.ProductId, l.Product?.Name ?? "", l.Product?.Slug ?? "", l.Plan?.Name,
+            l.ProductId, l.Product?.Name ?? "", l.Product?.Slug ?? "",
             l.Seats, l.ActivationsUsed, l.Status, l.IssuedAt, l.ExpiresAt);
 
     public static DownloadViewModel ToViewModel(this Download d) =>

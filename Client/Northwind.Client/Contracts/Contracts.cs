@@ -8,7 +8,6 @@ namespace Northwind.Client.Contracts;
 
 public enum Role { Admin, Customer }
 public enum ProductType { Module, DesktopApp, AddOn }
-public enum PlanTier { SingleUser, MultiUser, Enterprise }
 public enum BillingType { OneTime, Annual }
 public enum OrderStatus { Pending, Paid, Processing, Completed, Refunded, Cancelled }
 public enum PaymentStatus { Pending, Succeeded, Failed, Refunded }
@@ -62,13 +61,6 @@ public sealed record CategoryDto(
     string Id, string Name, string Slug, string? Description, string Icon, int ProductCount,
     CategoryPricingDto? Pricing = null);
 
-public sealed record PlanDto(
-    string Id, string Name, PlanTier Tier, BillingType BillingType,
-    decimal PriceToman, int Seats, string? Description, bool IsPopular,
-    int LicenseMonths = 12,
-    /// <summary>قیمتِ نهاییِ این طرح پس از تخفیفِ کمپین (سرور حساب کرده).</summary>
-    decimal FinalPriceToman = 0, int DiscountPercent = 0);
-
 public sealed record ProductVersionDto(
     string Id, string Version, DateTime ReleasedAt, string Notes,
     string? InstallerUrl, int SizeMb, string Platform);
@@ -81,7 +73,7 @@ public sealed record ProductListItemDto(
     string Id, string Slug, string Name, string Tagline, ProductType Type,
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
-    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
+    DateTime CreatedAt, string? CategoryName, string? CategorySlug,
     string? CategoryIcon = null,
     // تخفیفِ کمپین (مناسبت) رویِ قیمتِ پایه — صفر یعنی کمپینی رویِ این محصول نیست
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
@@ -99,12 +91,12 @@ public sealed record ProductDetailDto(
     string CategoryId, string CategoryName, string CategorySlug,
     IReadOnlyList<string> Features, IReadOnlyList<string> SystemRequirements,
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
-    IReadOnlyList<PlanDto> Plans, IReadOnlyList<ProductVersionDto> Versions,
+    IReadOnlyList<ProductVersionDto> Versions,
     IReadOnlyList<ReviewDto> Reviews,
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
-    bool IsBundle = false, string? BundleDiscountMode = null,
+    bool IsBundle = false,
     /* -------------------------- فروشِ ابری (دورِ ۵۶) -------------------------- */
     bool CloudEnabled = false,
     decimal CloudMonthlyPriceToman = 0,
@@ -124,8 +116,8 @@ public sealed record ProductDetailDto(
 /* ------------------------------- Commerce ------------------------------- */
 
 public sealed record CartItemDto(
-    string Id, string PlanId, int Quantity, string ProductId, string ProductName,
-    string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
+    string Id, int Quantity, string ProductId, string ProductName,
+    string ProductSlug, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? ConfigurationSummary = null,
@@ -138,7 +130,7 @@ public sealed record CartItemDto(
     // ریزِ قیمتِ همین ردیف (دورِ ۶۳) — پیش از تخفیفِ کمپین
     decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
     decimal AndroidToman = 0, decimal IosToman = 0,
-    int IncludedUsers = 1, string PricingOrigin = "Legacy", bool RequiresReconfiguration = false);
+    int IncludedUsers = 1, string PricingOrigin = "CategoryShared", bool RequiresReconfiguration = false);
 
 /// <summary>
 /// سبد. Subtotal جمعِ قیمت‌هایِ پیش از تخفیف است؛ CampaignDiscountToman تخفیفِ
@@ -172,7 +164,7 @@ public sealed record CartDto(
     IReadOnlyList<PackageCartSelectionDto>? Packages = null);
 
 public sealed record OrderItemDto(
-    string Id, string ProductId, string PlanId, string ProductName, string PlanName,
+    string Id, string ProductId, string ProductName,
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
     int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
     string? Configuration = null,
@@ -199,7 +191,7 @@ public sealed record InvoiceDto(
 
 public sealed record LicenseDto(
     string Id, string LicenseKey, string UserId, string? UserName, string? UserEmail,
-    string ProductId, string ProductName, string ProductSlug, string? PlanName,
+    string ProductId, string ProductName, string ProductSlug,
     int Seats, int ActivationsUsed, LicenseStatus Status, DateTime IssuedAt, DateTime? ExpiresAt);
 
 public sealed record DownloadDto(
@@ -274,11 +266,6 @@ public sealed record CampaignReportDto(
     int CampaignCount, int OrderCount, int UnitCount,
     decimal GrossToman, decimal DiscountToman, decimal NetToman,
     DateTime? FirstSaleAt, DateTime? LastSaleAt, decimal NonCampaignNetToman);
-
-/// <summary>ترکیبِ پکِ سازمانی + حالتِ تخفیفش.</summary>
-public sealed record BundleModuleDto(string ProductId, string Name, string Slug, decimal PriceToman, int Quantity);
-
-public sealed record BundleDto(string ProductId, string Mode, IReadOnlyList<BundleModuleDto> Items);
 
 /* ------------------------------- Support -------------------------------- */
 
@@ -472,12 +459,6 @@ public enum DemoRequestStatus { New, Contacted, Qualified, Closed }
 public sealed record ContactMessageDto(
     string Id, string Name, string Email, string? Company, string Topic,
     string Message, bool IsRead, DateTime CreatedAt);
-
-/// <summary>طرحِ قیمت با جزئیاتِ کامل برای صفحهٔ مقایسه.</summary>
-public sealed record PlanDetailDto(
-    string Id, string ProductId, string Name, PlanTier Tier, BillingType BillingType,
-    decimal PriceToman, int Seats, string? Description, bool IsPopular,
-    int LicenseMonths, IReadOnlyList<string> Features);
 
 /// <summary>ورودیِ تسویه‌حساب با فیلدهای فاکتورِ رسمی.</summary>
 public sealed record CheckoutDto(
@@ -695,7 +676,6 @@ public sealed class ManualOrderDto
 public sealed class ManualOrderLineDto
 {
     public string ProductId { get; set; } = "";
-    public string? PlanId { get; set; }
     public int Quantity { get; set; } = 1;
     public int Users { get; set; } = 1;
     public int ExtraCompanies { get; set; }

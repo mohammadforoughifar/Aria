@@ -214,7 +214,7 @@
                                     <div>
                                         <div class="heavy" style="font-size:var(--fs-sm)">@item.ProductName</div>
                                         <div class="tiny muted">
-                                            @item.PlanName · @Helpers.Fa.Num(item.Quantity) عدد
+                                            @Helpers.Fa.Num(item.Quantity) عدد
                                             @if (!string.IsNullOrWhiteSpace(item.CloudLabel))
                                             {
                                                 <span class="badge badge--neutral badge--sm" style="margin-inline-start:6px">
@@ -295,7 +295,6 @@
                                 </span>
                                 <span class="grow" style="min-width:0">
                                     <span class="small heavy truncate" style="display:block">@item.ProductName</span>
-                                    <span class="tiny muted">@item.PlanName</span>
                                     @if (item.DiscountPercent > 0)
                                     {
                                         <span class="disc-tag" style="margin-top:3px">

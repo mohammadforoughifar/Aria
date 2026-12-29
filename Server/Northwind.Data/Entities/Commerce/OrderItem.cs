@@ -4,7 +4,7 @@ using Northwind.Data.Enums;
 namespace Northwind.Data.Entities.Commerce;
 
 /// <summary>
-/// ردیفِ سفارش. نامِ محصول و طرح عمداً تکرار (denormalized) شده‌اند تا فاکتورِ قدیمی
+/// ردیفِ سفارش. نامِ محصول عمداً تکرار (denormalized) شده است تا فاکتورِ قدیمی
 /// با تغییرِ نامِ محصول در آینده عوض نشود — رفتارِ استانداردِ اسنادِ مالی.
 /// </summary>
 public class OrderItem : EntityBase
@@ -13,10 +13,8 @@ public class OrderItem : EntityBase
     public Order? Order { get; set; }
 
     public Guid ProductId { get; set; }
-    public Guid PlanId { get; set; }
 
     public string ProductName { get; set; } = "";
-    public string PlanName { get; set; } = "";
 
     public BillingType BillingType { get; set; }
 

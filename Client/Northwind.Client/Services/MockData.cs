@@ -70,10 +70,7 @@ public static class MockData
                 ProductType.Module, "ویندوز ۱۰/۱۱ · سرور ۲۰۱۹+", "2025.2.1", 249000, 4.7m, 128, 982, "#4f46e5",
                 new[]{"هستهٔ تراکنشی یکپارچه با تاریخچهٔ کامل حسابرسی","۱۴۰ گزارش آماده و سازندهٔ گزارشِ سفارشی","پشتیبانی چندشرکتی و چندارزی","موتور قواعد مغایرت‌گیری در نسخهٔ ۲۰۲۵٫۲","ابزار مهاجرت از QuickBooks، Sage و SQL"},
                 new[]{"ویندوز سرور ۲۰۱۹ یا بالاتر","SQL Server 2019 / PostgreSQL 15","۱۶ گیگابایت رم","۴۰ گیگابایت فضای خالی"},
-                "c-erp", "مجموعه ERP", "erp-suite", true, 30, 325,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 249000, 1, false, "لایسنس دائمی برای یک دستگاه، شامل ۱۲ ماه به‌روزرسانی."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 899000, 5, true, "لایسنس دائمی با دادهٔ پایهٔ مشترک برای ۵ کاربر نامی."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 199900, 250, false, "اشتراک سالانه، شرکت‌های نامحدود، مدیر موفقیت اختصاصی."))),
+                "c-erp", "مجموعه ERP", "erp-suite", true, 30, 325),
 
             Product(s, "p-fin", "northwind-financials", "مالی فروغ آریا پارسیان",
                 "بستن حساب‌ها در چند روز، نه چند هفته",
@@ -81,10 +78,7 @@ public static class MockData
                 ProductType.Module, "ویندوز ۱۰/۱۱ · سرور ۲۰۱۹+", "2025.2.0", 189000, 4.6m, 96, 745, "#0f766e",
                 new[]{"دفتر کل چندشرکتی با تجمیع خودکار","تطبیق بانکی خودکار با یادگیریِ الگوها","دارایی ثابت و استهلاک با چند روش","بودجه‌بندی و پیش‌بینی جریان نقد","گزارش‌های مالیاتیِ قابل ارسال"},
                 new[]{"نیازمند هستهٔ ERP فروغ آریا پارسیان ۲۰۲۵٫۱+","ویندوز سرور ۲۰۱۹ یا بالاتر","۸ گیگابایت رم"},
-                "c-fin", "مالی و حسابداری", "finance-accounting", true, 30, 210,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 189000, 1, false, "برای یک کاربر مالی با دسترسی کامل به دفتر کل."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 649000, 5, true, "تیم مالیِ کوچک با تفکیک وظایف و تأیید دومرحله‌ای."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 159900, 250, false, "اشتراک سالانه با تجمیع چندشرکتی."))),
+                "c-fin", "مالی و حسابداری", "finance-accounting", true, 30, 210),
 
             Product(s, "p-inv", "northwind-inventory-control", "کنترل موجودی فروغ آریا پارسیان",
                 "موجودیِ دقیق، بدون شمارش دستی",
@@ -92,10 +86,7 @@ public static class MockData
                 ProductType.Module, "ویندوز ۱۰/۱۱ · سرور ۲۰۱۹+", "2025.1.4", 149000, 4.4m, 74, 612, "#b45309",
                 new[]{"ردیابی سریال و بچ با تاریخ انقضا","نقطهٔ سفارش خودکار بر اساس مصرف","انتقال بین‌انباری با تأیید دومرحله‌ای","انبارگردانی دوره‌ای بدون توقف عملیات","گزارش ارزش موجودی به روش FIFO و میانگین"},
                 new[]{"نیازمند هستهٔ ERP فروغ آریا پارسیان","ویندوز سرور ۲۰۱۹ یا بالاتر","۸ گیگابایت رم"},
-                "c-ops", "عملیات و انبار", "operations-inventory", true, 30, 122,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 149000, 1, false, "یک انبار، یک کاربر، ردیابی کامل."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 499000, 5, true, "چند انبار با کنترل دسترسیِ نقش‌محور."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 129900, 250, false, "اشتراک سالانه با ردیابی چندسایته."))),
+                "c-ops", "عملیات و انبار", "operations-inventory", true, 30, 122),
 
             Product(s, "p-hr", "northwind-hr-payroll", "منابع انسانی و حقوق فروغ آریا پارسیان",
                 "حقوق و دستمزدِ بی‌دردسر، هر ماه",
@@ -103,10 +94,7 @@ public static class MockData
                 ProductType.Module, "ویندوز ۱۰/۱۱ · سرور ۲۰۱۹+", "2025.2.0", 129000, 4.3m, 58, 431, "#be123c",
                 new[]{"محاسبهٔ حقوق با بسته‌های قانونیِ هر کشور","پورتال خودخدمت کارکنان","مدیریت مرخصی، شیفت و اضافه‌کاری","گزارش‌های قانونی و فیش حقوقی","یکپارچگی با دفتر کلِ مالی"},
                 new[]{"نیازمند هستهٔ ERP فروغ آریا پارسیان","ویندوز سرور ۲۰۱۹ یا بالاتر","۸ گیگابایت رم"},
-                "c-erp", "مجموعه ERP", "erp-suite", false, 30, 44,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 129000, 1, false, "تا ۵۰ کارمند."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 429000, 5, true, "تا ۲۵۰ کارمند با پورتال خودخدمت."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 99900, 250, false, "اشتراک سالانه، کارمندان نامحدود."))),
+                "c-erp", "مجموعه ERP", "erp-suite", false, 30, 44),
 
             Product(s, "p-crm", "northwind-crm-desktop", "CRM دسکتاپ فروغ آریا پارسیان",
                 "یک CRM سریع که روی دسکتاپ شما زندگی می‌کند",
@@ -114,10 +102,7 @@ public static class MockData
                 ProductType.DesktopApp, "ویندوز ۱۰/۱۱ · مک ۱۳ به بالا", "2025.2.1", 69000, 4.8m, 212, 1187, "#7c3aed",
                 new[]{"قیف فروش با پیش‌بینیِ وزن‌دار","همگام‌سازی ایمیل و تقویم","پیش‌فاکتور و پیگیریِ خودکار","کار آفلاین و همگام‌سازی بعدی","گزارش فعالیتِ تیم فروش"},
                 new[]{"ویندوز ۱۰ یا بالاتر / مک ۱۳+","۴ گیگابایت رم","۵۰۰ مگابایت فضای خالی"},
-                "c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", true, 30, 150,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 69000, 1, true, "یک فروشنده، دستگاه نامحدود."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 249000, 5, false, "تیم فروش کوچک با گزارش اشتراکی."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 79900, 250, false, "اشتراک سالانه با مدیریت نقش."))),
+                "c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", true, 30, 150),
 
             Product(s, "p-pos", "northwind-point-of-sale", "صندوق فروشگاهی فروغ آریا پارسیان",
                 "صندوقی که با قطع اینترنت هم می‌فروشد",
@@ -125,10 +110,7 @@ public static class MockData
                 ProductType.DesktopApp, "ویندوز ۱۰/۱۱", "2025.1.8", 59000, 4.5m, 138, 803, "#0369a1",
                 new[]{"فروش آفلاین با همگام‌سازی بعدی","پشتیبانی از بارکدخوان، کشوی پول و چاپگر","برنامهٔ وفاداری و کارت هدیه","بستن شیفت و مغایرت‌گیری صندوق","چندشعبه‌ای با قیمت‌گذاریِ محلی"},
                 new[]{"ویندوز ۱۰ یا بالاتر","۴ گیگابایت رم","پورت USB برای سخت‌افزار جانبی"},
-                "c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", false, 30, 140,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 59000, 1, false, "یک صندوق، یک شعبه."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 199000, 5, true, "تا ۵ صندوق در یک شعبه."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 69900, 250, false, "اشتراک سالانه، شعب نامحدود."))),
+                "c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", false, 30, 140),
 
             Product(s, "p-doc", "northwind-document-manager", "مدیریت اسناد فروغ آریا پارسیان",
                 "هر سند، در جای درست، با نسخهٔ درست",
@@ -136,10 +118,7 @@ public static class MockData
                 ProductType.DesktopApp, "ویندوز ۱۰/۱۱", "2025.1.2", 49000, 4.2m, 64, 366, "#4d7c0f",
                 new[]{"جست‌وجوی تمام‌متن با OCR فارسی","نسخه‌بندی و قفلِ همزمانی","گردش کارِ تأیید چندمرحله‌ای","نگهداریِ قانونی با دورهٔ انقضا","اتصال به مشتری، سفارش و فاکتور"},
                 new[]{"ویندوز ۱۰ یا بالاتر","۸ گیگابایت رم","فضای ذخیره‌سازی بر اساس حجم اسناد"},
-                "c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", false, 30, 21,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 49000, 1, false, "یک کاربر، حجم نامحدود."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 169000, 5, true, "تیم کوچک با گردش کار اشتراکی."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 59900, 250, false, "اشتراک سالانه با نگهداری قانونی."))),
+                "c-desk", "بهره‌وری دسکتاپ", "desktop-productivity", false, 30, 21),
 
             Product(s, "p-bi", "northwind-bi-connector", "کانکتور هوش تجاری فروغ آریا پارسیان",
                 "دادهٔ زندهٔ ERP در ابزار تحلیلیِ شما",
@@ -147,10 +126,7 @@ public static class MockData
                 ProductType.AddOn, "ویندوز سرور ۲۰۱۹+ · لینوکس", "2025.2.0", 99000, 4.6m, 51, 528, "#0891b2",
                 new[]{"لایهٔ معناییِ آماده برای Power BI و Tableau","تازه‌سازی افزایشی با ردیابی تغییرات","امنیتِ سطحِ سطر بر اساس نقش","دسترسی ODBC/JDBC برای هر ابزار","بدون نیاز به Query نویسی"},
                 new[]{"نیازمند هستهٔ ERP فروغ آریا پارسیان ۲۰۲۵٫۱+","ویندوز سرور ۲۰۱۹ یا لینوکس","۸ گیگابایت رم"},
-                "c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", true, 14, 90,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 99000, 1, false, "یک تحلیل‌گر، یک مقصد داده."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 349000, 5, true, "تیم داده با مقاصد نامحدود."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 89900, 250, false, "اشتراک سالانه با تازه‌سازیِ پرتکرار."))),
+                "c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", true, 14, 90),
 
             Product(s, "p-einv", "northwind-einvoice-gateway", "درگاه فاکتور الکترونیکی فروغ آریا پارسیان",
                 "ارسال فاکتور قانونی، بدون فرمت‌بندی دستی",
@@ -158,10 +134,7 @@ public static class MockData
                 ProductType.AddOn, "ویندوز سرور ۲۰۱۹+ · ابری", "2025.1.5", 79000, 4.1m, 33, 297, "#a16207",
                 new[]{"تبدیل خودکار به فرمت‌های مورد نیاز","امضای دیجیتال و مهر زمان","بایگانیِ قانونی و پیگیری وضعیت","اعتبارسنجیِ پیش از ارسال","گزارشِ ردیابی برای حسابرسی"},
                 new[]{"نیازمند مالی فروغ آریا پارسیان","اتصال اینترنت پایدار","گواهی امضای دیجیتال"},
-                "c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", false, 14, 12,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 79000, 1, false, "یک شرکت، یک درگاه."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 279000, 5, true, "چند شرکت با بایگانی مشترک."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 69900, 250, false, "اشتراک سالانه با چند درگاه."))),
+                "c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", false, 14, 12),
 
             Product(s, "p-scan", "northwind-warehouse-scanner", "اسکنر انبار فروغ آریا پارسیان",
                 "انبارگردانی با موبایل، بدون کاغذ",
@@ -169,10 +142,7 @@ public static class MockData
                 ProductType.AddOn, "اندروید ۱۰+", "2025.1.3", 39000, 4.4m, 41, 254, "#c2410c",
                 new[]{"دریافت، جابه‌جایی و شمارش با بارکد","عملیات آفلاین و همگام‌سازی بعدی","گزارش انحرافِ لحظه‌ای","چاپ برچسبِ محلِ انبار","اتصال مستقیم به کنترل موجودی"},
                 new[]{"نیازمند کنترل موجودی فروغ آریا پارسیان","اندروید ۱۰ یا بالاتر","دوربین یا اسکنر سخت‌افزاری"},
-                "c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", false, 14, 30,
-                Plans(("تک‌کاربره", PlanTier.SingleUser, BillingType.OneTime, 39000, 1, false, "یک دستگاه در انبار."),
-                      ("۵ کاربر", PlanTier.MultiUser, BillingType.OneTime, 149000, 5, true, "تیم انبار با ۵ دستگاه."),
-                      ("سازمانی", PlanTier.Enterprise, BillingType.Annual, 39900, 250, false, "اشتراک سالانه، دستگاه نامحدود."))),
+                "c-add", "افزونه‌ها و یکپارچه‌سازی", "addons-integrations", false, 14, 30),
         });
 
         /* ------------------------------ Reviews ------------------------------ */
@@ -222,35 +192,34 @@ public static class MockData
         s.OrderSeq = 0;
         s.InvoiceSeq = 0;
 
-        var orderSpecs = new (string User, string Product, int PlanIndex, int Qty, int Days, OrderStatus Status, string? Code)[]
+        var orderSpecs = new (string User, string Product, int Qty, int Days, OrderStatus Status, string? Code)[]
         {
-            ("u-casey","p-erp",1,1,210,OrderStatus.Completed,"LAUNCH25"),
-            ("u-casey","p-fin",1,1,208,OrderStatus.Completed,null),
-            ("u-casey","p-bi",1,2,96,OrderStatus.Completed,null),
-            ("u-casey","p-crm",1,1,5,OrderStatus.Paid,null),
-            ("u-priya","p-erp",2,1,175,OrderStatus.Completed,"BUNDLE15"),
-            ("u-priya","p-inv",1,1,122,OrderStatus.Completed,null),
-            ("u-priya","p-scan",1,1,38,OrderStatus.Paid,null),
-            ("u-marcus","p-pos",1,2,150,OrderStatus.Completed,null),
-            ("u-marcus","p-crm",0,3,64,OrderStatus.Completed,null),
-            ("u-marcus","p-doc",1,1,21,OrderStatus.Paid,null),
-            ("u-marcus","p-bi",0,1,30,OrderStatus.Refunded,null),
-            ("u-hana","p-erp",1,1,118,OrderStatus.Completed,null),
-            ("u-hana","p-hr",1,1,44,OrderStatus.Processing,null),
-            ("u-hana","p-einv",0,1,12,OrderStatus.Paid,null),
+            ("u-casey","p-erp",1,210,OrderStatus.Completed,"LAUNCH25"),
+            ("u-casey","p-fin",1,208,OrderStatus.Completed,null),
+            ("u-casey","p-bi",2,96,OrderStatus.Completed,null),
+            ("u-casey","p-crm",1,5,OrderStatus.Paid,null),
+            ("u-priya","p-erp",1,175,OrderStatus.Completed,"BUNDLE15"),
+            ("u-priya","p-inv",1,122,OrderStatus.Completed,null),
+            ("u-priya","p-scan",1,38,OrderStatus.Paid,null),
+            ("u-marcus","p-pos",2,150,OrderStatus.Completed,null),
+            ("u-marcus","p-crm",3,64,OrderStatus.Completed,null),
+            ("u-marcus","p-doc",1,21,OrderStatus.Paid,null),
+            ("u-marcus","p-bi",1,30,OrderStatus.Refunded,null),
+            ("u-hana","p-erp",1,118,OrderStatus.Completed,null),
+            ("u-hana","p-hr",1,44,OrderStatus.Processing,null),
+            ("u-hana","p-einv",1,12,OrderStatus.Paid,null),
         };
 
         foreach (var spec in orderSpecs)
         {
             var product = s.Products.First(p => p.Id == spec.Product);
-            var plan = product.Plans[spec.PlanIndex];
             var user = s.Users.First(u => u.Id == spec.User);
 
             int percent = 0;
             if (spec.Code is not null)
                 percent = s.Discounts.FirstOrDefault(d => d.Code == spec.Code)?.PercentOff ?? 0;
 
-            var subtotal = plan.PriceToman * spec.Qty;
+            var subtotal = product.BasePriceToman * spec.Qty;
             var discount = subtotal * percent / 100;
             var taxable = subtotal - discount;
             var tax = (int)Math.Round(taxable * s.Settings.TaxRateBps / 10_000m);
@@ -260,8 +229,8 @@ public static class MockData
                 $"o-{s.Orders.Count + 1}", s.NextOrderNumber(), user.Id, user.FullName, user.Email, user.Company,
                 spec.Status, subtotal, discount, tax, total, "USD", spec.Code, DaysAgo(spec.Days),
                 user.FullName, user.Company, user.Email, user.Country, null,
-                new[] { new OrderItemDto($"oi-{s.Orders.Count + 1}", product.Id, plan.Id, product.Name, plan.Name,
-                        plan.BillingType, plan.PriceToman, spec.Qty, plan.PriceToman * spec.Qty) },
+                new[] { new OrderItemDto($"oi-{s.Orders.Count + 1}", product.Id, product.Name,
+                        BillingType.OneTime, product.BasePriceToman, spec.Qty, product.BasePriceToman * spec.Qty) },
                 new PaymentDto($"pay-{s.Orders.Count + 1}", $"o-{s.Orders.Count + 1}", "MockGateway", "card", total,
                         spec.Status == OrderStatus.Refunded ? PaymentStatus.Refunded : PaymentStatus.Succeeded,
                         $"txn_{Guid.NewGuid().ToString("N")[..12]}", DaysAgo(spec.Days)),
@@ -282,20 +251,20 @@ public static class MockData
                 {
                     s.Licenses.Add(new LicenseDto(
                         $"lic-{s.Licenses.Count + 1}", Key(), user.Id, user.FullName, user.Email,
-                        product.Id, product.Name, product.Slug, plan.Name, plan.Seats,
-                        i == 0 ? Math.Min(1, plan.Seats) : 0,
+                        product.Id, product.Name, product.Slug, 1,
+                        i == 0 ? 1 : 0,
                         LicenseStatus.Active, DaysAgo(spec.Days),
-                        plan.BillingType == BillingType.Annual ? DaysAgo(spec.Days - 365) : null));
+                        null));
                 }
             }
         }
 
         // چند لایسنسِ نزدیک‌به‌انقضا برای هشدارهای داشبورد
         s.Licenses.Add(new LicenseDto("lic-x1", Key(), "u-casey", "کیسی ویتفیلد", "casey.demo@example.com",
-            "p-crm", "CRM دسکتاپ فروغ آریا پارسیان", "northwind-crm-desktop", "۵ کاربر", 5, 4,
+            "p-crm", "CRM دسکتاپ فروغ آریا پارسیان", "northwind-crm-desktop", 5, 4,
             LicenseStatus.Active, DaysAgo(340), DaysAhead(24)));
         s.Licenses.Add(new LicenseDto("lic-x2", Key(), "u-casey", "کیسی ویتفیلد", "casey.demo@example.com",
-            "p-bi", "کانکتور هوش تجاری فروغ آریا پارسیان", "northwind-bi-connector", "۵ کاربر", 5, 2,
+            "p-bi", "کانکتور هوش تجاری فروغ آریا پارسیان", "northwind-bi-connector", 5, 2,
             LicenseStatus.Active, DaysAgo(300), DaysAhead(41)));
 
         /* ----------------------------- Downloads -------------------------------- */
@@ -358,8 +327,8 @@ public static class MockData
         /* --------------------------- Cart (نمونه) -------------------------------- */
         s.CartLines.AddRange(new[]
         {
-            new CartLine { Id = "ci-1", SessionKey = "demo", PlanId = s.Products[0].Plans[1].Id, Quantity = 1 },
-            new CartLine { Id = "ci-2", SessionKey = "demo", PlanId = s.Products[4].Plans[0].Id, Quantity = 2 },
+            new CartLine { Id = "ci-1", SessionKey = "demo", ProductId = s.Products[0].Id, Quantity = 1 },
+            new CartLine { Id = "ci-2", SessionKey = "demo", ProductId = s.Products[4].Id, Quantity = 2 },
         });
 
         return s;
@@ -375,11 +344,6 @@ public static class MockData
         return $"NW-{Group(5)}-{Group(5)}-{Group(5)}-{Group(5)}";
     }
 
-    private static IReadOnlyList<PlanDto> Plans(params (string Name, PlanTier Tier, BillingType Billing,
-        int Price, int Seats, bool Popular, string Desc)[] defs) =>
-        defs.Select((d, i) => new PlanDto(
-            $"{d.Name}-{i}", d.Name, d.Tier, d.Billing, d.Price, d.Seats, d.Desc, d.Popular)).ToList();
-
     private static ProductDetailDto Product(
         StoreState _,
         string id, string slug, string name, string tagline, string description,
@@ -387,8 +351,7 @@ public static class MockData
         decimal rating, int ratingCount, int popularity, string accent,
         string[] features, string[] requirements,
         string categoryId, string categoryName, string categorySlug,
-        bool featured, int trialDays, int createdDaysAgo,
-        IReadOnlyList<PlanDto> plans)
+        bool featured, int trialDays, int createdDaysAgo)
     {
         var vBase = version.Split('.')[0] + "." + version.Split('.')[1];
         var versions = new[]
@@ -412,6 +375,6 @@ public static class MockData
             features, requirements,
             new[] { accent, accent + "cc", "#1e293b" },
             "https://cdn.northwindsoft.example/demos/product-tour.mp4",
-            plans, versions, Array.Empty<ReviewDto>(), catIcon);
+            versions, Array.Empty<ReviewDto>(), catIcon);
     }
 }

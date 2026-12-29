@@ -14,8 +14,8 @@ public static class CategoryCartQuote
         NorthwindDbContext db, IReadOnlyList<CartItem> items, Guid? userId, CancellationToken ct,
         IReadOnlyList<CartCategoryUpgrade>? upgrades = null)
     {
-        var selections = items.Where(x => x.PricingOrigin == CartPricingOrigin.CategoryShared && x.Plan?.Product?.Category is not null)
-            .Select(x => (Category: x.Plan!.Product!.Category!, Users: x.Users)).ToList();
+        var selections = items.Where(x => x.PricingOrigin == CartPricingOrigin.CategoryShared && x.Product?.Category is not null)
+            .Select(x => (Category: x.Product!.Category!, Users: x.Users)).ToList();
         if (upgrades is not null)
             selections.AddRange(upgrades.Where(x => x.Category is not null).Select(x => (x.Category!, x.RequestedUsers)));
         var groups = selections.GroupBy(x => x.Category.Id).ToList();

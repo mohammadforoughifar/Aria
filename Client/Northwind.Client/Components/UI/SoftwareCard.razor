@@ -75,10 +75,6 @@
                 <DiscountPrice Base="Product.BasePriceToman" Final="Product.FinalPriceToman"
                                Percent="Product.DiscountPercent" Title="@Product.CampaignTitle" />
             </div>
-            @if (Detail is { Plans.Count: > 0 })
-            {
-                <div class="tiny muted">@Helpers.Fa.Num(Detail.Plans.Count) طرح</div>
-            }
         </div>
         <div class="row-2">
             <a class="btn btn--secondary btn--sm" href="/products/@Product.Slug">جزئیات</a>
@@ -120,20 +116,13 @@
 
     private async Task Add()
     {
-        if (Detail is { Plans.Count: > 0 })
+        busy = true;
+        try
         {
-            // محبوب‌ترین یا کوتاه‌ترین طرح را پیش‌فرض می‌گیریم
-            var plan = Detail.Plans.FirstOrDefault(p => p.IsPopular) ?? Detail.Plans[0];
-            busy = true;
-            try
-            {
-                await Cart.AddAsync(plan.Id, 1);
-                Toast.Push("به سبد افزوده شد", Product.Name + " — " + plan.Name, ToastTone.Ok);
-                Nav.NavigateTo("/cart");
-            }
-            finally { busy = false; }
-            return;
+            await Cart.AddConfiguredAsync(new ModuleSelectionDto { ProductId = Product.Id, Users = 1 });
+            Toast.Push("به سبد افزوده شد", Product.Name, ToastTone.Ok);
+            Nav.NavigateTo("/cart");
         }
-        Nav.NavigateTo("/products/" + Product.Slug);
+        finally { busy = false; }
     }
 }

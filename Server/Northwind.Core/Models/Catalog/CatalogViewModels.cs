@@ -119,7 +119,7 @@ public sealed record ProductListItemViewModel(
     Guid Id, string Slug, string Name, string Tagline, ProductType Type,
     string Platform, string Version, decimal BasePriceToman, decimal RatingAvg, int RatingCount,
     int Popularity, string? HeroImage, string AccentColor, bool IsFeatured, bool IsActive,
-    DateTime CreatedAt, string? CategoryName, string? CategorySlug, int PlanCount,
+    DateTime CreatedAt, string? CategoryName, string? CategorySlug,
     string? CategoryIcon = null,
     // تخفیفِ کمپین رویِ قیمتِ پایه — صفر یعنی کمپینی رویِ این محصول نیست.
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
@@ -137,7 +137,6 @@ public sealed record ProductDetailViewModel(
     Guid CategoryId, string CategoryName, string CategorySlug,
     IReadOnlyList<string> Features, IReadOnlyList<string> SystemRequirements,
     IReadOnlyList<string> Gallery, string? DemoVideoUrl,
-    IReadOnlyList<PlanViewModel> Plans,
     IReadOnlyList<ProductVersionViewModel> Versions,
     IReadOnlyList<ReviewViewModel> Reviews,
     string? CategoryIcon = null,
@@ -146,8 +145,6 @@ public sealed record ProductDetailViewModel(
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     /// <summary>پکِ سازمانی است؟ (دستهٔ bundles)</summary>
     bool IsBundle = false,
-    /// <summary>نحوهٔ تخفیفِ پک: <c>WholePack</c> یا <c>MemberModules</c>.</summary>
-    string? BundleDiscountMode = null,
     /// <summary>
     /// سکوهایِ انتخابی به نامِ لاتین — مثلِ <c>["Windows","Web"]</c>. برایِ
     /// نمایشِ چیپ/آیکون در فروشگاه و پیش‌پرکردنِ فرمِ پنل (دورِ ۵۸).
@@ -230,45 +227,7 @@ public sealed class ProductInput
     public Guid CategoryId { get; set; }
 }
 
-/* ============================== طرح‌ها ============================== */
 
-public sealed record PlanViewModel(
-    Guid Id, string Name, PlanTier Tier, BillingType BillingType,
-    decimal PriceToman, int Seats, string? Description, bool IsPopular, int LicenseMonths,
-    /// <summary>قیمتِ نهاییِ این طرح پس از تخفیفِ کمپین (سرور حساب کرده — کلاینت ضرب نمی‌کند).</summary>
-    decimal FinalPriceToman = 0, int DiscountPercent = 0);
-
-/// <summary>طرحِ کامل با ویژگی‌ها — برایِ صفحهٔ مقایسه.</summary>
-public sealed record PlanDetailViewModel(
-    Guid Id, Guid ProductId, string Name, PlanTier Tier, BillingType BillingType,
-    decimal PriceToman, int Seats, string? Description, bool IsPopular,
-    int LicenseMonths, IReadOnlyList<string> Features);
-
-public sealed class PlanInput
-{
-    [Required(ErrorMessage = "نامِ طرح لازم است.")]
-    [MaxLength(120)]
-    public string Name { get; set; } = "";
-
-    public PlanTier Tier { get; set; } = PlanTier.SingleUser;
-    public BillingType BillingType { get; set; } = BillingType.OneTime;
-
-    [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "قیمت باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
-    public decimal PriceToman { get; set; }
-
-    [Range(1, 10000)] public int Seats { get; set; } = 1;
-
-    [MaxLength(600)] public string? Description { get; set; }
-
-    public bool IsPopular { get; set; }
-
-    [Range(0, 120)] public int LicenseMonths { get; set; } = 12;
-
-    public List<string> Features { get; set; } = new();
-    public int SortOrder { get; set; }
-}
-
-/* ============================== نسخه‌ها ============================== */
 
 public sealed record ProductVersionViewModel(
     Guid Id, string Version, DateTime ReleasedAt, string Notes,

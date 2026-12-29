@@ -16,9 +16,9 @@ public class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
         b.Property(x => x.SessionKey).HasMaxLength(64).IsRequired();
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
 
-        b.HasOne(x => x.Plan)
+        b.HasOne(x => x.Product)
             .WithMany()
-            .HasForeignKey(x => x.PlanId)
+            .HasForeignKey(x => x.ProductId)
             .OnDelete(DeleteBehavior.Cascade);
 
         b.HasIndex(x => x.SessionKey).HasDatabaseName("IX_CartItems_Session");
@@ -28,9 +28,9 @@ public class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
            اشتراکِ ابری — و این دو ردیفِ جدا هستند. پس CloudMonths هم باید در
            کلید باشد، وگرنه خریدِ ابری رویِ ردیفِ لوکال می‌نشیند و SQL Server
            با «کلیدِ تکراری» می‌شکند (دورِ ۵۸). */
-        b.HasIndex(x => new { x.SessionKey, x.PlanId, x.UserId, x.CloudMonths })
+        b.HasIndex(x => new { x.SessionKey, x.ProductId, x.UserId, x.CloudMonths })
             .IsUnique()
-            .HasDatabaseName("UX_CartItems_Session_Plan_User_Cloud");
+            .HasDatabaseName("UX_CartItems_Session_Product_User_Cloud");
     }
 }
 
@@ -84,7 +84,6 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         b.Property(x => x.Id).ValueGeneratedNever();
 
         b.Property(x => x.ProductName).HasMaxLength(160).IsRequired();
-        b.Property(x => x.PlanName).HasMaxLength(120).IsRequired();
         b.Property(x => x.BillingType).HasConversion<int>();
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
 
@@ -176,10 +175,6 @@ public class LicenseConfiguration : IEntityTypeConfiguration<License>
             .HasForeignKey(x => x.ProductId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        b.HasOne(x => x.Plan)
-            .WithMany()
-            .HasForeignKey(x => x.PlanId)
-            .OnDelete(DeleteBehavior.SetNull);       // حذفِ طرح، لایسنسِ صادرشده را باطل نمی‌کند
 
         b.HasIndex(x => x.LicenseKey).IsUnique().HasDatabaseName("UX_Licenses_Key");
         b.HasIndex(x => new { x.UserId, x.Status }).HasDatabaseName("IX_Licenses_User_Status");

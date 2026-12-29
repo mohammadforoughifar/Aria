@@ -119,19 +119,6 @@ public sealed class CampaignPricingService : ICampaignPricingService
         var percentOfPrice = winner.PercentOff / 100m;
         var percentForDisplay = winner.PercentOff;
 
-        /* پکِ سازمانی در حالتِ MemberModules: درصد از رویِ کمپینِ ماژول‌هایِ
-           داخلش (وزن‌دار با قیمتِ هر ماژول) حساب می‌شود؛ اگر پک عضو نداشته
-           باشد یا هیچ عضوی کمپین نگیرد، درصدِ خودِ پک می‌ماند. */
-        if (p.IsBundle && await DiscountModeOfAsync(p.ProductId, ct) == BundleDiscountMode.MemberModules)
-        {
-            var weighted = await WeightedMemberPercentAsync(p.ProductId, active, ct);
-            if (weighted is { } w && w > 0m)
-            {
-                percentOfPrice = w / 100m;
-                percentForDisplay = (int)Math.Round(w);
-            }
-        }
-
         percentForDisplay = Math.Clamp(percentForDisplay, 1, 90);
 
         var exactDiscount = p.UnitPriceToman * percentOfPrice;
@@ -184,44 +171,6 @@ public sealed class CampaignPricingService : ICampaignPricingService
 
         return winner;
     }
-
-    /// <summary>درصدِ مؤثرِ ماژول‌هایِ داخلِ یک پک، وزن‌دار با قیمتِ پایهٔ هر ماژول.</summary>
-    private async Task<decimal?> WeightedMemberPercentAsync(
-        Guid bundleProductId, List<DiscountCampaign> active, CancellationToken ct)
-    {
-        var members = await _db.BundleItems.AsNoTracking()
-            .Where(b => b.BundleProductId == bundleProductId)
-            .Select(b => new
-            {
-                b.ModuleProductId,
-                b.Quantity,
-                BasePrice = b.ModuleProduct!.BasePriceToman,
-                b.ModuleProduct.CategoryId
-            })
-            .ToListAsync(ct);
-
-        if (members.Count == 0) return null;
-
-        decimal weightedSum = 0m, weightSum = 0m;
-
-        foreach (var m in members)
-        {
-            var weight = Math.Max(1m, m.BasePrice) * Math.Max(1, m.Quantity);
-            var best = BestCampaignFor(m.ModuleProductId, m.CategoryId, false, active);
-            var percent = best?.PercentOff ?? 0;
-
-            weightedSum += weight * percent;
-            weightSum += weight;
-        }
-
-        return weightSum <= 0m ? null : Math.Round(weightedSum / weightSum, 4);
-    }
-
-    private async Task<BundleDiscountMode> DiscountModeOfAsync(Guid productId, CancellationToken ct)
-        => await _db.Products.AsNoTracking()
-            .Where(p => p.Id == productId)
-            .Select(p => p.BundleDiscountMode)
-            .FirstOrDefaultAsync(ct);
 
     private async Task<List<DiscountCampaign>> LoadActiveAsync(CancellationToken ct)
     {

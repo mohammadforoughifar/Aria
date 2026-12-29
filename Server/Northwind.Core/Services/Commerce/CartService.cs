@@ -68,18 +68,9 @@ public sealed class CartService : ICartService
         {
             await AddConfiguredAsync(input, productId, sessionKey, userId, ct);
         }
-        else if (input.PlanId is { } planId)
-        {
-            // Legacy plan IDs identify a product, never the price or seats.
-            var productIdFromPlan = await _db.Plans.AsNoTracking()
-                .Where(p => p.Id == planId).Select(p => (Guid?)p.ProductId).FirstOrDefaultAsync(ct)
-                ?? throw new NotFoundException("طرح", planId);
-            await AddConfiguredAsync(input, productIdFromPlan, sessionKey, userId, ct);
-        }
         else
         {
-            throw new BadRequestException("برایِ افزودن به سبد، یا شناسهٔ طرح یا شناسهٔ ماژول لازم است.",
-                "plan_or_product_required");
+            throw new BadRequestException("برایِ افزودن به سبد، شناسهٔ ماژول لازم است.", "product_required");
         }
 
         await SaveCartAsync(sessionKey, userId, ct);
@@ -89,13 +80,13 @@ public sealed class CartService : ICartService
 
     /// <summary>
     /// ردیفِ سبد با همان کلیدِ یکتایِ پایگاه‌داده:
-    /// (نشست، طرح، کاربر، دورهٔ ابری). هر افزودنیِ دیگری به همین کلید «ادغام»
+    /// (نشست، محصول، کاربر، دورهٔ ابری). هر افزودنیِ دیگری به همین کلید «ادغام»
     /// می‌شود؛ وگرنه پایگاه‌داده دو ردیفِ هم‌کلید را رد می‌کند.
     /// </summary>
-    private Task<CartItem?> FindLineAsync(string sessionKey, Guid planId, Guid? userId,
+    private Task<CartItem?> FindLineAsync(string sessionKey, Guid productId, Guid? userId,
         int cloudMonths, CancellationToken ct)
         => _db.CartItems.FirstOrDefaultAsync(c =>
-            c.SessionKey == sessionKey && c.PlanId == planId
+            c.SessionKey == sessionKey && c.ProductId == productId
             && c.UserId == userId && c.CloudMonths == cloudMonths, ct);
 
     /// <summary>
@@ -126,7 +117,7 @@ public sealed class CartService : ICartService
         {
             foreach (var line in pending)
             {
-                var stored = await FindLineAsync(line.SessionKey, line.PlanId, line.UserId,
+                var stored = await FindLineAsync(line.SessionKey, line.ProductId, line.UserId,
                     line.CloudMonths, ct);
 
                 if (stored is null)
@@ -137,9 +128,9 @@ public sealed class CartService : ICartService
 
                 CartPricing.EnsureCompatibleOrigin(stored, line.PricingOrigin);
                 stored.Quantity = Math.Min(99, stored.Quantity + line.Quantity);
-                // A normal plan add only increments quantity; a retry must not
-                // erase an existing plan's configured options or pricing origin.
-                if (line.PricingOrigin is CartPricingOrigin.Module or CartPricingOrigin.CategoryShared || line.CloudMonths != 0)
+                // A normal add only increments quantity; a retry must not
+                // erase an existing line's configured options or pricing origin.
+                if (line.PricingOrigin == CartPricingOrigin.CategoryShared || line.CloudMonths != 0)
                 {
                     stored.Users = line.Users;
                     stored.ExtraCompanies = line.ExtraCompanies;
@@ -169,7 +160,6 @@ public sealed class CartService : ICartService
     {
         var product = await _db.Products
             .Include(p => p.Category)
-            .Include(p => p.Plans)
             .FirstOrDefaultAsync(p => p.Id == productId, ct)
             ?? throw new NotFoundException("ماژول", productId);
 
@@ -222,19 +212,11 @@ public sealed class CartService : ICartService
             ProductId = product.Id, Users = Math.Max(1, category.UsersIncluded),
             ExtraCompanies = input.ExtraCompanies, IncludeAndroid = input.IncludeAndroid, IncludeIos = input.IncludeIos });
 
-        // ردیفِ سبد به یک طرحِ قیمت نیاز دارد؛ نخستین (ارزان‌ترین) طرحِ محصول
-        // انتخاب می‌شود تا سبد و فاکتور همچنان به کاتالوگ وصل بمانند.
-        var plan = product.Plans
-            .OrderBy(p => p.SortOrder)
-            .ThenBy(p => p.PriceToman)
-            .FirstOrDefault()
-            ?? await EnsureDefaultPlanAsync(product, ct);
-
         /* ادغام بر پایهٔ کلیدِ یکتایِ پایگاه‌داده است، نه پیکربندی: برایِ یک
-           (نشست، طرح، کاربر، دوره) تنها یک ردیف جا دارد. اگر کاربر همین طرح را
+           (نشست، محصول، کاربر، دوره) تنها یک ردیف جا دارد. اگر کاربر همین محصول را
            با پیکربندیِ تازه‌ای بفرستد، «آخرین انتخاب» ملاک است و تعداد جمع
            می‌شود — این تنها رفتارِ ممکن است و ۵۰۰ نمی‌دهد.                  */
-        var existing = await FindLineAsync(sessionKey, plan.Id, userId, cloudMonths, ct);
+        var existing = await FindLineAsync(sessionKey, product.Id, userId, cloudMonths, ct);
 
         // قیمتِ ردیف: ابری = قیمتِ دوره؛ لوکال = همان قیمتِ پیکربندی.
         var unitPrice = cloudMonths != 0 ? cloudPrice : productPrice.TotalToman;
@@ -255,7 +237,7 @@ public sealed class CartService : ICartService
             {
                 SessionKey = sessionKey,
                 UserId = userId,
-                PlanId = plan.Id,
+                ProductId = product.Id,
                 PricingOrigin = CartPricingOrigin.CategoryShared,
                 Quantity = Math.Clamp(input.Quantity, 1, 99),
                 Users = requestedUsers,
@@ -293,7 +275,7 @@ public sealed class CartService : ICartService
 
         try
         {
-            var p = CartPricing.Calculate(_pricing, product, product.Category, item.Plan!, item, new ModuleSelection
+            var p = CartPricing.Calculate(_pricing, product, product.Category, item, new ModuleSelection
             {
                 ProductId = product.Id,
                 Users = item.Users,
@@ -309,30 +291,6 @@ public sealed class CartService : ICartService
         {
             return (item.ConfiguredUnitPriceToman.Value, 0m, 0m, 0m, 0m);
         }
-    }
-
-    /// <summary>
-    /// ماژولی که هیچ طرحی ندارد (مثلاً تازه در پنل ساخته شده) یک طرحِ پیش‌فرضِ
-    /// «دسکتاپ» می‌گیرد تا سبد بتواند همان ماژول را نگه دارد.
-    /// </summary>
-    private async Task<Plan> EnsureDefaultPlanAsync(Product product, CancellationToken ct)
-    {
-        var plan = new Plan
-        {
-            ProductId = product.Id,
-            Name = "دسکتاپ",
-            Tier = PlanTier.SingleUser,
-            BillingType = BillingType.OneTime,
-            PriceToman = product.BasePriceToman,
-            Seats = 1,
-            LicenseMonths = 12,
-            SortOrder = 0
-        };
-
-        _db.Plans.Add(plan);
-        await _db.SaveChangesAsync(ct);
-        product.Plans.Add(plan);
-        return plan;
     }
 
     public async Task<CartViewModel> UpdateQuantityAsync(string? sessionKey, Guid? userId, Guid itemId, int quantity, string? discountCode = null, CancellationToken ct = default)
@@ -364,15 +322,14 @@ public sealed class CartService : ICartService
         EnsureOwner(item, sessionKey, userId);
 
         var product = await _db.Products
-                .Include(p => p.Category).Include(p => p.Plans)
-                .FirstOrDefaultAsync(p => p.Plans.Any(pl => pl.Id == item.PlanId), ct)
-            ?? throw new NotFoundException("ماژول", item.PlanId);
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Id == item.ProductId, ct)
+            ?? throw new NotFoundException("ماژول", item.ProductId);
 
         var category = product.Category
             ?? throw new BadRequestException("این ماژول به هیچ دسته‌ای وصل نیست.", "category_missing");
 
         // اعتبارسنجی و قیمت، هر دو در همین یک فراخوانی (خطاهایش فارسی و روشن است).
-        var plan = product.Plans.First(p => p.Id == item.PlanId);
         var origin = CartPricing.EffectiveOrigin(item);
         if (origin != CartPricingOrigin.CategoryShared)
             throw new BusinessRuleException("این قلم قدیمی را حذف و دوباره اضافه کنید.", "cart_reconfigure_required");
@@ -393,7 +350,7 @@ public sealed class CartService : ICartService
         item.ConfiguredUnitPriceToman = item.CloudMonths == 0 ? productPrice.TotalToman : CloudPricing.UnitPrice(product, item.CloudMonths);
 
         var related = await LoadItemsAsync(sessionKey ?? item.SessionKey, userId, ct);
-        foreach (var other in related.Where(x => x.PricingOrigin == CartPricingOrigin.CategoryShared && x.Plan?.Product?.CategoryId == category.Id))
+        foreach (var other in related.Where(x => x.PricingOrigin == CartPricingOrigin.CategoryShared && x.Product?.CategoryId == category.Id))
             other.Users = requestedUsers;
         await SaveCartAsync(sessionKey ?? item.SessionKey, userId, ct);
 
@@ -475,7 +432,7 @@ public sealed class CartService : ICartService
         var guestKey = CartSession.GuestReadKey(sessionKey);
 
         IQueryable<CartItem> query = _db.CartItems
-            .Include(c => c.Plan).ThenInclude(p => p!.Product).ThenInclude(pr => pr!.Category);
+            .Include(c => c.Product).ThenInclude(pr => pr!.Category);
 
         if (userId is { } id && id != Guid.Empty)
             query = query.Where(c => c.UserId == id
@@ -494,8 +451,7 @@ public sealed class CartService : ICartService
     /// </summary>
     private async Task<CartViewModel> BuildAsync(string? sessionKey, Guid? userId, List<CartItem> items, string? discountCode, CancellationToken ct)
     {
-        var priced = items.Where(i => i.Plan?.Product is not null).ToList();
-
+        var priced = items.Where(i => i.Product is not null).ToList();
         var upgrades = await CategoryUpgradeCart.LoadAsync(_db, userId, ct);
         var upgradeViews = await CategoryUpgradeCart.DescribeAsync(_db, upgrades, userId, ct);
         var selections = await PackageCart.DescribeAsync(_db, sessionKey, userId, ct);
@@ -508,7 +464,7 @@ public sealed class CartService : ICartService
 
         foreach (var i in priced)
         {
-            var product = i.Plan!.Product!;
+            var product = i.Product!;
             var effectiveUsers = capacityCharges.FirstOrDefault(x => x.CategoryId == product.CategoryId)?.ResultingCapacity ?? i.Users;
 
             var baseUnit = CartPricing.BaseUnitPrice(i);
@@ -534,9 +490,9 @@ public sealed class CartService : ICartService
             var breakdown = BreakdownOf(product, i, baseUnit);
 
             rows.Add(new CartItemViewModel(
-                i.Id, i.PlanId, i.Quantity, product.Id,
-                product.Name, product.Slug, i.Plan.Name,
-                i.Plan.Tier, i.Plan.BillingType, product.AccentColor,
+                i.Id, i.Quantity, product.Id,
+                product.Name, product.Slug,
+                i.CloudMonths == 12 ? BillingType.Annual : BillingType.OneTime, product.AccentColor,
                 quote.UnitPriceToman, quote.UnitPriceToman * i.Quantity,
                 effectiveUsers,
                 i.ExtraCompanies, i.IncludeAndroid, i.IncludeIos, summary,
@@ -550,7 +506,7 @@ public sealed class CartService : ICartService
                 Northwind.Core.Services.Catalog.Platforms.Names(product.Platforms),
                 breakdown.Base, breakdown.Users, breakdown.Companies,
                 breakdown.Android, breakdown.Ios,
-                i.PricingOrigin == CartPricingOrigin.CategoryShared ? Math.Max(1, product.Category?.UsersIncluded ?? 1) : Math.Max(1, i.Plan.Seats),
+                Math.Max(1, product.Category?.UsersIncluded ?? 1),
                 i.PricingOrigin.ToString(), CartPricing.RequiresReconfiguration(i)));
         }
 

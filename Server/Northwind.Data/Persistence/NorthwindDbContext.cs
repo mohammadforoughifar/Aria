@@ -28,7 +28,6 @@ public class NorthwindDbContext : DbContext
     /* ---- Catalog ---- */
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
-    public DbSet<Plan> Plans => Set<Plan>();
     public DbSet<ProductVersion> ProductVersions => Set<ProductVersion>();
     public DbSet<Review> Reviews => Set<Review>();
 
@@ -55,7 +54,6 @@ public class NorthwindDbContext : DbContext
     public DbSet<DiscountCampaignTarget> DiscountCampaignTargets => Set<DiscountCampaignTarget>();
 
     /// <summary>ماژول‌هایِ داخلِ پک‌هایِ سازمانی.</summary>
-    public DbSet<BundleItem> BundleItems => Set<BundleItem>();
 
     /// <summary>درخواست‌هایِ نصب و راه‌اندازی (جایِ دانلودِ مستقیم).</summary>
     public DbSet<InstallationRequest> InstallationRequests => Set<InstallationRequest>();

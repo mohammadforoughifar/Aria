@@ -6,8 +6,8 @@ namespace Northwind.Core.Models.Commerce;
 /* ================================ سبد ================================ */
 
 public sealed record CartItemViewModel(
-    Guid Id, Guid PlanId, int Quantity, Guid ProductId, string ProductName,
-    string ProductSlug, string PlanName, PlanTier Tier, BillingType BillingType,
+    Guid Id, int Quantity, Guid ProductId, string ProductName,
+    string ProductSlug, BillingType BillingType,
     string AccentColor, decimal UnitPriceToman, decimal LineTotalToman,
     // پیکربندیِ ماژول (صفحهٔ نرم‌افزارها) — برایِ مسیرِ طرحِ قیمت، مقدارهایِ پایه
     int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
@@ -28,7 +28,7 @@ public sealed record CartItemViewModel(
     // تا سبد و فرمِ ویرایش هرگز دو قیمتِ متفاوت نشان ندهند. پیش از تخفیفِ کمپین.
     decimal BaseToman = 0, decimal UsersToman = 0, decimal CompaniesToman = 0,
     decimal AndroidToman = 0, decimal IosToman = 0,
-    int IncludedUsers = 1, string PricingOrigin = "Legacy", bool RequiresReconfiguration = false);
+    int IncludedUsers = 1, string PricingOrigin = "CategoryShared", bool RequiresReconfiguration = false);
 
 /// <summary>
 /// سبدِ خرید. معنایِ اعداد عمداً صریح است تا هیچ‌جا دوباره‌شماری نشود:
@@ -86,17 +86,13 @@ public sealed record CartViewModel(
     IReadOnlyList<PackageCartSelectionView>? Packages = null);
 
 /// <summary>
-/// افزودن به سبد، دو مسیر دارد:
-///   ۱) <b>طرحِ قیمت</b> (مسیرِ قدیمی): <c>PlanId</c>؛
-///   ۲) <b>پیکربندیِ ماژول</b> (صفحهٔ نرم‌افزارها): <c>ProductId</c> به‌همراهِ
+/// افزودن به سبد با پیکربندیِ ماژول:
+/// <b>پیکربندیِ ماژول</b> (صفحهٔ نرم‌افزارها): <c>ProductId</c> به‌همراهِ
 ///      تعدادِ کاربر، شرکتِ اضافه و نسخه‌هایِ موبایل. قیمتِ واحد را سرور
 ///      از رویِ تنظیماتِ دسته حساب می‌کند، نه از ورودیِ کلاینت.
 /// </summary>
 public sealed class AddToCartInput
 {
-    /// <summary>طرحِ قیمت — برایِ مسیرِ قدیمی.</summary>
-    public Guid? PlanId { get; set; }
-
     /// <summary>ماژول — برایِ مسیرِ پیکربندی.</summary>
     public Guid? ProductId { get; set; }
 
@@ -259,9 +255,6 @@ public sealed class ManualOrderLineInput
     [Required(ErrorMessage = "انتخابِ ماژول لازم است.")]
     public Guid ProductId { get; set; }
 
-    /// <summary>طرحِ قیمت؛ اگر خالی باشد ارزان‌ترین طرحِ ماژول انتخاب می‌شود.</summary>
-    public Guid? PlanId { get; set; }
-
     [Range(1, 99, ErrorMessage = "تعداد بین ۱ و ۹۹ است.")]
     public int Quantity { get; set; } = 1;
 
@@ -297,7 +290,7 @@ public sealed record CheckoutResultViewModel(
 /* =============================== سفارش =============================== */
 
 public sealed record OrderItemViewModel(
-    Guid Id, Guid ProductId, Guid PlanId, string ProductName, string PlanName,
+    Guid Id, Guid ProductId, string ProductName,
     BillingType BillingType, decimal UnitPriceToman, int Quantity, decimal LineTotalToman,
     // پیکربندیِ خریداری‌شده (کاربر، شرکتِ اضافه، اندروید/iOS) + متنِ آمادهٔ نمایش
     int Users = 1, int ExtraCompanies = 0, bool IncludeAndroid = false, bool IncludeIos = false,
@@ -343,7 +336,7 @@ public sealed record InvoiceViewModel(
 
 public sealed record LicenseViewModel(
     Guid Id, string LicenseKey, Guid UserId, string? UserName, string? UserEmail,
-    Guid ProductId, string ProductName, string ProductSlug, string? PlanName,
+    Guid ProductId, string ProductName, string ProductSlug,
     int Seats, int ActivationsUsed, LicenseStatus Status, DateTime IssuedAt, DateTime? ExpiresAt);
 
 /// <summary>عملیاتِ رویِ لایسنس: <c>renew</c>، <c>revoke</c>، <c>activate</c>.</summary>

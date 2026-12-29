@@ -17,9 +17,6 @@ public class License : EntityBase
     public Guid ProductId { get; set; }
     public Product? Product { get; set; }
 
-    public Guid? PlanId { get; set; }
-    public Plan? Plan { get; set; }
-
     public int Seats { get; set; } = 1;
     public int ActivationsUsed { get; set; }
 

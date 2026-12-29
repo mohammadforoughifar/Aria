@@ -126,7 +126,7 @@ else if (product is { } item)
 
                 <div class="stack-2">
                     <a class="btn btn--buy btn--block" href="#plans">
-                        <Icon Name="credit-card" Size="17" /> انتخاب طرح و خرید
+                        <Icon Name="credit-card" Size="17" /> قیمت و خرید
                     </a>
                     <div class="row-2" style="gap:var(--sp-2)">
                         <button class="btn btn--secondary grow" @onclick="ToggleCompare">
@@ -195,7 +195,7 @@ else if (product is { } item)
                     </div>
                 </section>
 
-                <!-- ======== Plans ======== -->
+                <!-- ======== قیمت و خرید ======== -->
                 <section class="card card--pad" id="plans">
                     <div class="between" style="margin-bottom:var(--sp-4)">
                         <h2 style="font-size:var(--fs-lg)">قیمت و شیوهٔ خرید</h2>
@@ -375,7 +375,7 @@ else if (product is { } item)
                             <div class="kv__item"><span class="kv__k">دورهٔ آزمایشی</span><span class="kv__v">@Helpers.Fa.Num(product.TrialDays) روز</span></div>
                         </div>
                         <div class="divider"></div>
-                        <a class="btn btn--buy btn--block" href="#plans"><Icon Name="credit-card" Size="16" /> انتخاب طرح و خرید</a>
+                        <a class="btn btn--buy btn--block" href="#plans"><Icon Name="credit-card" Size="16" /> قیمت و خرید</a>
                         <a class="btn btn--secondary btn--block" href="/support">سؤال دارم</a>
                     </div>
                 </div>
@@ -550,7 +550,6 @@ else if (product is { } item)
     /// <summary>پاسخِ سرور آمده است (حتی اگر «پیدا نشد» باشد) — برایِ جدا کردنِ
     /// حالتِ «در حالِ بارگیری» از «چنین محصولی نیست».</summary>
     private bool loaded;
-    private string? selectedPlanId;
     private bool reviewOpen;
     private int rating = 5;
     private string reviewTitle = "";
@@ -572,7 +571,6 @@ else if (product is { } item)
         stories = product is null
             ? Array.Empty<TestimonialDto>()
             : await Api.GetTestimonialsAsync(product.Id);
-        selectedPlanId = product?.Plans.FirstOrDefault(p => p.IsPopular)?.Id ?? product?.Plans.FirstOrDefault()?.Id;
         buyMode = "local";
         loaded = true;
     }
@@ -664,20 +662,6 @@ else if (product is { } item)
         adding = false;
         Toast.Push(ok ? "به سبد خرید اضافه شد" : "به سبد اضافه نشد", ok ? product.Name : Cart.Error,
             ok ? ToastTone.Ok : ToastTone.Warn);
-    }
-
-    private async Task AddToCart(string planId)
-    {
-        if (product is null || adding) return;
-        adding = true;
-        selectedPlanId = planId;
-
-        var ok = await Cart.AddAsync(planId);
-        adding = false;
-
-        Toast.Push(ok ? "به سبد خرید اضافه شد" : "به سبد اضافه نشد",
-                   ok ? $"{product.Name} — {Cart.Count} مورد در سبد" : Cart.Error,
-                   ok ? ToastTone.Ok : ToastTone.Warn);
     }
 
     private void ToggleCompare()

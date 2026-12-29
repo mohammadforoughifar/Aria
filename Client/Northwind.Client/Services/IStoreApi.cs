@@ -79,7 +79,6 @@ public interface IStoreApi
 
     /* ------------------------------- Cart -------------------------------- */
     Task<CartDto> GetCartAsync(string sessionKey, string? discountCode = null);
-    Task<CartDto> AddToCartAsync(string sessionKey, string planId, int quantity = 1);
 
     /// <summary>قیمتِ انتخاب‌هایِ پیکربندی (تعداد کاربر، شرکتِ اضافه، نسخهٔ موبایل) — از سرور.</summary>
     Task<ModuleQuoteDto?> QuoteModulesAsync(IReadOnlyList<ModuleSelectionDto> items);
@@ -227,13 +226,8 @@ public interface IStoreApi
     /// <summary>گزارشِ «هر کمپین چقدر فروخت» (فقط سفارش‌هایِ پرداخت‌شده).</summary>
     Task<CampaignReportDto?> GetCampaignReportAsync();
 
-    /* ----------------------- پک‌هایِ سازمانی (ترکیب) ----------------------- */
-    Task<BundleDto?> GetBundleAsync(string productId);
-    Task<BundleDto?> SaveBundleAsync(string productId, string mode, IReadOnlyList<BundleModuleDto> items);
-
     /* --------------------- Admin: catalog mutations ---------------------- */
     Task<ProductDetailDto> UpsertProductAsync(ProductDetailDto product);
-    Task FixAnnualPlanDurationAsync(string planId);
     Task DeleteProductAsync(string id);
 
     /* ------------------------------ پیامک (مدیر) ------------------------------ */

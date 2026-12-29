@@ -195,7 +195,7 @@ public sealed class OrderService : IOrderService
         var signedIn = userId is { } caller && caller != Guid.Empty;
 
         var cartItems = await _db.CartItems
-            .Include(c => c.Plan).ThenInclude(p => p!.Product).ThenInclude(pr => pr!.Category)
+            .Include(c => c.Product).ThenInclude(pr => pr!.Category)
             .Where(c => signedIn
                 ? c.UserId == buyerId || (c.UserId == null && guestKey != null && c.SessionKey == guestKey)
                 : c.UserId == null && guestKey != null && c.SessionKey == guestKey)
@@ -220,15 +220,15 @@ public sealed class OrderService : IOrderService
            «عکس» می‌شود: درصد، مبلغ و نامِ کمپین در ردیفِ سفارش می‌مانند تا
            کارتابلِ مشتری و مدیر همیشه نشان دهد کالا با چند درصد خریده شده. */
         var quotes = new Dictionary<Guid, CampaignQuote>();
-        foreach (var item in cartItems.Where(c => c.Plan?.Product is not null))
+        foreach (var item in cartItems.Where(c => c.Product is not null))
         {
-            var product = item.Plan!.Product!;
+            var product = item.Product!;
             quotes[item.Id] = await _campaigns.QuoteAsync(new CampaignProductRef(product.Id, product.CategoryId,
                 CartPricing.BaseUnitPrice(item), string.Equals(product.Category?.Slug, "bundles", StringComparison.OrdinalIgnoreCase)), ct);
         }
 
         var lines = cartItems
-            .Where(c => c.Plan?.Product is not null)
+            .Where(c => c.Product is not null)
             .Select(c =>
             {
                 var baseUnit = CartPricing.BaseUnitPrice(c);
@@ -239,8 +239,7 @@ public sealed class OrderService : IOrderService
                 return new
                 {
                     Item = c,
-                    Plan = c.Plan!,
-                    Product = c.Plan!.Product!,
+                    Product = c.Product!,
                     BaseUnitPrice = baseUnit,
                     UnitPrice = quote.UnitPriceToman,
                     DiscountPerUnit = quote.DiscountPerUnitToman,
@@ -319,10 +318,8 @@ public sealed class OrderService : IOrderService
                 order.Items.Add(new OrderItem
                 {
                     ProductId = line.Product.Id,
-                    PlanId = line.Plan.Id,
                     ProductName = line.Product.Name,
-                    PlanName = line.Plan.Name,
-                    BillingType = line.Plan.BillingType,
+                    BillingType = line.Item.CloudMonths == 12 ? BillingType.Annual : BillingType.OneTime,
                     UnitPriceToman = line.UnitPrice,
                     Quantity = line.Item.Quantity,
                     LineTotalToman = line.LineTotal,
@@ -656,20 +653,14 @@ public sealed class OrderService : IOrderService
         var taxBps = settings?.TaxRateBps ?? 0;
 
         /* ---------------- اقلام: قیمتِ هر قلم ---------------- */
-        var lines = new List<(Product Product, Plan Plan, ManualOrderLineInput Input, decimal UnitPrice)>();
+        var lines = new List<(Product Product, ManualOrderLineInput Input, decimal UnitPrice)>();
 
         foreach (var line in input.Items)
         {
             var product = await _db.Products
                 .Include(p => p.Category)
-                .Include(p => p.Plans)
                 .FirstOrDefaultAsync(p => p.Id == line.ProductId, ct)
                 ?? throw new NotFoundException("ماژول", line.ProductId);
-
-            var plan = line.PlanId is { } pid
-                ? product.Plans.FirstOrDefault(p => p.Id == pid)
-                  ?? throw new BadRequestException($"طرحِ انتخاب‌شده برایِ «{product.Name}» معتبر نیست.", "plan_not_found")
-                : product.Plans.OrderBy(p => p.SortOrder).ThenBy(p => p.PriceToman).FirstOrDefault();
 
             var category = product.Category ?? throw new BadRequestException("دستهٔ محصول پیدا نشد.", "category_missing");
             // Validate the requested configuration, then price product/addons at the
@@ -693,16 +684,11 @@ public sealed class OrderService : IOrderService
             // A negotiated price applies to the product line only, never the shared seats.
             unit = line.UnitPriceToman is { } manualPrice ? Math.Max(0, manualPrice) : catalogPrice;
 
-            if (plan is null)
-                throw new BusinessRuleException(
-                    $"ماژولِ «{product.Name}» هیچ طرحِ قیمتی ندارد؛ ابتدا در پنل یک طرح بسازید.",
-                    "plan_missing");
-
-            lines.Add((product, plan, line, unit));
+            lines.Add((product, line, unit));
         }
 
         var capacitySelections = lines.Select(l => new CartItem {
-            Plan = l.Plan, PlanId = l.Plan.Id, Users = Math.Max(l.Product.Category!.UsersIncluded, l.Input.Users),
+            Product = l.Product, ProductId = l.Product.Id, Users = Math.Max(l.Product.Category!.UsersIncluded, l.Input.Users),
             PricingOrigin = CartPricingOrigin.CategoryShared }).ToList();
         var capacityCharges = await CategoryCartQuote.BuildAsync(_db, capacitySelections, buyer.Id, ct);
         if (capacityCharges.Any(x => x.RequiresReview))
@@ -794,10 +780,8 @@ public sealed class OrderService : IOrderService
                 order.Items.Add(new OrderItem
                 {
                     ProductId = line.Product.Id,
-                    PlanId = line.Plan.Id,
                     ProductName = line.Product.Name,
-                    PlanName = line.Plan.Name,
-                    BillingType = line.Plan.BillingType,
+                    BillingType = line.Input.CloudMonths == 12 ? BillingType.Annual : BillingType.OneTime,
                     UnitPriceToman = quote.UnitPriceToman,
                     Quantity = qty,
                     LineTotalToman = quote.UnitPriceToman * qty,

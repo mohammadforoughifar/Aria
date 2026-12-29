@@ -18,13 +18,11 @@ namespace Northwind.Api.Controllers;
 public sealed class ProductsController : ControllerBase
 {
     private readonly IProductService _products;
-    private readonly IBundleService _bundles;
     private readonly ICurrentUser _current;
 
-    public ProductsController(IProductService products, IBundleService bundles, ICurrentUser current)
+    public ProductsController(IProductService products, ICurrentUser current)
     {
         _products = products;
-        _bundles = bundles;
         _current = current;
     }
 
@@ -94,22 +92,6 @@ public sealed class ProductsController : ControllerBase
         return NoContent();
     }
 
-    /* ------------------------------ طرح‌ها ------------------------------ */
-
-    [HttpGet("{id:guid}/plans")]
-    [AllowAnonymous]
-    public Task<IReadOnlyList<PlanViewModel>> Plans(Guid id, CancellationToken ct)
-        => _products.ListPlansAsync(id, ct);
-
-    [HttpPost("{id:guid}/plans")]
-    [Authorize(Roles = "Admin")]
-    [ProducesResponseType<PlanViewModel>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<PlanViewModel>> AddPlan(Guid id, [FromBody] PlanInput input, CancellationToken ct)
-    {
-        var plan = await _products.AddPlanAsync(id, input, ct);
-        return Created($"/api/v1/products/{id}/plans/{plan.Id}", plan);
-    }
-
     /* ------------------------------ نسخه‌ها ------------------------------ */
 
     [HttpGet("{id:guid}/versions")]
@@ -126,54 +108,6 @@ public sealed class ProductsController : ControllerBase
         return Created($"/api/v1/products/{id}/versions/{version.Id}", version);
     }
 
-    /* -------------------- ماژول‌هایِ داخلِ پکِ سازمانی -------------------- */
-
-    /// <summary>
-    /// ترکیبِ پک و نحوهٔ تخفیفش را برمی‌گرداند. برایِ محصولاتِ معمولی هم
-    /// پاسخِ خالی می‌دهد (تعدادِ صفر)، تا کلاینت مسیرِ جدا نخواهد.
-    /// </summary>
-    [HttpGet("{id:guid}/bundle")]
-    [Authorize(Roles = "Admin")]
-    [ProducesResponseType<BundleViewModel>(StatusCodes.Status200OK)]
-    public Task<BundleViewModel> GetBundle(Guid id, CancellationToken ct)
-        => _bundles.GetAsync(id, ct);
-
-    [HttpPut("{id:guid}/bundle")]
-    [Authorize(Roles = "Admin")]
-    [ProducesResponseType<BundleViewModel>(StatusCodes.Status200OK)]
-    public Task<BundleViewModel> SaveBundle(Guid id, [FromBody] BundleInput input, CancellationToken ct)
-        => _bundles.SaveAsync(id, input, ct);
-}
-
-/// <summary>طرح‌هایِ قیمت به‌صورتِ منبعِ مستقل — ویرایش و حذف مستقیم.</summary>
-[ApiController]
-[Route("api/v1/plans")]
-[Tags("طرح‌ها")]
-[Authorize(Roles = "Admin")]
-public sealed class PlansController : ControllerBase
-{
-    private readonly IProductService _products;
-
-    public PlansController(IProductService products) => _products = products;
-
-    [HttpPut("{id:guid}")]
-    [ProducesResponseType<PlanViewModel>(StatusCodes.Status200OK)]
-    public Task<PlanViewModel> Update(Guid id, [FromBody] PlanInput input, CancellationToken ct)
-        => _products.UpdatePlanAsync(id, input, ct);
-
-    [HttpPut("{id:guid}/annual-duration")]
-    [ProducesResponseType<PlanViewModel>(StatusCodes.Status200OK)]
-    public Task<PlanViewModel> FixAnnualDuration(Guid id, CancellationToken ct)
-        => _products.FixAnnualPlanDurationAsync(id, ct);
-
-    [HttpDelete("{id:guid}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
-    {
-        await _products.DeletePlanAsync(id, ct);
-        return NoContent();
-    }
 }
 
 /* ============================== دسته‌ها ============================== */
