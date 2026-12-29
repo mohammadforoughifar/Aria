@@ -20,6 +20,12 @@ public interface IAccountService
 {
     Task<AuthResultViewModel> RegisterAsync(RegisterInput input, CancellationToken ct = default);
     Task<AuthResultViewModel> LoginAsync(LoginInput input, CancellationToken ct = default);
+
+    /// <summary>آیا پایگاه‌داده هنوز ادمینی ندارد و ساخت اولین مدیر لازم است؟</summary>
+    Task<SetupStatusViewModel> SetupStatusAsync(string? configuredSetupToken, CancellationToken ct = default);
+
+    /// <summary>ساخت اولین حساب مدیر (فقط وقتی هیچ ادمینی نیست) و صدور نشست.</summary>
+    Task<AuthResultViewModel> SetupFirstAdminAsync(FirstAdminSetupInput input, string? configuredSetupToken, CancellationToken ct = default);
     Task<ForgotPasswordRequestResultViewModel> RequestPasswordResetAsync(ForgotPasswordRequestInput input, CancellationToken ct = default);
     Task<ResetPasswordResultViewModel> ResetPasswordAsync(ResetPasswordInput input, CancellationToken ct = default);
 
@@ -136,6 +142,51 @@ public sealed class AccountService : IAccountService
     /// نرمال می‌شود (۰۹۱۲…، ‎+۹۸، ۹۸، ارقامِ فارسی) و در دیتابیس هم به همان شکل
     /// ذخیره شده است؛ برایِ دادهٔ قدیمی، مقایسه پس از نرمال‌سازی انجام می‌شود.
     /// </summary>
+    public async Task<SetupStatusViewModel> SetupStatusAsync(string? configuredSetupToken, CancellationToken ct = default)
+    {
+        var hasAdmin = await _db.Users.AnyAsync(u => u.Role == Role.Admin, ct);
+        return new SetupStatusViewModel(!hasAdmin, !string.IsNullOrWhiteSpace(configuredSetupToken));
+    }
+
+    public async Task<AuthResultViewModel> SetupFirstAdminAsync(FirstAdminSetupInput input, string? configuredSetupToken, CancellationToken ct = default)
+    {
+        // توکن راه‌اندازی (اگر در محیط ست شده باشد) جلوی تصاحب حساب مدیر توسط بازدیدکننده اول را می‌گیرد.
+        if (!string.IsNullOrWhiteSpace(configuredSetupToken)
+            && !string.Equals(input.SetupToken?.Trim(), configuredSetupToken.Trim(), StringComparison.Ordinal))
+            throw new BadRequestException("توکنِ راه‌اندازی درست نیست.", "setup_token_invalid");
+
+        if (await _db.Users.AnyAsync(u => u.Role == Role.Admin, ct))
+            throw new BusinessRuleException("اولین حساب مدیر قبلاً ساخته شده است؛ با صفحهٔ ورود وارد شوید.", "setup_already_completed");
+
+        var email = input.Email?.Trim().ToLowerInvariant() ?? "";
+        if (string.IsNullOrWhiteSpace(input.FullName))
+            throw new BadRequestException("نام و نام خانوادگی لازم است.", "full_name_required");
+        if (!EmailValidator.IsValid(email))
+            throw new BadRequestException("نشانیِ ایمیل معتبر نیست.", "invalid_email");
+        if ((input.Password?.Length ?? 0) < 12)
+            throw new BadRequestException("رمز عبور باید حداقل ۱۲ نویسه باشد.", "password_too_short");
+
+        if (await _db.Users.AnyAsync(u => u.Email != null && u.Email.ToLower() == email, ct))
+            throw new ConflictException("این ایمیل قبلاً ثبت شده است.", "email_taken");
+
+        var user = new User
+        {
+            Email = email,
+            FullName = input.FullName.Trim(),
+            PasswordHash = _hasher.Hash(input.Password!),
+            Role = Role.Admin,
+            AccountType = AccountType.Organization,
+            Country = "Iran",
+            LastLoginAt = DateTime.UtcNow
+        };
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("اولین حساب مدیر ({Email}) از صفحهٔ راه‌اندازی ساخته شد.", email);
+        var (token, expiresAt) = _tokens.Create(user);
+        return new AuthResultViewModel(user.ToViewModel(), token, expiresAt);
+    }
+
     public async Task<AuthResultViewModel> LoginAsync(LoginInput input, CancellationToken ct = default)
     {
         var (identifier, isEmail) = ParseLoginIdentifier(input.RawIdentifier);

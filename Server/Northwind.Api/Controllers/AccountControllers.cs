@@ -23,8 +23,10 @@ public sealed class AuthController : ControllerBase
 {
     private readonly IAccountService _accounts;
     private readonly MobileRegistrationService _mobile;
+    private readonly IConfiguration _configuration;
 
-    public AuthController(IAccountService accounts, MobileRegistrationService mobile) { _accounts = accounts; _mobile = mobile; }
+    public AuthController(IAccountService accounts, MobileRegistrationService mobile, IConfiguration configuration)
+    { _accounts = accounts; _mobile = mobile; _configuration = configuration; }
 
     [HttpPost("mobile/request")]
     [AllowAnonymous]
@@ -50,6 +52,17 @@ public sealed class AuthController : ControllerBase
     [ProducesResponseType<ApiErrorViewModel>(StatusCodes.Status429TooManyRequests)]
     public Task<AuthResultViewModel> Login([FromBody] LoginInput input, CancellationToken ct)
         => _accounts.LoginAsync(input, ct);
+
+    /* ساخت اولین ادمین روی پایگاه‌دادهٔ بدون مدیر (فاز ۶) — وقتی ادمینی هست، سرویس رد می‌کند. */
+    [HttpGet("setup-status")]
+    [AllowAnonymous]
+    public Task<SetupStatusViewModel> SetupStatus(CancellationToken ct)
+        => _accounts.SetupStatusAsync(_configuration["Auth:SetupToken"], ct);
+
+    [HttpPost("setup-first-admin")]
+    [AllowAnonymous]
+    public Task<AuthResultViewModel> SetupFirstAdmin([FromBody] FirstAdminSetupInput input, CancellationToken ct)
+        => _accounts.SetupFirstAdminAsync(input, _configuration["Auth:SetupToken"], ct);
 
     [HttpPost("forgot-password/request")]
     [AllowAnonymous]

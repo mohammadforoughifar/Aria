@@ -10,6 +10,7 @@
 | متغیر | کاربرد | نکته |
 |---|---|---|
 | `Jwt__Key` | کلید امضای توکن‌های ورود | حداقل ۳۲ نویسه، تصادفی. بسازید با: `openssl rand -base64 48`. کلید پیش‌فرض توسعه در تولید **رد** می‌شود. |
+| `Auth__SetupToken` | توکن فرم راه‌اندازی اولین ادمین (اختیاری، توصیه‌شده) | اگر ست شود، ساخت اولین مدیر از صفحه ورود بدون این توکن ممکن نیست. |
 | `Database__ConnectionString` یا `ConnectionStrings__DefaultConnection` | اتصال SQL Server | رمز واقعی دیتابیس. وجود `Admin@123` یا `CHANGE_ME` رد می‌شود. |
 | `Payments__Zarinpal__MerchantId` | شناسه پذیرنده زرین‌پال | خالی باشد تسویه با 503 (`payment_gateway_unavailable`) برمی‌گردد؛ فروشگاه بالا می‌آید ولی پرداخت ندارد. |
 | `Payments__Zarinpal__CallbackUrl` | آدرس برگشت از درگاه | باید `https://DOMAIN/api/v1/checkout/callback` باشد و از اینترنت در دسترس باشد. |

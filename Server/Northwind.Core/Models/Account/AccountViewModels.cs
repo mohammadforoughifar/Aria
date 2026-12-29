@@ -89,6 +89,20 @@ public sealed class RegisterInput
 public sealed record AuthResultViewModel(
     UserViewModel User, string Token, DateTime ExpiresAt);
 
+/// <summary>وضعیتِ ساختِ اولین ادمین روی پایگاه‌دادهٔ بدون مدیر (فاز ۶).</summary>
+public sealed record SetupStatusViewModel(bool NeedsSetup, bool SetupTokenRequired);
+
+/// <summary>درخواستِ ساختِ اولین حساب مدیر از صفحهٔ راه‌اندازی (فقط وقتی هیچ ادمینی نیست).</summary>
+public sealed class FirstAdminSetupInput
+{
+    [MaxLength(200)] public string? FullName { get; set; }
+    [MaxLength(256)] public string? Email { get; set; }
+    [MaxLength(128)] public string? Password { get; set; }
+
+    /// <summary>فقط وقتی در محیط Auth__SetupToken ست شده باشد لازم است.</summary>
+    [MaxLength(256)] public string? SetupToken { get; set; }
+}
+
 public sealed class MobileCodeRequestInput
 {
     [Required, MaxLength(32)] public string Phone { get; set; } = "";

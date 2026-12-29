@@ -294,6 +294,10 @@ using (var scope = app.Services.CreateScope())
        بدون متغیر بوت‌استرپ هیچ حسابی ساخته نمی‌شود و حساب موجود هرگز دست نمی‌خورد. */
     await InitialAdminBootstrap.EnsureAsync(apiDb, hasher, app.Configuration, app.Logger);
 
+    /* فاز ۶ — اگر هنوز هیچ ادمینی نیست، در لاگ بگویید راهش چیست (صفحه ورود خودش فرم ساخت اولین مدیر را نشان می‌دهد). */
+    if (!await apiDb.Users.AnyAsync(u => u.Role == Northwind.Data.Enums.Role.Admin))
+        app.Logger.LogWarning("پایگاه‌داده هنوز هیچ ادمینی ندارد؛ از صفحهٔ ورود اولین حساب مدیر را بسازید (یا Auth__InitialAdminEmail/Password را در محیط ست کنید).");
+
     // مقادیر اولیه فقط برای فیلدهای خالی؛ تنظیمات ذخیره‌شده مدیر بازنویسی نمی‌شود.
     await Northwind.Api.Messaging.KavenegarSettingsBootstrap.EnsureAsync(apiDb, app.Configuration);
 

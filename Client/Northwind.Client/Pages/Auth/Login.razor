@@ -9,16 +9,47 @@
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 
-<PageTitle>ورود به حساب — فروغ آریا پارسیان</PageTitle>
+<PageTitle>@(_needsSetup ? "ساخت اولین حساب مدیر" : "ورود به حساب") — فروغ آریا پارسیان</PageTitle>
 
-<AuthCard Title="ورود به حساب"
-          Subtitle="با ایمیل یا شمارهٔ موبایلِ خود وارد شوید."
-          BadgeText="پورتال مشتریان"
+<AuthCard Title="@(_needsSetup ? "ساخت اولین حساب مدیر" : "ورود به حساب")"
+          Subtitle="@(_needsSetup ? "پایگاه‌داده هنوز مدیر ندارد؛ اولین حساب مدیر را بسازید تا ورود اطلاعات شروع شود." : "با ایمیل یا شمارهٔ موبایلِ خود وارد شوید.")"
+          BadgeText="@(_needsSetup ? "راه‌اندازی اولیه" : "پورتال مشتریان")"
           IsError="@_hasCardError"
           ErrorNonce="@_errorNonce"
           IsSuccess="@_isSuccess">
 
     <ChildContent>
+@if (_needsSetup)
+{
+        <EditForm Model="_setup" OnSubmit="HandleSetupSubmit" novalidate class="auth-form-stack">
+            <p class="tiny muted">این فرم فقط وقتی دیده می‌شود که پایگاه‌داده هنوز هیچ مدیری ندارد. بعد از ساخت اولین مدیر، این صفحه به فرم ورود معمولی برمی‌گردد و راه‌اندازی دوباره ممکن نیست.</p>
+
+            <AuthField Id="setup-fullname" Name="fullname" Label="نام و نام خانوادگی" Placeholder="مثلاً مدیر فروشگاه" Icon="user" Type="text" Autocomplete="name" Dir="rtl" Required="true" Disabled="@_busy" MaxLength="200" Value="@_setup.FullName" ValueChanged="OnSetupFullNameChanged" ErrorMessage="@_setupNameError" />
+
+            <AuthField Id="setup-email" Name="email" Label="ایمیل مدیر" Placeholder="you@company.com" Icon="mail" Type="text" Autocomplete="email" InputMode="email" Dir="ltr" Required="true" Disabled="@_busy" MaxLength="256" Value="@_setup.Email" ValueChanged="OnSetupEmailChanged" ErrorMessage="@_setupEmailError" Hint="با همین ایمیل و رمز وارد پنل مدیریت می‌شوید." />
+
+            <PasswordField Id="setup-password" Name="new-password" Label="رمز عبور" Placeholder="حداقل ۱۲ نویسه" Autocomplete="new-password" Required="true" Disabled="@_busy" MaxLength="128" Value="@_setup.Password" ValueChanged="OnSetupPasswordChanged" ErrorMessage="@_setupPasswordError" />
+
+            <PasswordField Id="setup-password-confirm" Name="confirm-password" Label="تکرار رمز عبور" Placeholder="رمز عبور را دوباره وارد کنید" Autocomplete="new-password" Required="true" Disabled="@_busy" MaxLength="128" Value="@_setup.ConfirmPassword" ValueChanged="OnSetupConfirmChanged" ErrorMessage="@_setupConfirmError" />
+
+            @if (_setupTokenRequired)
+            {
+                <AuthField Id="setup-token" Name="setup-token" Label="توکن راه‌اندازی" Placeholder="توکنی که هنگام نصب در محیط ست شده است" Icon="key" Type="text" Autocomplete="off" Dir="ltr" Required="true" Disabled="@_busy" MaxLength="256" Value="@_setup.SetupToken" ValueChanged="OnSetupTokenChanged" ErrorMessage="@_setupTokenError" />
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_serverError))
+            {
+                <div class="auth-alert auth-alert--bad" role="alert" aria-live="polite">
+                    <Icon Name="alert" Size="16" StrokeWidth="2" />
+                    <div class="auth-alert__copy"><span>@_serverError</span></div>
+                </div>
+            }
+
+            <AuthButton Text="ساخت اولین حساب مدیر" LoadingText="در حال ساخت…" IsLoading="@_busy" Disabled="@_busy" />
+        </EditForm>
+}
+else
+{
         <EditForm EditContext="_editContext" OnSubmit="HandleSubmit" novalidate class="auth-form-stack">
             @* یک فیلد برایِ هر دو راهِ ورود (دورِ ۷۱)؛ type=email عمداً کنار گذاشته شد
                چون صفحه‌کلیدِ موبایل و اعتبارسنجیِ مرورگر عدد را «ایمیلِ نامعتبر» می‌دید. *@
@@ -91,35 +122,21 @@
                         IsLoading="@_busy"
                         Disabled="@(_busy || _isSuccess || IsLockedOut)" />
         </EditForm>
-
-        @* بخش موقت دوران توسعه — برای حذف در نسخه نهایی کافی است این بلوک برداشته شود *@
-        <div class="login-dev-demo" role="region" aria-label="ورود سریع آزمایشی">
-            <span class="login-dev-demo__label">ورود سریع آزمایشی (موقت توسعه)</span>
-            <div class="login-dev-demo__actions">
-                <button type="button"
-                        class="login-dev-demo__btn"
-                        disabled="@(_busy || _isSuccess || IsLockedOut)"
-                        @onclick='() => QuickLoginAsync("admin@northwindsoft.example")'>
-                    <Icon Name="shield" Size="15" StrokeWidth="1.9" />
-                    <span>ورود به‌عنوان ادمین</span>
-                </button>
-                <button type="button"
-                        class="login-dev-demo__btn login-dev-demo__btn--gold"
-                        disabled="@(_busy || _isSuccess || IsLockedOut)"
-                        @onclick='() => QuickLoginAsync("casey.demo@example.com")'>
-                    <Icon Name="user" Size="15" StrokeWidth="1.9" />
-                    <span>ورود به‌عنوان مشتری</span>
-                </button>
-            </div>
-        </div>
+}
     </ChildContent>
 
     <FooterStart>
-        <a href="/forgot-password">رمز عبور را فراموش کرده‌اید؟</a>
+        @if (!_needsSetup)
+        {
+            <a href="/forgot-password">رمز عبور را فراموش کرده‌اید؟</a>
+        }
     </FooterStart>
 
     <FooterEnd>
-        <a href="/register">ثبت‌نام یا ورود با کد پیامکی</a>
+        @if (!_needsSetup)
+        {
+            <a href="/register">ثبت‌نام یا ورود با کد پیامکی</a>
+        }
     </FooterEnd>
 </AuthCard>
 
@@ -142,6 +159,25 @@
     private bool _busy;
     private bool _isSuccess;
 
+    /* ساخت اولین مدیر (فاز ۶): فقط وقتی پایگاه‌داده هیچ ادمینی ندارد. */
+    private bool _needsSetup;
+    private bool _setupTokenRequired;
+    private readonly SetupFormModel _setup = new();
+    private string? _setupNameError;
+    private string? _setupEmailError;
+    private string? _setupPasswordError;
+    private string? _setupConfirmError;
+    private string? _setupTokenError;
+
+    private sealed class SetupFormModel
+    {
+        public string FullName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Password { get; set; } = "";
+        public string ConfirmPassword { get; set; } = "";
+        public string SetupToken { get; set; } = "";
+    }
+
     private int _lockoutRemainingSeconds;
     private PeriodicTimer? _lockoutTimer;
     private CancellationTokenSource? _lockoutCts;
@@ -151,6 +187,21 @@
     protected override void OnInitialized()
     {
         _editContext = new EditContext(_model);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // اگر پایگاه‌داده هنوز ادمین ندارد، فرم ساخت اولین مدیر جای فرم ورود می‌نشیند.
+        try
+        {
+            var status = await Auth.GetSetupStatusAsync();
+            if (status is not null)
+            {
+                _needsSetup = status.NeedsSetup;
+                _setupTokenRequired = status.SetupTokenRequired;
+            }
+        }
+        catch { /* سرور نرسید: حالت ورود عادی می‌ماند */ }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -227,6 +278,57 @@
         return true;
     }
 
+    private void OnSetupFullNameChanged(string value) { _setup.FullName = value; _setupNameError = null; _serverError = null; _hasCardError = false; }
+    private void OnSetupEmailChanged(string value) { _setup.Email = value.Trim(); _setupEmailError = null; _serverError = null; _hasCardError = false; }
+    private void OnSetupPasswordChanged(string value) { _setup.Password = value; _setupPasswordError = null; _serverError = null; _hasCardError = false; }
+    private void OnSetupConfirmChanged(string value) { _setup.ConfirmPassword = value; _setupConfirmError = null; _serverError = null; _hasCardError = false; }
+    private void OnSetupTokenChanged(string value) { _setup.SetupToken = value; _setupTokenError = null; _serverError = null; _hasCardError = false; }
+
+    private void ValidateSetup()
+    {
+        _setupNameError = string.IsNullOrWhiteSpace(_setup.FullName) ? "نام و نام خانوادگی را وارد کنید." : null;
+        _setupEmailError = AuthInputNormalizer.IsValidIdentifier(_setup.Email) && _setup.Email.Contains('@')
+            ? null : "نشانی ایمیل معتبر وارد کنید.";
+        _setupPasswordError = _setup.Password.Length < 12 ? "رمز عبور باید حداقل ۱۲ نویسه باشد." : null;
+        _setupConfirmError = _setup.ConfirmPassword != _setup.Password ? "تکرار رمز عبور با رمز اول یکی نیست." : null;
+        _setupTokenError = _setupTokenRequired && string.IsNullOrWhiteSpace(_setup.SetupToken)
+            ? "توکن راه‌اندازی لازم است." : null;
+    }
+
+    private async Task HandleSetupSubmit()
+    {
+        if (_busy || _isSuccess) return;
+        _serverError = null;
+        ValidateSetup();
+        if (_setupNameError is not null || _setupEmailError is not null || _setupPasswordError is not null
+            || _setupConfirmError is not null || _setupTokenError is not null)
+        {
+            TriggerErrorShake();
+            return;
+        }
+
+        _busy = true;
+        var ok = await Auth.SetupFirstAdminAsync(_setup.FullName.Trim(), _setup.Email.Trim(),
+            _setup.Password, _setupTokenRequired ? _setup.SetupToken.Trim() : null, rememberMe: true);
+        _busy = false;
+
+        if (!ok)
+        {
+            _serverError = Auth.LastError ?? "ساخت اولین حساب مدیر انجام نشد؛ دوباره تلاش کنید.";
+            TriggerErrorShake();
+            return;
+        }
+
+        _setup.Password = "";
+        _setup.ConfirmPassword = "";
+        _needsSetup = false;
+        _isSuccess = true;
+        StateHasChanged();
+        Toast.Push("حساب مدیر ساخته شد", Auth.User?.FullName, ToastTone.Ok);
+        await Task.Delay(380);
+        Nav.NavigateTo("/dashboard/admin", forceLoad: false);
+    }
+
     private async Task HandleSubmit(EditContext _)
     {
         // Password managers can fill inputs without firing the usual change events.
@@ -237,16 +339,6 @@
             _model.Password = fields.Password;
         }
         await ExecuteLoginAsync();
-    }
-
-    private async Task QuickLoginAsync(string demoEmail)
-    {
-        if (_busy || _isSuccess || IsLockedOut) return;
-        _model.Identifier = demoEmail;
-        _model.Password = "Password123!";
-        _identifierError = null;
-        _passwordError = null;
-        await ExecuteLoginAsync(isDemo: true);
     }
 
     private async Task ExecuteLoginAsync(bool isDemo = false)

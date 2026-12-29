@@ -196,6 +196,41 @@ public sealed class AuthState
         }
     }
 
+    /// <summary>وضعیت ساخت اولین ادمین؛ سرور نرسد null برمی‌گردد و صفحه در حالت ورود عادی می‌ماند.</summary>
+    public async Task<V1.V1SetupStatus?> GetSetupStatusAsync()
+    {
+        try { return await _api.GetAsync<V1.V1SetupStatus>("api/v1/auth/setup-status"); }
+        catch { return null; }
+    }
+
+    /// <summary>ساخت اولین حساب مدیر وقتی هنوز هیچ ادمینی در پایگاه‌داده نیست (فاز ۶).</summary>
+    public async Task<bool> SetupFirstAdminAsync(string fullName, string email, string password, string? setupToken, bool rememberMe = true)
+    {
+        LastError = null;
+        LastErrorCode = null;
+        LastRetryAfterSeconds = null;
+        try
+        {
+            var result = await _api.SendAsync<V1.V1AuthResult>("POST", "api/v1/auth/setup-first-admin",
+                new { fullName, email, password, setupToken });
+            await ApplyAsync(result, rememberMe);
+            return true;
+        }
+        catch (V1.V1ApiException ex)
+        {
+            LastError = ex.Message;
+            LastErrorCode = ex.Code;
+            LastRetryAfterSeconds = ex.RetryAfterSeconds;
+            return false;
+        }
+        catch (Exception ex)
+        {
+            LastError = "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.";
+            Console.WriteLine("[auth] " + ex.Message);
+            return false;
+        }
+    }
+
     public async Task<bool> RegisterAsync(string fullName, string email, string password,
         string? company, string? country, string? phone = null, bool rememberMe = true)
     {

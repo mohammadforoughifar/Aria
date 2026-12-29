@@ -199,6 +199,9 @@ public sealed record V1User(
 /// <summary>پاسخِ ورود/ثبت‌نام: کاربر و توکنِ دسترسی.</summary>
 public sealed record V1AuthResult(V1User User, string Token, DateTime ExpiresAt);
 
+/// <summary>وضعیت ساخت اولین ادمین روی پایگاه‌دادهٔ بدون مدیر (فاز ۶).</summary>
+public sealed record V1SetupStatus(bool NeedsSetup, bool SetupTokenRequired);
+
 public sealed record V1License(
     Guid Id, string LicenseKey, Guid UserId, string? UserName, string? UserEmail,
     Guid ProductId, string ProductName, string ProductSlug,
