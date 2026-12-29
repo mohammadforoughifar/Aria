@@ -252,7 +252,7 @@ public sealed class SiteSettingsInput
     [MaxLength(600)] public string HeroSubheading { get; set; } = "";
 
     [Range(0, 10000, ErrorMessage = "نرخِ مالیات باید بین ۰ و ۱۰۰ درصد باشد.")]
-    public int TaxRateBps { get; set; } = 900;
+    public int TaxRateBps { get; set; } = 1000;
 
     [Range(0, 365)] public int TrialDays { get; set; } = 14;
     public bool MaintenanceMode { get; set; }

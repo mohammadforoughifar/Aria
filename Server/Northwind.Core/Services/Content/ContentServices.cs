@@ -476,7 +476,7 @@ public sealed class ContentService : IContentService
     {
         var settings = await _db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct);
         return settings?.ToViewModel() ?? new SiteSettingsViewModel(
-            "", "", "", "", "", "", 900, 14, false, "",
+            "", "", "", "", "", "", 1000, 14, false, "",
             About: AboutContentCodec.Defaults(),
             Agencies: AgenciesContentCodec.Defaults());
     }

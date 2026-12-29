@@ -290,6 +290,10 @@ using (var scope = app.Services.CreateScope())
     else if (dbOptions.SeedDemoData)
         app.Logger.LogError("SeedDemoData در محیطِ تولید نادیده گرفته شد؛ دادهٔ نمایشی و حساب‌های نمونه هرگز در تولید ساخته نمی‌شوند.");
 
+    /* فاز ۶ — اولین ادمینِ واقعی از متغیر محیطی (فقط اگر چنین کاربری نباشد)؛
+       بدون متغیر بوت‌استرپ هیچ حسابی ساخته نمی‌شود و حساب موجود هرگز دست نمی‌خورد. */
+    await InitialAdminBootstrap.EnsureAsync(apiDb, hasher, app.Configuration, app.Logger);
+
     // مقادیر اولیه فقط برای فیلدهای خالی؛ تنظیمات ذخیره‌شده مدیر بازنویسی نمی‌شود.
     await Northwind.Api.Messaging.KavenegarSettingsBootstrap.EnsureAsync(apiDb, app.Configuration);
 

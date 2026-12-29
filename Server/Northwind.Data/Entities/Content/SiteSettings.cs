@@ -61,8 +61,8 @@ public class SiteSettings
     /// <summary>نشانی‌های عمومی شبکه‌های اجتماعی به صورت JSON.</summary>
     public string? SocialLinksJson { get; set; }
 
-    /// <summary>نرخِ مالیات بر ارزش افزوده به واحدِ «پایهٔ یک‌صدمِ درصد» (۹۰۰ = ۹٪).</summary>
-    public int TaxRateBps { get; set; } = 900;
+    /// <summary>نرخِ مالیات بر ارزش افزوده به واحدِ «پایهٔ یک‌صدمِ درصد» (۱۰۰۰ = ۱۰٪).</summary>
+    public int TaxRateBps { get; set; } = 1000;
 
     public int TrialDays { get; set; } = 14;
 
