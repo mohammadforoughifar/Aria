@@ -38,8 +38,8 @@ public sealed class DatabaseOptions
     /// <summary>اعمالِ مهاجرت‌ها هنگامِ شروع.</summary>
     public bool ApplyMigrationsOnStartup { get; set; } = true;
 
-    /// <summary>پرکردنِ دادهٔ نمایشی در شروع (اگر پایگاه‌داده خالی باشد).</summary>
-    public bool SeedDemoData { get; set; } = true;
+    /// <summary>پرکردنِ دادهٔ نمایشی در شروع (اگر پایگاه‌داده خالی باشد). پیش‌فرض خاموش است؛ فقط محیطِ توسعه صریحاً روشنش می‌کند و در تولید هرگز اجرا نمی‌شود.</summary>
+    public bool SeedDemoData { get; set; } = false;
 
     /// <summary>آستانهٔ تلاشِ دوباره هنگامِ اتصال به SQL Server.</summary>
     public int ConnectRetrySeconds { get; set; } = 3;

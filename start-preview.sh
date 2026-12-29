@@ -20,6 +20,7 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
 export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 export ASPNETCORE_ENVIRONMENT=Development
+export Database__SeedDemoData=true   # پیش‌نمایش توسعه: دادهٔ نمایشی صریحاً روشن (پیش‌فرض امن appsettings خاموش است)
 export ARIA_SANDBOX=true
 export ARIA_BUILD_DIR="$BUILD_DIR/"
 

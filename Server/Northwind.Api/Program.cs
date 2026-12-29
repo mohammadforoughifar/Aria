@@ -183,6 +183,10 @@ if (!clientFrameworkAvailable && builder.Environment.IsDevelopment() && clientMa
    برمی‌گردد (برایِ تولید).                                                    */
 var dbOptions = builder.Configuration.ReadDatabaseOptions();
 
+/* فاز ۵ — سخت‌گیری تولید: با سکرتِ پیش‌فرض، دادهٔ نمایشی یا پرداختِ Mock در Production
+   برنامه بالا نمی‌آید (ProductionHardening). در Development بی‌اثر است. */
+ProductionHardening.Validate(builder.Configuration, builder.Environment, dbOptions);
+
 var dbFailure = await Northwind.Data.DataRegistration.ResolveProviderAsync(
     dbOptions, builder.Environment.IsDevelopment());
 
@@ -281,8 +285,10 @@ using (var scope = app.Services.CreateScope())
 {
     var apiDb = scope.ServiceProvider.GetRequiredService<NorthwindDbContext>();
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    if (dbOptions.SeedDemoData)
+    if (dbOptions.SeedDemoData && !app.Environment.IsProduction())
         await DemoSeeder.SeedAsync(apiDb, hasher, app.Logger);
+    else if (dbOptions.SeedDemoData)
+        app.Logger.LogError("SeedDemoData در محیطِ تولید نادیده گرفته شد؛ دادهٔ نمایشی و حساب‌های نمونه هرگز در تولید ساخته نمی‌شوند.");
 
     // مقادیر اولیه فقط برای فیلدهای خالی؛ تنظیمات ذخیره‌شده مدیر بازنویسی نمی‌شود.
     await Northwind.Api.Messaging.KavenegarSettingsBootstrap.EnsureAsync(apiDb, app.Configuration);

@@ -33,6 +33,7 @@ if errorlevel 1 goto :fail
 echo  [۲/۲] اجرا روی http://localhost:%PORT%
 echo        (بارِ اول چند ثانیه طول می‌کشد؛ برایِ توقف Ctrl+C)
 set "ASPNETCORE_ENVIRONMENT=Development"
+set "Database__SeedDemoData=true"
 start "" "http://localhost:%PORT%"
 dotnet run --project "Server\Northwind.Api" --launch-profile http
 goto :eof

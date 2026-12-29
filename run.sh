@@ -28,6 +28,8 @@ dotnet build Client/Northwind.Client -c "$CONFIG" --nologo -v q
 
 echo "▸ اجرا روی http://localhost:$PORT  (برایِ توقف Ctrl+C)"
 export ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+# پیش‌نمایش توسعه: دادهٔ نمایشی صریحاً روشن (پیش‌فرض امن appsettings خاموش است)
+export Database__SeedDemoData=true
 
 # بازکردنِ مرورگر اگر ابزارش هست (در سرورِ بی‌رابط بی‌صدا رد می‌شود)
 ( sleep 4

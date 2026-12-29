@@ -193,7 +193,7 @@ dotnet run --project Client/Northwind.Client     # 5212
 
   ```json
   "Database": {
-    "ConnectionString": "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=Admin@123;TrustServerCertificate=True;"
+    "ConnectionString": "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;"
   }
   ```
 
@@ -475,9 +475,9 @@ docker compose up -d          # همان docker-compose.yml مخزن (sa / Admin
 ```json
 {
   "Database": {
-    "ConnectionString": "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=Admin@123;TrustServerCertificate=True;",
+    "ConnectionString": "Server=.,1433;Database=NorthwindStorefront;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;",
     "ApplyMigrationsOnStartup": true,
-    "SeedDemoData": true,
+    "SeedDemoData": false,
     "ConnectRetrySeconds": 3
   }
 }

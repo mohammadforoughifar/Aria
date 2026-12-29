@@ -22,6 +22,7 @@ if errorlevel 1 goto :fail
 echo  [۲/۲] اجرا روی http://localhost:%PORT%
 echo        (بارِ اول چند ثانیه طول می‌کشد؛ مرورگر خودش باز می‌شود)
 set "ASPNETCORE_ENVIRONMENT=Development"
+set "Database__SeedDemoData=true"
 set "ASPNETCORE_WEBROOT=%~dp0.publish\client\wwwroot"
 
 start "" "http://localhost:%PORT%"

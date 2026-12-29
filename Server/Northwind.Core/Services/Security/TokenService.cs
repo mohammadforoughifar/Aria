@@ -10,8 +10,11 @@ public sealed class JwtOptions
 {
     public const string SectionName = "Jwt";
 
+    /// <summary>کلیدِ شناخته‌شدهٔ محیطِ توسعه — ProductionHardening در محیطِ تولید ردش می‌کند.</summary>
+    public const string DevelopmentDefaultKey = "northwind-dev-signing-key-change-me-in-production-0123456789";
+
     /// <summary>کلیدِ امضا — در محیطِ واقعی از متغیرِ محیطی یا Key Vault.</summary>
-    public string Key { get; set; } = "northwind-dev-signing-key-change-me-in-production-0123456789";
+    public string Key { get; set; } = DevelopmentDefaultKey;
 
     public string Issuer { get; set; } = "northwind";
     public string Audience { get; set; } = "northwind-client";

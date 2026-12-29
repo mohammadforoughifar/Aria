@@ -17,6 +17,8 @@ if ! command -v dotnet >/dev/null 2>&1; then
 fi
 
 export ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+# پیش‌نمایش توسعه: دادهٔ نمایشی صریحاً روشن (پیش‌فرض امن appsettings خاموش است)
+export Database__SeedDemoData=true
 
 echo "▸ ساخت…"
 dotnet build Aria.sln -c Debug --nologo -v q
