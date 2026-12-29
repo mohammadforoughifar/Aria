@@ -23,6 +23,9 @@ try {
  await page.locator('.package-category').filter({hasText:finance.name}).click();
  await page.locator('.product-option').first().waitFor({timeout:30000});
  await page.locator('.platform-option').filter({hasText:'وب / دسکتاپ'}).click();
+ assert.ok(await page.getByText('قیمت پایه بسته (نصبی').count(),'package base price box is shown for the chosen delivery type');
+ const platformPrice=(pricing,flag)=>flag===2?pricing.packageAndroidPriceToman:flag===4?pricing.packageIosPriceToman:pricing.packageWebPriceToman;
+ const effectivePlatformTotal=(pricing,...flags)=>[...new Set(flags)].reduce((s,f)=>s+platformPrice(pricing,f),0);
  for (const product of financeProducts) await page.locator('.product-option').filter({hasText:product.name}).click();
  const users=page.locator('.extra-field').filter({hasText:'تعداد کل کاربران'}).locator('input');
  const companies=page.locator('.extra-field').filter({hasText:'تعداد کل شرکت‌ها'}).locator('input');
@@ -40,9 +43,9 @@ try {
  assert.ok(incompatible);
  assert.equal(await page.locator('.product-option').filter({hasText:incompatible.name}).locator('input').isDisabled(),true,'unsupported platform cannot be selected');
  assert.equal(await page.locator('.summary-package').count(),2);
- assert.equal(digits(await page.locator('.summary-total strong').innerText()),expectedFinance+sales.pricing.packageAndroidPriceToman+supported.basePriceToman,'android-only second package independent');
+ assert.equal(digits(await page.locator('.summary-total strong').innerText()),expectedFinance+effectivePlatformTotal(sales.pricing,sales.pricing.localDefaultPlatform??1,2)+supported.basePriceToman,'android second package includes the admin default platform once');
  await page.locator('.platform-option').filter({hasText:'iOS'}).click();
- assert.equal(digits(await page.locator('.summary-total strong').innerText()),expectedFinance+sales.pricing.packageAndroidPriceToman+sales.pricing.packageIosPriceToman+supported.basePriceToman,'android and iOS prices each charged once');
+ assert.equal(digits(await page.locator('.summary-total strong').innerText()),expectedFinance+effectivePlatformTotal(sales.pricing,sales.pricing.localDefaultPlatform??1,2,4)+supported.basePriceToman,'android and iOS prices each charged once on top of the default platform');
  await page.locator('.platform-option').filter({hasText:'iOS'}).click();
  assert.equal(await page.getByRole('button',{name:'ذخیره بسته انتخاب‌شده در سبد'}).isDisabled(),false);
  await page.locator('.package-category').filter({hasText:finance.name}).click();
@@ -66,6 +69,7 @@ try {
  await page.locator('.package-category').filter({hasText:sales.name}).click();
  await page.locator('.product-option').first().waitFor();
  assert.equal(await page.locator('.platform-option').filter({hasText:'اندروید'}).locator('input').isDisabled(),true,'disabled category mobile is not selectable');
+ const defaultFlag=sales.pricing.localDefaultPlatform??1; const defaultText=defaultFlag===2?'اندروید':defaultFlag===4?'iOS':'وب / دسکتاپ'; assert.equal(await page.locator('.platform-option').filter({hasText:defaultText}).locator('input').isDisabled(),true,'admin default platform is always included and cannot be removed');
  assert.equal(await page.locator('.platform-option').filter({hasText:'iOS'}).locator('input').isDisabled(),true,'disabled category iOS is not selectable');
  console.log('Package selection: shared prices, multi-package, Android only, platform combinations and compatibility, retained inputs, mobile, no cart writes: PASS (InMemory)');
 } finally { await browser.close(); }

@@ -14,7 +14,7 @@ public sealed class PackageCartSelectionConfiguration : IEntityTypeConfiguration
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.SessionKey).HasMaxLength(64).IsRequired();
         b.Property(x => x.ProductIdsJson).IsRequired();
-        b.HasIndex(x => new { x.SessionKey, x.CategoryId }).IsUnique();
+        b.HasIndex(x => new { x.SessionKey, x.CategoryId, x.DeliveryType }).IsUnique();
         b.HasIndex(x => x.UserId);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);

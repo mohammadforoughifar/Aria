@@ -17,6 +17,14 @@ public static class PackageCart
 {
     private const int AllPlatforms = 7; // Web/Desktop=1, Android=2, iOS=4
 
+    internal static int TypeKey(int deliveryType) => deliveryType == 2 ? 2 : 1;
+
+    internal static int DefaultPlatform(Category category, int deliveryType)
+    {
+        var value = deliveryType == 2 ? category.CloudDefaultPlatform : category.LocalDefaultPlatform;
+        return value is 1 or 2 or 4 ? value : 1;
+    }
+
     public static IQueryable<PackageCartSelection> Owned(NorthwindDbContext db, string? sessionKey, Guid? userId)
     {
         var guest = CartSession.GuestReadKey(sessionKey);
@@ -34,8 +42,9 @@ public static class PackageCart
         if (userId is not { } user || user == Guid.Empty || guest is null) return;
         var guestRows = await db.PackageCartSelections.Where(x => x.UserId == null && x.SessionKey == guest).ToListAsync(ct);
         if (guestRows.Count == 0) return;
-        var ownCategories = await db.PackageCartSelections.Where(x => x.UserId == user).Select(x => x.CategoryId).ToListAsync(ct);
-        foreach (var row in guestRows.Where(x => !ownCategories.Contains(x.CategoryId)))
+        var ownKeys = (await db.PackageCartSelections.Where(x => x.UserId == user).Select(x => new { x.CategoryId, x.DeliveryType }).ToListAsync(ct))
+            .Select(x => (x.CategoryId, TypeKey(x.DeliveryType))).ToHashSet();
+        foreach (var row in guestRows.Where(x => !ownKeys.Contains((x.CategoryId, TypeKey(x.DeliveryType)))))
         {
             row.UserId = user;
             row.SessionKey = CartSession.ForUser(user);
@@ -56,17 +65,23 @@ public static class PackageCart
         && ((flags & 4) == 0 || p.Platforms.HasFlag(PlatformKind.Ios));
 
     internal static bool Valid(Category? category, IReadOnlyList<Product> products, IReadOnlyList<Guid>? ids,
-        int platforms, int users, int companies)
+        int platforms, int users, int companies, int deliveryType)
     {
-        if (category is null || category.PackageWebPriceToman is null || category.PackageAndroidPriceToman is null || category.PackageIosPriceToman is null)
-            return false;
-        if (platforms <= 0 || (platforms & ~AllPlatforms) != 0 || ((platforms & 6) != 0 && !category.AllowMobileAddons)) return false;
+        if (category is null) return false;
+        var prices = deliveryType == 2
+            ? (Web: category.CloudWebPriceToman, Android: category.CloudAndroidPriceToman, Ios: category.CloudIosPriceToman)
+            : (Web: category.PackageWebPriceToman, Android: category.PackageAndroidPriceToman, Ios: category.PackageIosPriceToman);
+        if (prices.Web is null || prices.Android is null || prices.Ios is null) return false;
+        // The admin-chosen default platform always belongs to the package.
+        var effective = platforms | DefaultPlatform(category, deliveryType);
+        if (platforms < 0 || (platforms & ~AllPlatforms) != 0 || ((effective & 6) != 0 && !category.AllowMobileAddons)) return false;
         var minUsers = Math.Max(1, category.UsersIncluded);
         var minCompanies = Math.Max(1, category.CompaniesIncluded);
         var maxCompanies = category.AllowMultiCompany ? Math.Min((long)int.MaxValue, (long)minCompanies + Math.Max(0, category.MaxExtraCompanies)) : minCompanies;
         if (users < minUsers || companies < minCompanies || companies > maxCompanies) return false;
         if (ids is null || ids.Count is < 1 or > 1000 || ids.Any(id => id == Guid.Empty) || ids.Distinct().Count() != ids.Count || products.Count != ids.Count) return false;
-        return products.All(p => p.IsActive && p.CategoryId == category.Id && ProductSupports(p, platforms));
+        return products.All(p => p.IsActive && p.CategoryId == category.Id && ProductSupports(p, effective)
+            && (deliveryType != 2 || p.CloudEnabled));
     }
 
     public static async Task<IReadOnlyList<PackageCartSelectionView>> DescribeAsync(
@@ -78,13 +93,14 @@ public static class PackageCart
         var allIds = parsed.Values.Where(x => x is not null).SelectMany(x => x!).Distinct().ToArray();
         var allProducts = await db.Products.AsNoTracking().Where(p => allIds.Contains(p.Id)).ToListAsync(ct);
         var byId = allProducts.ToDictionary(p => p.Id);
-        var conflicts = rows.GroupBy(x => x.CategoryId).Where(x => x.Count() > 1).Select(x => x.Key).ToHashSet();
+        var conflicts = rows.GroupBy(x => (x.CategoryId, TypeKey(x.DeliveryType))).Where(x => x.Count() > 1).Select(x => x.Key).ToHashSet();
         return rows.Select(row => {
             var ids = parsed[row.Id];
             var products = (ids ?? new List<Guid>()).Where(byId.ContainsKey).Select(id => byId[id]).ToList();
             var views = (ids ?? new List<Guid>()).Select(id => new PackageCartProductView(id, byId.GetValueOrDefault(id)?.Name ?? "محصول ناموجود")).ToList();
             return new PackageCartSelectionView(row.Id, row.CategoryId, row.Category?.Name ?? "دسته ناموجود", row.Platforms,
-                row.Users, row.Companies, views, !Valid(row.Category, products, ids, row.Platforms, row.Users, row.Companies), conflicts.Contains(row.CategoryId));
+                row.Users, row.Companies, views, !Valid(row.Category, products, ids, row.Platforms, row.Users, row.Companies, row.DeliveryType), conflicts.Contains((row.CategoryId, TypeKey(row.DeliveryType))))
+                { DeliveryType = TypeKey(row.DeliveryType) };
         }).ToList();
     }
 
@@ -97,16 +113,19 @@ public static class PackageCart
         if (ids is null || ids.Count is < 1 or > 1000 || ids.Any(x => x == Guid.Empty) || ids.Distinct().Count() != ids.Count)
             throw new BadRequestException("حداقل یک محصول معتبر و بدون تکرار انتخاب کنید.", "package_products_invalid");
         var products = await db.Products.AsNoTracking().Where(x => ids.Contains(x.Id)).ToListAsync(ct);
-        if (!Valid(category, products, ids, input.Platforms, input.Users, input.Companies))
+        if (input.DeliveryType is not (1 or 2))
+            throw new BadRequestException("نوع تحویل بسته معتبر نیست.", "package_delivery_type_invalid");
+        if (!Valid(category, products, ids, input.Platforms, input.Users, input.Companies, input.DeliveryType))
             throw new BadRequestException("انتخاب بسته، نسخه‌ها، محصولات یا امکانات معتبر نیست؛ اطلاعات را تازه کنید.", "package_selection_invalid");
 
-        var existing = await Owned(db, input.SessionKey, userId).Where(x => x.CategoryId == categoryId).ToListAsync(ct);
+        var existing = (await Owned(db, input.SessionKey, userId).Where(x => x.CategoryId == categoryId).ToListAsync(ct))
+            .Where(x => TypeKey(x.DeliveryType) == input.DeliveryType).ToList();
         if (existing.Count > 1)
             throw new ConflictException("این دسته هم در سبد حساب و هم مهمان وجود دارد؛ ابتدا یکی را از سبد حذف کنید.", "package_cart_merge_conflict");
         var row = existing.SingleOrDefault();
         if (row is null)
         {
-            row = new PackageCartSelection { UserId = userId is { } u && u != Guid.Empty ? u : null, SessionKey = writeKey, CategoryId = categoryId };
+            row = new PackageCartSelection { UserId = userId is { } u && u != Guid.Empty ? u : null, SessionKey = writeKey, CategoryId = categoryId, DeliveryType = input.DeliveryType };
             db.PackageCartSelections.Add(row);
         }
         else if (userId is { } u && u != Guid.Empty && row.UserId is null)
@@ -115,6 +134,7 @@ public static class PackageCart
             row.UserId = u;
             row.SessionKey = writeKey;
         }
+        row.DeliveryType = input.DeliveryType;
         row.Platforms = input.Platforms;
         row.Users = input.Users;
         row.Companies = input.Companies;

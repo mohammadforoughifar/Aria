@@ -141,6 +141,9 @@ namespace Northwind.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("DeliveryType")
+                        .HasColumnType("int");
+
                     b.Property<int>("Platforms")
                         .HasColumnType("int");
 
@@ -173,7 +176,7 @@ namespace Northwind.Data.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex("SessionKey", "CategoryId")
+                    b.HasIndex("SessionKey", "CategoryId", "DeliveryType")
                         .IsUnique();
 
                     b.ToTable("PackageCartSelections", "dbo");
@@ -226,6 +229,21 @@ namespace Northwind.Data.Migrations
                     b.Property<bool>("AllowMultiCompany")
                         .HasColumnType("bit");
 
+                    b.Property<decimal?>("CloudAndroidPriceToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("CloudDefaultPlatform")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CloudIosPriceToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CloudWebPriceToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("CompaniesIncluded")
                         .HasColumnType("int");
 
@@ -240,6 +258,9 @@ namespace Northwind.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
+
+                    b.Property<int>("LocalDefaultPlatform")
+                        .HasColumnType("int");
 
                     b.Property<int>("MaxExtraCompanies")
                         .HasColumnType("int");
@@ -397,6 +418,10 @@ namespace Northwind.Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("CloudAnnualPriceToman")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CloudBasePriceToman")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -1560,6 +1585,85 @@ namespace Northwind.Data.Migrations
                         .HasDatabaseName("IX_TrainingRequests_User_Date");
 
                     b.ToTable("TrainingRequests", "dbo");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.UserPackageEntitlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Companies")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DeliveryType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Platforms")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Users")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("UserId", "CategoryId", "DeliveryType")
+                        .IsUnique();
+
+                    b.ToTable("UserPackageEntitlements", "dbo");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.UserPackageEntitlementProduct", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EntitlementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntitlementId", "ProductId")
+                        .IsUnique();
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("UserPackageEntitlementProducts", "dbo");
                 });
 
             modelBuilder.Entity("Northwind.Data.Entities.Content.Article", b =>
@@ -2764,6 +2868,44 @@ namespace Northwind.Data.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.UserPackageEntitlement", b =>
+                {
+                    b.HasOne("Northwind.Data.Entities.Catalog.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Northwind.Data.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Northwind.Data.Entities.Commerce.UserPackageEntitlementProduct", b =>
+                {
+                    b.HasOne("Northwind.Data.Entities.Commerce.UserPackageEntitlement", "Entitlement")
+                        .WithMany("Products")
+                        .HasForeignKey("EntitlementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Northwind.Data.Entities.Catalog.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Entitlement");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("Northwind.Data.Entities.Content.DemoRequest", b =>

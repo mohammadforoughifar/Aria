@@ -335,6 +335,11 @@ else
                             <MoneyInput @bind-Value="cloudAnnualToman" Unit="تومان" Placeholder="۵۰٬۰۰۰٬۰۰۰" />
                             <span class="field__hint">مبلغ اشتراک برای یک سال.</span>
                         </label>
+                        <label class="field">
+                            <span class="field__label">قیمتِ پایه در بستهٔ ابری (تومان)</span>
+                            <MoneyInput @bind-Value="cloudBasePriceToman" Unit="تومان" Placeholder="۰" />
+                            <span class="field__hint">در برآورد بستهٔ ابری استفاده می‌شود.</span>
+                        </label>
                     </div>
 
                     @if (cloudMonthlyToman <= 0 && cloudAnnualToman <= 0)
@@ -681,6 +686,7 @@ else
     /* قیمت‌های اشتراک ابری مانند قیمت پایه به تومان هستند. */
     private decimal cloudMonthlyToman;
     private decimal cloudAnnualToman;
+    private decimal cloudBasePriceToman;
     private bool busy;
 
     private string newPlanName = "";
@@ -834,6 +840,7 @@ else
             basePriceToman = product.BasePriceToman;
             cloudMonthlyToman = product.CloudMonthlyPriceToman;
             cloudAnnualToman = product.CloudAnnualPriceToman;
+            cloudBasePriceToman = product.CloudBasePriceToman;
         }
     }
 
@@ -1009,6 +1016,7 @@ else
                 CloudEnabled = draft.CloudEnabled,
                 CloudMonthlyPriceToman = draft.CloudEnabled ? cloudMonthlyToman : 0m,
                 CloudAnnualPriceToman = draft.CloudEnabled ? cloudAnnualToman : 0m,
+                CloudBasePriceToman = draft.CloudEnabled ? cloudBasePriceToman : 0m,
                 Features = features.ToList(),
                 SystemRequirements = requirements.ToList(),
                 Plans = plans.ToList(),

@@ -17,6 +17,18 @@ public class Category : EntityBase
     public decimal? PackageAndroidPriceToman { get; set; }
     public decimal? PackageIosPriceToman { get; set; }
 
+    // Cloud delivery variant of the same package: separate platform base
+    // prices. Null means unconfigured; 0 is explicitly free (same as local).
+    public decimal? CloudWebPriceToman { get; set; }
+    public decimal? CloudAndroidPriceToman { get; set; }
+    public decimal? CloudIosPriceToman { get; set; }
+
+    // The single default platform included in each delivery type's base
+    // price (1=Web/Desktop, 2=Android, 4=iOS), chosen by the admin. Other
+    // selected platforms are paid additions on top of the base price.
+    public int LocalDefaultPlatform { get; set; } = 1;
+    public int CloudDefaultPlatform { get; set; } = 1;
+
     /* ------------------- قیمت‌گذاریِ امکاناتِ جانبیِ همین دسته -------------------
        مدیر برایِ هر دسته تعیین می‌کند که «هر کاربرِ اضافه»، «هر شرکتِ اضافه» و
        «نسخهٔ موبایل» چقدر باشد. این مقدارها هنگامِ خرید به قیمتِ پایهٔ هر ماژول

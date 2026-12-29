@@ -106,5 +106,11 @@ public enum TrainingMode
 /// <summary>سطحِ دوره.</summary>
 public enum TrainingLevel { Beginner, Intermediate, Advanced, Manager }
 
+/// <summary>نوعِ تحویلِ بسته: نصبی روی سیستمِ مشتری یا ابری.</summary>
+public enum PackageDeliveryType { Local = 1, Cloud = 2 }
+
+/// <summary>وضعیتِ دسترسیِ بستهٔ خریداری‌شدهٔ کاربر.</summary>
+public enum PackageEntitlementStatus { Active = 1, ReviewRequired = 2 }
+
 /// <summary>بازهٔ ساعتیِ دلخواه برایِ برگزاری.</summary>
 public enum TrainingTimeSlot { Morning, Afternoon, Evening }

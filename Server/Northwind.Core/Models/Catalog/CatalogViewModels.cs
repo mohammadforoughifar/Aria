@@ -31,7 +31,12 @@ public sealed record CategoryPricingViewModel(
     bool AllowMobileAddons,
     decimal? PackageWebPriceToman = null,
     decimal? PackageAndroidPriceToman = null,
-    decimal? PackageIosPriceToman = null);
+    decimal? PackageIosPriceToman = null,
+    decimal? CloudWebPriceToman = null,
+    decimal? CloudAndroidPriceToman = null,
+    decimal? CloudIosPriceToman = null,
+    int LocalDefaultPlatform = 1,
+    int CloudDefaultPlatform = 1);
 
 /// <summary>بدنهٔ ساخت/ویرایشِ دسته — <c>POST /api/categories</c>، <c>PUT /api/categories/{id}</c>.</summary>
 public sealed class CategoryInput
@@ -63,6 +68,15 @@ public sealed class CategoryInput
     public decimal? PackageAndroidPriceToman { get; set; }
     [Range(typeof(decimal), "0", "10000000000")]
     public decimal? PackageIosPriceToman { get; set; }
+    [Range(typeof(decimal), "0", "10000000000")]
+    public decimal? CloudWebPriceToman { get; set; }
+    [Range(typeof(decimal), "0", "10000000000")]
+    public decimal? CloudAndroidPriceToman { get; set; }
+    [Range(typeof(decimal), "0", "10000000000")]
+    public decimal? CloudIosPriceToman { get; set; }
+    // Default platform per delivery type (1, 2 or 4); null keeps the stored value.
+    public int? LocalDefaultPlatform { get; set; }
+    public int? CloudDefaultPlatform { get; set; }
 
     /* ---------------- قیمت‌گذاریِ امکاناتِ جانبی (پنلِ مدیر) ---------------- */
 
@@ -111,7 +125,8 @@ public sealed record ProductListItemViewModel(
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     // سکوهایِ محصول (دورِ ۶۲) — صفحهٔ نرم‌افزارها فقط سکوهایِ موجود را نشان می‌دهد
-    IReadOnlyList<string>? Platforms = null);
+    IReadOnlyList<string>? Platforms = null,
+    decimal CloudBasePriceToman = 0);
 
 /// <summary>صفحهٔ جزئیات — همه‌چیز، بدونِ درخواستِ دوم.</summary>
 public sealed record ProductDetailViewModel(
@@ -142,7 +157,8 @@ public sealed record ProductDetailViewModel(
     /// <summary>این محصول به‌صورتِ اشتراکِ ابری هم فروخته می‌شود؟</summary>
     bool CloudEnabled = false,
     decimal CloudMonthlyPriceToman = 0,
-    decimal CloudAnnualPriceToman = 0);
+    decimal CloudAnnualPriceToman = 0,
+    decimal CloudBasePriceToman = 0);
 
 public sealed class ProductInput
 {
@@ -199,6 +215,9 @@ public sealed class ProductInput
     [Range(typeof(decimal), "0", "9999999999999999.99",
         ErrorMessage = "قیمتِ ابریِ سالانه باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
     public decimal CloudAnnualPriceToman { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "قیمتِ پایهٔ ابری باید بینِ صفر و ۱۰^۱۶ تومان باشد.")]
+    public decimal CloudBasePriceToman { get; set; }
     public int Popularity { get; set; }
 
     public List<string> Features { get; set; } = new();

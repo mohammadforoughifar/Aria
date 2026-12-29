@@ -68,7 +68,7 @@
                 @foreach (var package in CartState.Cart.Packages ?? Array.Empty<PackageCartSelectionDto>())
                 {
                     <article class="card card--pad" @key="package.Id">
-                        <div class="between"><div><b>بسته · @package.CategoryName</b>
+                        <div class="between"><div><b>بسته @(package.DeliveryType == 2 ? "ابری" : "نصبی") · @package.CategoryName</b>
                             <p class="tiny muted">@PackagePlatforms(package.Platforms) · @Helpers.Fa.Num(package.Users) کاربر · @Helpers.Fa.Num(package.Companies) شرکت</p>
                             <p class="tiny muted">@string.Join("، ", package.Products.Select(p => p.Name))</p></div>
                             <button class="icon-btn" title="حذف بسته" aria-label="حذف بسته" disabled="@upgradeBusy" @onclick="() => RemovePackage(package.Id)"><Icon Name="trash" Size="16" /></button></div>

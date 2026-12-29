@@ -29,7 +29,9 @@ public sealed record V1CategoryPricing(
     decimal PriceAndroidToman, decimal PriceIosToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
     bool AllowMultiCompany, bool AllowMobileAddons,
-    decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null);
+    decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null,
+    decimal? CloudWebPriceToman = null, decimal? CloudAndroidPriceToman = null, decimal? CloudIosPriceToman = null,
+    int LocalDefaultPlatform = 1, int CloudDefaultPlatform = 1);
 
 public sealed record V1Plan(
     Guid Id, string Name, PlanTier Tier, BillingType BillingType,
@@ -52,7 +54,8 @@ public sealed record V1ProductListItem(
     string? CategoryIcon = null,
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
-    IReadOnlyList<string>? Platforms = null);
+    IReadOnlyList<string>? Platforms = null,
+    decimal CloudBasePriceToman = 0);
 
 public sealed record V1ProductDetail(
     Guid Id, string Slug, string Name, string Tagline, string Description,
@@ -69,7 +72,8 @@ public sealed record V1ProductDetail(
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     bool IsBundle = false, string? BundleDiscountMode = null,
     bool CloudEnabled = false, decimal CloudMonthlyPriceToman = 0, decimal CloudAnnualPriceToman = 0,
-    IReadOnlyList<string>? Platforms = null);
+    IReadOnlyList<string>? Platforms = null,
+    decimal CloudBasePriceToman = 0);
 
 /* -------------------------------- سبد -------------------------------- */
 
@@ -102,7 +106,7 @@ public sealed record V1PackageAddonPrice(string Key, int Included, int Previous,
 public sealed record V1PackageCartQuote(bool OwnershipUnknown, IReadOnlyList<V1PackagePlatformPrice> Platforms,
     IReadOnlyList<V1PackageProductPrice> Products, IReadOnlyList<V1PackageAddonPrice> Addons,
     decimal PlatformTotalToman, decimal ProductTotalToman, decimal AddonTotalToman, decimal SubtotalToman);
-public sealed record V1PackageCartSelection(Guid Id, Guid CategoryId, string CategoryName, int Platforms, int Users, int Companies, IReadOnlyList<V1PackageCartProduct> Products, bool RequiresReconfiguration, bool HasCategoryConflict, V1PackageCartQuote? Quote = null, string? QuoteError = null);
+public sealed record V1PackageCartSelection(Guid Id, Guid CategoryId, string CategoryName, int Platforms, int Users, int Companies, IReadOnlyList<V1PackageCartProduct> Products, bool RequiresReconfiguration, bool HasCategoryConflict, V1PackageCartQuote? Quote = null, string? QuoteError = null, int DeliveryType = 1);
 
 public sealed record V1Cart(
     Guid Id, IReadOnlyList<V1CartItem> Items, int ItemCount,

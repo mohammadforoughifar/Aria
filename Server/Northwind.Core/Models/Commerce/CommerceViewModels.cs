@@ -55,7 +55,7 @@ public sealed record PackageCartQuoteView(bool OwnershipUnknown, IReadOnlyList<P
     decimal PlatformTotalToman, decimal ProductTotalToman, decimal AddonTotalToman, decimal SubtotalToman);
 public sealed record PackageCartSelectionView(Guid Id, Guid CategoryId, string CategoryName, int Platforms,
     int Users, int Companies, IReadOnlyList<PackageCartProductView> Products, bool RequiresReconfiguration, bool HasCategoryConflict,
-    PackageCartQuoteView? Quote = null, string? QuoteError = null);
+    PackageCartQuoteView? Quote = null, string? QuoteError = null, int DeliveryType = 1);
 
 public sealed class PackageCartSelectionInput
 {
@@ -63,6 +63,7 @@ public sealed class PackageCartSelectionInput
     [Range(1, 7)] public int Platforms { get; set; }
     [Range(1, int.MaxValue)] public int Users { get; set; }
     [Range(1, int.MaxValue)] public int Companies { get; set; }
+    [Range(1, 2)] public int DeliveryType { get; set; } = 1; // 1=نصبی, 2=ابری
     [Required, MinLength(1), MaxLength(1000)] public List<Guid> ProductIds { get; set; } = new();
 }
 

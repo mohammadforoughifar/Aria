@@ -53,7 +53,12 @@ public static class Mappers
                 c.AllowMobileAddons,
                 c.PackageWebPriceToman,
                 c.PackageAndroidPriceToman,
-                c.PackageIosPriceToman));
+                c.PackageIosPriceToman,
+                c.CloudWebPriceToman,
+                c.CloudAndroidPriceToman,
+                c.CloudIosPriceToman,
+                c.LocalDefaultPlatform,
+                c.CloudDefaultPlatform));
 
     /* ------------------------------ محصول ------------------------------ */
 
@@ -72,7 +77,7 @@ public static class Mappers
         new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, PlatformLabel(p), p.Version, p.BasePriceToman,
             ratingAvg, ratingCount, p.Popularity, p.HeroImage, p.AccentColor, p.IsFeatured, p.IsActive,
             p.CreatedAt, p.Category?.Name, p.Category?.Slug, planCount, p.Category?.Icon,
-            Platforms: Platforms.Names(p.Platforms));
+            Platforms: Platforms.Names(p.Platforms), CloudBasePriceToman: p.CloudBasePriceToman);
 
     public static ProductDetailViewModel ToDetail(this Product p, decimal ratingAvg, int ratingCount,
         IEnumerable<Review> reviews) =>
@@ -88,6 +93,7 @@ public static class Mappers
             CloudEnabled: p.CloudEnabled,
             CloudMonthlyPriceToman: p.CloudMonthlyPriceToman,
             CloudAnnualPriceToman: p.CloudAnnualPriceToman,
+            CloudBasePriceToman: p.CloudBasePriceToman,
             Platforms: Platforms.Names(p.Platforms));
 
     public static PlanViewModel ToViewModel(this Plan p) =>

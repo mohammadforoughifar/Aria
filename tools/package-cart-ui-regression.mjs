@@ -15,7 +15,7 @@ try {
  const cat=cats.find(c=>c.slug==='finance'); assert.ok(cat);
  await page.locator('.package-category').filter({hasText:cat.name}).click();
  await page.locator('.product-option').first().waitFor({timeout:30000});
- await page.locator('.platform-option').filter({hasText:'وب / دسکتاپ'}).locator('input').check();
+ const webOption=page.locator('.platform-option').filter({hasText:'وب / دسکتاپ'}).locator('input'); if(await webOption.isEnabled()) await webOption.check();
  const product=page.locator('.product-option input:not(:disabled)').first(); await product.check();
  const productName=await product.locator('..').locator('strong').innerText();
  const users=page.locator('.extra-field').filter({hasText:'تعداد کل کاربران'}).locator('input');
@@ -53,7 +53,7 @@ try {
  await page.goto(base+'/package-purchase');
  await page.locator('.package-category').filter({hasText:cat.name}).click();
  await page.locator('.product-option').filter({hasText:productName}).waitFor({timeout:30000});
- await page.locator('.platform-option').filter({hasText:'وب / دسکتاپ'}).locator('input').check();
+ const webOptionAgain=page.locator('.platform-option').filter({hasText:'وب / دسکتاپ'}).locator('input'); if(await webOptionAgain.isEnabled()) await webOptionAgain.check();
  await page.locator('.product-option').filter({hasText:productName}).locator('input').check();
  await page.getByRole('button',{name:'ذخیره بسته انتخاب‌شده در سبد'}).click();
  await page.getByText('بسته در سبد ذخیره شد').waitFor({timeout:30000});

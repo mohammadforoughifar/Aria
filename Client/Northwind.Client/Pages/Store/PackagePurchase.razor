@@ -24,6 +24,15 @@
         اعداد فقط برآورد خرید اول، پیش از تخفیف و مالیات‌اند و خریدهای قبلی در آن‌ها لحاظ نمی‌شوند.
     </div>
 
+    <div class="package-panel package-categories" aria-label="نوع تحویل بسته" style="display:flex;gap:var(--sp-3);margin-bottom:var(--sp-4)">
+        <button type="button" class="package-category @(deliveryType == 1 ? "is-active" : "")" aria-pressed="@(deliveryType == 1)" @onclick="() => SetDeliveryType(1)">
+            <span><strong>نصبی</strong><small>نصب روی سیستم مشتری</small></span>
+        </button>
+        <button type="button" class="package-category @(deliveryType == 2 ? "is-active" : "")" aria-pressed="@(deliveryType == 2)" @onclick="() => SetDeliveryType(2)">
+            <span><strong>ابری</strong><small>دسترسی آنلاین و اشتراکی</small></span>
+        </button>
+    </div>
+
     @if (loadingCategories)
     {
         <div class="package-panel" aria-live="polite">در حال دریافت دسته‌ها…</div>
@@ -41,11 +50,11 @@
                     @foreach (var category in categories)
                     {
                         var chosen = activeCategory?.Id == category.Id;
-                        var configured = IsConfigured(category.Pricing);
+                        var configured = TypeConfigured(category.Pricing, deliveryType);
                         <button type="button" class="package-category @(chosen ? "is-active" : "")" aria-pressed="@chosen"
                                 @onclick="() => SelectCategory(category)">
                             <CategoryIcon Icon="@category.Icon" FallbackSlug="@category.Slug" Size="34" LinearSize="18" Alt="@category.Name" />
-                            <span><strong>@category.Name</strong><small>@Helpers.Fa.Num(category.ProductCount) محصول · @(configured ? "قیمت نسخه‌ها ثبت شده" : "قیمت بسته تنظیم نشده")</small></span>
+                            <span><strong>@category.Name</strong><small>@Helpers.Fa.Num(category.ProductCount) محصول · @(configured ? "قیمت پایه: " + Helpers.Fa.Money(DefaultPrice(category.Pricing, deliveryType) ?? 0) : "قیمت بسته تنظیم نشده")</small></span>
                             @if (HasSelections(category.Id)) { <span class="selected-dot" aria-label="دارای انتخاب"></span> }
                         </button>
                     }
@@ -57,24 +66,25 @@
                 {
                     var category = activeCategory;
                     var pricing = category.Pricing;
-                    var state = StateFor(category);
+                    var state = StateFor(category, deliveryType);
                     <section class="package-panel">
                         <div class="package-section-title"><span>۲</span><div><h2>نسخه‌های @category.Name</h2><p>هر نسخه یک‌بار برای کل بسته انتخاب می‌شود.</p></div></div>
-                        @if (!IsConfigured(pricing))
+                        @if (!TypeConfigured(pricing, deliveryType))
                         {
                             <div class="package-inline-alert">قیمت پایه نسخه‌های این بسته هنوز توسط مدیر تنظیم نشده است.</div>
                         }
                         else
                         {
+                            <div class="between" style="margin-block:var(--sp-3)"><span>قیمت پایه بسته (@(deliveryType == 2 ? "ابری" : "نصبی") · نسخه پیش‌فرض: @DefaultPlatformLabel(pricing, deliveryType))</span><b>@Helpers.Fa.Money(DefaultPrice(pricing, deliveryType) ?? 0)</b></div>
                             <div class="platform-grid">
-                                @foreach (var option in PlatformOptions(pricing!))
+                                @foreach (var option in PlatformOptions(pricing!, deliveryType))
                                 {
                                     var available = CanSelectPlatform(category, state, option.Kind);
-                                    var isSelected = (state.Platforms & option.Kind) != 0;
+                                    var isSelected = (EffectivePlatforms(state, pricing, deliveryType) & option.Kind) != 0;
                                     <label class="platform-option @(isSelected ? "is-selected" : "") @(!available && !isSelected ? "is-disabled" : "")">
-                                        <input type="checkbox" checked="@isSelected" disabled="@(!available && !isSelected)"
+                                        <input type="checkbox" checked="@isSelected" disabled="@(!available && !isSelected || option.IsDefault)"
                                                @onchange="e => SetPlatform(category, state, option.Kind, e)" />
-                                        <span><strong>@option.Label</strong><small>قیمت پایه بسته</small></span>
+                                        <span><strong>@option.Label</strong><small>@(option.IsDefault ? "نسخه پیش‌فرض بسته" : "قیمت نسخه")</small></span>
                                         <b>@Helpers.Fa.Money(option.Price)</b>
                                     </label>
                                 }
@@ -106,12 +116,12 @@
                                 @foreach (var product in ProductsFor(category))
                                 {
                                     var isSelected = state.Products.Contains(product.Id);
-                                    var available = ProductSupports(product, state.Platforms);
+                                    var available = ProductSupports(product, EffectivePlatforms(state, pricing, deliveryType));
                                     <label class="product-option @(isSelected ? "is-selected" : "") @(!available && !isSelected ? "is-disabled" : "")">
                                         <input type="checkbox" checked="@isSelected" disabled="@(!available && !isSelected)"
-                                               @onchange="e => SetProduct(state, product, e)" />
+                                               @onchange="e => SetProduct(category, state, product, e)" />
                                         <span class="product-copy"><strong>@product.Name</strong><small>@PlatformDescription(product)</small></span>
-                                        <b>@Helpers.Fa.Money(product.BasePriceToman)</b>
+                                        <b>@Helpers.Fa.Money(ProductPrice(product, deliveryType))</b>
                                     </label>
                                 }
                             </div>
@@ -177,6 +187,8 @@
     [Flags] private enum PackagePlatform { None = 0, Web = 1, Android = 2, Ios = 4 }
     private sealed class PackageState
     {
+        public string CategoryId { get; set; } = "";
+        public int DeliveryType { get; set; } = 1;
         public PackagePlatform Platforms { get; set; }
         public HashSet<string> Products { get; } = new(StringComparer.Ordinal);
         public int Users { get; set; }
@@ -185,7 +197,7 @@
         public int CompaniesInputVersion { get; set; }
         public string? InputError { get; set; }
     }
-    private sealed record PlatformOption(PackagePlatform Kind, string Label, decimal Price);
+    private sealed record PlatformOption(PackagePlatform Kind, string Label, decimal Price, bool IsDefault = false);
     private sealed record SummaryLine(string Name, string Platforms, int ProductCount, decimal PlatformPrice, decimal ProductPrice, decimal ExtraPrice)
     {
         public decimal Total => PlatformPrice + ProductPrice + ExtraPrice;
@@ -201,6 +213,7 @@
     private string loadError = "دسته‌ای برای نمایش وجود ندارد یا دریافت اطلاعات ناموفق بود.";
     private int loadVersion;
 
+    private int deliveryType = 1; // 1=نصبی, 2=ابری
     private bool hydrated;
     private bool savingPackage;
     private string? saveMessage;
@@ -221,7 +234,7 @@
         {
             var category = categories.FirstOrDefault(c => c.Id == row.CategoryId);
             if (category is null) continue;
-            var state = StateFor(category);
+            var state = StateFor(category, row.DeliveryType);
             state.Platforms = (PackagePlatform)row.Platforms;
             state.Users = row.Users; state.Companies = row.Companies;
             foreach (var product in row.Products) state.Products.Add(product.Id);
@@ -236,15 +249,15 @@
     {
         if (activeCategory is null || savingPackage) return;
         var category = activeCategory;
-        var state = StateFor(category);
-        if (state.Platforms == PackagePlatform.None || state.Products.Count == 0 || state.InputError is not null)
+        var state = StateFor(category, deliveryType);
+        if (EffectivePlatforms(state, category.Pricing, state.DeliveryType) == PackagePlatform.None || state.Products.Count == 0 || state.InputError is not null)
         { saveMessage = "حداقل یک نسخه و یک محصول معتبر انتخاب کنید."; return; }
         savingPackage = true; saveMessage = null;
         try
         {
             await V1Api.SendAsync<Services.V1.V1Cart>("PUT", $"api/v1/cart/packages/{category.Id}", new {
-                sessionKey = CartState.SessionKey, platforms = (int)state.Platforms, users = state.Users,
-                companies = state.Companies, productIds = state.Products.ToArray()
+                sessionKey = CartState.SessionKey, platforms = (int)EffectivePlatforms(state, category.Pricing, state.DeliveryType), users = state.Users,
+                companies = state.Companies, deliveryType = state.DeliveryType, productIds = state.Products.ToArray()
             });
             await CartState.RefreshAsync();
             saveMessage = CartState.Error is null ? "بسته در سبد ذخیره شد؛ پرداخت هنوز فعال نیست." : "بسته ذخیره شد، اما بازخوانی سبد انجام نشد.";
@@ -264,19 +277,21 @@
         catch { categories = Array.Empty<CategoryDto>(); }
         finally { loadingCategories = false; }
     }
-    private PackageState StateFor(CategoryDto category)
+    private PackageState StateFor(CategoryDto category, int type)
     {
-        if (!selections.TryGetValue(category.Id, out var state))
+        var key = category.Id + ":" + type;
+        if (!selections.TryGetValue(key, out var state))
         {
-            state = new PackageState { Users = IncludedUsers(category.Pricing), Companies = IncludedCompanies(category.Pricing) };
-            selections.Add(category.Id, state);
+            state = new PackageState { CategoryId = category.Id, DeliveryType = type, Users = IncludedUsers(category.Pricing), Companies = IncludedCompanies(category.Pricing) };
+            selections.Add(key, state);
         }
         return state;
     }
+    private void SetDeliveryType(int type) { deliveryType = type; saveMessage = null; }
     private async Task SelectCategory(CategoryDto category)
     {
         activeCategory = category;
-        _ = StateFor(category);
+        _ = StateFor(category, deliveryType);
         var version = ++loadVersion;
         if (productCache.ContainsKey(category.Id)) { loadingProducts = false; return; }
         loadingProducts = true;
@@ -302,17 +317,52 @@
     }
     private async Task ReloadProducts(CategoryDto category) { productCache.Remove(category.Id); productErrors.Remove(category.Id); await SelectCategory(category); }
     private IReadOnlyList<ProductListItemDto> ProductsFor(CategoryDto category) => productCache.GetValueOrDefault(category.Id) ?? Array.Empty<ProductListItemDto>();
-    private bool HasSelections(string id) => selections.TryGetValue(id, out var s) && (s.Platforms != PackagePlatform.None || s.Products.Count != 0);
+    private bool HasSelections(string id) => selections.Values.Any(s => s.CategoryId == id && (s.Platforms != PackagePlatform.None || s.Products.Count != 0));
     private static bool IsConfigured(CategoryPricingDto? p) => p?.PackageWebPriceToman is not null && p.PackageAndroidPriceToman is not null && p.PackageIosPriceToman is not null;
+    private static bool TypeConfigured(CategoryPricingDto? p, int type) => type == 2
+        ? p?.CloudWebPriceToman is not null && p.CloudAndroidPriceToman is not null && p.CloudIosPriceToman is not null
+        : IsConfigured(p);
+    private static PackagePlatform DefaultPlatform(CategoryPricingDto? p, int type)
+    {
+        var value = type == 2 ? p?.CloudDefaultPlatform ?? 1 : p?.LocalDefaultPlatform ?? 1;
+        return value is 2 or 4 ? (PackagePlatform)value : PackagePlatform.Web;
+    }
+    private static decimal? DefaultPrice(CategoryPricingDto? p, int type)
+    {
+        if (p is null) return null;
+        var flag = DefaultPlatform(p, type);
+        return type == 2
+            ? flag switch { PackagePlatform.Android => p.CloudAndroidPriceToman, PackagePlatform.Ios => p.CloudIosPriceToman, _ => p.CloudWebPriceToman }
+            : flag switch { PackagePlatform.Android => p.PackageAndroidPriceToman, PackagePlatform.Ios => p.PackageIosPriceToman, _ => p.PackageWebPriceToman };
+    }
+    private static string DefaultPlatformLabel(CategoryPricingDto? p, int type) => DefaultPlatform(p, type) switch
+    {
+        PackagePlatform.Android => "اندروید",
+        PackagePlatform.Ios => "iOS",
+        _ => "وب / دسکتاپ"
+    };
+    private static PackagePlatform EffectivePlatforms(PackageState state, CategoryPricingDto? p, int type)
+        => state.Platforms | DefaultPlatform(p, type);
+    private static decimal ProductPrice(ProductListItemDto product, int type) => type == 2 ? product.CloudBasePriceToman : product.BasePriceToman;
     private static int IncludedUsers(CategoryPricingDto? p) => Math.Max(1, p?.UsersIncluded ?? 1);
     private static int IncludedCompanies(CategoryPricingDto? p) => Math.Max(1, p?.CompaniesIncluded ?? 1);
     private static int MaxCompanies(CategoryPricingDto? p) => p?.AllowMultiCompany == true
         ? (int)Math.Min(int.MaxValue, (long)IncludedCompanies(p) + Math.Max(0, p.MaxExtraCompanies)) : IncludedCompanies(p);
-    private static IEnumerable<PlatformOption> PlatformOptions(CategoryPricingDto p)
+    private static IEnumerable<PlatformOption> PlatformOptions(CategoryPricingDto p, int type)
     {
-        if (p.PackageWebPriceToman is { } web) yield return new(PackagePlatform.Web, "وب / دسکتاپ", web);
-        if (p.PackageAndroidPriceToman is { } android) yield return new(PackagePlatform.Android, "اندروید", android);
-        if (p.PackageIosPriceToman is { } ios) yield return new(PackagePlatform.Ios, "iOS", ios);
+        var def = DefaultPlatform(p, type);
+        if (type == 2)
+        {
+            if (p.CloudWebPriceToman is { } web) yield return new(PackagePlatform.Web, "وب / دسکتاپ", web, def == PackagePlatform.Web);
+            if (p.CloudAndroidPriceToman is { } android) yield return new(PackagePlatform.Android, "اندروید", android, def == PackagePlatform.Android);
+            if (p.CloudIosPriceToman is { } ios) yield return new(PackagePlatform.Ios, "iOS", ios, def == PackagePlatform.Ios);
+        }
+        else
+        {
+            if (p.PackageWebPriceToman is { } web) yield return new(PackagePlatform.Web, "وب / دسکتاپ", web, def == PackagePlatform.Web);
+            if (p.PackageAndroidPriceToman is { } android) yield return new(PackagePlatform.Android, "اندروید", android, def == PackagePlatform.Android);
+            if (p.PackageIosPriceToman is { } ios) yield return new(PackagePlatform.Ios, "iOS", ios, def == PackagePlatform.Ios);
+        }
     }
     private static bool ProductSupports(ProductListItemDto product, PackagePlatform flags)
     {
@@ -342,12 +392,13 @@
     }
     private void SetPlatform(CategoryDto category, PackageState state, PackagePlatform flag, ChangeEventArgs e)
     {
+        if (flag == DefaultPlatform(category.Pricing, state.DeliveryType)) return; // Default platform always belongs to the package.
         if (e.Value is true && CanSelectPlatform(category, state, flag)) state.Platforms |= flag;
         else state.Platforms &= ~flag;
     }
-    private static void SetProduct(PackageState state, ProductListItemDto product, ChangeEventArgs e)
+    private static void SetProduct(CategoryDto category, PackageState state, ProductListItemDto product, ChangeEventArgs e)
     {
-        if (e.Value is true && ProductSupports(product, state.Platforms)) state.Products.Add(product.Id);
+        if (e.Value is true && ProductSupports(product, EffectivePlatforms(state, category.Pricing, state.DeliveryType))) state.Products.Add(product.Id);
         else state.Products.Remove(product.Id);
     }
     private static void SetUsers(PackageState state, CategoryPricingDto? p, ChangeEventArgs e)
@@ -362,14 +413,17 @@
         { state.InputError = "تعداد شرکت‌ها باید در محدوده مجاز این بسته باشد."; state.Companies = IncludedCompanies(p); state.CompaniesInputVersion++; }
         else { state.Companies = value; state.InputError = null; }
     }
-    private List<SummaryLine> SelectedPackages => categories.Where(c => selections.TryGetValue(c.Id, out var state) && state.Platforms != PackagePlatform.None && IsConfigured(c.Pricing))
-        .Select(c => {
-            var state = selections[c.Id]; var pricing = c.Pricing!;
-            var options = PlatformOptions(pricing).Where(p => (state.Platforms & p.Kind) != 0).ToList();
-            var products = ProductsFor(c).Where(p => state.Products.Contains(p.Id)).ToList();
+    private List<SummaryLine> SelectedPackages => selections.Values
+        .Select(state => (State: state, Category: categories.FirstOrDefault(c => c.Id == state.CategoryId)))
+        .Where(x => x.Category is not null && x.State.Products.Count > 0 && TypeConfigured(x.Category!.Pricing, x.State.DeliveryType))
+        .Select(x => {
+            var state = x.State; var pricing = x.Category!.Pricing!;
+            var options = PlatformOptions(pricing, state.DeliveryType).Where(p => (EffectivePlatforms(state, pricing, state.DeliveryType) & p.Kind) != 0).ToList();
+            var products = ProductsFor(x.Category).Where(p => state.Products.Contains(p.Id)).ToList();
             var extra = Math.Max(0, state.Users - IncludedUsers(pricing)) * pricing.PricePerUserToman
                 + Math.Max(0, state.Companies - IncludedCompanies(pricing)) * pricing.PricePerExtraCompanyToman;
-            return new SummaryLine(c.Name, string.Join("، ", options.Select(p => p.Label)), products.Count,
-                options.Sum(p => p.Price), products.Sum(p => p.BasePriceToman), extra);
+            var typeLabel = state.DeliveryType == 2 ? "ابری" : "نصبی";
+            return new SummaryLine($"{x.Category.Name} ({typeLabel})", string.Join("، ", options.Select(p => p.Label)), products.Count,
+                options.Sum(p => p.Price), products.Sum(p => ProductPrice(p, state.DeliveryType)), extra);
         }).ToList();
 }

@@ -65,6 +65,9 @@ public class Product : EntityBase
     /// <summary>قیمتِ اشتراکِ ابری برایِ یک سال (تومان) — معمولاً با تخفیف.</summary>
     public decimal CloudAnnualPriceToman { get; set; }
 
+    /// <summary>قیمتِ پایهٔ محصول در بستهٔ ابری (تومان) — جدا از قیمتِ نصبی.</summary>
+    public decimal CloudBasePriceToman { get; set; }
+
     public Guid CategoryId { get; set; }
     public Category? Category { get; set; }
 

@@ -50,7 +50,9 @@ public sealed record CategoryPricingDto(
     decimal PriceIosToman,
     int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
     bool AllowMultiCompany, bool AllowMobileAddons,
-    decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null)
+    decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null,
+    decimal? CloudWebPriceToman = null, decimal? CloudAndroidPriceToman = null, decimal? CloudIosPriceToman = null,
+    int LocalDefaultPlatform = 1, int CloudDefaultPlatform = 1)
 {
     public static readonly CategoryPricingDto Free = new(0, 0, 0, 0, 1, 1, 50, 10, true, true);
 }
@@ -85,7 +87,8 @@ public sealed record ProductListItemDto(
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     // سکوهایِ محصول («Windows»، «Web»، «Android»، «Ios») — دورِ ۶۲
-    IReadOnlyList<string>? Platforms = null);
+    IReadOnlyList<string>? Platforms = null,
+    decimal CloudBasePriceToman = 0);
 
 public sealed record ProductDetailDto(
     string Id, string Slug, string Name, string Tagline, string Description,
@@ -110,7 +113,8 @@ public sealed record ProductDetailDto(
     /// سکوهایِ محصول به نامِ لاتین، مثلِ <c>["Windows","Web"]</c>. یک محصول
     /// می‌تواند چند سکو داشته باشد (دورِ ۵۸).
     /// </summary>
-    IReadOnlyList<string>? Platforms = null)
+    IReadOnlyList<string>? Platforms = null,
+    decimal CloudBasePriceToman = 0)
 {
     /// <summary>آیا این محصول گزینهٔ ابریِ قابلِ خرید دارد؟</summary>
     public bool HasCloudOption => CloudEnabled
@@ -155,7 +159,7 @@ public sealed record PackageCartQuoteDto(bool OwnershipUnknown, IReadOnlyList<Pa
     decimal PlatformTotalToman, decimal ProductTotalToman, decimal AddonTotalToman, decimal SubtotalToman);
 public sealed record PackageCartSelectionDto(string Id, string CategoryId, string CategoryName, int Platforms,
     int Users, int Companies, IReadOnlyList<PackageCartProductDto> Products, bool RequiresReconfiguration, bool HasCategoryConflict,
-    PackageCartQuoteDto? Quote = null, string? QuoteError = null);
+    PackageCartQuoteDto? Quote = null, string? QuoteError = null, int DeliveryType = 1);
 
 public sealed record CartDto(
     string Id, IReadOnlyList<CartItemDto> Items, int ItemCount,

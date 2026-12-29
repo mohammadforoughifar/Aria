@@ -144,12 +144,31 @@ public sealed class CategoryService : ICategoryService
             category.PackageWebPriceToman = input.PackageWebPriceToman;
             category.PackageAndroidPriceToman = input.PackageAndroidPriceToman;
             category.PackageIosPriceToman = input.PackageIosPriceToman;
+            // Cloud variant: an older client that sends no cloud prices keeps
+            // the stored ones; a partially sent triple is invalid.
+            if (input.CloudWebPriceToman is not null || input.CloudAndroidPriceToman is not null || input.CloudIosPriceToman is not null)
+            {
+                if (input.CloudWebPriceToman is null || input.CloudAndroidPriceToman is null || input.CloudIosPriceToman is null ||
+                    input.CloudWebPriceToman < 0 || input.CloudAndroidPriceToman < 0 || input.CloudIosPriceToman < 0 ||
+                    input.CloudWebPriceToman > 10_000_000_000m || input.CloudAndroidPriceToman > 10_000_000_000m || input.CloudIosPriceToman > 10_000_000_000m)
+                    throw new BadRequestException("هر سه قیمت پایه نسخه‌های بسته ابری باید معتبر باشند.", "package_prices_invalid");
+                category.CloudWebPriceToman = input.CloudWebPriceToman;
+                category.CloudAndroidPriceToman = input.CloudAndroidPriceToman;
+                category.CloudIosPriceToman = input.CloudIosPriceToman;
+            }
+            if (input.LocalDefaultPlatform is { } localDefault && localDefault is 1 or 2 or 4)
+                category.LocalDefaultPlatform = localDefault;
+            if (input.CloudDefaultPlatform is { } cloudDefault && cloudDefault is 1 or 2 or 4)
+                category.CloudDefaultPlatform = cloudDefault;
         }
         else if (input.PackagePricingConfigured == false)
         {
             category.PackageWebPriceToman = null;
             category.PackageAndroidPriceToman = null;
             category.PackageIosPriceToman = null;
+            category.CloudWebPriceToman = null;
+            category.CloudAndroidPriceToman = null;
+            category.CloudIosPriceToman = null;
         }
         category.PricePerUserToman = Math.Max(0, input.PricePerUserToman);
         category.PricePerExtraCompanyToman = Math.Max(0, input.PricePerExtraCompanyToman);
@@ -371,7 +390,8 @@ public sealed class ProductService : IProductService
             CategoryId = input.CategoryId,
             CloudEnabled = input.CloudEnabled,
             CloudMonthlyPriceToman = Math.Max(0, input.CloudMonthlyPriceToman),
-            CloudAnnualPriceToman = Math.Max(0, input.CloudAnnualPriceToman)
+            CloudAnnualPriceToman = Math.Max(0, input.CloudAnnualPriceToman),
+            CloudBasePriceToman = Math.Max(0, input.CloudBasePriceToman)
         };
 
         _db.Products.Add(product);
@@ -415,6 +435,7 @@ public sealed class ProductService : IProductService
         product.CloudEnabled = input.CloudEnabled;
         product.CloudMonthlyPriceToman = Math.Max(0, input.CloudMonthlyPriceToman);
         product.CloudAnnualPriceToman = Math.Max(0, input.CloudAnnualPriceToman);
+        product.CloudBasePriceToman = Math.Max(0, input.CloudBasePriceToman);
 
         await _db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);

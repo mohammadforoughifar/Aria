@@ -209,7 +209,7 @@ else
             </div>
 
             <section class="card card--pad" style="background:var(--surface-sunk)">
-                <div class="section-label">قیمت پایه نسخه‌های بسته (تومان)</div>
+                <div class="section-label">قیمت پایه نسخه‌های بسته — نصبی و ابری (تومان)</div>
                 <p class="small muted">این قیمت‌ها برای فرایند جدید بسته ثبت می‌شوند و هنوز در خرید فعلی اعمال نمی‌شوند. صفر یعنی رایگان.</p>
                 <Switch @bind-Value="form.PackagePricingConfigured" Text="تنظیم قیمت نسخه‌های بسته" />
                 @if (form.PackagePricingConfigured)
@@ -218,6 +218,19 @@ else
                         <label class="field"><span class="field__label">وب / دسکتاپ</span><MoneyInput @bind-Value="form.PackageWebPriceToman" /></label>
                         <label class="field"><span class="field__label">اندروید</span><MoneyInput @bind-Value="form.PackageAndroidPriceToman" /></label>
                         <label class="field"><span class="field__label">iOS</span><MoneyInput @bind-Value="form.PackageIosPriceToman" /></label>
+                    </div>
+                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
+                        <label class="field"><span class="field__label">نسخه پیش‌فرض نصبی</span>
+                            <select class="input" @bind="form.LocalDefaultPlatform">
+                                <option value="1">وب / دسکتاپ</option><option value="2">اندروید</option><option value="4">iOS</option>
+                            </select></label>
+                        <label class="field"><span class="field__label">قیمت پایه ابری — وب / دسکتاپ</span><MoneyInput @bind-Value="form.CloudWebPriceToman" /></label>
+                        <label class="field"><span class="field__label">قیمت پایه ابری — اندروید</span><MoneyInput @bind-Value="form.CloudAndroidPriceToman" /></label>
+                        <label class="field"><span class="field__label">قیمت پایه ابری — iOS</span><MoneyInput @bind-Value="form.CloudIosPriceToman" /></label>
+                        <label class="field"><span class="field__label">نسخه پیش‌فرض ابری</span>
+                            <select class="input" @bind="form.CloudDefaultPlatform">
+                                <option value="1">وب / دسکتاپ</option><option value="2">اندروید</option><option value="4">iOS</option>
+                            </select></label>
                     </div>
                 }
             </section>
@@ -324,6 +337,11 @@ else
         public decimal PackageWebPriceToman { get; set; }
         public decimal PackageAndroidPriceToman { get; set; }
         public decimal PackageIosPriceToman { get; set; }
+        public decimal CloudWebPriceToman { get; set; }
+        public decimal CloudAndroidPriceToman { get; set; }
+        public decimal CloudIosPriceToman { get; set; }
+        public int LocalDefaultPlatform { get; set; } = 1;
+        public int CloudDefaultPlatform { get; set; } = 1;
         public decimal PricePerUserToman { get; set; }
         public decimal PricePerExtraCompanyToman { get; set; }
         public decimal PriceAndroidToman { get; set; }
@@ -365,6 +383,11 @@ else
             PackageWebPriceToman = p.PackageWebPriceToman ?? 0,
             PackageAndroidPriceToman = p.PackageAndroidPriceToman ?? 0,
             PackageIosPriceToman = p.PackageIosPriceToman ?? 0,
+            CloudWebPriceToman = p.CloudWebPriceToman ?? 0,
+            CloudAndroidPriceToman = p.CloudAndroidPriceToman ?? 0,
+            CloudIosPriceToman = p.CloudIosPriceToman ?? 0,
+            LocalDefaultPlatform = p.LocalDefaultPlatform,
+            CloudDefaultPlatform = p.CloudDefaultPlatform,
             PricePerUserToman = p.PricePerUserToman,
             PricePerExtraCompanyToman = p.PricePerExtraCompanyToman,
             PriceAndroidToman = p.PriceAndroidToman,
@@ -425,7 +448,12 @@ else
                 form.AllowMobileAddons,
                 form.PackagePricingConfigured ? form.PackageWebPriceToman : null,
                 form.PackagePricingConfigured ? form.PackageAndroidPriceToman : null,
-                form.PackagePricingConfigured ? form.PackageIosPriceToman : null));
+                form.PackagePricingConfigured ? form.PackageIosPriceToman : null,
+                form.PackagePricingConfigured ? form.CloudWebPriceToman : null,
+                form.PackagePricingConfigured ? form.CloudAndroidPriceToman : null,
+                form.PackagePricingConfigured ? form.CloudIosPriceToman : null,
+                form.LocalDefaultPlatform,
+                form.CloudDefaultPlatform));
 
         await Api.UpsertCategoryAsync(dto);
         open = false;

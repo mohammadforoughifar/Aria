@@ -159,7 +159,12 @@ public sealed class StoreApiRouter : IStoreApi
             packagePricingConfigured = p.PackageWebPriceToman.HasValue && p.PackageAndroidPriceToman.HasValue && p.PackageIosPriceToman.HasValue,
             packageWebPriceToman = p.PackageWebPriceToman,
             packageAndroidPriceToman = p.PackageAndroidPriceToman,
-            packageIosPriceToman = p.PackageIosPriceToman
+            packageIosPriceToman = p.PackageIosPriceToman,
+            cloudWebPriceToman = p.CloudWebPriceToman,
+            cloudAndroidPriceToman = p.CloudAndroidPriceToman,
+            cloudIosPriceToman = p.CloudIosPriceToman,
+            localDefaultPlatform = p.LocalDefaultPlatform,
+            cloudDefaultPlatform = p.CloudDefaultPlatform
         };
 
         var saved = Guid.TryParse(category.Id, out var gid) && gid != Guid.Empty
@@ -1652,7 +1657,9 @@ public sealed class StoreApiRouter : IStoreApi
             c.Pricing.UsersIncluded, c.Pricing.CompaniesIncluded,
             c.Pricing.MaxUsers, c.Pricing.MaxExtraCompanies,
             c.Pricing.AllowMultiCompany, c.Pricing.AllowMobileAddons,
-            c.Pricing.PackageWebPriceToman, c.Pricing.PackageAndroidPriceToman, c.Pricing.PackageIosPriceToman));
+            c.Pricing.PackageWebPriceToman, c.Pricing.PackageAndroidPriceToman, c.Pricing.PackageIosPriceToman,
+            c.Pricing.CloudWebPriceToman, c.Pricing.CloudAndroidPriceToman, c.Pricing.CloudIosPriceToman,
+            c.Pricing.LocalDefaultPlatform, c.Pricing.CloudDefaultPlatform));
 
     private static CustomerDto ToCustomer(V1Customer c) => new(
         c.Id.ToString(), c.Email, c.FullName, c.Role, c.Company,
@@ -1681,7 +1688,7 @@ public sealed class StoreApiRouter : IStoreApi
         p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug, p.PlanCount,
         p.CategoryIcon,
         p.DiscountPercent, p.FinalPriceToman, p.CampaignTitle, p.CampaignEndsAt,
-        p.Platforms);
+        p.Platforms, p.CloudBasePriceToman);
 
     private static ProductDetailDto ToDetail(V1ProductDetail d) => new(
         d.Id.ToString(), d.Slug, d.Name, d.Tagline, d.Description, d.Type, d.Audience, d.Platform, d.Version,
@@ -1697,7 +1704,7 @@ public sealed class StoreApiRouter : IStoreApi
         d.DiscountPercent, d.FinalPriceToman, d.CampaignTitle, d.CampaignEndsAt,
         d.IsBundle, d.BundleDiscountMode,
         d.CloudEnabled, d.CloudMonthlyPriceToman, d.CloudAnnualPriceToman,
-        d.Platforms ?? Array.Empty<string>());
+        d.Platforms ?? Array.Empty<string>(), d.CloudBasePriceToman);
 
     private static PlanDto ToPlan(V1Plan p) => new(
         p.Id.ToString(), p.Name, p.Tier, p.BillingType, p.PriceToman, p.Seats,
@@ -1738,7 +1745,7 @@ public sealed class StoreApiRouter : IStoreApi
                 x.Quote.Platforms.Select(p => new PackagePlatformPriceDto(p.Platform, p.AmountToman, p.AlreadyPurchased)).ToList(),
                 x.Quote.Products.Select(p => new PackageProductPriceDto(p.ProductId.ToString(), p.Name, p.AmountToman, p.AlreadyPurchased)).ToList(),
                 x.Quote.Addons.Select(a => new PackageAddonPriceDto(a.Key, a.Included, a.Previous, a.Requested, a.Resulting, a.Additional, a.RateToman, a.AmountToman)).ToList(),
-                x.Quote.PlatformTotalToman, x.Quote.ProductTotalToman, x.Quote.AddonTotalToman, x.Quote.SubtotalToman), x.QuoteError)).ToList());
+                x.Quote.PlatformTotalToman, x.Quote.ProductTotalToman, x.Quote.AddonTotalToman, x.Quote.SubtotalToman), x.QuoteError, x.DeliveryType)).ToList());
 
     /// <summary>خطایِ آخرین عملیات (مثلاً رمزِ فعلیِ نادرست).</summary>
     public string? LastError { get; private set; }

@@ -13,6 +13,8 @@ public sealed class PackageCartSelection : EntityBase
     public Guid? UserId { get; set; }
     public Guid CategoryId { get; set; }
     public Category? Category { get; set; }
+    // 1=Local (نصبی), 2=Cloud (ابری). Legacy rows are read as Local.
+    public int DeliveryType { get; set; } = 1;
     public int Platforms { get; set; }
     public int Users { get; set; }
     public int Companies { get; set; }
