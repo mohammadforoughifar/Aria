@@ -89,7 +89,7 @@ else
     </div>
 }
 
-<Modal IsOpen="@open" Title="@(editing is null ? "دستهٔ جدید" : "ویرایش دسته و قیمت‌ها")" OnClose="@(() => open = false)" Wide="true">
+<Modal IsOpen="@open" OnClose="@(() => open = false)" Wide="true">
     <ChildContent>
         <div class="stack-4">
             <label class="field">

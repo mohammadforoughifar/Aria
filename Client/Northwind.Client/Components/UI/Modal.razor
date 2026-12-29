@@ -7,13 +7,16 @@
     <div class="backdrop">
         <div class="modal @(Wide ? "modal--wide" : "") @CssClass" role="dialog" aria-modal="true">
             <div class="modal__head">
-                <div class="grow">
-                    <div class="modal__title">@Title</div>
-                    @if (!string.IsNullOrWhiteSpace(Subtitle))
-                    {
-                        <div class="modal__sub">@Subtitle</div>
-                    }
-                </div>
+                @if (!string.IsNullOrWhiteSpace(Title))
+                {
+                    <div class="grow">
+                        <div class="modal__title">@Title</div>
+                        @if (!string.IsNullOrWhiteSpace(Subtitle))
+                        {
+                            <div class="modal__sub">@Subtitle</div>
+                        }
+                    </div>
+                }
                 <button class="icon-btn" @onclick="Close" aria-label="بستن"><Icon Name="x" /></button>
             </div>
             <div class="modal__body">@ChildContent</div>
