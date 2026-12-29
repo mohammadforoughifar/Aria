@@ -1278,18 +1278,6 @@ else
     private int Sel(string id) => picked.TryGetValue(id, out var m) ? m : 12;
     private void Pick(string id, int months) { picked[id] = months; }
 
-    /// <summary>
-    /// قیمتِ نهاییِ یک طرحِ پک. عدد را سرور داده (FinalPriceToman)؛ اگر نبود،
-    /// همان قیمتِ پایه برگردانده می‌شود تا هرگز عددِ صفر یا جهشِ قیمت نبینیم.
-    /// </summary>
-    private static decimal PlanFinalPrice(ProductDetailDto bundle, PlanDto? plan)
-    {
-        if (plan is null) return 0m;
-        return plan.FinalPriceToman > 0 && plan.FinalPriceToman < plan.PriceToman
-            ? plan.FinalPriceToman
-            : plan.PriceToman;
-    }
-
     private async Task Buy(ProductDetailDto b)
     {
         var ok = await Cart.AddConfiguredAsync(new ModuleSelectionDto { ProductId = b.Id, Users = 1 });

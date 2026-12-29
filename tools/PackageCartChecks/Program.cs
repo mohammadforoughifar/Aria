@@ -55,8 +55,6 @@ Check(conflictCart.Packages?.Count(x => x.CategoryId == a.Id && x.HasCategoryCon
 await Reject(() => PackageCart.SaveAsync(db, a.Id, conflicting, buyer.Id, default), "package_cart_merge_conflict");
 var guestConflict = await db.PackageCartSelections.SingleAsync(x => x.SessionKey == conflicting.SessionKey && x.UserId == null);
 await PackageCart.RemoveAsync(db, guestConflict.Id, conflicting.SessionKey, buyer.Id, default);
-var plan = new Plan { Product = product, ProductId = product.Id, Name = "legacy", Seats = 1, PriceToman = 100 };
-db.Plans.Add(plan); await db.SaveChangesAsync();
 await cart.AddAsync(new AddToCartInput { ProductId = product.Id, Users = 2 }, buyer.Id);
 var noMock = new OrderService(db, null!, module, DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(), campaign);
 await Reject(() => noMock.CheckoutAsync(new CheckoutInput(), buyer.Id), "payment_gateway_unavailable");

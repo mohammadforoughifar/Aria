@@ -22,12 +22,11 @@ var product = new Product { Name = "Product", Slug = "product", Category = categ
     BasePriceToman = 10_000_000, Platforms = PlatformKind.All, CloudEnabled = true, CloudAnnualPriceToman = 24_000_000, IsActive = true };
 var other = new Product { Name = "Other", Slug = "other", Category = category, CategoryId = category.Id,
     BasePriceToman = 20_000_000, Platforms = PlatformKind.All, IsActive = true };
-var plan = new Plan { Product = product, ProductId = product.Id, Name = "Obsolete", PriceToman = 50_000_000, Seats = 5 };
-db.AddRange(category, product, other, plan); await db.SaveChangesAsync();
+db.AddRange(category, product, other); await db.SaveChangesAsync();
 var pricing = new ModulePricingService(db); var cart = new CartService(db, pricing, new CampaignPricingService(db)); var user = Guid.NewGuid();
-var view = await cart.AddAsync(new AddToCartInput { PlanId = plan.Id }, user);
+var view = await cart.AddAsync(new AddToCartInput { ProductId = product.Id }, user);
 var line = view.Items.Single();
-Check(line.Users == 30 && line.IncludedUsers == 30 && line.BaseUnitPriceToman == 10_000_000, "old plan should identify product, not set price or seats");
+Check(line.Users == 30 && line.IncludedUsers == 30 && line.BaseUnitPriceToman == 10_000_000, "product line uses category included users and product base price");
 view = await cart.UpdateLineConfigurationAsync(null, user, line.Id, new CartLineConfigInput { Users = 35, ExtraCompanies = 1, IncludeAndroid = true });
 Check(view.Items.Single().BaseUnitPriceToman == 17_000_000 && view.CategoryCapacities!.Single().AmountToman == 10_000_000, "product addons separate from shared users");
 view = await cart.AddAsync(new AddToCartInput { ProductId = other.Id, Users = 35 }, user);
@@ -36,12 +35,12 @@ view = await cart.UpdateQuantityAsync(null, user, line.Id, 2);
 Check(view.CategoryCapacities!.Single().AmountToman == 10_000_000, "quantity must not multiply shared fee");
 view = await cart.UpdateLineConfigurationAsync(null, user, line.Id, new CartLineConfigInput { Users = 36, ExtraCompanies = 1, IncludeAndroid = true });
 Check(view.Items.All(x => x.Users == 36) && view.CategoryCapacities!.Single().AmountToman == 12_000_000, "shared update should synchronize rows");
-var stored = await db.CartItems.Include(c => c.Plan).ThenInclude(p => p!.Product).ThenInclude(p => p!.Category).SingleAsync(c => c.Id == line.Id);
+var stored = await db.CartItems.Include(c => c.Product).ThenInclude(p => p!.Category).SingleAsync(c => c.Id == line.Id);
 CartPricing.ValidateCheckout(pricing, stored);
 product.BasePriceToman += 1; await db.SaveChangesAsync();
 try { CartPricing.ValidateCheckout(pricing, stored); throw new Exception("stale product price accepted"); }
 catch (BusinessRuleException ex) { Check(ex.Code == "cart_price_changed", "stale product price wrong error"); }
-var old = new CartItem { Plan = plan, PlanId = plan.Id, UserId = Guid.NewGuid(), SessionKey = "old-session", PricingOrigin = CartPricingOrigin.Legacy };
+var old = new CartItem { Product = product, ProductId = product.Id, UserId = Guid.NewGuid(), SessionKey = "old-session", PricingOrigin = (CartPricingOrigin)0 };
 db.CartItems.Add(old); await db.SaveChangesAsync();
 Check(CartPricing.RequiresReconfiguration(old), "old cart should be rejected");
 await Reject(() => cart.UpdateLineConfigurationAsync(null, old.UserId, old.Id, new CartLineConfigInput { Users = 30 }), "cart_reconfigure_required");
@@ -53,4 +52,4 @@ Check(view.Items.Single().Users == 30 && view.Items.Single().BaseUnitPriceToman 
 await Reject(() => cart.AddAsync(new AddToCartInput { ProductId = product.Id, CloudMonths = 12, IncludeAndroid = true }, Guid.NewGuid()), "cloud_options_invalid");
 var quote = await pricing.QuoteAsync(new[] { new ModuleSelection { ProductId = product.Id, Users = 35 }, new ModuleSelection { ProductId = other.Id, Users = 35 } });
 Check(quote.Lines.Sum(x => x.Price.UsersToman) == 10_000_000, "catalog quote charged users twice");
-Console.WriteLine("PASS: category pricing, plan compatibility, cart grouping, quantities, updates, addons, stale prices, legacy carts, cloud and estimates");
+Console.WriteLine("PASS: category pricing, cart grouping, quantities, updates, addons, stale prices, legacy carts, cloud and estimates");

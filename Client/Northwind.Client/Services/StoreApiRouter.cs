@@ -1307,7 +1307,7 @@ public sealed class StoreApiRouter : IStoreApi
         return detail;
     }
 
-
+    public Task DeleteProductAsync(string id)
         => _v1.SendAsync("DELETE", $"api/v1/products/{RequireGuid(id, "محصول")}");
 
     /* ================================ پیامک ================================

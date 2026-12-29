@@ -187,7 +187,7 @@ namespace Northwind.Data.Migrations
                     b.ToTable("PackageCartSelections", "dbo");
                 });
 
-
+            modelBuilder.Entity("Northwind.Data.Entities.Catalog.Category", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -301,7 +301,7 @@ namespace Northwind.Data.Migrations
                     b.ToTable("Categories", "dbo");
                 });
 
-
+            modelBuilder.Entity("Northwind.Data.Entities.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -2489,7 +2489,7 @@ namespace Northwind.Data.Migrations
                     b.Navigation("Order");
                 });
 
-
+            modelBuilder.Entity("Northwind.Data.Entities.Catalog.Product", b =>
                 {
                     b.HasOne("Northwind.Data.Entities.Catalog.Category", "Category")
                         .WithMany("Products")

@@ -20,9 +20,7 @@ await using var db = new NorthwindDbContext(options);
 var category = new Category { Name = "Automation", Slug = "automation", UsersIncluded = 30, MaxUsers = 100, PricePerUserToman = 100_000m };
 var product1 = new Product { Name = "Product A", Slug = "product-a", Category = category, CategoryId = category.Id, BasePriceToman = 1_000_000m, IsActive = true, Platforms = PlatformKind.All, CloudEnabled = true, CloudAnnualPriceToman = 1_200_000m };
 var product2 = new Product { Name = "Product B", Slug = "product-b", Category = category, CategoryId = category.Id, BasePriceToman = 2_000_000m, IsActive = true, Platforms = PlatformKind.All };
-var plan1 = new Plan { Product = product1, ProductId = product1.Id, Name = "Old plan A", Seats = 1, PriceToman = 700_000m };
-var plan2 = new Plan { Product = product2, ProductId = product2.Id, Name = "Old plan B", Seats = 1, PriceToman = 900_000m };
-db.AddRange(category, product1, product2, plan1, plan2); await db.SaveChangesAsync();
+db.AddRange(category, product1, product2); await db.SaveChangesAsync();
 var module = new ModulePricingService(db);
 var cart = new CartService(db, module, new CampaignPricingService(db));
 var user = Guid.NewGuid();
@@ -44,12 +42,12 @@ var later = await cart.AddAsync(new AddToCartInput { ProductId = product2.Id, Us
 Console.WriteLine($"Later order for same category: expected subtotal=2000000; actual={later.SubtotalToman:0}");
 ok &= later.SubtotalToman == 2_000_000m;
 var cloudUser = Guid.NewGuid();
-var cloud = await cart.AddAsync(new AddToCartInput { PlanId = plan1.Id, CloudMonths = 12 }, cloudUser);
+var cloud = await cart.AddAsync(new AddToCartInput { ProductId = product1.Id, CloudMonths = 12 }, cloudUser);
 Console.WriteLine($"Cloud product: expected included=30; actual users={cloud.Items.Single().Users}, included={cloud.Items.Single().IncludedUsers}");
 ok &= cloud.Items.Single().Users == 30 && cloud.Items.Single().IncludedUsers == 30;
 var planUser = Guid.NewGuid();
-var planCart = await cart.AddAsync(new AddToCartInput { PlanId = plan1.Id }, planUser);
-Console.WriteLine($"Legacy plan path: expected base=1000000, included=30; actual base={planCart.Items.Single().BaseUnitPriceToman:0}, users={planCart.Items.Single().Users}, included={planCart.Items.Single().IncludedUsers}");
+var planCart = await cart.AddAsync(new AddToCartInput { ProductId = product1.Id }, planUser);
+Console.WriteLine($"Product path: expected base=1000000, included=30; actual base={planCart.Items.Single().BaseUnitPriceToman:0}, users={planCart.Items.Single().Users}, included={planCart.Items.Single().IncludedUsers}");
 ok &= planCart.Items.Single().BaseUnitPriceToman == 1_000_000m && planCart.Items.Single().Users == 30;
 // Old configured cap must not reject a larger category-wide quantity.
 var highUser = Guid.NewGuid();

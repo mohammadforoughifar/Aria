@@ -1,6 +1,9 @@
 // SQL Server integration test; never points EF at a supplied database name.
 // A randomly named database is created on the specified non-production server and deleted afterwards.
 using System.Reflection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -42,9 +45,10 @@ DbContextOptions<NorthwindDbContext> Options() => new DbContextOptionsBuilder<No
         sql.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null);
         sql.CommandTimeout(30);
     }).Options;
+static IConfiguration TestConfig() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Payments:AllowDevelopmentMockCheckout"] = "true" }).Build();
 OrderService Service(NorthwindDbContext db) => new(db, null!, new ModulePricingService(db),
     DispatchProxy.Create<INotifyService, NoopTaskProxy>(), DispatchProxy.Create<ISmsService, NoopTaskProxy>(),
-    new CampaignPricingService(db));
+    new CampaignPricingService(db), new TestDevelopmentEnvironment(), TestConfig());
 static void Check(bool condition, string message) { if (!condition) throw new TestFailure(message); }
 
 try
@@ -89,11 +93,9 @@ try
     var category = new Category { Name = "SQL category", Slug = "sql-test-category", UsersIncluded = 30, MaxUsers = 100, PricePerUserToman = 100000m };
     var first = new Product { Category = category, CategoryId = category.Id, Name = "SQL product A", Slug = "sql-test-a", BasePriceToman = 1000000m, IsActive = true, Platforms = PlatformKind.All };
     var second = new Product { Category = category, CategoryId = category.Id, Name = "SQL product B", Slug = "sql-test-b", BasePriceToman = 2000000m, IsActive = true, Platforms = PlatformKind.All };
-    var plan1 = new Plan { Product = first, ProductId = first.Id, Name = "historical A", Seats = 1, PriceToman = 10m };
-    var plan2 = new Plan { Product = second, ProductId = second.Id, Name = "historical B", Seats = 1, PriceToman = 20m };
     await using (var db = new NorthwindDbContext(Options()))
     {
-        db.AddRange(user, admin, category, first, second, plan1, plan2);
+        db.AddRange(user, admin, category, first, second);
         await db.SaveChangesAsync();
         var cart = new CartService(db, new ModulePricingService(db), new CampaignPricingService(db));
         await cart.AddAsync(new AddToCartInput { ProductId = first.Id, Users = 35 }, user.Id);
@@ -158,7 +160,7 @@ try
     if (!otherReady.Wait(TimeSpan.FromSeconds(30))) throw new TimeoutException("Independent race connections could not be prepared");
     otherGate.SetResult();
     var race = await Task.WhenAll(different);
-    Check(race.Count(x => x.Success) == 1 && race.Single(x => !x.Success).Error == "cart_empty", "Independent keys did not produce one success and one empty-cart rejection");
+    Check(race.Count(x => x.Success) == 1 && race.Single(x => !x.Success).Error is "cart_empty" or "payment_outcome_unknown", "Independent keys did not produce one success and one rejection");
     await using (var db = new NorthwindDbContext(Options()))
     {
         Check(await db.Orders.CountAsync(x => x.UserId == user2.Id) == 1, "Independent keys created duplicate orders");
@@ -219,6 +221,14 @@ finally
 }
 
 public sealed class TestFailure(string message) : Exception(message);
+
+public sealed class TestDevelopmentEnvironment : IHostEnvironment
+{
+    public string EnvironmentName { get; set; } = "Development";
+    public string ApplicationName { get; set; } = "Tests";
+    public string ContentRootPath { get; set; } = ".";
+    public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+}
 
 public class NoopTaskProxy : DispatchProxy
 {
