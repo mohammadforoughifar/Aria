@@ -275,11 +275,6 @@ else
                         <input class="input input--ltr" style="text-align:left" type="number" min="1" max="100"
                                @bind="form.CompaniesIncluded" />
                     </label>
-                    <label class="field">
-                        <span class="field__label">سقفِ شرکتِ اضافه</span>
-                        <input class="input input--ltr" style="text-align:left" type="number" min="0" max="100"
-                               @bind="form.MaxExtraCompanies" />
-                    </label>
                 </div>
 
                 <div class="stack-3" style="margin-top:var(--sp-3)">
@@ -350,7 +345,6 @@ else
         public int UsersIncluded { get; set; } = 1;
         public int CompaniesIncluded { get; set; } = 1;
         public int MaxUsers { get; set; } = 50;
-        public int MaxExtraCompanies { get; set; } = 10;
         public bool AllowMultiCompany { get; set; } = true;
         public bool AllowMobileAddons { get; set; } = true;
     }
@@ -395,7 +389,6 @@ else
             UsersIncluded = p.UsersIncluded,
             CompaniesIncluded = p.CompaniesIncluded,
             MaxUsers = p.MaxUsers,
-            MaxExtraCompanies = p.MaxExtraCompanies,
             AllowMultiCompany = p.AllowMultiCompany,
             AllowMobileAddons = p.AllowMobileAddons
         };
@@ -443,7 +436,6 @@ else
                 Math.Max(1, form.UsersIncluded),
                 Math.Max(1, form.CompaniesIncluded),
                 Math.Max(1, form.MaxUsers),
-                Math.Max(0, form.MaxExtraCompanies),
                 form.AllowMultiCompany,
                 form.AllowMobileAddons,
                 form.PackagePricingConfigured ? form.PackageWebPriceToman : null,

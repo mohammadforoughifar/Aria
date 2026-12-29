@@ -347,7 +347,7 @@
     private static int IncludedUsers(CategoryPricingDto? p) => Math.Max(1, p?.UsersIncluded ?? 1);
     private static int IncludedCompanies(CategoryPricingDto? p) => Math.Max(1, p?.CompaniesIncluded ?? 1);
     private static int MaxCompanies(CategoryPricingDto? p) => p?.AllowMultiCompany == true
-        ? (int)Math.Min(int.MaxValue, (long)IncludedCompanies(p) + Math.Max(0, p.MaxExtraCompanies)) : IncludedCompanies(p);
+        ? int.MaxValue : IncludedCompanies(p);
     private static IEnumerable<PlatformOption> PlatformOptions(CategoryPricingDto p, int type)
     {
         var def = DefaultPlatform(p, type);

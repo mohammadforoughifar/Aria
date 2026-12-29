@@ -20,7 +20,7 @@ static async Task Reject(Func<Task> operation, string code) { try { await operat
 static IConfiguration TestConfig() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Payments:AllowDevelopmentMockCheckout"] = "true" }).Build();
 var opts = new DbContextOptionsBuilder<NorthwindDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
 await using var db = new NorthwindDbContext(opts);
-var a = new Category { Name = "A", Slug = "a", PackageWebPriceToman = 10, PackageAndroidPriceToman = 20, PackageIosPriceToman = 30, UsersIncluded = 2, CompaniesIncluded = 1, MaxExtraCompanies = 5 };
+var a = new Category { Name = "A", Slug = "a", PackageWebPriceToman = 10, PackageAndroidPriceToman = 20, PackageIosPriceToman = 30, UsersIncluded = 2, CompaniesIncluded = 1 };
 var b = new Category { Name = "B", Slug = "b", PackageWebPriceToman = 10, PackageAndroidPriceToman = 20, PackageIosPriceToman = 30 };
 var product = new Product { Name = "A1", Slug = "a1", Category = a, CategoryId = a.Id, Platforms = PlatformKind.All, IsActive = true, BasePriceToman = 100 };
 var productB = new Product { Name = "B1", Slug = "b1", Category = b, CategoryId = b.Id, Platforms = PlatformKind.Windows, IsActive = true, BasePriceToman = 200 };

@@ -596,7 +596,7 @@ else
                                         var estMinUsers = Math.Max(1, estPricing.UsersIncluded);
                                         var estMaxUsers = int.MaxValue;
                                         var estTierMaxUsers = estMaxUsers;
-                                        var estMaxComp = estPricing.AllowMultiCompany ? Math.Max(0, estPricing.MaxExtraCompanies) : 0;
+                                        var estMaxComp = estPricing.AllowMultiCompany ? int.MaxValue : 0;
                                         var estTierMaxComp = selectedPricingTier == PricingTier.Enterprise ? Math.Min(9, estMaxComp) : estMaxComp;
                                     }
                                     <div class="estimator-step">
@@ -989,7 +989,7 @@ else
         var maxUsers = int.MaxValue;
         estUsers = Math.Clamp(estUsers, minUsers, maxUsers);
 
-        var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        var maxCompanies = pricing.AllowMultiCompany ? int.MaxValue : 0;
         estExtraCompanies = Math.Clamp(estExtraCompanies, 0, maxCompanies);
 
         if (!pricing.AllowMobileAddons || pricing.PriceAndroidToman <= 0) estAndroid = false;
@@ -1004,7 +1004,7 @@ else
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
         var minUsers = Math.Max(1, pricing.UsersIncluded);
         var maxUsers = int.MaxValue;
-        var maxCompanies = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        var maxCompanies = pricing.AllowMultiCompany ? int.MaxValue : 0;
         var supportsAndroid = pricing.AllowMobileAddons && pricing.PriceAndroidToman > 0;
         var supportsIos = pricing.AllowMobileAddons && pricing.PriceIosToman > 0;
 
@@ -1047,7 +1047,7 @@ else
     private void StepEstCompanies(int delta)
     {
         var pricing = EstimatorCategory?.Pricing ?? CategoryPricingDto.Free;
-        var max = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        var max = pricing.AllowMultiCompany ? int.MaxValue : 0;
         if (selectedPricingTier == PricingTier.Enterprise)
         {
             max = Math.Min(9, max);

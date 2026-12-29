@@ -91,11 +91,6 @@ public sealed class ModulePricingService : IModulePricingService
             throw new BadRequestException(
                 $"نسخهٔ چندشرکتی برایِ «{category.Name}» فعال نیست.", "multi_company_disabled");
 
-        var maxCompanies = Math.Max(0, category.MaxExtraCompanies);
-        if (extraCompanies > maxCompanies)
-            throw new BadRequestException(
-                $"تعدادِ شرکتِ اضافه برایِ «{category.Name}» حداکثر {maxCompanies} است.", "companies_out_of_range");
-
         if (category.AllowMobileAddons is false && (selection.IncludeAndroid || selection.IncludeIos))
             throw new BadRequestException(
                 $"نسخهٔ موبایل برایِ «{category.Name}» فروخته نمی‌شود.", "mobile_addons_disabled");

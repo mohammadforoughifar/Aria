@@ -48,7 +48,6 @@ public static class Mappers
                 c.UsersIncluded,
                 c.CompaniesIncluded,
                 int.MaxValue, // Compatibility for older clients; no configured user ceiling.
-                c.MaxExtraCompanies,
                 c.AllowMultiCompany,
                 c.AllowMobileAddons,
                 c.PackageWebPriceToman,

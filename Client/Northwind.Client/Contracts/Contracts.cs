@@ -47,13 +47,13 @@ public sealed record CategoryPricingDto(
     decimal PriceAndroidToman,
     /// <summary>قیمتِ نسخهٔ iOS.</summary>
     decimal PriceIosToman,
-    int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
+    int UsersIncluded, int CompaniesIncluded, int MaxUsers,
     bool AllowMultiCompany, bool AllowMobileAddons,
     decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null,
     decimal? CloudWebPriceToman = null, decimal? CloudAndroidPriceToman = null, decimal? CloudIosPriceToman = null,
     int LocalDefaultPlatform = 1, int CloudDefaultPlatform = 1)
 {
-    public static readonly CategoryPricingDto Free = new(0, 0, 0, 0, 1, 1, 50, 10, true, true);
+    public static readonly CategoryPricingDto Free = new(0, 0, 0, 0, 1, 1, 50, true, true);
 }
 
 /// <summary>دستهٔ ماژول‌ها با قیمت‌گذاریِ امکاناتِ جانبی.</summary>

@@ -252,7 +252,7 @@
                                                 @onclick="() => StepCompaniesAsync(item, -1)" aria-label="کاهشِ شرکت">−</button>
                                         <span class="stepper__value num">@Helpers.Fa.Num(draft.Companies)</span>
                                         <button class="stepper__btn" type="button"
-                                                disabled="@(configDisabled || !pricing.AllowMultiCompany || draft.Companies >= Math.Max(0, pricing.MaxExtraCompanies))"
+                                                disabled="@(configDisabled || !pricing.AllowMultiCompany)"
                                                 @onclick="() => StepCompaniesAsync(item, +1)" aria-label="افزایشِ شرکت">+</button>
                                     </div>
                                 </div>
@@ -597,7 +597,7 @@
         if (!pricing.AllowMultiCompany) return;
 
         var draft = DraftOf(item);
-        var next = Math.Clamp(draft.Companies + delta, 0, Math.Max(0, pricing.MaxExtraCompanies));
+        var next = Math.Clamp(draft.Companies + delta, 0, int.MaxValue);
         if (next == draft.Companies) return;
 
         draft.Companies = next;

@@ -78,7 +78,7 @@ public static class PackageCart
         if (platforms < 0 || (platforms & ~AllPlatforms) != 0 || ((effective & 6) != 0 && !category.AllowMobileAddons)) return false;
         var minUsers = Math.Max(1, category.UsersIncluded);
         var minCompanies = Math.Max(1, category.CompaniesIncluded);
-        var maxCompanies = category.AllowMultiCompany ? Math.Min((long)int.MaxValue, (long)minCompanies + Math.Max(0, category.MaxExtraCompanies)) : minCompanies;
+        var maxCompanies = category.AllowMultiCompany ? int.MaxValue : minCompanies;
         if (users < minUsers || companies < minCompanies || companies > maxCompanies) return false;
         if (ids is null || ids.Count is < 1 or > 1000 || ids.Any(id => id == Guid.Empty) || ids.Distinct().Count() != ids.Count || products.Count != ids.Count) return false;
         return products.All(p => p.IsActive && p.CategoryId == category.Id && ProductSupports(p, effective)

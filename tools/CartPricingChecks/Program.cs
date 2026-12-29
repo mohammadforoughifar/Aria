@@ -16,7 +16,7 @@ static async Task Reject(Func<Task> action, string code) {
 var options = new DbContextOptionsBuilder<NorthwindDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
 await using var db = new NorthwindDbContext(options);
 var category = new Category { Name = "Test", Slug = "test", UsersIncluded = 30, CompaniesIncluded = 1,
-    MaxUsers = 100, MaxExtraCompanies = 10, AllowMultiCompany = true, AllowMobileAddons = true,
+    MaxUsers = 100, AllowMultiCompany = true, AllowMobileAddons = true,
     PricePerUserToman = 2_000_000, PricePerExtraCompanyToman = 3_000_000, PriceAndroidToman = 4_000_000, PriceIosToman = 5_000_000 };
 var product = new Product { Name = "Product", Slug = "product", Category = category, CategoryId = category.Id,
     BasePriceToman = 10_000_000, Platforms = PlatformKind.All, CloudEnabled = true, CloudAnnualPriceToman = 24_000_000, IsActive = true };

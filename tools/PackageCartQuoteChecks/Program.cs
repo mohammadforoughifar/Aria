@@ -13,7 +13,7 @@ var opts = new DbContextOptionsBuilder<NorthwindDbContext>().UseInMemoryDatabase
 await using var db = new NorthwindDbContext(opts);
 var buyer = new User { FullName = "Buyer", Email = "buyer@test.invalid" };
 var other = new User { FullName = "Other", Email = "other@test.invalid" };
-var category = new Category { Name = "A", Slug = "a", PackageWebPriceToman = 100, PackageAndroidPriceToman = 200, PackageIosPriceToman = 300, CloudWebPriceToman = 1000, CloudAndroidPriceToman = 2000, CloudIosPriceToman = 3000, LocalDefaultPlatform = 1, CloudDefaultPlatform = 2, UsersIncluded = 5, CompaniesIncluded = 1, PricePerUserToman = 10, PricePerExtraCompanyToman = 100, MaxExtraCompanies = 10 };
+var category = new Category { Name = "A", Slug = "a", PackageWebPriceToman = 100, PackageAndroidPriceToman = 200, PackageIosPriceToman = 300, CloudWebPriceToman = 1000, CloudAndroidPriceToman = 2000, CloudIosPriceToman = 3000, LocalDefaultPlatform = 1, CloudDefaultPlatform = 2, UsersIncluded = 5, CompaniesIncluded = 1, PricePerUserToman = 10, PricePerExtraCompanyToman = 100 };
 var a = new Product { Name = "Product A", Slug = "a1", Category = category, CategoryId = category.Id, Platforms = PlatformKind.All, BasePriceToman = 1000, CloudBasePriceToman = 10000, CloudEnabled = true };
 var b = new Product { Name = "Product B", Slug = "a2", Category = category, CategoryId = category.Id, Platforms = PlatformKind.All, BasePriceToman = 2000, CloudBasePriceToman = 20000, CloudEnabled = true };
 var category2 = new Category { Name = "B", Slug = "b", PackageWebPriceToman = 400, PackageAndroidPriceToman = 500, PackageIosPriceToman = 600 };

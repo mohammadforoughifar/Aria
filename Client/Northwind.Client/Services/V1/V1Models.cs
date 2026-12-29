@@ -27,7 +27,7 @@ public sealed record V1Category(
 public sealed record V1CategoryPricing(
     decimal PricePerUserToman, decimal PricePerExtraCompanyToman,
     decimal PriceAndroidToman, decimal PriceIosToman,
-    int UsersIncluded, int CompaniesIncluded, int MaxUsers, int MaxExtraCompanies,
+    int UsersIncluded, int CompaniesIncluded, int MaxUsers,
     bool AllowMultiCompany, bool AllowMobileAddons,
     decimal? PackageWebPriceToman = null, decimal? PackageAndroidPriceToman = null, decimal? PackageIosPriceToman = null,
     decimal? CloudWebPriceToman = null, decimal? CloudAndroidPriceToman = null, decimal? CloudIosPriceToman = null,

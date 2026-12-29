@@ -298,7 +298,7 @@
                                                     @onclick="() => StepCompanies(m, sel, -1)">−</button>
                                             <span class="stepper__value num">@Helpers.Fa.Num(sel.ExtraCompanies)</span>
                                             <button class="stepper__btn" type="button"
-                                                    disabled="@(!pricing.AllowMultiCompany || sel.ExtraCompanies >= pricing.MaxExtraCompanies)"
+                                                    disabled="@(!pricing.AllowMultiCompany)"
                                                     @onclick="() => StepCompanies(m, sel, +1)">+</button>
                                         </div>
                                     </div>
@@ -716,7 +716,7 @@
     private void StepCompanies(ProductListItemDto product, Picked sel, int delta)
     {
         var pricing = PricingOf(product);
-        var max = pricing.AllowMultiCompany ? Math.Max(0, pricing.MaxExtraCompanies) : 0;
+        var max = pricing.AllowMultiCompany ? int.MaxValue : 0;
         sel.ExtraCompanies = Math.Clamp(sel.ExtraCompanies + delta, 0, max);
         _ = RefreshQuoteAsync();
     }

@@ -567,7 +567,6 @@ public static class DemoSeeder
             category.UsersIncluded = Math.Max(1, category.UsersIncluded);
             category.CompaniesIncluded = Math.Max(1, category.CompaniesIncluded);
             category.MaxUsers = category.MaxUsers <= 0 ? 50 : category.MaxUsers;
-            category.MaxExtraCompanies = category.MaxExtraCompanies <= 0 ? 10 : category.MaxExtraCompanies;
             changed++;
         }
 
@@ -627,7 +626,6 @@ public static class DemoSeeder
         UsersIncluded = 1,
         CompaniesIncluded = 1,
         MaxUsers = 50,
-        MaxExtraCompanies = 10,
         AllowMultiCompany = true,
         AllowMobileAddons = true
     };

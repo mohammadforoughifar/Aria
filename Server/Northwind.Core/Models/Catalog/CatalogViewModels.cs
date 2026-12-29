@@ -26,7 +26,6 @@ public sealed record CategoryPricingViewModel(
     int UsersIncluded,
     int CompaniesIncluded,
     int MaxUsers,
-    int MaxExtraCompanies,
     bool AllowMultiCompany,
     bool AllowMobileAddons,
     decimal? PackageWebPriceToman = null,
@@ -104,9 +103,6 @@ public sealed class CategoryInput
 
     [Range(1, int.MaxValue, ErrorMessage = "مقدار قدیمی سقف کاربر نامعتبر است.")]
     public int MaxUsers { get; set; } = 50;
-
-    [Range(0, 100, ErrorMessage = "سقفِ شرکتِ اضافه بین ۰ و ۱۰۰ است.")]
-    public int MaxExtraCompanies { get; set; } = 10;
 
     public bool AllowMultiCompany { get; set; } = true;
     public bool AllowMobileAddons { get; set; } = true;

@@ -171,7 +171,6 @@ public sealed class CategoryService : ICategoryService
         category.UsersIncluded = Math.Max(input.UsersIncluded, 1);
         category.CompaniesIncluded = Math.Clamp(input.CompaniesIncluded, 1, 100);
         category.MaxUsers = Math.Max(category.UsersIncluded, Math.Max(input.MaxUsers, 1));
-        category.MaxExtraCompanies = Math.Clamp(input.MaxExtraCompanies, 0, 100);
         category.AllowMultiCompany = input.AllowMultiCompany;
         category.AllowMobileAddons = input.AllowMobileAddons;
     }

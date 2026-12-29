@@ -58,9 +58,6 @@ public class Category : EntityBase
     /// <summary>سقفِ تعدادِ کاربر برایِ خریدِ یک ماژول.</summary>
     public int MaxUsers { get; set; } = 50;
 
-    /// <summary>سقفِ تعدادِ شرکتِ اضافه.</summary>
-    public int MaxExtraCompanies { get; set; } = 10;
-
     /// <summary>آیا خریدِ چندشرکتی برایِ این دسته فعال است؟</summary>
     public bool AllowMultiCompany { get; set; } = true;
 
