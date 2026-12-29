@@ -219,7 +219,7 @@ else
                     <label class="field">
                         <span class="field__label">قیمتِ پایه (تومان)</span>
                         <MoneyInput @bind-Value="basePriceToman" Unit="تومان" Placeholder="۱۸٬۹۰۰٬۰۰۰" />
-                        <span class="field__hint">مبلغ به تومان ذخیره می‌شود.</span>
+                        <span class="field__hint">تنها قیمت محصول؛ در بستهٔ نصبی و ابریِ دسته همین مبلغ حساب می‌شود.</span>
                     </label>
                     <label class="field">
                         <span class="field__label">روزهای آزمایشی</span>
@@ -228,51 +228,8 @@ else
                     </label>
                 </div>
 
-                @* فروشِ ابری (دورِ ۵۶): قیمتِ ماهانه و سالانهٔ اشتراک. اگر خاموش
-                   باشد، گزینهٔ «اشتراکِ ابری» در صفحهٔ محصول دیده نمی‌شود. *@
-                <div class="divider" style="margin-block:var(--sp-4)"></div>
+                <p class="small muted" style="margin-top:var(--sp-4)">هر محصول فقط <b>یک قیمت پایه</b> دارد (بالا) که در خرید تکی و در هر دو بستهٔ نصبی و ابریِ دسته استفاده می‌شود. قیمت پایهٔ بسته (نصبی/ابری به تفکیک پلتفرم) و نرخ کاربر و شرکت اضافه در دسته تنظیم می‌شود و اینجا پرسیده نمی‌شود.</p>
 
-                <Switch @bind-Value="draft.CloudEnabled" Text="این محصول به‌صورتِ اشتراکِ ابری هم فروخته شود" />
-
-                @if (draft.CloudEnabled)
-                {
-                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
-                        <label class="field">
-                            <span class="field__label">اشتراکِ ماهانه (تومان)</span>
-                            <MoneyInput @bind-Value="cloudMonthlyToman" Unit="تومان" Placeholder="۵٬۰۰۰٬۰۰۰" />
-                            <span class="field__hint">مبلغ اشتراک برای یک ماه.</span>
-                        </label>
-                        <label class="field">
-                            <span class="field__label">اشتراکِ سالانه (تومان)</span>
-                            <MoneyInput @bind-Value="cloudAnnualToman" Unit="تومان" Placeholder="۵۰٬۰۰۰٬۰۰۰" />
-                            <span class="field__hint">مبلغ اشتراک برای یک سال.</span>
-                        </label>
-                        <label class="field">
-                            <span class="field__label">قیمتِ پایه در بستهٔ ابری (تومان)</span>
-                            <MoneyInput @bind-Value="cloudBasePriceToman" Unit="تومان" Placeholder="۰" />
-                            <span class="field__hint">در برآورد بستهٔ ابری استفاده می‌شود.</span>
-                        </label>
-                    </div>
-
-                    @if (cloudMonthlyToman <= 0 && cloudAnnualToman <= 0)
-                    {
-                        <div class="alert alert--warn" style="margin-top:var(--sp-3)">
-                            <Icon Name="alert" Size="15" />
-                            <span>دست‌کم یکی از دو قیمت باید بیشتر از صفر باشد؛ وگرنه گزینهٔ ابری در فروشگاه نمی‌آید.</span>
-                        </div>
-                    }
-                }
-
-                <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-4)">
-                    <label class="field">
-                        <span class="field__label">رنگِ شاخص</span>
-                        <div class="row-2">
-                            <input type="color" @bind="draft.AccentColor" style="width:52px;height:42px;padding:2px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)" />
-                            <input class="input input--ltr" style="text-align:left" @bind="draft.AccentColor" />
-                        </div>
-                        <span class="field__hint">رنگِ کارت و دکمه‌هایِ محصول در فروشگاه.</span>
-                    </label>
-                </div>
             </section>
 
             <!-- ===== ویدیویِ معرفی ===== -->
@@ -503,10 +460,6 @@ else
 
     private decimal basePriceToman;
 
-    /* قیمت‌های اشتراک ابری مانند قیمت پایه به تومان هستند. */
-    private decimal cloudMonthlyToman;
-    private decimal cloudAnnualToman;
-    private decimal cloudBasePriceToman;
     private bool busy;
 
     private sealed class ProductEdit
@@ -528,8 +481,6 @@ else
         public bool IsFeatured { get; set; }
         public bool IsActive { get; set; } = true;
 
-        /// <summary>فروشِ ابری: کلیدِ نمایشِ گزینهٔ اشتراک در صفحهٔ محصول.</summary>
-        public bool CloudEnabled { get; set; }
     }
 
     /* ------------------------------- سکوها ------------------------------- */
@@ -636,7 +587,6 @@ else
                 Version = product.Version,
                 AccentColor = product.AccentColor,
                 TrialDays = product.TrialDays,
-                CloudEnabled = product.CloudEnabled,
                 IsFeatured = product.IsFeatured,
                 IsActive = product.IsActive,
                 Audience = product.Audience,
@@ -647,9 +597,6 @@ else
             requirements = product.SystemRequirements.ToList();
             typeValue = product.Type.ToString();
             basePriceToman = product.BasePriceToman;
-            cloudMonthlyToman = product.CloudMonthlyPriceToman;
-            cloudAnnualToman = product.CloudAnnualPriceToman;
-            cloudBasePriceToman = product.CloudBasePriceToman;
         }
     }
 
@@ -771,10 +718,12 @@ else
                 Type = Enum.Parse<ProductType>(typeValue),
                 Audience = draft.Audience,
                 BasePriceToman = basePriceToman,
-                CloudEnabled = draft.CloudEnabled,
-                CloudMonthlyPriceToman = draft.CloudEnabled ? cloudMonthlyToman : 0m,
-                CloudAnnualPriceToman = draft.CloudEnabled ? cloudAnnualToman : 0m,
-                CloudBasePriceToman = draft.CloudEnabled ? cloudBasePriceToman : 0m,
+                /* هر محصول یک قیمت دارد: در بستهٔ ابری هم همان قیمت پایه حساب می‌شود
+                   و اشتراک ماهانه/سالانهٔ تکی فروخته نمی‌شود (قیمت‌های بسته در دسته‌اند). */
+                CloudEnabled = true,
+                CloudMonthlyPriceToman = 0m,
+                CloudAnnualPriceToman = 0m,
+                CloudBasePriceToman = basePriceToman,
                 Features = features.ToList(),
                 SystemRequirements = requirements.ToList(),
             };
