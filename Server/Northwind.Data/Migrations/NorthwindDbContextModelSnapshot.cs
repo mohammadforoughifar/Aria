@@ -1370,51 +1370,6 @@ namespace Northwind.Data.Migrations
                     b.ToTable("OrderItems", "dbo");
                 });
 
-            modelBuilder.Entity("Northwind.Data.Entities.Commerce.OrderPackagePurchase", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CategoryId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Companies")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("OrderId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Platforms")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ProductIdsJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Users")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CategoryId");
-
-                    b.HasIndex("OrderId", "CategoryId")
-                        .IsUnique();
-
-                    b.ToTable("OrderPackagePurchases", "dbo");
-                });
-
             modelBuilder.Entity("Northwind.Data.Entities.Commerce.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2819,25 +2774,6 @@ namespace Northwind.Data.Migrations
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Order");
-                });
-
-            modelBuilder.Entity("Northwind.Data.Entities.Commerce.OrderPackagePurchase", b =>
-                {
-                    b.HasOne("Northwind.Data.Entities.Catalog.Category", "Category")
-                        .WithMany()
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Northwind.Data.Entities.Commerce.Order", "Order")
-                        .WithMany()
-                        .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Category");
 
                     b.Navigation("Order");
                 });
