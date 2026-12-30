@@ -215,20 +215,39 @@ else
             <!-- ===== قیمت و فروش ===== -->
             <section class="card card--pad">
                 <h2 style="font-size:var(--fs-md);margin-bottom:var(--sp-4)">قیمت و فروش</h2>
+                <p class="small muted" style="margin-bottom:var(--sp-4)">
+                    قیمت این محصول برای هر نوع تحویل جدا وارد می‌شود؛ در بسته، سرور بر اساس نسخهٔ انتخابی
+                    (نصبی یا ابری) قیمت همین محصول را حساب می‌کند. قیمت پایهٔ بسته و نرخ کاربر و شرکت اضافه در فرم دسته تنظیم می‌شود.
+                </p>
                 <div class="grid-2" style="gap:var(--sp-4)">
-                    <label class="field">
-                        <span class="field__label">قیمتِ پایه (تومان)</span>
-                        <MoneyInput @bind-Value="basePriceToman" Unit="تومان" Placeholder="۱۸٬۹۰۰٬۰۰۰" />
-                        <span class="field__hint">تنها قیمت محصول؛ در بستهٔ نصبی و ابریِ دسته همین مبلغ حساب می‌شود.</span>
-                    </label>
-                    <label class="field">
-                        <span class="field__label">روزهای آزمایشی</span>
-                        <input class="input input--ltr" style="text-align:left" type="number" min="0" max="365" @bind="draft.TrialDays" />
-                        <span class="field__hint">۰ یعنی نسخهٔ آزمایشی ندارد.</span>
-                    </label>
+                    <div class="prod-price-box prod-price-box--local">
+                        <div class="prod-price-box__head">
+                            <b><Icon Name="server" Size="15" /> قیمت نصبی محصول</b>
+                            <span class="tiny muted">نصب روی سرور مشتری</span>
+                        </div>
+                        <label class="field">
+                            <span class="field__label">قیمت نصبی (تومان)</span>
+                            <MoneyInput @bind-Value="basePriceToman" Unit="تومان" Placeholder="۱۸٬۹۰۰٬۰۰۰" />
+                            <span class="field__hint">در بستهٔ نصبیِ دسته و خرید تکیِ لوکال، قیمت این ماژول این مبلغ است.</span>
+                        </label>
+                    </div>
+                    <div class="prod-price-box prod-price-box--cloud">
+                        <div class="prod-price-box__head">
+                            <b><Icon Name="globe" Size="15" /> قیمت ابری محصول</b>
+                            <span class="tiny muted">میزبانی با ما</span>
+                        </div>
+                        <label class="field">
+                            <span class="field__label">قیمت ابری (تومان)</span>
+                            <MoneyInput @bind-Value="cloudPriceToman" Unit="تومان" Placeholder="۱۸٬۹۰۰٬۰۰۰" />
+                            <span class="field__hint">در بستهٔ ابریِ دسته، قیمت این ماژول این مبلغ است. اگر نسخهٔ ابری ندارد، ۰ بگذارید.</span>
+                        </label>
+                    </div>
                 </div>
-
-                <p class="small muted" style="margin-top:var(--sp-4)">هر محصول فقط <b>یک قیمت پایه</b> دارد (بالا) که در خرید تکی و در هر دو بستهٔ نصبی و ابریِ دسته استفاده می‌شود. قیمت پایهٔ بسته (نصبی/ابری به تفکیک پلتفرم) و نرخ کاربر و شرکت اضافه در دسته تنظیم می‌شود و اینجا پرسیده نمی‌شود.</p>
+                <label class="field" style="margin-top:var(--sp-4);max-width:300px">
+                    <span class="field__label">روزهای آزمایشی</span>
+                    <input class="input input--ltr" style="text-align:left" type="number" min="0" max="365" @bind="draft.TrialDays" />
+                    <span class="field__hint">۰ یعنی نسخهٔ آزمایشی ندارد.</span>
+                </label>
 
             </section>
 
@@ -432,7 +451,7 @@ else
         </div>
 
         <aside class="stack-4"><section class="card card--pad"><h2>قیمت‌گذاری</h2>
-            <p class="small muted">قیمت پایه در مشخصات محصول تعیین می‌شود. تعداد کاربران و نرخ کاربران اضافه در دسته تنظیم می‌شود و بین محصولات دسته مشترک است.</p>
+            <p class="small muted">قیمت نصبی و قیمت ابری محصول در بخش «قیمت و فروش» جدا وارد می‌شود. تعداد کاربران و نرخ کاربران اضافه در دسته تنظیم می‌شود و بین محصولات دسته مشترک است.</p>
         </section></aside>
     </div>
 }
@@ -459,6 +478,7 @@ else
     private bool catBusy;
 
     private decimal basePriceToman;
+    private decimal cloudPriceToman;
 
     private bool busy;
 
@@ -597,6 +617,8 @@ else
             requirements = product.SystemRequirements.ToList();
             typeValue = product.Type.ToString();
             basePriceToman = product.BasePriceToman;
+            cloudPriceToman = product.CloudBasePriceToman > 0 ? product.CloudBasePriceToman
+                : product.CloudEnabled ? product.BasePriceToman : 0m;
         }
     }
 
@@ -693,6 +715,12 @@ else
             return;
         }
 
+        if (basePriceToman < 0 || cloudPriceToman < 0)
+        {
+            Toast.Push("قیمت نامعتبر است", "قیمت نصبی و ابری نمی‌توانند منفی باشند.", ToastTone.Warn);
+            return;
+        }
+
         busy = true;
         try
         {
@@ -718,12 +746,13 @@ else
                 Type = Enum.Parse<ProductType>(typeValue),
                 Audience = draft.Audience,
                 BasePriceToman = basePriceToman,
-                /* هر محصول یک قیمت دارد: در بستهٔ ابری هم همان قیمت پایه حساب می‌شود
-                   و اشتراک ماهانه/سالانهٔ تکی فروخته نمی‌شود (قیمت‌های بسته در دسته‌اند). */
-                CloudEnabled = true,
+                /* قیمت محصول برای نصبی و ابری جدا وارد می‌شود؛ اشتراک ماهانه/سالانهٔ تکی فروخته نمی‌شود
+                   و قیمت پایهٔ بسته در دسته تنظیم می‌شود. قیمت ابریِ صفر یعنی این محصول نسخهٔ ابری ندارد
+                   (به‌جز محصول رایگان که هر دو قیمتش صفر است). */
+                CloudEnabled = cloudPriceToman > 0 || basePriceToman == 0m,
                 CloudMonthlyPriceToman = 0m,
                 CloudAnnualPriceToman = 0m,
-                CloudBasePriceToman = basePriceToman,
+                CloudBasePriceToman = cloudPriceToman,
                 Features = features.ToList(),
                 SystemRequirements = requirements.ToList(),
             };

@@ -279,6 +279,7 @@
                     var selectedStates = SelectedStates();
                     var canSave = CanSaveSelectedPackages();
 
+                    <div class="pkg-config__scroll">
                     <div class="pkg-config__head">
                         <span class="step-badge"><Icon Name="sliders" Size="14" /></span>
                         <div class="grow">
@@ -413,39 +414,7 @@
                             </div>
                         </div>
 
-                        @if (state.Products.Count == 0)
-                        {
-                            <div class="pkg-config__empty" role="status">
-                                <Icon Name="package" Size="16" />
-                                <span>هنوز ماژولی انتخاب نشده است؛ از فهرستِ وسط یک یا چند ماژول را به بسته اضافه کنید تا قیمت کامل نمایش داده شود.</span>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="pkg-breakdown" aria-live="polite">
-                                <div class="pkg-breakdown__title">جزئیات قیمت بستهٔ @(state.DeliveryType == 2 ? "ابری" : "نصبی")</div>
-                                <div class="pkg-breakdown__row">
-                                    <span>قیمت پایهٔ بسته (@PlatformSummary(state, pricing))</span>
-                                    <b class="num">@Helpers.Fa.Money(PlatformPriceTotal(state, pricing))</b>
-                                </div>
-                                <div class="pkg-breakdown__row">
-                                    <span>ماژول‌های انتخاب‌شده (@Helpers.Fa.Num(state.Products.Count))</span>
-                                    <b class="num">@Helpers.Fa.Money(SelectedProductsPrice(state))</b>
-                                </div>
-                                <div class="pkg-breakdown__row">
-                                    <span>کاربر اضافه (@Helpers.Fa.Num(Math.Max(0, state.Users - IncludedUsers(pricing))))</span>
-                                    <b class="num">@Helpers.Fa.Money(UsersCost(state, pricing))</b>
-                                </div>
-                                <div class="pkg-breakdown__row">
-                                    <span>شرکت اضافه (@Helpers.Fa.Num(Math.Max(0, state.Companies - IncludedCompanies(pricing))))</span>
-                                    <b class="num">@Helpers.Fa.Money(CompaniesCost(state, pricing))</b>
-                                </div>
-                                <div class="pkg-breakdown__row pkg-breakdown__row--total">
-                                    <span>جمع این بسته</span>
-                                    <b class="num">@Helpers.Fa.Money(StateEstimate(state, activeCategory))</b>
-                                </div>
-                            </div>
-                        }
+
                     }
 
                     @if (OtherStates(state).Count > 0)
@@ -493,6 +462,46 @@
                         <div class="pkg-config__alert" role="alert">@saveMessage</div>
                     }
 
+                    </div>
+
+                    <div class="pkg-config__bottom">
+                        @if (configured)
+                        {
+                        @if (state.Products.Count == 0)
+                        {
+                            <div class="pkg-config__empty" role="status">
+                                <Icon Name="package" Size="16" />
+                                <span>هنوز ماژولی انتخاب نشده است؛ از فهرستِ وسط یک یا چند ماژول را به بسته اضافه کنید تا قیمت کامل نمایش داده شود.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="pkg-breakdown" aria-live="polite">
+                                <div class="pkg-breakdown__title">جزئیات قیمت بستهٔ @(state.DeliveryType == 2 ? "ابری" : "نصبی")</div>
+                                <div class="pkg-breakdown__row">
+                                    <span>قیمت پایهٔ بسته (@PlatformSummary(state, pricing))</span>
+                                    <b class="num">@Helpers.Fa.Money(PlatformPriceTotal(state, pricing))</b>
+                                </div>
+                                <div class="pkg-breakdown__row">
+                                    <span>ماژول‌های انتخاب‌شده (@Helpers.Fa.Num(state.Products.Count))</span>
+                                    <b class="num">@Helpers.Fa.Money(SelectedProductsPrice(state))</b>
+                                </div>
+                                <div class="pkg-breakdown__row">
+                                    <span>کاربر اضافه (@Helpers.Fa.Num(Math.Max(0, state.Users - IncludedUsers(pricing))))</span>
+                                    <b class="num">@Helpers.Fa.Money(UsersCost(state, pricing))</b>
+                                </div>
+                                <div class="pkg-breakdown__row">
+                                    <span>شرکت اضافه (@Helpers.Fa.Num(Math.Max(0, state.Companies - IncludedCompanies(pricing))))</span>
+                                    <b class="num">@Helpers.Fa.Money(CompaniesCost(state, pricing))</b>
+                                </div>
+                                <div class="pkg-breakdown__row pkg-breakdown__row--total">
+                                    <span>جمع این بسته</span>
+                                    <b class="num">@Helpers.Fa.Money(StateEstimate(state, activeCategory))</b>
+                                </div>
+                            </div>
+                        }
+                        }
+
                     <div class="pkg-config__actions">
                         <button class="btn btn--primary btn--block" type="button"
                                 disabled="@(!canSave || busy)" @onclick="() => SavePackagesAsync(false)">
@@ -515,6 +524,7 @@
                         مبلغِ این باکس برآورد اولیه و پیش از مالیات است؛ مبلغِ نهایی در سبد با خریدهای قبلی،
                         تخفیف و مالیات دوباره بررسی می‌شود.
                     </p>
+                    </div>
                 }
             </aside>
         </div>
@@ -1078,9 +1088,8 @@
 
     private static decimal ProductPrice(ProductListItemDto product, int deliveryType)
     {
-        if (deliveryType != 2) return product.BasePriceToman;
-        // هر محصول یک قیمت دارد؛ برای داده‌های قدیمی که قیمت ابری جداگانه ندارند، همان قیمت پایه ملاک است.
-        return product.CloudBasePriceToman > 0 ? product.CloudBasePriceToman : product.BasePriceToman;
+        // قیمت محصول برای نصبی و ابری جدا در فرم ثبت محصول وارد می‌شود.
+        return deliveryType == 2 ? product.CloudBasePriceToman : product.BasePriceToman;
     }
 
     private decimal PlatformPriceTotal(PackageState state, CategoryPricingDto pricing)

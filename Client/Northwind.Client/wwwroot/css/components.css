@@ -802,17 +802,33 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
   grid-area: config;
   position: sticky;
   top: 84px;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid color-mix(in srgb, var(--brand-600, #4f46e5) 35%, var(--line-soft, #e6e8ef));
+  border-radius: 4px; /* باکس مربعی */
+  background: #fff;
+  box-shadow: 0 10px 24px -22px rgba(15, 23, 42, .5);
+  max-height: calc(100dvh - 104px);
+  overflow: hidden;
+}
+.pkg-config__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   gap: var(--sp-4);
   align-content: start;
   padding: var(--sp-4);
-  border: 1px solid color-mix(in srgb, var(--brand-600, #4f46e5) 22%, var(--line-soft, #e6e8ef));
-  border-radius: var(--r-xl, 18px);
-  background: linear-gradient(180deg, #ffffff 0%, var(--ink-25, #fbfcfe) 100%);
-  box-shadow: 0 16px 36px -30px rgba(15, 23, 42, .55);
-  max-height: calc(100dvh - 104px);
-  overflow: auto;
-  overscroll-behavior: contain;
+}
+.pkg-config__bottom {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding: 12px var(--sp-4) var(--sp-4);
+  border-top: 1.5px solid var(--line-soft, #eef2f8);
+  background: var(--surface, #fff);
+  box-shadow: 0 -12px 24px -20px rgba(15, 23, 42, .45);
 }
 .pkg-config__head { display: flex; align-items: flex-start; gap: 10px; }
 .pkg-config__head b { display: block; font-size: var(--fs-sm, 13px); line-height: 1.6; color: var(--ink-900, #0f172a); }
@@ -966,10 +982,11 @@ button.pkg-platform:focus-visible { outline: 2px solid var(--brand-500, #6366f1)
 }
 
 :root[data-theme="dark"] .builder__config {
-  background: linear-gradient(180deg, var(--surface, #14213d), var(--surface-sunk, #0f1830));
-  border-color: rgba(129, 140, 248, .35);
+  background: var(--surface, #14213d);
+  border-color: rgba(129, 140, 248, .45);
   box-shadow: none;
 }
+:root[data-theme="dark"] .pkg-config__bottom { background: var(--surface, #14213d); border-top-color: rgba(255, 255, 255, .12); }
 :root[data-theme="dark"] .delivery-tab, :root[data-theme="dark"] .pkg-platform, :root[data-theme="dark"] .pkg-other { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .12); }
 :root[data-theme="dark"] .delivery-tab.is-active { background: rgba(99, 102, 241, .22); border-color: rgba(129, 140, 248, .65); }
 :root[data-theme="dark"] .delivery-tab.is-cloud.is-active { background: rgba(8, 145, 178, .24); border-color: rgba(34, 211, 238, .55); }
@@ -1038,11 +1055,13 @@ button.pkg-platform:focus-visible { outline: 2px solid var(--brand-500, #6366f1)
     grid-template-areas: "side main" "side config";
   }
   .builder__config { position: static; max-height: none; overflow: visible; }
+  .pkg-config__scroll { overflow: visible; }
 }
 @media (max-width: 1080px) {
   .builder { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "main" "config"; }
   .builder__side { position: static; max-height: none; }
   .builder__config { position: static; max-height: none; overflow: visible; }
+  .pkg-config__scroll { overflow: visible; }
   /* زیرِ ۱۰۸۰px فهرستِ دسته‌ها به‌جای نوارِ افقیِ پنهان، در چند ردیف می‌نشیند */
   .cat-list {
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
