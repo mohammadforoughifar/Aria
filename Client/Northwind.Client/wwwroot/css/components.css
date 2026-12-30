@@ -810,37 +810,41 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
   box-shadow: 0 10px 24px -22px rgba(15, 23, 42, .5);
   max-height: calc(100dvh - 104px);
   overflow: hidden;
+  min-width: 0;
 }
 .pkg-config__scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   display: grid;
-  gap: var(--sp-4);
+  gap: 10px;
   align-content: start;
-  padding: var(--sp-4);
+  padding: 12px;
+  min-width: 0;
 }
+.pkg-config__scroll > *, .pkg-config__section, .pkg-platform-list, .pkg-stepper-row, .delivery-tabs { min-width: 0; }
 .pkg-config__bottom {
   flex: none;
   display: grid;
   gap: 10px;
-  padding: 12px var(--sp-4) var(--sp-4);
+  padding: 10px 12px 12px;
   border-top: 1.5px solid var(--line-soft, #eef2f8);
   background: var(--surface, #fff);
   box-shadow: 0 -12px 24px -20px rgba(15, 23, 42, .45);
 }
 .pkg-config__head { display: flex; align-items: flex-start; gap: 10px; }
 .pkg-config__head b { display: block; font-size: var(--fs-sm, 13px); line-height: 1.6; color: var(--ink-900, #0f172a); }
-.pkg-config__head span { display: block; margin-top: 2px; font-size: 11px; line-height: 1.8; color: var(--text-3, #7b8496); }
+.pkg-config__head span { display: block; margin-top: 1px; font-size: 10.5px; line-height: 1.6; color: var(--text-3, #7b8496); }
 
 .delivery-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .delivery-tab {
   position: relative;
   display: flex; align-items: flex-start; gap: 9px;
-  padding: 12px;
+  padding: 8px 10px;
   border: 1.5px solid var(--line-soft, #eef2f8);
-  border-radius: 14px;
+  border-radius: 8px;
   background: #fff;
   color: inherit;
   text-align: right;
@@ -856,22 +860,22 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
 }
 .delivery-tab.is-cloud.is-active { border-color: #0891b2; background: #ecfeff; box-shadow: 0 12px 24px -20px rgba(8, 145, 178, .8); }
 .delivery-tab__icon {
-  width: 34px; height: 34px; flex: none;
+  width: 28px; height: 28px; flex: none;
   display: grid; place-items: center;
-  border-radius: 11px;
+  border-radius: 8px;
   background: var(--brand-50, #eef2ff);
   color: var(--brand-700, #4338ca);
 }
 .delivery-tab.is-cloud .delivery-tab__icon { background: #ecfeff; color: #0e7490; }
 .delivery-tab__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.delivery-tab__body strong { font-size: 13px; color: var(--ink-900, #0f172a); }
-.delivery-tab__body small { font-size: 10.5px; line-height: 1.7; color: var(--text-3, #64748b); }
-.delivery-tab__body b { font-size: 11.5px; line-height: 1.7; color: var(--brand-700, #4338ca); }
+.delivery-tab__body strong { font-size: 12.5px; line-height: 1.5; color: var(--ink-900, #0f172a); }
+.delivery-tab__body small { font-size: 10px; line-height: 1.5; color: var(--text-3, #64748b); }
+.delivery-tab__body b { font-size: 11px; line-height: 1.6; color: var(--brand-700, #4338ca); white-space: nowrap; }
 .delivery-tab.is-cloud .delivery-tab__body b { color: #0e7490; }
 .delivery-tab__check { flex: none; margin-top: 2px; color: var(--brand-600, #4f46e5); }
 .delivery-tab.is-cloud .delivery-tab__check { color: #0891b2; }
 
-.pkg-config__section { display: grid; gap: 10px; padding-top: var(--sp-3); border-top: 1px dashed var(--line-soft, #eef2f8); }
+.pkg-config__section { display: grid; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--line-soft, #eef2f8); min-width: 0; }
 .pkg-config__section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pkg-config__section-head h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-900, #0f172a); }
 .pkg-config__section-head > span { font-size: 10.5px; color: var(--text-3, #64748b); white-space: nowrap; }
@@ -879,13 +883,12 @@ button.config-pill:disabled { opacity: .6; cursor: not-allowed; }
 .pkg-platform-list { display: grid; gap: 7px; }
 .pkg-platform {
   width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 10px;
+  display: flex;
   align-items: center;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 7px 10px;
   border: 1px solid var(--line-soft, #eef2f8);
-  border-radius: 12px;
+  border-radius: 8px;
   background: #fff;
   color: inherit;
   text-align: right;
@@ -896,15 +899,21 @@ button.pkg-platform:focus-visible { outline: 2px solid var(--brand-500, #6366f1)
 .pkg-platform.is-on { border-color: var(--brand-300, #a5b4fc); background: var(--brand-50, #eef2ff); }
 .pkg-platform.is-disabled { opacity: .48; cursor: not-allowed; }
 .pkg-platform__label { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; font-weight: 700; color: var(--ink-900, #0f172a); }
-.pkg-platform__meta { grid-column: 1; padding-right: 22px; font-size: 10.5px; color: var(--text-3, #64748b); }
-.pkg-platform b { grid-row: 1 / span 2; grid-column: 2; font-size: 12px; white-space: nowrap; color: var(--ink-800, #1e293b); }
+.pkg-platform__meta { flex: 1 1 auto; min-width: 0; font-size: 10px; line-height: 1.5; color: var(--text-3, #64748b); }
+.pkg-platform b { flex: none; margin-inline-start: auto; font-size: 11.5px; white-space: nowrap; color: var(--ink-800, #1e293b); }
 
 .pkg-stepper-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 2px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 2px; min-width: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--brand-600, #4f46e5) 10%, transparent);
 }
 .pkg-config__section .pkg-stepper-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.pkg-stepper-row .cfg__label { flex: 1 1 auto; min-width: 0; }
+.pkg-stepper-row .cfg__label > div { min-width: 0; }
+.pkg-stepper-row .cfg__ico { width: 26px; height: 26px; border-radius: 8px; }
+.pkg-stepper-row .stepper { flex: none; }
+.pkg-stepper-row .stepper__btn { width: 26px; height: 26px; }
+.pkg-stepper-row .stepper__value { min-width: 28px; }
 
 .pkg-config__empty,
 .pkg-config__alert,
@@ -920,14 +929,15 @@ button.pkg-platform:focus-visible { outline: 2px solid var(--brand-500, #6366f1)
 .pkg-config__notice { background: var(--brand-50, #eef2ff); color: var(--brand-700, #4338ca); }
 
 .pkg-breakdown {
-  display: grid; gap: 8px;
-  padding: 12px;
+  display: grid; gap: 5px;
+  padding: 10px;
   border: 1px solid color-mix(in srgb, var(--brand-600, #4f46e5) 20%, transparent);
-  border-radius: 14px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--brand-600, #4f46e5) 5%, #ffffff);
 }
 .pkg-breakdown__title { font-size: 12px; font-weight: 800; color: var(--ink-900, #0f172a); }
-.pkg-breakdown__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--text-2, #475569); }
+.pkg-breakdown__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--text-2, #475569); }
+.pkg-breakdown__row span { min-width: 0; }
 .pkg-breakdown__row b { color: var(--ink-900, #0f172a); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pkg-breakdown__row--total { padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--brand-600, #4f46e5) 28%, transparent); font-weight: 800; color: var(--ink-900, #0f172a); }
 .pkg-breakdown__row--total b { color: var(--brand-700, #4338ca); font-size: 13px; }
@@ -956,8 +966,17 @@ button.pkg-platform:focus-visible { outline: 2px solid var(--brand-500, #6366f1)
   font-size: 12px; font-weight: 800; color: var(--ink-900, #0f172a);
 }
 .pkg-config__grand-total b { color: var(--brand-700, #4338ca); white-space: nowrap; }
-.pkg-config__actions { display: grid; gap: 8px; }
-.pkg-config__note { margin: 0; line-height: 1.9; }
+.pkg-config__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pkg-config__actions .btn { padding-inline: 8px; font-size: 12px; }
+.pkg-config__actions .btn:nth-child(3) { grid-column: 1 / -1; }
+.pkg-config__note { margin: 0; font-size: 10px; line-height: 1.7; }
+
+@media (max-height: 820px) {
+  /* صفحه کوتاه: باکس‌ها چسبان نمی‌مانند تا اسکرول داخلی نداشته باشیم؛ صفحه اسکرول می‌شود. */
+  .builder__config { position: static; max-height: none; overflow: visible; }
+  .pkg-config__scroll { overflow: visible; }
+  .builder__side { position: static; max-height: none; }
+}
 
 .mod-card__foot {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-4);
