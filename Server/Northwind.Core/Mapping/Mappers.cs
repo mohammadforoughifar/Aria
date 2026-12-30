@@ -76,7 +76,8 @@ public static class Mappers
         new(p.Id, p.Slug, p.Name, p.Tagline, p.Type, PlatformLabel(p), p.Version, p.BasePriceToman,
             ratingAvg, ratingCount, p.Popularity, p.HeroImage, p.AccentColor, p.IsFeatured, p.IsActive,
             p.CreatedAt, p.Category?.Name, p.Category?.Slug, p.Category?.Icon,
-            Platforms: Platforms.Names(p.Platforms), CloudBasePriceToman: p.CloudBasePriceToman);
+            Platforms: Platforms.Names(p.Platforms), CloudBasePriceToman: p.CloudBasePriceToman,
+            CloudEnabled: p.CloudEnabled);
 
     public static ProductDetailViewModel ToDetail(this Product p, decimal ratingAvg, int ratingCount,
         IEnumerable<Review> reviews) =>

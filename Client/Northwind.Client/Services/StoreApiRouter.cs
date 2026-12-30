@@ -1639,7 +1639,7 @@ public sealed class StoreApiRouter : IStoreApi
         p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug,
         p.CategoryIcon,
         p.DiscountPercent, p.FinalPriceToman, p.CampaignTitle, p.CampaignEndsAt,
-        p.Platforms, p.CloudBasePriceToman);
+        p.Platforms, p.CloudBasePriceToman, p.CloudEnabled);
 
     private static ProductDetailDto ToDetail(V1ProductDetail d) => new(
         d.Id.ToString(), d.Slug, d.Name, d.Tagline, d.Description, d.Type, d.Audience, d.Platform, d.Version,

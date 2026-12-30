@@ -73,7 +73,8 @@ public sealed class MockStoreApi : IStoreApi
                 p.Id, p.Slug, p.Name, p.Tagline, p.Type, p.Platform, p.Version, p.BasePriceToman,
                 p.RatingAvg, p.RatingCount, p.Popularity, p.HeroImage, p.AccentColor,
                 p.IsFeatured, p.IsActive, p.CreatedAt, p.CategoryName, p.CategorySlug,
-                _s.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Icon ?? p.CategoryIcon))
+                _s.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Icon ?? p.CategoryIcon,
+                Platforms: p.Platforms, CloudBasePriceToman: p.CloudBasePriceToman, CloudEnabled: p.CloudEnabled))
             .ToList();
 
         return Task.FromResult(new Paged<ProductListItemDto>(slice,

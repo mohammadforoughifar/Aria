@@ -122,7 +122,8 @@ public sealed record ProductListItemViewModel(
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     // سکوهایِ محصول (دورِ ۶۲) — صفحهٔ نرم‌افزارها فقط سکوهایِ موجود را نشان می‌دهد
     IReadOnlyList<string>? Platforms = null,
-    decimal CloudBasePriceToman = 0);
+    decimal CloudBasePriceToman = 0,
+    bool CloudEnabled = false);
 
 /// <summary>صفحهٔ جزئیات — همه‌چیز، بدونِ درخواستِ دوم.</summary>
 public sealed record ProductDetailViewModel(

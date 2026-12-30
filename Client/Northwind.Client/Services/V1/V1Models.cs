@@ -50,7 +50,8 @@ public sealed record V1ProductListItem(
     int DiscountPercent = 0, decimal FinalPriceToman = 0,
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     IReadOnlyList<string>? Platforms = null,
-    decimal CloudBasePriceToman = 0);
+    decimal CloudBasePriceToman = 0,
+    bool CloudEnabled = false);
 
 public sealed record V1ProductDetail(
     Guid Id, string Slug, string Name, string Tagline, string Description,

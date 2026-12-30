@@ -80,7 +80,8 @@ public sealed record ProductListItemDto(
     string? CampaignTitle = null, DateTime? CampaignEndsAt = null,
     // سکوهایِ محصول («Windows»، «Web»، «Android»، «Ios») — دورِ ۶۲
     IReadOnlyList<string>? Platforms = null,
-    decimal CloudBasePriceToman = 0);
+    decimal CloudBasePriceToman = 0,
+    bool CloudEnabled = false);
 
 public sealed record ProductDetailDto(
     string Id, string Slug, string Name, string Tagline, string Description,
