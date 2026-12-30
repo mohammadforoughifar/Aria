@@ -208,29 +208,78 @@ else
                 </div>
             </div>
 
-            <section class="card card--pad" style="background:var(--surface-sunk)">
-                <div class="section-label">قیمت پایه نسخه‌های بسته — نصبی و ابری (تومان)</div>
-                <p class="small muted">این قیمت‌ها برای فرایند جدید بسته ثبت می‌شوند و هنوز در خرید فعلی اعمال نمی‌شوند. صفر یعنی رایگان.</p>
-                <Switch @bind-Value="form.PackagePricingConfigured" Text="تنظیم قیمت نسخه‌های بسته" />
+                        <section class="card card--pad" style="background:var(--surface-sunk)">
+                <div class="section-label">قیمت نسخه‌های بسته — نصبی و ابری (تومان)</div>
+                <p class="small muted" style="margin:var(--sp-2) 0 var(--sp-3)">
+                    قیمت هر بسته از همین بخش شروع می‌شود: <b>قیمت پایه بسته</b> (بر اساس نوع تحویل و پلتفرم — دو باکس زیر)
+                    + قیمت هر محصولِ انتخابی + کاربر اضافه + شرکت اضافه (نرخ‌ها در بخش «امکانات جانبی» پایین همین فرم).
+                    برای هر نوع تحویل، مبلغ هر سه پلتفرم را وارد کنید (۰ یعنی رایگان) تا مشتری بتواند آن نوع بسته را انتخاب کند.
+                </p>
+                <Switch @bind-Value="form.PackagePricingConfigured" Text="قیمت‌گذاری بسته برای این دسته فعال شود" />
                 @if (form.PackagePricingConfigured)
                 {
-                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
-                        <label class="field"><span class="field__label">وب / دسکتاپ</span><MoneyInput @bind-Value="form.PackageWebPriceToman" /></label>
-                        <label class="field"><span class="field__label">اندروید</span><MoneyInput @bind-Value="form.PackageAndroidPriceToman" /></label>
-                        <label class="field"><span class="field__label">iOS</span><MoneyInput @bind-Value="form.PackageIosPriceToman" /></label>
+                    <div class="pkg-price-box pkg-price-box--local">
+                        <div class="pkg-price-box__head">
+                            <b><Icon Name="server" Size="15" /> بستهٔ نصبی — نصب روی سرور مشتری</b>
+                            <span class="tiny muted">تحویل: نصب روی زیرساخت مشتری</span>
+                        </div>
+                        <p class="tiny muted">مبلغ پایهٔ هر بستهٔ نصبی به تفکیک پلتفرم؛ مشتری هنگام خرید بستهٔ نصبی پلتفرم‌ها را انتخاب می‌کند و «پلتفرم پیش‌فرض» خودکار داخل بسته می‌آید.</p>
+                        <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
+                            <label class="field">
+                                <span class="field__label">وب / دسکتاپ — پایه بسته نصبی</span>
+                                <MoneyInput @bind-Value="form.PackageWebPriceToman" />
+                                <span class="field__hint">مبلغ پایهٔ بستهٔ نصبیِ نسخهٔ وب/ویندوز</span>
+                            </label>
+                            <label class="field">
+                                <span class="field__label">اندروید — پایه بسته نصبی</span>
+                                <MoneyInput @bind-Value="form.PackageAndroidPriceToman" />
+                                <span class="field__hint">مبلغ پایهٔ بستهٔ نصبیِ نسخهٔ اندروید</span>
+                            </label>
+                            <label class="field">
+                                <span class="field__label">iOS — پایه بسته نصبی</span>
+                                <MoneyInput @bind-Value="form.PackageIosPriceToman" />
+                                <span class="field__hint">مبلغ پایهٔ بستهٔ نصبیِ نسخهٔ iOS</span>
+                            </label>
+                            <label class="field">
+                                <span class="field__label">پلتفرم پیش‌فرض نصبی</span>
+                                <select class="input" @bind="form.LocalDefaultPlatform">
+                                    <option value="1">وب / دسکتاپ</option><option value="2">اندروید</option><option value="4">iOS</option>
+                                </select>
+                                <span class="field__hint">پلتفرمی که بدون انتخاب مشتری، خودکار داخل بستهٔ نصبی می‌آید.</span>
+                            </label>
+                        </div>
                     </div>
-                    <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
-                        <label class="field"><span class="field__label">نسخه پیش‌فرض نصبی</span>
-                            <select class="input" @bind="form.LocalDefaultPlatform">
-                                <option value="1">وب / دسکتاپ</option><option value="2">اندروید</option><option value="4">iOS</option>
-                            </select></label>
-                        <label class="field"><span class="field__label">قیمت پایه ابری — وب / دسکتاپ</span><MoneyInput @bind-Value="form.CloudWebPriceToman" /></label>
-                        <label class="field"><span class="field__label">قیمت پایه ابری — اندروید</span><MoneyInput @bind-Value="form.CloudAndroidPriceToman" /></label>
-                        <label class="field"><span class="field__label">قیمت پایه ابری — iOS</span><MoneyInput @bind-Value="form.CloudIosPriceToman" /></label>
-                        <label class="field"><span class="field__label">نسخه پیش‌فرض ابری</span>
-                            <select class="input" @bind="form.CloudDefaultPlatform">
-                                <option value="1">وب / دسکتاپ</option><option value="2">اندروید</option><option value="4">iOS</option>
-                            </select></label>
+
+                    <div class="pkg-price-box pkg-price-box--cloud">
+                        <div class="pkg-price-box__head">
+                            <b><Icon Name="globe" Size="15" /> بستهٔ ابری — میزبانی ما</b>
+                            <span class="tiny muted">تحویل: ابری</span>
+                        </div>
+                        <p class="tiny muted">مبلغ پایهٔ هر بستهٔ ابری به تفکیک پلتفرم؛ مشتری هنگام خرید بستهٔ ابری پلتفرم‌ها را انتخاب می‌کند و «پلتفرم پیش‌فرض» خودکار داخل بسته می‌آید.</p>
+                        <div class="grid-2" style="gap:var(--sp-4);margin-top:var(--sp-3)">
+                            <label class="field">
+                                <span class="field__label">وب / دسکتاپ — پایه بسته ابری</span>
+                                <MoneyInput @bind-Value="form.CloudWebPriceToman" />
+                                <span class="field__hint">مبلغ پایهٔ بستهٔ ابریِ نسخهٔ وب/ویندوز</span>
+                            </label>
+                            <label class="field">
+                                <span class="field__label">اندروید — پایه بسته ابری</span>
+                                <MoneyInput @bind-Value="form.CloudAndroidPriceToman" />
+                                <span class="field__hint">مبلغ پایهٔ بستهٔ ابریِ نسخهٔ اندروید</span>
+                            </label>
+                            <label class="field">
+                                <span class="field__label">iOS — پایه بسته ابری</span>
+                                <MoneyInput @bind-Value="form.CloudIosPriceToman" />
+                                <span class="field__hint">مبلغ پایهٔ بستهٔ ابریِ نسخهٔ iOS</span>
+                            </label>
+                            <label class="field">
+                                <span class="field__label">پلتفرم پیش‌فرض ابری</span>
+                                <select class="input" @bind="form.CloudDefaultPlatform">
+                                    <option value="1">وب / دسکتاپ</option><option value="2">اندروید</option><option value="4">iOS</option>
+                                </select>
+                                <span class="field__hint">پلتفرمی که بدون انتخاب مشتری، خودکار داخل بستهٔ ابری می‌آید.</span>
+                            </label>
+                        </div>
                     </div>
                 }
             </section>
